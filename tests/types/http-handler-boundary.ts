@@ -1,10 +1,10 @@
 import { defineFunction } from "relkit/functions";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 
 const handler = defineFunction({
   id: "types.http-handler-boundary",
-  input: z.object({ orderId: z.string() }),
-  output: z.object({ ok: z.literal(true) }),
+  input: s.object({ orderId: s.string() }),
+  output: s.object({ ok: s.literal(true) }),
   handler: (_input, context) => {
     const signal: AbortSignal = context.signal;
     const now: Date = context.time.now();

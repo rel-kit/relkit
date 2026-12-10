@@ -2,7 +2,7 @@
 import { defineAgent } from "relkit/agents";
 import { langchain } from "@relkit/langchain";
 import { createLocalAgentStateProvider } from "relkit/providers-local";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { createApp } from "relkit/runtime-hono";
 import {
   trackFixtureRun,
@@ -22,8 +22,8 @@ function followUpAgent() {
   const agent = defineAgent({
     id: "support.echo",
     runtime: langchain(),
-    input: z.string(),
-    output: z.string(),
+    input: s.string(),
+    output: s.string(),
     instructions: "Echo.",
     tools: [],
     limits: { maxSteps: 1, maxToolCalls: 1, timeoutMs: 1_000 },

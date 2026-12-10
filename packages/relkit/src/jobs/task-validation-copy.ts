@@ -75,7 +75,7 @@ export function copyErrors(value: unknown): readonly ErrorDescriptorAny[] | unde
 /** Copies named task stream schemas in Effect.
  * @param value - Candidate stream schema map.
  * @returns Frozen map or TaskValidationFailure.
- * @example Effect.runSync(copyStreamsEffect({ text: z.string() }));
+ * @example Effect.runSync(copyStreamsEffect({ text: s.string() }));
  */
 export const copyStreamsEffect = Effect.fn("Jobs.copyTaskStreams")((value: unknown) =>
   taskValidationEffect("taskValidation.streams", () => copyStreamsValue(value)),
@@ -84,7 +84,7 @@ export const copyStreamsEffect = Effect.fn("Jobs.copyTaskStreams")((value: unkno
  * @param value - Candidate stream schema map.
  * @returns Frozen stream map when provided.
  * @throws TypeError for invalid stream names or schemas.
- * @example copyStreams({ text: z.string() });
+ * @example copyStreams({ text: s.string() });
  */
 export function copyStreams(value: unknown): TaskStreamSchemas | undefined {
   return runTaskValidation(copyStreamsEffect(value));

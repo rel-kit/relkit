@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import ts from "relkit-typescript";
 import {
@@ -27,14 +27,12 @@ async function fixture(route: string) {
   await mkdir(join(root, "src/routes/users"), { recursive: true });
   await mkdir(join(root, "src/users"), { recursive: true });
   await mkdir(join(root, ".relkit/generated"), { recursive: true });
-  await mkdir(join(root, "node_modules/@relkit"), { recursive: true });
-  await symlink(join(repository, "packages/app"), join(root, "node_modules/@relkit/app"));
   await writeFile(
     join(root, "src/users/service.ts"),
     `
 import { defineFunction } from "relkit/functions";
 import { defineService } from "relkit/services";
-import { z } from "relkit/schema";
+import { s as z } from "relkit/schema";
 const example = defineFunction({ id: "users.example", input: z.object({ id: z.string() }),
   output: z.object({ id: z.string() }), handler: async ({ id }) => ({ id }) });
 export default defineService({ functions: { example } });

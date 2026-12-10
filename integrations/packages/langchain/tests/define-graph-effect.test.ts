@@ -2,7 +2,7 @@
 
 import { END, START, StateSchema } from "@langchain/langgraph";
 import { IdentityStore } from "relkit/invocation";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { Effect, Result } from "effect";
 import { expect, test } from "vitest";
 import {
@@ -15,14 +15,14 @@ import type { GraphEdgeBuilder } from "../src/graph-edges.js";
 
 const node = defineGraphNode({
   id: "respond",
-  input: z.object({ question: z.string() }),
-  output: z.object({ answer: z.string() }),
+  input: s.object({ question: s.string() }),
+  output: s.object({ answer: s.string() }),
   handler: ({ question }) => ({ answer: question }),
 });
 const options = {
-  state: new StateSchema({ question: z.string(), answer: z.string().optional() }),
-  input: z.object({ question: z.string() }),
-  output: z.object({ answer: z.string() }),
+  state: new StateSchema({ question: s.string(), answer: s.string().optional() }),
+  input: s.object({ question: s.string() }),
+  output: s.object({ answer: s.string() }),
   nodes: [node] as const,
   edges: (edge: GraphEdgeBuilder<"respond", unknown>) =>
     edge.addEdge(START, "respond").addEdge("respond", END),

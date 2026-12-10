@@ -109,19 +109,19 @@ export const defineFunctionEffect = defineFunctionOperation as DefineFunctionEff
  * @example
  * ```ts
  * import { defineFunction } from "relkit/functions"
- * import { z } from "relkit/schema"
+ * import { s } from "relkit/schema"
  *
  * const greet = defineFunction({
- *   input: z.object({ name: z.string() }),
- *   output: z.object({ message: z.string() }),
+ *   input: s.object({ name: s.string() }),
+ *   output: s.object({ message: s.string() }),
  *   handler: async ({ name }, context) => {
  *     context.log.info("greeting requested")
  *     return { message: `Hello, ${name}!` }
  *   }
  * })
  * const welcome = defineFunction({
- *   input: z.object({ name: z.string() }),
- *   output: z.object({ message: z.string() }),
+ *   input: s.object({ name: s.string() }),
+ *   output: s.object({ message: s.string() }),
  *   dependencies: { functions: { greet } },
  *   handler: ({ name }, context) => context.functions.greet({ name })
  * })

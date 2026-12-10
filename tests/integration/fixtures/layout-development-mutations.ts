@@ -38,7 +38,7 @@ export async function addBoundary(root: string): Promise<void> {
   await mkdir(join(root, "src/services/other/functions"));
   await writeFile(
     join(root, "src/services/other/functions/probe.function.ts"),
-    '/** Supplies one useful original descriptor to the added domain. */\nimport { defineFunction } from "relkit/functions";\nimport { z } from "relkit/schema";\nexport default defineFunction({ input: z.object({}), output: z.string(), handler: async () => "native other" });\n',
+    '/** Supplies one useful original descriptor to the added domain. */\nimport { defineFunction } from "relkit/functions";\nimport { s as z } from "relkit/schema";\nexport default defineFunction({ input: z.object({}), output: z.string(), handler: async () => "native other" });\n',
   );
   await writeFile(
     join(root, "src/services/other/service.ts"),

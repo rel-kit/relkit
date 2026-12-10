@@ -12,7 +12,7 @@ import { defineFunction } from "relkit/functions";
 import type { RegistrationPlan } from "relkit/graph";
 import { createLocalAgentStateProvider } from "relkit/providers-local";
 import type { RuntimeManifest } from "relkit/runtime-hono";
-import { z } from "relkit/schema";
+import { s as z } from "relkit/schema";
 import { defineTool } from "relkit/tools";
 import {
   trackFixtureProvider,

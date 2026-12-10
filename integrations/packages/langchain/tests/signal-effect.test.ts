@@ -9,14 +9,14 @@ import {
   ExecutionSignalClock,
   withSignalEffect,
 } from "../src/signal.js";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 
 const options = {
   agent: defineAgent({
     id: "signal.fixture",
     runtime: langchain(),
-    input: z.string(),
-    output: z.string(),
+    input: s.string(),
+    output: s.string(),
     instructions: "Exercise cancellation.",
     tools: [],
     limits: { maxSteps: 1, maxToolCalls: 1, timeoutMs: 500 },

@@ -7,13 +7,13 @@ import {
   type RouteModuleContract,
   type ServiceRouteOptions,
 } from "relkit/routes";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 
 type Assert<Expected, Actual extends Expected> = Actual;
 const example = defineFunction({
   id: "users.example",
-  input: z.object({ value: z.string() }),
-  output: z.object({ value: z.string() }),
+  input: s.object({ value: s.string() }),
+  output: s.object({ value: s.string() }),
   handler: async ({ value }) => ({ value }),
 });
 const service = defineService({ id: "users", functions: { example } });
@@ -44,8 +44,8 @@ const direct = { GET: defineRoute({ target: example }) };
 type DirectMissingPath = Assert<RouteModuleContract<typeof direct, "id">, typeof direct>;
 const valid = defineFunction({
   id: "users.valid",
-  input: z.object({ id: z.string(), value: z.string() }),
-  output: z.object({ value: z.string() }),
+  input: s.object({ id: s.string(), value: s.string() }),
+  output: s.object({ value: s.string() }),
   handler: async ({ value }) => ({ value }),
 });
 const declared = { GET: defineRoute({ target: valid }) };

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { Cause, Effect, Exit } from "effect";
 import {
   defineError,
@@ -15,8 +15,8 @@ import {
 import { FunctionOperationError } from "../../src/functions/function-observability.js";
 import { streamOf } from "../../src/functions/stream.js";
 
-const input = z.object({ id: z.string() });
-const output = z.object({ id: z.string() });
+const input = s.object({ id: s.string() });
+const output = s.object({ id: s.string() });
 const handler = ({ id }: { id: string }) => ({ id });
 const definition = () => ({
   id: "orders.lookup",
@@ -118,7 +118,7 @@ describe("function definition validation", () => {
       createFunctionDescriptor({ ...definition(), invocationMode: "event-only", tool }),
     ).toThrow("Event functions cannot declare tool metadata");
     expect(() =>
-      createFunctionDescriptor({ ...definition(), output: streamOf(z.string()), tool }),
+      createFunctionDescriptor({ ...definition(), output: streamOf(s.string()), tool }),
     ).toThrow("Stream-output functions cannot declare tool metadata");
   });
 

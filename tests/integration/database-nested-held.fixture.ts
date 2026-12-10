@@ -28,7 +28,7 @@ import { Order } from "./entities/order.entity.js";
 export default defineDatabase({ entities: { orders: Order } });
 `,
     "src/orders/events/order-placed.event.ts": `import { defineEvent } from "relkit/events";
-import { z } from "relkit/schema";
+import { s as z } from "relkit/schema";
 
 const orderPlaced = defineEvent({ id: "orders.placed", input: z.object({ number: z.string() }) });
 
@@ -55,7 +55,7 @@ export default defineEventFunction({
 });
 `,
     "src/orders/functions/audit.function.ts": `import { defineFunction } from "relkit/functions";
-import { z } from "relkit/schema";
+import { s as z } from "relkit/schema";
 import orderPlaced from "../events/order-placed.event.js";
 
 // The nested call: publishes and writes, then fails when asked.
@@ -73,7 +73,7 @@ export default defineFunction({
 });
 `,
     "src/orders/functions/place.function.ts": `import { defineFunction } from "relkit/functions";
-import { z } from "relkit/schema";
+import { s as z } from "relkit/schema";
 import orderPlaced from "../events/order-placed.event.js";
 import audit from "./audit.function.js";
 

@@ -140,6 +140,6 @@ async function minimalSources(root: string) {
   );
   await writeFile(
     join(root, "src/services/probe/functions/submit.function.ts"),
-    'import { defineFunction } from "relkit/functions"; import { z } from "relkit/schema"; export default defineFunction({ id: "probe.submit", input: z.object({ value: z.number() }), output: z.object({ doubled: z.number() }), handler: async ({ value }) => ({ doubled: value * 2 }) });\n',
+    'import { defineFunction } from "relkit/functions"; import { s as z } from "relkit/schema"; export default defineFunction({ id: "probe.submit", input: z.object({ value: z.number() }), output: z.object({ doubled: z.number() }), handler: async ({ value }) => ({ doubled: value * 2 }) });\n',
   );
 }

@@ -11,6 +11,6 @@ export interface FileSchemaOptions {
 
 /**
  * A schema that accepts and returns a Web File.
- * @example const schema: FileSchema = z.file();
+ * @example const schema: FileSchema = s.file();
  */
 export type FileSchema = Schema<File, File>;

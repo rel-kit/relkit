@@ -2,7 +2,7 @@
 import { defineAgent } from "relkit/agents";
 import { langchain } from "../../../integrations/packages/langchain/src/index.ts";
 import { Effect } from "../../../packages/relkit/node_modules/effect/dist/index.js";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { defineEventFunction } from "relkit/events";
 import {
   type InvocationContextOptions,
@@ -50,13 +50,13 @@ export async function runAgent(collector: ObservabilityCollector) {
   const agent = defineAgent({
     id: "security.agent",
     runtime: langchain(),
-    input: z.object({
-      password: z.string(),
-      authorization: z.string(),
-      cookie: z.string(),
-      OPENAI_API_KEY: z.string(),
+    input: s.object({
+      password: s.string(),
+      authorization: s.string(),
+      cookie: s.string(),
+      OPENAI_API_KEY: s.string(),
     }),
-    output: z.object({ answer: z.string() }),
+    output: s.object({ answer: s.string() }),
     model: "default",
     instructions: "Return a safe answer.",
     tools: [],
@@ -84,11 +84,11 @@ export async function runEvent(collector: ObservabilityCollector): Promise<void>
   const event = await createTestEvent({
     eventId: "security.event",
     version: 1,
-    payloadSchema: z.object({
-      password: z.string(),
-      authorization: z.string(),
-      cookie: z.string(),
-      OPENAI_API_KEY: z.string(),
+    payloadSchema: s.object({
+      password: s.string(),
+      authorization: s.string(),
+      cookie: s.string(),
+      OPENAI_API_KEY: s.string(),
     }),
     target: defineEventFunction({
       id: "security.event-handler",
@@ -113,13 +113,13 @@ export function flowTarget(
 ): InvocationTarget<typeof flowInput, { readonly ok: boolean }> {
   return {
     id,
-    input: z.object({
-      password: z.string(),
-      authorization: z.string(),
-      cookie: z.string(),
-      OPENAI_API_KEY: z.string(),
+    input: s.object({
+      password: s.string(),
+      authorization: s.string(),
+      cookie: s.string(),
+      OPENAI_API_KEY: s.string(),
     }),
-    output: z.object({ ok: z.boolean() }),
+    output: s.object({ ok: s.boolean() }),
     handler: async (_input, context) => {
       context.log.info("flow.credentials", flowInput);
       return { ok: true };

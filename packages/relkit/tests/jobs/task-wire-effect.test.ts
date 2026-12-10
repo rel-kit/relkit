@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { Effect, Layer, Result } from "effect";
 import {
   decodeJobWireEffect,
@@ -23,16 +23,16 @@ test("Effect wire codec and validators expose typed failures and telemetry", asy
   const envelope = Effect.runSync(Effect.provide(encodeTaskInputEffect({ id: 1 }), layer));
   expect(Effect.runSync(Effect.provide(decodeJobWireEffect(envelope), layer))).toEqual({ id: 1 });
   const output = await Effect.runPromise(
-    Effect.provide(validateTaskOutputEffect(z.string(), "done"), layer),
+    Effect.provide(validateTaskOutputEffect(s.string(), "done"), layer),
   );
   expect(output.wire).toMatchObject({ kind: "json", value: "done" });
   const invalid = await Effect.runPromise(
     Effect.result(
       Effect.provide(
         validateCanonicalInputEffect(
-          z.number(),
+          s.number(),
           7,
-          z.number().transform((value) => value + 1),
+          s.number().transform((value) => value + 1),
         ),
         layer,
       ),

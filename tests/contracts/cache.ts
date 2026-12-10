@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { createCacheClient, type CacheProvider } from "relkit/cache";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 
 export interface CacheFailureControls {
   readonly once: (point: string, cause?: unknown) => void;
@@ -31,8 +31,8 @@ export interface CacheContractTarget {
   readonly create: (options?: CacheContractOptions) => Promise<CacheContractHarness>;
 }
 
-const keySchema = z.object({ sku: z.string(), region: z.string() });
-const valueSchema = z.number().int();
+const keySchema = s.object({ sku: s.string(), region: s.string() });
+const valueSchema = s.number().int();
 
 export function registerCacheContractSuite(target: CacheContractTarget): void {
   describe.serial(`cache contract: ${target.name}`, () => {
@@ -155,8 +155,8 @@ export function registerCacheContractSuite(target: CacheContractTarget): void {
               return 1;
             },
           },
-          keySchema: z.string(),
-          valueSchema: z.number(),
+          keySchema: s.string(),
+          valueSchema: s.number(),
         });
         await expect(
           (unsupported as unknown as { increment: (key: string) => Promise<number> }).increment(
@@ -172,8 +172,8 @@ export function registerCacheContractSuite(target: CacheContractTarget): void {
           ownerId: "contracts.cache",
           cacheId: "text",
           source: provider,
-          keySchema: z.string(),
-          valueSchema: z.string(),
+          keySchema: s.string(),
+          valueSchema: s.string(),
         });
         await expect(
           (text as unknown as { increment: (key: string) => Promise<unknown> }).increment("key"),

@@ -1,4 +1,4 @@
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { Effect, Layer } from "effect";
 import { expect, test } from "vitest";
 import {
@@ -23,7 +23,7 @@ import {
 } from "../../src/realtime/channel-policy.js";
 import { RealtimeTelemetry } from "../../src/realtime/realtime-observability.js";
 test("schema and record guards have Effect and compatibility paths", () => {
-  const schema = z.string();
+  const schema = s.string();
   expect(Effect.runSync(isRecordEffect({}))).toBe(true);
   expect(isRecord([])).toBe(false);
   expect(isRecord(null)).toBe(false);
@@ -48,7 +48,7 @@ test("nested validation helpers use the supplied telemetry Layer", () => {
       return effect;
     },
   });
-  expect(Effect.runSync(Effect.provide(isChannelSchemaEffect(z.string()), telemetry))).toBe(true);
+  expect(Effect.runSync(Effect.provide(isChannelSchemaEffect(s.string()), telemetry))).toBe(true);
   expect(
     Effect.runSync(Effect.provide(copyChannelClientEffect({ public: true }), telemetry)),
   ).toEqual({
@@ -59,7 +59,7 @@ test("nested validation helpers use the supplied telemetry Layer", () => {
   expect(observed).toContain("channel.copyClient");
 });
 test("value validation resolves synchronous and asynchronous standard schemas", async () => {
-  const schema = z.string();
+  const schema = s.string();
   expect(await Effect.runPromise(validateChannelValueEffect(schema, "hello", "params"))).toBe(
     "hello",
   );
@@ -88,14 +88,14 @@ test("value validation resolves synchronous and asynchronous standard schemas", 
   await expect(validateChannelValue(rejecting, "x", "payload")).rejects.toThrow("bad");
 });
 test("event map copies are frozen and reject invalid names and validators", () => {
-  const events = Effect.runSync(copyChannelEventsEffect({ posted: z.string() }));
+  const events = Effect.runSync(copyChannelEventsEffect({ posted: s.string() }));
   expect(Object.isFrozen(events)).toBe(true);
-  expect(copyChannelEvents({ posted: z.string() })).toHaveProperty("posted");
+  expect(copyChannelEvents({ posted: s.string() })).toHaveProperty("posted");
   expect(Effect.runSync(Effect.flip(copyChannelEventsEffect(null)))).toMatchObject({
     operation: "channel.copyEvents",
   });
   expect(() => copyChannelEvents({ bad: {} })).toThrow("event bad");
-  expect(() => copyChannelEvents({ "": z.string() })).toThrow();
+  expect(() => copyChannelEvents({ "": s.string() })).toThrow();
 });
 test("client policies reject ambiguous or extra keys", () => {
   expect(Effect.runSync(copyChannelClientEffect(undefined))).toBeUndefined();
@@ -112,7 +112,7 @@ test("presence and replay require valid positive limits", () => {
   const client = { authorize: () => true };
   expect(copyChannelPresence(undefined, client)).toBeUndefined();
   expect(copyChannelPresence("count", undefined)).toBe("count");
-  const member = { member: z.string(), resolve: () => "Ada", maxMembers: 3 };
+  const member = { member: s.string(), resolve: () => "Ada", maxMembers: 3 };
   expect(Effect.runSync(copyChannelPresenceEffect(member, client))).toMatchObject({
     maxMembers: 3,
   });

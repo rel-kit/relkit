@@ -17,7 +17,7 @@ import { invokeAgent } from "@relkit/langchain";
 import type { RegistrationPlan } from "relkit/graph";
 import { createLocalAgentStateProvider } from "relkit/providers-local";
 import { createOperationId } from "relkit/realtime";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import {
   createHitlTestModel,
   createNativeStringTool,
@@ -107,8 +107,8 @@ function deepReviewAgent() {
       model,
       tools: [danger],
     }),
-    input: z.object({ message: z.string() }),
-    output: z.object({ answer: z.string() }),
+    input: s.object({ message: s.string() }),
+    output: s.object({ answer: s.string() }),
     instructions: "Call danger once, then finish.",
     tools: [],
     limits: { maxSteps: 4, maxToolCalls: 2, timeoutMs: 2_000 },

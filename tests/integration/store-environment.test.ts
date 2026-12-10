@@ -12,7 +12,7 @@ import { sqlite } from "relkit/database";
 import { storeEnvironmentError } from "relkit/engine";
 import { defineEvent, defineEventFunction } from "relkit/events";
 import { defineJob, defineTask } from "relkit/jobs";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { normalizeCompilation } from "../../packages/cli/src/compiler/index.ts";
 import { defineApp } from "../../packages/relkit/src/app/define-app.ts";
 import { postgres } from "../../integrations/packages/postgres/src/index.ts";
@@ -20,12 +20,12 @@ import { redis } from "../../integrations/packages/redis/src/index.ts";
 import { s3 } from "../../integrations/packages/s3/src/index.ts";
 
 const env = defineEnv({});
-const cache = defineCache({ id: "orders.prices", key: z.string(), value: z.string() });
+const cache = defineCache({ id: "orders.prices", key: s.string(), value: s.string() });
 const live = defineCache({
   id: "orders.live",
   connection: "live",
-  key: z.string(),
-  value: z.string(),
+  key: s.string(),
+  value: s.string(),
 } as never);
 const assets = defineBucket({ id: "assets", visibility: "private" });
 const receipts = defineBucket({
@@ -36,12 +36,12 @@ const receipts = defineBucket({
 const task = defineTask({
   id: "orders.export",
   version: "1",
-  input: z.object({}),
-  output: z.object({}),
+  input: s.object({}),
+  output: s.object({}),
   handler: async () => ({}),
 });
 const job = defineJob({ name: "exportOrders", task });
-const event = defineEvent({ id: "orders.placed", input: z.object({ id: z.string() }) });
+const event = defineEvent({ id: "orders.placed", input: s.object({ id: s.string() }) });
 const consumer = defineEventFunction({
   id: "orders.notify",
   event: "orders.placed" as never,

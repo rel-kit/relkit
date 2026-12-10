@@ -77,12 +77,12 @@ export interface RecordsLost {
   readonly byHistoryStore?: number;
 }
 
-/** Reads `recordsLostBeforeHistory`, or the deprecated counters of an older Inspector. */
+/** Reads `recordsLostBeforeHistory` of the storage answer. */
 export function recordsLost(value: InspectorObject | undefined): RecordsLost | undefined {
   if (value === undefined) return undefined;
   const named = record(value.recordsLostBeforeHistory);
-  const byApplicationProducer = count(named?.byApplicationProducer ?? value.producerDropped);
-  const byInspectionBuffer = count(named?.byInspectionBuffer ?? value.dropped);
+  const byApplicationProducer = count(named?.byApplicationProducer);
+  const byInspectionBuffer = count(named?.byInspectionBuffer);
   if (byApplicationProducer === undefined && byInspectionBuffer === undefined) return undefined;
   const producer = byApplicationProducer ?? 0;
   const buffer = byInspectionBuffer ?? 0;

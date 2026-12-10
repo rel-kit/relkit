@@ -1,4 +1,4 @@
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { Effect, Layer, Result } from "effect";
 import { TestClock } from "effect/testing";
 import { expect, test } from "vitest";
@@ -15,7 +15,7 @@ import {
 } from "../../src/jobs/submission-prepare.ts";
 import type { TaskDescriptorAny } from "../../src/jobs/task-types.ts";
 import { encodeJobWire } from "../../src/jobs/task-wire.ts";
-const task = { id: "task", input: z.string() } as TaskDescriptorAny;
+const task = { id: "task", input: s.string() } as TaskDescriptorAny;
 let bindingCalls = 0;
 const runtime = {
   application: "app",

@@ -1,14 +1,14 @@
 import { describe, expect, test } from "vitest";
 import { Effect } from "effect";
 import { defineFunction, streamOf } from "../../src/functions/index.js";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { defineRoute, defineRouteEffect, http } from "../../src/routes/index.js";
 import { RouteOperationError } from "../../src/routes/route-observability.js";
 
 const target = defineFunction({
   id: "orders.get",
-  input: z.object({ orderId: z.string() }),
-  output: z.object({ ok: z.boolean() }),
+  input: s.object({ orderId: s.string() }),
+  output: s.object({ ok: s.boolean() }),
   handler: async () => ({ ok: true }),
 });
 
@@ -26,8 +26,8 @@ describe("defineRoute", () => {
   test("retains explicit transport overrides and policies", () => {
     const store = {
       ref: { kind: "cache" as const, id: "rate-limits" },
-      key: z.string(),
-      value: z.number(),
+      key: s.string(),
+      value: s.number(),
     };
     const route = defineRoute({
       id: "orders.create",
@@ -85,8 +85,8 @@ describe("defineRoute", () => {
           key: http.constant("all"),
           store: {
             ref: { kind: "cache", id: "bad-store" },
-            key: z.string(),
-            value: z.string(),
+            key: s.string(),
+            value: s.string(),
           },
         },
       }),
@@ -99,8 +99,8 @@ describe("defineRoute", () => {
     });
     const streamed = defineFunction({
       id: "reports.stream",
-      input: z.object({}),
-      output: streamOf(z.string()),
+      input: s.object({}),
+      output: streamOf(s.string()),
       handler: async function* () {
         yield "ready";
       },
@@ -185,8 +185,8 @@ describe("defineRoute", () => {
   test("a function route can require a session", () => {
     const target = defineFunction({
       id: "account.profile",
-      input: z.object({}),
-      output: z.object({ ok: z.boolean() }),
+      input: s.object({}),
+      output: s.object({ ok: s.boolean() }),
       handler: async () => ({ ok: true }),
     });
     expect(defineRoute({ target, auth: "required" }).auth).toBe("required");

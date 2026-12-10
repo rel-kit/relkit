@@ -8,7 +8,7 @@ import {
   type AgentThreadState,
 } from "relkit/agent-adapters";
 import { defineFunction } from "relkit/functions";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { defineTool, type ToolDescriptor } from "relkit/tools";
 import type { AgentConformanceOptions, AgentConformanceTurn } from "./agents-conformance.types.js";
 
@@ -16,14 +16,14 @@ const lookup = async ({ id }: { readonly id: string }) => ({ status: `order ${id
 const refund = async () => ({ refunded: true });
 const lookupOrder = defineFunction({
   id: "conformance.lookup-order",
-  input: z.object({ id: z.string() }),
-  output: z.object({ status: z.string() }),
+  input: s.object({ id: s.string() }),
+  output: s.object({ status: s.string() }),
   handler: lookup,
 });
 const refundOrder = defineFunction({
   id: "conformance.refund-order",
-  input: z.object({ id: z.string() }),
-  output: z.object({ refunded: z.boolean() }),
+  input: s.object({ id: s.string() }),
+  output: s.object({ refunded: s.boolean() }),
   handler: refund,
 });
 export const lookupTool: ToolDescriptor<"conformance.lookup"> = defineTool({
@@ -67,8 +67,8 @@ export function conformanceRun(
     id: "conformance.agent",
     runtime: options.adapter(),
     model: "default",
-    input: z.object({ message: z.string() }),
-    output: z.object({ answer: z.string() }),
+    input: s.object({ message: s.string() }),
+    output: s.object({ answer: s.string() }),
     instructions: "Answer order questions with the tools.",
     tools: [lookupTool, refundTool],
     limits: { maxSteps: 6, maxToolCalls: 4, timeoutMs: 10_000 },

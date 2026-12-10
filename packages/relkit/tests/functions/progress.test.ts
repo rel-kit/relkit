@@ -1,15 +1,15 @@
 import { describe, expect, test } from "vitest";
 import { createStandaloneDispatcher, dispatchInvocation } from "../../src/invocation/index.js";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { defineFunction } from "../../src/functions/index.js";
 
 describe("function progress", () => {
   test("validates and discards unobserved progress without blocking", async () => {
     const target = defineFunction({
       id: "reports.progress",
-      input: z.object({}),
-      output: z.string(),
-      progress: z.object({ stage: z.string() }),
+      input: s.object({}),
+      output: s.string(),
+      progress: s.object({ stage: s.string() }),
       handler: async (_input, context) => {
         await context.progress.emit({ stage: "loading" });
         return "done";
@@ -22,9 +22,9 @@ describe("function progress", () => {
     const records: unknown[] = [];
     const target = defineFunction({
       id: "reports.observed-progress",
-      input: z.object({}),
-      output: z.string(),
-      progress: z.number().int(),
+      input: s.object({}),
+      output: s.string(),
+      progress: s.number().int(),
       handler: async (_input, context) => {
         await context.progress.emit(1);
         return "done";
@@ -40,9 +40,9 @@ describe("function progress", () => {
   test("rejects invalid and oversized records", async () => {
     const target = defineFunction({
       id: "reports.invalid-progress",
-      input: z.object({}),
-      output: z.string(),
-      progress: z.string(),
+      input: s.object({}),
+      output: s.string(),
+      progress: s.string(),
       handler: async (_input, context) => {
         await expect(context.progress.emit(1 as never)).rejects.toMatchObject({
           code: "RELKIT_PROGRESS_VALIDATION",

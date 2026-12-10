@@ -1,14 +1,14 @@
 import { expect, test } from "bun:test";
 import { defineFunction } from "relkit/functions";
 import { defineRoute } from "relkit/routes";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { normalizeCompilation } from "../../packages/cli/src/compiler/normalize.js";
 
 test("inferred routes reject path parameters absent from the target input schema", () => {
   const target = defineFunction({
     id: "users.example",
-    input: z.object({ value: z.string() }),
-    output: z.object({ value: z.string() }),
+    input: s.object({ value: s.string() }),
+    output: s.object({ value: s.string() }),
     handler: async ({ value }) => ({ value }),
   });
   const route = defineRoute({ id: "users.get", target });

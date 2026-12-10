@@ -1,7 +1,8 @@
 /** Actual public native type exercises shared by emitted and packed consumer proof. */
 export const authSource = `
+import { betterAuth } from "better-auth";
 import { defineBetterAuthService, type InferBetterAuthSession } from "@relkit/better-auth";
-const auth = defineBetterAuthService({ emailAndPassword: { enabled: true } });
+const auth = defineBetterAuthService({ auth: betterAuth({ emailAndPassword: { enabled: true } }) });
 type Session = InferBetterAuthSession<typeof auth.handler>;
 declare const session: Session;
 const email: string = session.user.email;

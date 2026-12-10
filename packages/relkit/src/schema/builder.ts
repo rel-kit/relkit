@@ -60,23 +60,6 @@ export const s: ZBuilder = {
   union: unionSchema,
 };
 
-/**
- * The built-in schema builder's former name; `z` and `s` are the same builder. `relkit migrate`
- * rewrites `z` to `s`.
- *
- * @example
- * ```ts
- * import { z } from "relkit/schema"
- *
- * const order = z.object({ id: z.string(), quantity: z.number().int().positive() })
- * order.parse({ id: "order-1", quantity: 2 })
- * ```
- * @category Schemas
- * @since 0.1.0
- * @deprecated Import `s` from `relkit/schema`.
- */
-export const z: ZBuilder = s;
-
 function primitiveSchema<T>(name: string, guard: (value: unknown) => value is T): Schema<T, T> {
   return createSchema(
     (value, path) => (guard(value) ? { value } : issue(`Expected ${name}`, path)),

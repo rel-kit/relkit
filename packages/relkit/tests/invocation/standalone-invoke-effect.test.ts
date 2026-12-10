@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { Effect, Fiber, Layer } from "effect";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import {
   InvocationTelemetry,
   createStandaloneDispatcher,
@@ -14,8 +14,8 @@ import type { InvocationOperation } from "../../src/invocation/index.js";
 
 const target = {
   id: "tasks.run",
-  input: z.number(),
-  output: z.number(),
+  input: s.number(),
+  output: s.number(),
   handler: (input: number) => input + 1,
 };
 
@@ -164,7 +164,7 @@ describe("standalone invocation Effect", () => {
     let starts = 0;
     const output = {
       kind: "stream" as const,
-      item: z.number(),
+      item: s.number(),
       "~standard": {
         version: 1 as const,
         vendor: "test",
@@ -175,7 +175,7 @@ describe("standalone invocation Effect", () => {
     const stream = await dispatcher.dispatch({
       target: {
         id: "tasks.stream",
-        input: z.number(),
+        input: s.number(),
         output,
         handler: () => {
           starts++;

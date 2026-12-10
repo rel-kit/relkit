@@ -5,7 +5,7 @@ import { defineError, defineFunction, fail } from "../../src/app/index.js";
 import { failEffect } from "../../src/app/effect.js";
 import type { ProtocolId } from "../../src/contracts/index.js";
 import { invokeFunction, type InvocationCompletion } from "../../src/engine/invoke.js";
-import { z } from "../../src/schema/index.js";
+import { s as z } from "../../src/schema/index.js";
 import { invocationTarget } from "./fixtures.js";
 
 const soldOut = defineError({

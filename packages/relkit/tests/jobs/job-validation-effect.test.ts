@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { Effect, Layer, Result } from "effect";
 import {
   copyAdmissionEffect,
@@ -20,7 +20,7 @@ test("job policy Effect operations validate admission and client access", () => 
   );
   const admission = Effect.runSync(
     Effect.provide(
-      copyAdmissionEffect({ idempotency: { key: "tenantId" } }, z.object({ tenantId: z.string() })),
+      copyAdmissionEffect({ idempotency: { key: "tenantId" } }, s.object({ tenantId: s.string() })),
       layer,
     ),
   );

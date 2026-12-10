@@ -2,18 +2,18 @@ import { expect, test } from "bun:test";
 import { bindDescriptorIdentity } from "relkit/invocation";
 import { invokeFunction } from "relkit/engine";
 import { defineError, defineFunction } from "relkit/functions";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { resolveToolTarget } from "../../packages/relkit/src/tools/runtime.ts";
 
 test("bound inferred errors create canonical instances and engine records", async () => {
   const error = defineError({
-    data: z.object({ reason: z.string() }),
+    data: s.object({ reason: s.string() }),
     message: "Invalid",
     retry: "never",
   });
   const target = defineFunction({
-    input: z.object({ value: z.string() }),
-    output: z.object({ ok: z.boolean() }),
+    input: s.object({ value: s.string() }),
+    output: s.object({ ok: s.boolean() }),
     errors: [error],
     handler: () => {
       throw error.create({ reason: "bad" });
@@ -41,8 +41,8 @@ test("bound inferred errors create canonical instances and engine records", asyn
 
 test("bound tool views resolve canonical targets and approval IDs", async () => {
   const target = defineFunction({
-    input: z.object({ value: z.string() }),
-    output: z.object({ ok: z.boolean() }),
+    input: s.object({ value: s.string() }),
+    output: s.object({ ok: s.boolean() }),
     handler: () => ({ ok: true }),
   });
   const tool = target.asTool({

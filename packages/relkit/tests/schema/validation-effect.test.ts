@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { Effect, Layer, Metric } from "effect";
-import { validate, validateSync, z } from "../../src/schema/index.js";
+import { validate, validateSync, s } from "../../src/schema/index.js";
 import {
   SchemaAsyncError,
   SchemaExecutionError,
@@ -30,7 +30,7 @@ const duration = Metric.withAttributes(
 describe("Effect validation", () => {
   test("uses a supplied validator Layer and records success and failure", async () => {
     const registry: Metric.MetricRegistry = new Map();
-    const schema = z.string();
+    const schema = s.string();
     const stub = Layer.succeed(SchemaValidator, {
       validate: <T>(_schema: StandardSchemaV1<unknown, T>, value: unknown): StandardResult<T> =>
         typeof value === "string"
@@ -65,7 +65,7 @@ describe("Effect validation", () => {
   });
 
   test("exposes tagged invalid, asynchronous, and execution failures", async () => {
-    const schema = z.string();
+    const schema = s.string();
     const asyncLayer = Layer.succeed(SchemaValidator, {
       validate: async <T>() => ({ value: "ready" as T }),
     });
@@ -96,13 +96,13 @@ describe("Effect validation", () => {
   });
 
   test("preserves compatibility result and TypeError behavior", async () => {
-    expect(validateSync(z.string(), 1 as never)).toEqual({
+    expect(validateSync(s.string(), 1 as never)).toEqual({
       issues: [{ message: "Expected a string", path: [] }],
     });
-    expect(validateSync(z.string(), "ok")).toEqual({ value: "ok" });
+    expect(validateSync(s.string(), "ok")).toEqual({ value: "ok" });
     expect(
       await validate(
-        z.string().transform(async (value) => value.trim()),
+        s.string().transform(async (value) => value.trim()),
         " ok ",
       ),
     ).toEqual({
@@ -110,7 +110,7 @@ describe("Effect validation", () => {
     });
     expect(() =>
       validateSync(
-        z.string().transform(async (value) => value),
+        s.string().transform(async (value) => value),
         "ok",
       ),
     ).toThrow("Schema validation is asynchronous");
@@ -118,7 +118,7 @@ describe("Effect validation", () => {
       "Value is not a Standard Schema v1 validator",
     );
     const recovered = await Effect.runPromise(
-      validateEffect(z.string(), 1 as never).pipe(
+      validateEffect(s.string(), 1 as never).pipe(
         Effect.provide(Layer.succeed(SchemaValidator, { validate: () => ({ issues: [] }) })),
         Effect.catchTag("SchemaIssuesError", (error) => Effect.succeed(error)),
       ),

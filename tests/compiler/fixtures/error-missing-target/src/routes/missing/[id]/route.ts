@@ -1,10 +1,10 @@
 import { defineRoute, http } from "relkit";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 
 const missingTarget = {
   ref: { kind: "function", id: "missing.function" },
-  input: z.object({ id: z.string() }),
-  output: z.object({ ok: z.boolean() }),
+  input: s.object({ id: s.string() }),
+  output: s.object({ ok: s.boolean() }),
 };
 
 export const GET = defineRoute({

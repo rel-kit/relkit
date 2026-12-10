@@ -5,8 +5,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { versionChecks } from "../../packages/cli/src/commands/doctor-compat.js";
 import { useWorkspaceDependencies } from "../../packages/cli/src/local.js";
-import appManifest from "../../packages/app/package.json" with { type: "json" };
 import cliManifest from "../../packages/cli/package.json" with { type: "json" };
+import testingManifest from "../../packages/testing/package.json" with { type: "json" };
 import { generateProject, normalizeCreateOptions } from "../../packages/create-relkit/src/index.ts";
 import { runScaffoldTerminal } from "../../scripts/scaffold-smoke-terminal.ts";
 
@@ -60,7 +60,7 @@ test("local create preserves unrelated dependency versions when linking RelKit p
   await writeFile(
     join(root, "package.json"),
     `${JSON.stringify({
-      dependencies: { "@relkit/app": appManifest.version, hono: "4.11.7" },
+      dependencies: { "@relkit/testing": testingManifest.version, hono: "4.11.7" },
       devDependencies: { "@relkit/cli": cliManifest.version, typescript: "5.9.3" },
     })}\n`,
   );
@@ -68,11 +68,14 @@ test("local create preserves unrelated dependency versions when linking RelKit p
   const names = await useWorkspaceDependencies(root);
   const manifest = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
 
-  expect(names).toContain("@relkit/app");
+  expect(names).toContain("@relkit/testing");
   expect(names).toContain("@relkit/cli");
-  // The deprecated @relkit/app re-exports relkit, so linking it links relkit too.
+  // @relkit/testing depends on relkit, so linking it links relkit too.
   expect(names).toContain("relkit");
-  expect(manifest.dependencies).toEqual({ "@relkit/app": "link:@relkit/app", hono: "4.11.7" });
+  expect(manifest.dependencies).toEqual({
+    "@relkit/testing": "link:@relkit/testing",
+    hono: "4.11.7",
+  });
   expect(manifest.devDependencies).toMatchObject({
     "@relkit/cli": "link:@relkit/cli",
     relkit: "link:relkit",
@@ -85,7 +88,7 @@ test("doctor accepts local RelKit package links", async () => {
   const checks = await versionChecks(
     {
       packageManager: `bun@${Bun.version}`,
-      dependencies: { "@relkit/app": "link:@relkit/app", relkit: "link:relkit" },
+      dependencies: { "@relkit/testing": "link:@relkit/testing", relkit: "link:relkit" },
       devDependencies: { "@relkit/cli": "link:@relkit/cli", typescript: "5.9.3" },
     },
     process.cwd(),

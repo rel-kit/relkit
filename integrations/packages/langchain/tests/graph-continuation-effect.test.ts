@@ -2,7 +2,7 @@
 
 import { Effect, Result } from "effect";
 import { expect, test } from "vitest";
-import { z, type StandardSchemaV1 } from "relkit/schema";
+import { s, type StandardSchemaV1 } from "relkit/schema";
 import { defineGraphNode } from "../src/define-graph-node.js";
 import type { GraphDescriptor } from "../src/define-graph.js";
 import { GRAPH_EXECUTION } from "../src/graph-execution-symbol.js";
@@ -32,8 +32,8 @@ test("continuation Effect validates a large reply batch with bounded concurrency
   };
   const node = defineGraphNode({
     id: "worker",
-    input: z.object({ value: z.number() }),
-    output: z.object({ value: z.number() }),
+    input: s.object({ value: s.number() }),
+    output: s.object({ value: s.number() }),
     resume,
     handler: () => ({ value: 1 }),
   });

@@ -37,7 +37,7 @@ export const boundaryCases: readonly BoundaryCase[] = [
     name: "core dependencies on standalone integrations",
     files: packageFiles([
       {
-        path: "packages/app",
+        path: "packages/relkit",
         name: "relkit",
         source: 'import "@relkit/redis";',
         dependencies: { "@relkit/redis": "workspace:*" },
@@ -45,7 +45,7 @@ export const boundaryCases: readonly BoundaryCase[] = [
       { path: "integrations/packages/redis", name: "@relkit/redis", source: "" },
     ]),
     expected: {
-      path: "packages/app/package.json",
+      path: "packages/relkit/package.json",
       owner: "relkit",
       rule: "core-integration-dependency",
     },

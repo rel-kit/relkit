@@ -6,7 +6,7 @@ import { defineDatabase, defineEntity, type Database } from "relkit/database";
 import { defineEvent } from "relkit/events";
 import { defineFunction, type AuthContext } from "relkit/functions";
 import { defineServiceRoutes, defineServiceRoutesEffect } from "relkit/routes";
-import { z } from "relkit/schema";
+import { s as z } from "relkit/schema";
 import { defineService } from "relkit/services";
 
 const getOrder = defineFunction({
@@ -58,11 +58,8 @@ void contextDatabase.user.byEmail("user@example.com");
 // @ts-expect-error an extend method takes its own arguments only
 void contextDatabase.user.byEmail({ where: {} }, "user@example.com");
 
+// @ts-expect-error the Better Auth options form was removed in 1.0.0; pass `{ auth }`
 defineBetterAuthService({ emailAndPassword: { enabled: true } });
-// @ts-expect-error the database service supplies the Better Auth database
-defineBetterAuthService({ database: {} });
-// @ts-expect-error basePath is inferred from the auth route
-defineBetterAuthService({ basePath: "/api/auth" });
 
 declare const authContext: AuthContext<{ readonly user: { readonly id: string } }>;
 const session = await authContext.getSession();

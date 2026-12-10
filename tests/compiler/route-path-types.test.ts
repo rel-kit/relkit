@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import ts from "relkit-typescript";
 import {
@@ -21,16 +21,14 @@ test("built declarations and editor findings reject missing inferred input while
   await mkdir(join(root, "src/routes/users/[id]"), { recursive: true });
   await mkdir(join(root, "src/users"), { recursive: true });
   await mkdir(join(root, ".relkit/generated"), { recursive: true });
-  await mkdir(join(root, "node_modules/@relkit"), { recursive: true });
-  await symlink(join(repository, "packages/app"), join(root, "node_modules/@relkit/app"));
   await writeFile(
     join(root, "src/users/service.ts"),
     `
 import { defineFunction } from "relkit/functions";
 import { defineService } from "relkit/services";
-import { z } from "relkit/schema";
-const example = defineFunction({ input: z.object({ value: z.string() }),
-  output: z.object({ value: z.string() }), handler: async ({ value }) => ({ value }) });
+import { s } from "relkit/schema";
+const example = defineFunction({ input: s.object({ value: s.string() }),
+  output: s.object({ value: s.string() }), handler: async ({ value }) => ({ value }) });
 export default defineService({ functions: { example } });`,
   );
   const route = join(root, "src/routes/users/[id]/route.ts");

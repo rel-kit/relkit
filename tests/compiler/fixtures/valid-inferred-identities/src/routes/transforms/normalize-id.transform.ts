@@ -1,4 +1,4 @@
 import { defineTransform } from "relkit";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 
-export default defineTransform({ schema: z.string() });
+export default defineTransform({ schema: s.string() });

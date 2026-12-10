@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import {
   defineJob,
   defineTask,
@@ -11,8 +11,8 @@ import {
 const task = defineTask({
   id: "email",
   version: "1",
-  input: z.string(),
-  output: z.string(),
+  input: s.string(),
+  output: s.string(),
   execution: "retryable",
   handler: async (input) => input,
 });

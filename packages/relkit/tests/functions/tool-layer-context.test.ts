@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { DispatcherBoundary } from "../../src/invocation/index.js";
-import { SchemaValidator, SchemaValidatorLive, z } from "../../src/schema/index.js";
+import { SchemaValidator, SchemaValidatorLive, s } from "../../src/schema/index.js";
 import { Effect, Layer } from "effect";
 import { defineFunction } from "../../src/functions/define-function.js";
 import { createFunctionToolInvokerEffect } from "../../src/functions/function-tool-runtime.js";
@@ -15,8 +15,8 @@ import {
 test("an Effect-created invoker uses services supplied when it runs", async () => {
   const target = defineFunction({
     id: "orders.lookup",
-    input: z.object({ id: z.string() }),
-    output: z.object({ id: z.string() }),
+    input: s.object({ id: s.string() }),
+    output: s.object({ id: s.string() }),
     handler: () => ({ id: "handler" }),
   });
   const operations: FunctionOperation[] = [];
@@ -59,8 +59,8 @@ test("an Effect-created invoker uses services supplied when it runs", async () =
 test("an Effect-created tool retains its dispatcher", async () => {
   const target = defineFunction({
     id: "orders.lookup",
-    input: z.object({ id: z.string() }),
-    output: z.object({ id: z.string() }),
+    input: s.object({ id: s.string() }),
+    output: s.object({ id: s.string() }),
     handler: () => ({ id: "handler" }),
   });
   let dispatches = 0;
@@ -102,8 +102,8 @@ test("an Effect-created tool retains its dispatcher", async () => {
 test("an Effect-created invoker uses a supplied schema validator", async () => {
   const target = defineFunction({
     id: "orders.lookup",
-    input: z.object({ id: z.string() }),
-    output: z.object({ id: z.string() }),
+    input: s.object({ id: s.string() }),
+    output: s.object({ id: s.string() }),
     handler: ({ id }) => ({ id }),
   });
   let validations = 0;
@@ -134,8 +134,8 @@ test("an Effect-created invoker uses a supplied schema validator", async () => {
 test("a derived tool resolves the dispatcher at invocation time", async () => {
   const target = defineFunction({
     id: "orders.lookup",
-    input: z.object({ id: z.string() }),
-    output: z.object({ id: z.string() }),
+    input: s.object({ id: s.string() }),
+    output: s.object({ id: s.string() }),
     handler: () => ({ id: "handler" }),
     tool: { description: "Lookup", sideEffect: "read", approval: "never" },
   });
@@ -157,8 +157,8 @@ test("a derived tool resolves the dispatcher at invocation time", async () => {
 test("a deferred invoker acquires and releases a scoped dispatcher per call", async () => {
   const target = defineFunction({
     id: "orders.lookup",
-    input: z.object({ id: z.string() }),
-    output: z.object({ id: z.string() }),
+    input: s.object({ id: s.string() }),
+    output: s.object({ id: s.string() }),
     handler: () => ({ id: "handler" }),
   });
   let acquisitions = 0;

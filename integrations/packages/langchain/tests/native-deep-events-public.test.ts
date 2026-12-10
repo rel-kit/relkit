@@ -1,7 +1,7 @@
 /** Exercises native deep events public behavior through the integration owner, preserving the original assertions and scoped test fixtures. */
 
 import { expect, test } from "vitest";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import type { BrowserMessage } from "relkit/contracts";
 import type { AgentExecutionEvent } from "relkit/agents";
 import { collectNativeEvents } from "../src/runtime-native-events.ts";
@@ -37,7 +37,7 @@ test("only exposes declared and validated custom events", async () => {
     () => undefined,
     undefined,
     () => undefined,
-    { status: z.object({ step: z.number() }) },
+    { status: s.object({ step: s.number() }) },
   );
 
   expect(events.map(({ value }) => value)).toEqual([

@@ -29,7 +29,6 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
     "Application model and compiler",
     [
       "relkit",
-      "@relkit/app",
       "relkit/contracts",
       "relkit/graph",
       "relkit/engine",

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { Effect, Exit, Layer } from "effect";
 import { defineErrorEffect } from "../../src/functions/define-error.js";
 import { defineFunction } from "../../src/functions/define-function.js";
@@ -21,8 +21,8 @@ test("composite operations emit one outcome for their own telemetry label", asyn
   });
   const target = defineFunction({
     id: "orders.lookup",
-    input: z.string(),
-    output: z.string(),
+    input: s.string(),
+    output: s.string(),
     handler: (value) => value,
   });
   await Effect.runPromise(
@@ -41,7 +41,7 @@ test("composite operations emit one outcome for their own telemetry label", asyn
     Effect.provide(
       defineErrorEffect({
         id: "orders.bad-retry",
-        data: z.string(),
+        data: s.string(),
         message: "Missing",
         retry: "soon" as never,
       }),

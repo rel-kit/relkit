@@ -1,20 +1,20 @@
 import { expect, test } from "bun:test";
 import { defineError, defineFunction } from "relkit/functions";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { handleTestRequest } from "../../src/application-http.ts";
 import { createTestRuntime, type TestRuntime } from "../../src/runtime.ts";
 import type { TestRoute } from "../../src/application-routes.ts";
 test("maps inferred declared errors in the in-process HTTP harness", async () => {
   const unavailable = defineError({
     id: "orders.unavailable",
-    data: z.object({ reason: z.string() }),
+    data: s.object({ reason: s.string() }),
     message: "Order unavailable",
     retry: "later",
   });
   const target = defineFunction({
     id: "orders.read",
-    input: z.object({}),
-    output: z.object({ ok: z.boolean() }),
+    input: s.object({}),
+    output: s.object({ ok: s.boolean() }),
     errors: [unavailable],
     handler: async () => new unavailable({ reason: "sold out" }),
   });
@@ -51,8 +51,8 @@ test("maps HTTP data into function input without exposing the request", async ()
   let observedContext: unknown;
   const target = defineFunction({
     id: "orders.request",
-    input: z.object({ value: z.string() }),
-    output: z.object({ ok: z.boolean() }),
+    input: s.object({ value: s.string() }),
+    output: s.object({ ok: s.boolean() }),
     handler: async (input, context) => {
       observedInput = input;
       observedContext = context;
@@ -87,8 +87,8 @@ test("maps HTTP data into function input without exposing the request", async ()
 test("answers a denied access rule with 401 when the application has no auth service", async () => {
   const target = defineFunction({
     id: "orders.admin",
-    input: z.object({}),
-    output: z.object({ ok: z.boolean() }),
+    input: s.object({}),
+    output: s.object({ ok: s.boolean() }),
     access: { roles: ["admin"] },
     handler: async () => ({ ok: true }),
   });
@@ -115,8 +115,8 @@ test("answers a denied access rule with 401 when the application has no auth ser
 test("returns validation 422 for invalid function input", async () => {
   const target = defineFunction({
     id: "orders.create",
-    input: z.object({ quantity: z.number().int().positive() }),
-    output: z.object({ accepted: z.boolean() }),
+    input: s.object({ quantity: s.number().int().positive() }),
+    output: s.object({ accepted: s.boolean() }),
     handler: async () => ({ accepted: true }),
   });
   const route: TestRoute = {

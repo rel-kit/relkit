@@ -59,11 +59,11 @@ test("publishes the core package before the creator that depends on it", async (
   expect(() =>
     checkManifests(
       items.map((item) =>
-        item.name === "@relkit/app" ? { ...item, name: "@relkit/legacy-app" } : item,
+        item.name === "@relkit/ai-sdk" ? { ...item, name: "@relkit/legacy-ai-sdk" } : item,
       ),
       manifest,
     ),
-  ).toThrow("Package name mismatch: packages/app");
+  ).toThrow("Package name mismatch: integrations/packages/ai-sdk");
 });
 
 test("tracked release notes exclude rebuild-dependent tarball hashes", () => {

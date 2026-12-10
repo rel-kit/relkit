@@ -28,7 +28,7 @@ export type {
  * @param schema - Compatible schema to project.
  * @param options - Optional input or output direction.
  * @returns A projection result with schema or structured reason.
- * @example getJsonSchema(z.string());
+ * @example getJsonSchema(s.string());
  */
 export function getJsonSchema(
   schema: StandardSchemaV1,
@@ -51,7 +51,7 @@ export function getJsonSchema(
  * Narrows a successful projection result.
  * @param result - Projection result to inspect.
  * @returns Whether the result contains a JSON Schema.
- * @example isJsonSchemaAvailable(getJsonSchema(z.string()));
+ * @example isJsonSchemaAvailable(getJsonSchema(s.string()));
  */
 export function isJsonSchemaAvailable(result: JsonSchemaResult): result is JsonSchemaAvailable {
   return runSchemaSync(isJsonSchemaAvailableEffect(result));
@@ -61,7 +61,7 @@ export function isJsonSchemaAvailable(result: JsonSchemaResult): result is JsonS
  * Checks projection availability inside Effect.
  * @param result - Projection result to inspect.
  * @returns Whether a JSON Schema is available.
- * @example Effect.runSync(isJsonSchemaAvailableEffect(getJsonSchema(z.string())));
+ * @example Effect.runSync(isJsonSchemaAvailableEffect(getJsonSchema(s.string())));
  */
 export function isJsonSchemaAvailableEffect(result: JsonSchemaResult): Effect.Effect<boolean> {
   return Effect.sync(() => result.ok);

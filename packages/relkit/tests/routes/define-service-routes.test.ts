@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { Effect } from "effect";
 import { defineEvent } from "../../src/events/index.js";
 import { defineFunction } from "../../src/functions/index.js";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { defineService } from "../../src/services/index.js";
 import {
   defineServiceRoutes,
@@ -13,12 +13,12 @@ import { RouteOperationError } from "../../src/routes/route-observability.js";
 
 const target = defineFunction({
   id: "orders.create",
-  input: z.object({}),
-  output: z.object({ ok: z.boolean() }),
+  input: s.object({}),
+  output: s.object({ ok: s.boolean() }),
   handler: async () => ({ ok: true }),
 });
 
-const event = defineEvent({ id: "orders.created", version: 1, input: z.object({}) });
+const event = defineEvent({ id: "orders.created", version: 1, input: s.object({}) });
 const orders = defineService({ functions: { create: target }, events: { created: event } });
 
 describe("defineServiceRoutes", () => {

@@ -38,7 +38,7 @@
       "guide": "docs/concepts/schemas",
       "apiPackage": "schema",
       "entrypoints": [
-        { "source": "packages/relkit/src/schema/builder.ts", "name": "z" },
+        { "source": "packages/relkit/src/schema/builder.ts", "name": "s" },
         { "source": "packages/relkit/src/schema/standard-schema.ts", "name": "validate" }
       ],
       "examples": ["examples/commerce/src/platform/schemas.ts"]

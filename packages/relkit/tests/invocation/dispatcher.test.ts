@@ -12,9 +12,9 @@ import {
   type LocalStructuredLogger,
   type InvocationTarget,
 } from "../../src/invocation/index.ts";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 
-const empty = z.object({});
+const empty = s.object({});
 
 function namedDispatcher(name: string): InvocationDispatcher {
   return {
@@ -29,7 +29,7 @@ describe("invocation dispatch scope", () => {
     const target: InvocationTarget = {
       id: "orders.lookup",
       input: empty,
-      output: z.string(),
+      output: s.string(),
       handler: () => "standalone",
     };
     const first = namedDispatcher("first");
@@ -51,8 +51,8 @@ describe("invocation dispatch scope", () => {
     let logger: LocalStructuredLogger | undefined;
     const target: InvocationTarget<number, { readonly value: number }> = {
       id: "orders.double",
-      input: z.number(),
-      output: z.object({ value: z.number() }),
+      input: s.number(),
+      output: s.object({ value: s.number() }),
       handler: (value, context) => {
         logger = context.log as LocalStructuredLogger;
         context.log.info("standalone", { value });
@@ -78,13 +78,13 @@ describe("invocation dispatch scope", () => {
     const child: InvocationTarget = {
       id: "orders.child",
       input: empty,
-      output: z.object({ ok: z.literal(true) }),
+      output: s.object({ ok: s.literal(true) }),
       handler: () => ({ ok: true }),
     };
     const parent: InvocationTarget = {
       id: "orders.parent",
       input: empty,
-      output: z.object({ ok: z.literal(true) }),
+      output: s.object({ ok: s.literal(true) }),
       handler: () => dispatchInvocation({ target: child, input: {} }),
     };
 

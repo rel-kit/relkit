@@ -5,7 +5,7 @@ import { defineEnv } from "relkit/config";
 import { defineEvent, defineEventFunction } from "relkit/events";
 import { postgres } from "../../integrations/packages/postgres/src/index.ts";
 import { defineFunction } from "relkit/functions";
-import { z } from "relkit/schema";
+import { s as z } from "relkit/schema";
 
 const event = defineEvent({ id: "order_created", input: z.object({ orderId: z.string() }) });
 const consumer = defineEventFunction({

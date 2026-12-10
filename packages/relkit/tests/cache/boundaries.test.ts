@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { Effect } from "effect";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import {
   CacheCapabilityError,
   CacheIncrementUnsupportedError,
@@ -56,8 +56,8 @@ describe("cache boundaries", () => {
           seen.push(options);
         },
       },
-      key: z.string(),
-      value: z.number(),
+      key: s.string(),
+      value: s.number(),
       descriptor: { defaultTtlMs: 100, maxTtlMs: 200 },
       onOperation: (event) => observations.push(event),
     });
@@ -72,8 +72,8 @@ describe("cache boundaries", () => {
     const client = createCacheClient({
       ownerId: "orders",
       cacheId: "prices",
-      keySchema: z.string(),
-      valueSchema: z.number(),
+      keySchema: s.string(),
+      valueSchema: s.number(),
       source: { capabilities: { increment: false }, get: () => "invalid" },
       onObservedEdge: (value) => edge.push(value),
       onOperation: ({ outcome }) => outcomes.push(outcome),
@@ -104,8 +104,8 @@ describe("cache boundaries", () => {
       ownerId: "orders",
       cacheId: "prices",
       source: { increment: () => "bad" },
-      keySchema: z.string(),
-      valueSchema: z.number(),
+      keySchema: s.string(),
+      valueSchema: s.number(),
       maxTtlMs: 5,
     });
     await expect(client.increment("sku", Infinity)).rejects.toThrow(
@@ -129,7 +129,7 @@ describe("cache boundaries", () => {
       source: {
         getOrSet: (_key: unknown, produce: () => Promise<unknown>) => produce(),
       },
-      valueSchema: z.number(),
+      valueSchema: s.number(),
     });
     const invalid = await Effect.runPromise(
       Effect.flip(getOrSetCacheEffect("sku", () => "bad").pipe(Effect.provide(layer))),

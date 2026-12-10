@@ -109,9 +109,9 @@ export const defineChannelEffect = Effect.fn("Realtime.defineChannel")(
  * @example
  * ```ts
  * import { defineChannel } from "relkit/realtime";
- * import { z } from "relkit/schema";
+ * import { s } from "relkit/schema";
  * const alerts = defineChannel({
- *   id: "alerts", params: z.object({}), events: { posted: z.string() },
+ *   id: "alerts", params: s.object({}), events: { posted: s.string() },
  * });
  * ```
  * @category Realtime

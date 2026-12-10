@@ -27,7 +27,7 @@ import { createDeterministicClock } from "../../../packages/testing/src/runtime-
 import { createTestRuntime } from "../../../packages/testing/src/index.ts";
 import { CONTRACT_VERSION, GRAPH_VERSION, type ProtocolId } from "relkit/contracts";
 import { hashGraph, type ApplicationGraph } from "relkit/graph";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { runtimeCohort } from "../runtime-cohort.ts";
 
 type Value = { readonly value: number };
@@ -52,10 +52,10 @@ interface EngineCapture {
   readonly context: (options: InvocationContextOptions) => EngineContext;
 }
 
-const valueInput = z.object({ value: z.number() });
-const valueOutput = z.object({ value: z.number() });
-const emptyInput = z.object({});
-const emptyOutput = z.object({ ok: z.literal(true) });
+const valueInput = s.object({ value: s.number() });
+const valueOutput = s.object({ value: s.number() });
+const emptyInput = s.object({});
+const emptyOutput = s.object({ ok: s.literal(true) });
 
 function ids(prefix = "engine"): InvocationIdSource {
   let invocation = 0;
@@ -230,7 +230,7 @@ describe("engine integration matrix", () => {
         id: "engine.declared-error",
         input: valueInput,
         output: valueOutput,
-        errors: [{ id: "orders.unavailable", data: z.object({ reason: z.string() }) }],
+        errors: [{ id: "orders.unavailable", data: s.object({ reason: s.string() }) }],
         handler: (_input: Value, context: EngineContext) => {
           context.log.warn("declared failure");
           throw declaredError("orders.unavailable");

@@ -26,14 +26,14 @@ export type AiSdkRuntime = AgentRuntimeAdapter<"ai-sdk", AiSdkAgentOptions, AiSd
  * ```ts
  * import { aiSdk } from "@relkit/ai-sdk";
  * import { defineAgent } from "relkit/agents";
- * import { z } from "relkit/schema";
+ * import { s } from "relkit/schema";
  *
  * const support = defineAgent({
  *   id: "support",
  *   runtime: aiSdk(),
  *   model: "default",
- *   input: z.object({ message: z.string() }),
- *   output: z.object({ answer: z.string() }),
+ *   input: s.object({ message: s.string() }),
+ *   output: s.object({ answer: s.string() }),
  *   instructions: "Reply briefly.",
  *   tools: [],
  *   limits: { maxSteps: 4, maxToolCalls: 2, timeoutMs: 30_000 },

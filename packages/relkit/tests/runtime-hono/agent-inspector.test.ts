@@ -5,7 +5,7 @@ import type {
   JournalRecord,
 } from "../../src/agents/index.js";
 import type { RegistrationPlan } from "../../src/graph/index.js";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { Hono } from "hono";
 import {
   INSPECTION_AUTHORIZE,
@@ -104,8 +104,8 @@ test("Inspector agent endpoints retain production bearer protection", async () =
 });
 
 function options(): RouteMaterializationOptions {
-  const input = z.string();
-  const output = z.string();
+  const input = s.string();
+  const output = s.string();
   return {
     plan: plan(),
     manifest: {

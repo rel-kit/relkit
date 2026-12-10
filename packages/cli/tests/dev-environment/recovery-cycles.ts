@@ -16,8 +16,8 @@ export const environmentSource = (required: boolean) =>
 
 /** Creates a valid public function returning either its runtime env or an explicit source marker. */
 export const handlerSource = (marker?: string) =>
-  'import { defineFunction } from "relkit/functions";\nimport { z } from "relkit/schema";\n' +
-  'export default defineFunction({ id:"hello.greet", input:z.object({}), output:z.object({message:z.string()}), ' +
+  'import { defineFunction } from "relkit/functions";\nimport { s } from "relkit/schema";\n' +
+  'export default defineFunction({ id:"hello.greet", input:s.object({}), output:s.object({message:s.string()}), ' +
   `handler:async (_input, context)=>({message:${marker === undefined ? "String(context.env.RECOVERY_VALUE)" : JSON.stringify(marker)}}) });\n`;
 
 /**

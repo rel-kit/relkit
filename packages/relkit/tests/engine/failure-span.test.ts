@@ -1,7 +1,7 @@
 /** The invocation span names how an invocation failed without carrying the cause's text. */
 import { defineError, defineFunction, fail } from "../../src/app/index.js";
 import { createObservabilityCollector } from "../../src/observability/index.js";
-import { z } from "../../src/schema/index.js";
+import { s as z } from "../../src/schema/index.js";
 import { expect, test } from "vitest";
 import { invokeFunction } from "../../src/engine/index.js";
 import { invocationTarget } from "./fixtures.js";

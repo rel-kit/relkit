@@ -38,7 +38,7 @@ import { Note } from "./entities/note.entity.js";
 export default defineDatabase({ entities: { notes: Note } });
 `,
     "src/notes/functions/add.function.ts": `import { defineFunction } from "relkit/functions";
-import { z } from "relkit/schema";
+import { s as z } from "relkit/schema";
 
 export default defineFunction({
   id: "notes.add",
@@ -48,7 +48,7 @@ export default defineFunction({
 });
 `,
     "src/notes/functions/get.function.ts": `import { defineFunction } from "relkit/functions";
-import { z } from "relkit/schema";
+import { s as z } from "relkit/schema";
 
 export default defineFunction({
   id: "notes.get",
@@ -59,7 +59,7 @@ export default defineFunction({
 });
 `,
     "src/notes/functions/list.function.ts": `import { defineFunction } from "relkit/functions";
-import { z } from "relkit/schema";
+import { s as z } from "relkit/schema";
 
 export default defineFunction({
   id: "notes.list",

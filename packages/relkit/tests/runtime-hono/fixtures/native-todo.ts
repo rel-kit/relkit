@@ -4,7 +4,7 @@ import { langchain } from "@relkit/langchain";
 import { type AgentExecutionEvent } from "../../../src/agents/index.js";
 import { invokeAgent, type AgentContentSink } from "@relkit/langchain";
 import { createLocalAgentStateProvider } from "../../../src/providers-local/index.js";
-import { z } from "../../../src/schema/index.js";
+import { s } from "../../../src/schema/index.js";
 import { todoListMiddleware } from "langchain";
 import { createTodoTestModel } from "../deepagent-test-model.ts";
 import { createAgUiApp as createApp } from "../optional-app-fixture.js";
@@ -16,8 +16,8 @@ const scripted = createTodoTestModel(expectedStates);
 const agent = defineAgent({
   id: "support.echo",
   runtime: langchain({ model: scripted.model, middleware: [todoListMiddleware()] }),
-  input: z.object({ message: z.string() }),
-  output: z.object({ answer: z.string() }),
+  input: s.object({ message: s.string() }),
+  output: s.object({ answer: s.string() }),
   instructions: "Track the order with the todo list, then answer.",
   tools: [],
   limits: { maxSteps: 5, maxToolCalls: 4, timeoutMs: 10_000 },

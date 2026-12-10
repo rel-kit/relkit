@@ -2,7 +2,7 @@
 import { defineAgent } from "relkit/agents";
 import { langchain } from "../src/index.ts";
 import { expect, test } from "vitest";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { todoListMiddleware } from "langchain";
 import { invokeAgent } from "../src/index.ts";
 import { type AgentExecutionEvent } from "relkit/agents";
@@ -110,8 +110,8 @@ function todoAgentFixture() {
   const agent = defineAgent({
     id: "support.todos",
     runtime: langchain({ model: model.model, middleware: [todos] }),
-    input: z.object({ message: z.string() }),
-    output: z.object({ answer: z.string() }),
+    input: s.object({ message: s.string() }),
+    output: s.object({ answer: s.string() }),
     instructions: "Use the todo list for this request.",
     tools: [],
     limits: { maxSteps: 5, maxToolCalls: 4, timeoutMs: 1_000 },

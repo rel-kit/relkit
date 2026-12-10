@@ -11,7 +11,7 @@ import { createLocalRealtimeProvider } from "relkit/providers-local";
 import { defineChannel } from "relkit/realtime";
 import type { RealtimeProvider } from "relkit/realtime/provider";
 import { createApp } from "relkit/runtime-hono";
-import { z } from "relkit/schema";
+import { s as z } from "relkit/schema";
 import {
   channelPlan,
   manifest,

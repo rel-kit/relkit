@@ -4,7 +4,7 @@ import { defineEvent, defineEventFunction } from "relkit/events";
 import { defineFunction } from "relkit/functions";
 import { defineJob, defineTask } from "relkit/jobs";
 import { defineRoute, http } from "relkit/routes";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { hashGraph as canonicalGraphHash } from "relkit/graph";
 import {
   NORMALIZE_CODES,
@@ -12,8 +12,8 @@ import {
   normalizeCompilation,
 } from "../../packages/cli/src/compiler/index.ts";
 
-const input = z.object({ id: z.string() });
-const output = z.object({ ok: z.boolean() });
+const input = s.object({ id: s.string() });
+const output = s.object({ ok: s.boolean() });
 
 function values() {
   const target = defineFunction({

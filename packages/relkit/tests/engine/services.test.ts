@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { Deferred, Effect, Fiber, Layer } from "effect";
 import { TestClock } from "effect/testing";
 import { AdmissionService, admissionLayer } from "../../src/engine/concurrency.js";
@@ -106,8 +106,8 @@ describe("engine service lifetimes", () => {
       const value = yield* invocation.invoke({
         target: {
           id: "orders.echo",
-          input: z.number(),
-          output: z.number(),
+          input: s.number(),
+          output: s.number(),
           handler: (input) => input,
         },
         input: 7,

@@ -4,7 +4,7 @@ import { langchain } from "../src/adapter.js";
 import { Effect } from "effect";
 import { expect, test } from "vitest";
 import { defineFunction } from "relkit/functions";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { defineTool } from "relkit/tools";
 import {
   findModelToolEffect,
@@ -87,8 +87,8 @@ test("tool execution Effect validates and invokes an allowed tool", async () => 
 function allowedToolFixture() {
   const target = defineFunction({
     id: "orders.lookup",
-    input: z.object({ id: z.string() }),
-    output: z.object({ state: z.string() }),
+    input: s.object({ id: s.string() }),
+    output: s.object({ state: s.string() }),
     handler: async ({ id }) => ({ state: id }),
   });
   const tool = defineTool({
@@ -110,8 +110,8 @@ function allowedToolRunFixture() {
     agent: defineAgent({
       id: "allowed.tool.fixture",
       runtime: langchain(),
-      input: z.object({ prompt: z.string() }),
-      output: z.object({ answer: z.string() }),
+      input: s.object({ prompt: s.string() }),
+      output: s.object({ answer: s.string() }),
       instructions: "Use the selected tool.",
       tools: [tool],
       limits: { maxSteps: 1, maxToolCalls: 1, timeoutMs: 1000 },

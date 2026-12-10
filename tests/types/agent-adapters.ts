@@ -13,7 +13,7 @@ import {
   type AgentToolBridge,
   type AgentToolOutcome,
 } from "relkit/agent-adapters";
-import { z } from "relkit/schema";
+import { s as z } from "relkit/schema";
 
 const portable = {
   input: z.object({ message: z.string() }),

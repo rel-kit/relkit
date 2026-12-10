@@ -5,7 +5,7 @@ import { defineFunction } from "../../src/app/index.js";
 import { invokeFunction, type InvocationTarget } from "../../src/engine/index.js";
 import type { RegistrationPlan } from "../../src/graph/index.js";
 import { defineMiddleware, http } from "../../src/routes/index.js";
-import { z } from "../../src/schema/index.js";
+import { s as z } from "../../src/schema/index.js";
 import { materializeRoutes, type RuntimeManifest } from "../../src/runtime-hono/materialize-routes";
 import { runtimeCohort } from "./test-cohort.ts";
 

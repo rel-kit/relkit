@@ -35,12 +35,7 @@ export function routeSourceFindings(
       !typescript.isStringLiteral(statement.moduleSpecifier)
     )
       continue;
-    if (
-      !["relkit/routes", "relkit", "@relkit/app/routes", "@relkit/app"].includes(
-        statement.moduleSpecifier.text,
-      )
-    )
-      continue;
+    if (!["relkit/routes", "relkit"].includes(statement.moduleSpecifier.text)) continue;
     const bindings = statement.importClause?.namedBindings;
     if (bindings && typescript.isNamespaceImport(bindings)) namespaces.add(bindings.name.text);
     if (bindings && typescript.isNamedImports(bindings)) {

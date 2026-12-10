@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { Effect } from "effect";
-import { z } from "../../src/schema/index.js";
+import { s as z } from "../../src/schema/index.js";
 import {
   defineEventFunction,
   defineEventFunctionEffect,

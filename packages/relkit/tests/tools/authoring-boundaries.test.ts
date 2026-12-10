@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { defineError, defineFunction } from "../../src/functions/index.js";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { Cause, Effect, Exit } from "effect";
 import { bindDescriptorIdentity } from "../../src/invocation/index.js";
 import {
@@ -14,13 +14,13 @@ import { resolveToolTarget, resolveToolTargetEffect } from "../../src/tools/runt
 import { isFunctionTarget, isRecord } from "../../src/tools/tool-predicates.js";
 import { toolAttempt, ToolOperationFailure } from "../../src/tools/tool-observability.js";
 
-const input = z.object({ id: z.string() });
-const output = z.object({ id: z.string() });
+const input = s.object({ id: s.string() });
+const output = s.object({ id: s.string() });
 
 test("optional descriptor IDs and declared errors survive target copying", () => {
   const unavailable = defineError({
     id: "orders.unavailable",
-    data: z.object({}),
+    data: s.object({}),
     message: "Unavailable",
   });
   const target = defineFunction({

@@ -10,7 +10,7 @@ import {
 import { defineGraph, defineGraphNode } from "../../integrations/packages/langchain/src/index.ts";
 import { normalizeCompilation } from "../../packages/cli/src/compiler/index.ts";
 import { readFacts } from "../../packages/cli/src/compiler/discovery/source-facts.ts";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 export function case1Workflow() {
   const source = ts.createSourceFile(
     "src/order.agent.ts",
@@ -30,18 +30,18 @@ export function case1Workflow() {
 }
 
 export function case2Workflow() {
-  const state = new StateSchema({ input: z.string(), output: z.string().optional() });
+  const state = new StateSchema({ input: s.string(), output: s.string().optional() });
   const run = defineGraphNode({
     id: "run",
-    input: z.object({ input: z.string() }),
-    output: z.object({ output: z.string() }),
+    input: s.object({ input: s.string() }),
+    output: s.object({ output: s.string() }),
     handler: ({ input }) => ({ output: input }),
   });
   const graph = defineGraph({
     id: "review-graph",
     state,
-    input: z.object({ input: z.string() }),
-    output: z.object({ output: z.string() }),
+    input: s.object({ input: s.string() }),
+    output: s.object({ output: s.string() }),
     nodes: [run],
     edges: (edge) => edge.addEdge(START, "run").addEdge("run", END),
     limits: { maxSteps: 3, maxToolCalls: 1, timeoutMs: 1_000 },
@@ -103,25 +103,25 @@ export function case3Workflow() {
 
 /** Constructs the original scenario without evaluating runtime callbacks. */
 function inspectorWorkflowFixture() {
-  const state = new StateSchema({ input: z.string(), output: z.string().optional() });
+  const state = new StateSchema({ input: s.string(), output: s.string().optional() });
   const first = defineGraphNode({
     id: "first",
-    input: z.object({ input: z.string() }),
-    output: z.object({ output: z.string() }),
+    input: s.object({ input: s.string() }),
+    output: s.object({ output: s.string() }),
     handler: ({ input }) => ({ output: input }),
   });
   const second = defineGraphNode({
     id: "second",
-    input: z.object({ input: z.string() }),
-    output: z.object({ output: z.string() }),
+    input: s.object({ input: s.string() }),
+    output: s.object({ output: s.string() }),
     handler: ({ input }) => ({ output: input }),
   });
   let routeCalls = 0;
   const graph = defineGraph({
     id: "inspector-workflow",
     state,
-    input: z.object({ input: z.string() }),
-    output: z.object({ output: z.string() }),
+    input: s.object({ input: s.string() }),
+    output: s.object({ output: s.string() }),
     nodes: [first, second],
     edges: (edge) =>
       edge

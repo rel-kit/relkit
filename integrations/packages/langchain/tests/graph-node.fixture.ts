@@ -1,7 +1,7 @@
 /** Creates isolated native graph node fixtures; each caller owns the returned model, state and provider observations. */
 
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 
-export const input = z.object({ summary: z.string() });
+export const input = s.object({ summary: s.string() });
 
-export const output = z.object({ approved: z.boolean() });
+export const output = s.object({ approved: s.boolean() });

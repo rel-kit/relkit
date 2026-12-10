@@ -80,7 +80,7 @@ export class DeclaredError<Id extends string = string, Data = unknown> extends E
  * @example
  * const NotFound = Effect.runSync(defineErrorEffect({
  *   id: "orders.not-found",
- *   data: z.object({ orderId: z.string() }),
+ *   data: s.object({ orderId: s.string() }),
  *   message: ({ orderId }) => `Order ${orderId} was not found`,
  * }));
  * new NotFound({ orderId: "order-1" });
@@ -194,9 +194,9 @@ export const defineErrorEffect = Effect.fn("functions.error.define")(
  * @example
  * ```ts
  * import { defineError } from "relkit/functions";
- * import { z } from "relkit/schema";
+ * import { s } from "relkit/schema";
  * const NotFound = defineError({
- *   id: "orders.not-found", data: z.object({ id: z.string() }), message: "Missing",
+ *   id: "orders.not-found", data: s.object({ id: s.string() }), message: "Missing",
  * });
  * const error = new NotFound({ id: "order-1" });
  * ```

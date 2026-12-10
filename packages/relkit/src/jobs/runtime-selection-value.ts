@@ -130,10 +130,7 @@ function taskBuildId(taskId: string, manifest: JobsManifestLike | undefined): st
 }
 function taskPolicy(taskId: string, manifest: JobsManifestLike | undefined): unknown {
   const policy = manifest?.tasks?.find((task) => task.id === taskId)?.policy;
-  if (!isRecord(policy)) return policy;
-  // `logging` is deprecated and has no effect; a backend never receives it.
-  const { logging: _logging, ...sent } = policy;
-  return sent;
+  return policy;
 }
 function taskPolicyFromJob(job: JobDescriptorAny | undefined): unknown {
   const task = job?.task as (TaskRefAny & Record<string, unknown>) | undefined;

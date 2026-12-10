@@ -1,7 +1,7 @@
 import { defineFunction, defineService } from "../../src/app/index.js";
 import { dispatchInvocation } from "../../src/invocation/index.js";
 import { createObservabilityCollector } from "../../src/observability/index.js";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { describe, expect, test } from "vitest";
 import {
   createInspectableObservabilityHooks,
@@ -15,8 +15,8 @@ describe("versioned invocation observability hooks", () => {
   test("attaches service and member identity to invocation and spans", async () => {
     const target = defineFunction({
       id: "orders.get",
-      input: z.object({}),
-      output: z.object({ ok: z.boolean() }),
+      input: s.object({}),
+      output: s.object({ ok: s.boolean() }),
       handler: () => ({ ok: true }),
     });
     const service = defineService({ id: "orders", functions: { get: target } });
@@ -52,8 +52,8 @@ describe("versioned invocation observability hooks", () => {
     await invokeFunction(
       invocationTarget({
         id: "orders.observe",
-        input: z.object({ value: z.number() }),
-        output: z.object({ value: z.number() }),
+        input: s.object({ value: s.number() }),
+        output: s.object({ value: s.number() }),
         handler: (input: unknown) => ({ value: (input as { value: number }).value + 1 }),
       }),
       { value: 1 },
@@ -87,8 +87,8 @@ describe("versioned invocation observability hooks", () => {
     await invokeFunction(
       invocationTarget({
         id: "orders.collect",
-        input: z.number(),
-        output: z.number(),
+        input: s.number(),
+        output: s.number(),
         handler: (value: unknown) => value,
       }),
       1,
@@ -109,8 +109,8 @@ describe("versioned invocation observability hooks", () => {
     await invokeFunction(
       invocationTarget({
         id: "orders.capture",
-        input: z.object({ password: z.string(), value: z.number() }),
-        output: z.object({ ok: z.boolean(), token: z.string() }),
+        input: s.object({ password: s.string(), value: s.number() }),
+        output: s.object({ ok: s.boolean(), token: s.string() }),
         handler: () => ({ ok: true, token: "secret-result" }),
       }),
       { password: "secret-input", value: 1 },
@@ -140,15 +140,15 @@ describe("versioned invocation observability hooks", () => {
     const hooks = createInspectableObservabilityHooks();
     const child = {
       id: "orders.child",
-      input: z.number(),
-      output: z.number(),
+      input: s.number(),
+      output: s.number(),
       handler: (input: unknown) => (input as number) + 1,
     };
     await invokeFunction(
       invocationTarget({
         id: "orders.parent",
-        input: z.number(),
-        output: z.number(),
+        input: s.number(),
+        output: s.number(),
         handler: async () => {
           return (await dispatchInvocation({ target: child, input: 1 })) as number;
         },
@@ -165,14 +165,14 @@ describe("versioned invocation observability hooks", () => {
     const hooks = createInspectableObservabilityHooks();
     const child = defineFunction({
       id: "orders.product",
-      input: z.object({}),
-      output: z.object({ sku: z.string() }),
+      input: s.object({}),
+      output: s.object({ sku: s.string() }),
       handler: () => ({ sku: "sku-1" }),
     });
     const parent = defineFunction({
       id: "orders.get",
-      input: z.object({}),
-      output: z.object({ sku: z.string() }),
+      input: s.object({}),
+      output: s.object({ sku: s.string() }),
       dependencies: { functions: { product: child } },
       handler: (_input, context) => context.functions.product({}),
     });

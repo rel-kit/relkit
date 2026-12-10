@@ -2,7 +2,7 @@ import type { StandardFailure } from "./standard-schema.types.js";
 
 /**
  * Compatibility error thrown when parsing returns validation issues.
- * @example try { z.string().parse(1); } catch (error) { console.error(error); }
+ * @example try { s.string().parse(1); } catch (error) { console.error(error); }
  */
 export class SchemaValidationError extends TypeError {
   readonly issues: StandardFailure["issues"];

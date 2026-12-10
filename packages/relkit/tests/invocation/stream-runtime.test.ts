@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { Effect, Layer } from "effect";
 import {
   InvocationTelemetry,
@@ -89,7 +89,7 @@ describe("invocation streams", () => {
     })();
     const stream = managedValidatedStream<number>({
       source,
-      schema: z.number(),
+      schema: s.number(),
       maxItemBytes: 10,
       idleMs: 1000,
       abort: () => events.push("abort"),
@@ -118,7 +118,7 @@ describe("invocation streams", () => {
     })();
     const stream = managedValidatedStream<number>({
       source,
-      schema: z.number(),
+      schema: s.number(),
       maxItemBytes: 10,
       idleMs: 1000,
       abort: () => events.push("abort"),
@@ -140,7 +140,7 @@ describe("invocation streams", () => {
       source: (async function* () {
         yield "x".repeat(20);
       })(),
-      schema: z.string(),
+      schema: s.string(),
       maxItemBytes: 10,
       idleMs: 1000,
       abort: (reason) => aborted.push(reason),
@@ -159,7 +159,7 @@ describe("invocation streams", () => {
       source: (async function* () {
         yield 1;
       })(),
-      schema: z.number(),
+      schema: s.number(),
       maxItemBytes: 10,
       idleMs: 1000,
       abort: (reason) => aborted.push(reason),
@@ -175,7 +175,7 @@ describe("invocation streams", () => {
   });
 
   test("recognizes stream output descriptors", () => {
-    expect(isStreamOutput({ kind: "stream", item: z.number() })).toBe(true);
+    expect(isStreamOutput({ kind: "stream", item: s.number() })).toBe(true);
     expect(isStreamOutput({ kind: "stream", item: null })).toBe(false);
     expect(isStreamOutput(null)).toBe(false);
   });

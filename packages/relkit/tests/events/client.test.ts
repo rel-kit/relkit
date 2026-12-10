@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { createSpanId, createTraceId } from "../../src/contracts/index.js";
 import {
   completeSpan,
@@ -14,7 +14,7 @@ import {
   type EventProvider,
 } from "../../src/events/client.js";
 
-const payload = z.object({ orderId: z.string(), totalCents: z.number() });
+const payload = s.object({ orderId: s.string(), totalCents: s.number() });
 
 describe("event Promise client", () => {
   test("validates and returns the correlated versioned envelope", async () => {

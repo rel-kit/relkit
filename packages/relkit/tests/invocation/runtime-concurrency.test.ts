@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import {
   createStandaloneDispatcher,
   currentInvocationDispatcher,
@@ -7,7 +7,7 @@ import {
   type InvocationTarget,
 } from "../../src/invocation/index.ts";
 
-const empty = z.object({});
+const empty = s.object({});
 
 describe("standalone descriptor runtime concurrency and cancellation", () => {
   test("keeps concurrent standalone runtimes isolated", async () => {
@@ -19,7 +19,7 @@ describe("standalone descriptor runtime concurrency and cancellation", () => {
     const child: InvocationTarget = {
       id: "orders.runtime-child",
       input: empty,
-      output: z.string(),
+      output: s.string(),
       handler: async (_input, context) => {
         started += 1;
         if (started === 2) bothStarted();
@@ -30,7 +30,7 @@ describe("standalone descriptor runtime concurrency and cancellation", () => {
     const parent: InvocationTarget = {
       id: "orders.runtime-parent",
       input: empty,
-      output: z.string(),
+      output: s.string(),
       handler: () => dispatchInvocation({ target: child, input: {} }),
     };
     const first = createStandaloneDispatcher({ env: { runtime: "first" } });
@@ -52,7 +52,7 @@ describe("standalone descriptor runtime concurrency and cancellation", () => {
     const child: InvocationTarget = {
       id: "orders.cancel-child",
       input: empty,
-      output: z.object({ ok: z.literal(true) }),
+      output: s.object({ ok: s.literal(true) }),
       handler: (_input, context) =>
         new Promise((_resolve, reject) => {
           childStarted();
@@ -69,7 +69,7 @@ describe("standalone descriptor runtime concurrency and cancellation", () => {
     const parent: InvocationTarget = {
       id: "orders.cancel-parent",
       input: empty,
-      output: z.object({ ok: z.literal(true) }),
+      output: s.object({ ok: s.literal(true) }),
       handler: () => dispatchInvocation({ target: child, input: {} }),
     };
     const execution = createStandaloneDispatcher({ signal: controller.signal }).dispatch({

@@ -1,15 +1,15 @@
 /** Exercises native graph definition effect behavior through the integration owner, preserving the original assertions and scoped test fixtures. */
 
 import { END, START, StateSchema } from "@langchain/langgraph";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { Effect, Result } from "effect";
 import { expect, test } from "vitest";
 import { defineGraphNode } from "../src/define-graph-node.js";
 import { prepareGraphDefinition, prepareGraphDefinitionEffect } from "../src/graph-definition.js";
 
-const state = new StateSchema({ value: z.string(), result: z.string().optional() });
-const input = z.object({ value: z.string() });
-const output = z.object({ result: z.string() });
+const state = new StateSchema({ value: s.string(), result: s.string().optional() });
+const input = s.object({ value: s.string() });
+const output = s.object({ result: s.string() });
 const node = defineGraphNode({
   id: "step",
   input,

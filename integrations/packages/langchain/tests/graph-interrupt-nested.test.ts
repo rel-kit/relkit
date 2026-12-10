@@ -11,7 +11,7 @@ import {
   StateSchema,
   interrupt,
 } from "@langchain/langgraph";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import {
   AgentRuntimeError,
   GraphInterruptedError,
@@ -107,13 +107,13 @@ async function caseMatchesNativePauseValueAndResumeResult() {
  * @returns The scenario graph and its directly observed native state.
  */
 function nestedReviewFixture() {
-  const state = new StateSchema({ prompt: z.string(), approved: z.boolean().optional() });
+  const state = new StateSchema({ prompt: s.string(), approved: s.boolean().optional() });
   let entries = 0;
   const review = defineGraphNode({
     id: "review",
-    input: z.object({ prompt: z.string() }),
-    output: z.object({ approved: z.boolean() }),
-    resume: z.boolean(),
+    input: s.object({ prompt: s.string() }),
+    output: s.object({ approved: s.boolean() }),
+    resume: s.boolean(),
     handler: () => {
       entries += 1;
       return { approved: interrupt({ question: "Approve nested work?" }) as boolean };
@@ -122,8 +122,8 @@ function nestedReviewFixture() {
   const child = defineGraph({
     id: "child-review",
     state,
-    input: z.object({ prompt: z.string() }),
-    output: z.object({ approved: z.boolean() }),
+    input: s.object({ prompt: s.string() }),
+    output: s.object({ approved: s.boolean() }),
     nodes: [review],
     edges: (edge) => edge.addEdge(START, "review").addEdge("review", END),
     limits,
@@ -131,8 +131,8 @@ function nestedReviewFixture() {
   const parent = defineGraph({
     id: "parent-review",
     state,
-    input: z.object({ prompt: z.string() }),
-    output: z.object({ approved: z.boolean() }),
+    input: s.object({ prompt: s.string() }),
+    output: s.object({ approved: s.boolean() }),
     nodes: [child.asGraphNode({ id: "nested" })],
     edges: (edge) => edge.addEdge(START, "nested").addEdge("nested", END),
     checkpointer: new MemorySaver(),
@@ -145,7 +145,7 @@ function nestedReviewFixture() {
  * @returns The scenario graph and its directly observed native state.
  */
 function parityReviewFixture() {
-  const state = new StateSchema({ prompt: z.string(), answer: z.boolean().optional() });
+  const state = new StateSchema({ prompt: s.string(), answer: s.boolean().optional() });
   const action = () => ({ answer: interrupt({ question: "Approve?" }) as boolean });
   const directSaver = new MemorySaver();
   const direct = new StateGraph({ state })
@@ -155,16 +155,16 @@ function parityReviewFixture() {
     .compile({ checkpointer: directSaver });
   const node = defineGraphNode({
     id: "review",
-    input: z.object({ prompt: z.string() }),
-    output: z.object({ answer: z.boolean() }),
-    resume: z.boolean(),
+    input: s.object({ prompt: s.string() }),
+    output: s.object({ answer: s.boolean() }),
+    resume: s.boolean(),
     handler: action,
   });
   const graph = defineGraph({
     id: "interrupt-parity",
     state,
-    input: z.object({ prompt: z.string() }),
-    output: z.object({ answer: z.boolean() }),
+    input: s.object({ prompt: s.string() }),
+    output: s.object({ answer: s.boolean() }),
     nodes: [node],
     edges: (edge) => edge.addEdge(START, "review").addEdge("review", END),
     checkpointer: new MemorySaver(),

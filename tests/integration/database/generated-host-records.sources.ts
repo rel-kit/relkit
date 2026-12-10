@@ -7,7 +7,7 @@ export default defineService({ functions: { probe } });
 `,
   "src/services/records/functions/probe.function.ts": `/** Dispatches controlled database acceptance modes and returns the record count. */
 import { defineFunction } from "relkit/functions";
-import { z } from "relkit/schema";
+import { s as z } from "relkit/schema";
 export default defineFunction({
   // Mutation modes exercise commit, rollback and numeric precision; read only counts.
   input: z.object({ mode: z.union([z.literal("write"), z.literal("rollback"), z.literal("read"), z.literal("numeric")]) }),

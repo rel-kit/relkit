@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import {
   authorizeJobAccess,
   defineJob,
@@ -11,8 +11,8 @@ import {
 const task = defineTask({
   id: "orders.authorize",
   version: "1",
-  input: z.string(),
-  output: z.string(),
+  input: s.string(),
+  output: s.string(),
   handler: async (input) => input,
 });
 

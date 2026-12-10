@@ -21,7 +21,6 @@ import type {
   TaskFailureHook,
   TaskHandler,
   TaskHandlerResult,
-  TaskLogging,
   TaskObservation,
   TaskStartHook,
   TaskSuccessHook,
@@ -39,7 +38,6 @@ export type {
   TaskFailureHook,
   TaskHandler,
   TaskHandlerResult,
-  TaskLogging,
   TaskObservation,
   TaskStartHook,
   TaskSuccessHook,
@@ -100,12 +98,6 @@ export interface DefineTaskOptions<
   readonly maxDuration?: DurationInput;
   /** Longest total time from the acceptance of a run, including delays, sleep and retries. */
   readonly maxElapsed?: DurationInput;
-  /**
-   * Has no effect: no jobs backend reads it. It is still accepted and shown in the graph.
-   * @deprecated The option has no effect and will be removed in a later version. Remove it from
-   *   the task; `relkit check` warns with `RELKIT_DEPRECATED_TASK_LOGGING` while it is set.
-   */
-  readonly logging?: TaskLogging;
   /** Runs before the handler starts, with the validated input. */
   readonly onStart?: TaskStartHook<InputSchema, Dependencies>;
   /** Runs after the handler returns and its output is validated. */
@@ -191,7 +183,6 @@ export interface TaskDescriptor<
   readonly concurrency?: TaskConcurrency<CanonicalInputKey<InputSchema>>;
   readonly maxDuration?: DurationInput;
   readonly maxElapsed?: DurationInput;
-  readonly logging?: TaskLogging;
   readonly onStart?: TaskStartHook<InputSchema, Dependencies>;
   readonly onSuccess?: TaskSuccessHook<OutputSchema, Dependencies>;
   readonly onFailure?: TaskFailureHook<Dependencies>;
@@ -225,7 +216,6 @@ export type TaskDescriptorAny = DescriptorBase<"task", string> &
     readonly concurrency?: TaskConcurrency | undefined;
     readonly maxDuration?: DurationInput | undefined;
     readonly maxElapsed?: DurationInput | undefined;
-    readonly logging?: TaskLogging | undefined;
     readonly onStart?: (...args: never[]) => Promise<void>;
     readonly onSuccess?: (...args: never[]) => Promise<void>;
     readonly onFailure?: (...args: never[]) => Promise<void>;

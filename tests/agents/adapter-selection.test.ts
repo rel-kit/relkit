@@ -61,7 +61,7 @@ test("every member the generated server reads from an adapter's runtime entry ex
 test("the engine target of an agent with a bucket backend accepts a resume reply", async () => {
   const { SERVER_AGENT_REGISTRATION_SOURCE } =
     await import("../../packages/cli/src/commands/build-server-registration.ts");
-  const { z } = await import("../../packages/relkit/src/schema/index.ts");
+  const { s: z } = await import("../../packages/relkit/src/schema/index.ts");
   const { validate } = await import("../../packages/relkit/src/schema/index.ts");
   const agent = { input: z.object({ message: z.string() }), output: z.object({}), backend: {} };
   const executableManifest = { functions: {} as Record<string, unknown>, targets: {} as any };

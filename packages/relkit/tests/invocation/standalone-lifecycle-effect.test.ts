@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
 import { Effect, Fiber, Layer } from "effect";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { defaultRunner } from "../../src/invocation/validation.js";
 import {
   StandaloneLifecycleFailure,
@@ -14,8 +14,8 @@ function options() {
   return {
     target: {
       id: "tasks.run",
-      input: z.number(),
-      output: z.number(),
+      input: s.number(),
+      output: s.number(),
       handler: (value: number) => value + 1,
     },
     input: 1,

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { defineFunction } from "../../src/functions/define-function.js";
 import { createFunctionTool } from "../../src/functions/function-tool.js";
 
@@ -7,8 +7,8 @@ test("on-write approval and tool hooks transform the dispatched value", async ()
   const stages: string[] = [];
   const target = defineFunction({
     id: "orders.lookup",
-    input: z.object({ id: z.string() }),
-    output: z.object({ id: z.string() }),
+    input: s.object({ id: s.string() }),
+    output: s.object({ id: s.string() }),
     handler: ({ id }) => {
       stages.push(`handler:${id}`);
       return { id };
@@ -49,8 +49,8 @@ test("on-write approval and tool hooks transform the dispatched value", async ()
 test("on-write policy lets read-only tools run without approval", async () => {
   const target = defineFunction({
     id: "orders.lookup",
-    input: z.object({ id: z.string() }),
-    output: z.object({ id: z.string() }),
+    input: s.object({ id: s.string() }),
+    output: s.object({ id: s.string() }),
     handler: ({ id }) => ({ id }),
   });
   const tool = createFunctionTool({

@@ -15,8 +15,6 @@ export function startupFixture() {
   const adapter = join(root, "node_modules/@fixture/adapter");
   const sdk = join(adapter, "node_modules/fixture-sdk");
   mkdirSync(sdk, { recursive: true });
-  mkdirSync(join(root, "node_modules/@relkit"), { recursive: true });
-  symlinkSync(join(repository, "packages/app"), join(root, "node_modules/@relkit/app"), "dir");
   symlinkSync(join(repository, "packages/relkit"), join(root, "node_modules/relkit"), "dir");
   symlinkSync(join(repository, "node_modules/effect"), join(root, "node_modules/effect"), "dir");
   writeFileSync(join(root, "package.json"), '{"name":"startup-consumer","type":"module"}');

@@ -1,7 +1,7 @@
 /** Checks generic descriptor schema and value validation while retaining original error diagnostics. */
 import { expect, test } from "vitest";
 import { Effect, Metric, Tracer } from "effect";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import {
   assertAgentSchema,
   assertAgentSchemaEffect,
@@ -16,7 +16,7 @@ import {
 } from "../../src/agents/agent-validation.js";
 
 test("validates authoring values through Effect and synchronous adapters", () => {
-  const schema = z.string();
+  const schema = s.string();
   expect(Effect.runSync(assertAgentSchemaEffect(schema, "input"))).toBe(schema);
   expect(Effect.runSync(isAgentSchemaEffect(schema))).toBe(true);
   expect(Effect.runSync(isPositiveIntegerEffect(2))).toBe(true);
@@ -68,7 +68,7 @@ test("names validation spans on success and failure", () => {
       return span;
     },
   });
-  Effect.runSync(Effect.withTracer(assertAgentSchemaEffect(z.string(), "input"), tracer));
+  Effect.runSync(Effect.withTracer(assertAgentSchemaEffect(s.string(), "input"), tracer));
   Effect.runSync(Effect.withTracer(Effect.flip(positiveIntegerEffect(0, "limit")), tracer));
   expect(spans.map((span) => span.name)).toEqual([
     "Agents.validation.assertSchema",

@@ -5,7 +5,7 @@ import { defineJob } from "relkit/jobs";
 import { defineEvent } from "relkit/events";
 import { defineApp, defineEnv, env } from "relkit/config";
 import { defineServiceRoutes } from "relkit/routes";
-import { z, type InferInput, type InferOutput } from "relkit/schema";
+import { s, type InferInput, type InferOutput } from "relkit/schema";
 import { redis } from "@relkit/redis";
 import type { FunctionContext } from "relkit";
 
@@ -13,8 +13,8 @@ type IsAny<Value> = 0 extends 1 & Value ? true : false;
 type AssertFalse<Value extends false> = Value;
 
 const example = defineFunction({
-  input: z.object({ id: z.string() }),
-  output: z.object({ id: z.string() }),
+  input: s.object({ id: s.string() }),
+  output: s.object({ id: s.string() }),
   handler: ({ id }) => ({ id }),
 });
 const service = defineService({ functions: { example } });
@@ -22,12 +22,12 @@ type ExampleClient = FunctionContext<{
   functions: { example: typeof example };
 }>["functions"]["example"];
 const routes = defineServiceRoutes(service, { GET: "example" });
-const created = defineEvent({ id: "types.audit-created", input: z.object({ id: z.string() }) });
+const created = defineEvent({ id: "types.audit-created", input: s.object({ id: s.string() }) });
 const task = defineTask({
   id: "types.audit-task",
   version: "1",
-  input: z.string(),
-  output: z.string(),
+  input: s.string(),
+  output: s.string(),
   handler: (input) => input,
 });
 const job = defineJob({ name: "typeAudit", task });
@@ -52,8 +52,8 @@ export type AuthoringTypeEvidence = [
 ];
 
 defineFunction({
-  input: z.object({}),
-  output: z.string(),
+  input: s.object({}),
+  output: s.string(),
   dependencies: { functions: { example: service.example, routed: routes.GET.target } },
   handler: async (_input, context) => {
     // @ts-expect-error service calls preserve the function input contract
@@ -68,8 +68,8 @@ service.missing;
 defineTask({
   id: "types.audit-invalid-task",
   version: "1",
-  input: z.string(),
-  output: z.string(),
+  input: s.string(),
+  output: s.string(),
   // @ts-expect-error task output must agree with its schema
   handler: () => 123,
 });

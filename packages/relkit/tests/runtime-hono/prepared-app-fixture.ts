@@ -1,6 +1,6 @@
 /** Owns native prepared-generation disposal and supplies plain SDK descriptors for the original target-inference witness. */
 import { Effect } from "effect";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { createPreparedApp } from "../../src/runtime-hono/prepared-app.js";
 import type { CreateAppOptions } from "../../src/runtime-hono/create-app.types.js";
 import type { HttpInvocationOptions } from "../../src/runtime-hono/materialize-routes.types.js";
@@ -28,8 +28,8 @@ export function inferredTargetOptions(
   const base = preparedOptions();
   const { mapInput: _mapInput, ...baseWithoutMapInput } = base;
   const target = {
-    input: z.object({ page: z.number(), active: z.boolean() }),
-    output: z.unknown(),
+    input: s.object({ page: s.number(), active: s.boolean() }),
+    output: s.unknown(),
     handler: () => ({ ok: true }),
   };
   const options = {

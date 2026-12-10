@@ -1,4 +1,5 @@
 /** Compiled counterparts of the public authentication and browser TSDoc examples. */
+import { betterAuth } from "better-auth";
 import { createElement } from "react";
 import { createAuthClient } from "better-auth/react";
 import { Effect, Layer } from "effect";
@@ -14,8 +15,7 @@ import {
 import { BetterAuthRelkitClientProvider } from "../../src/react.js";
 
 const declaration = defineBetterAuthService({
-  baseURL: "http://127.0.0.1:3000",
-  emailAndPassword: { enabled: true },
+  auth: betterAuth({ baseURL: "http://127.0.0.1:3000", emailAndPassword: { enabled: true } }),
 });
 const handler = declaration.handler;
 /**
@@ -45,7 +45,7 @@ async function effectExample(configuration: AuthConfiguration) {
  * @returns Native HTTP response using the supplied database owner.
  */
 async function promiseExample(database: AuthConfiguration["database"]) {
-  const service = defineBetterAuthService({ baseURL: "http://localhost" });
+  const service = defineBetterAuthService({ auth: betterAuth({ baseURL: "http://localhost" }) });
   const auth = await activateBetterAuthService(service, database, "/api/auth", { isolated: true });
   return auth.handler(new Request("http://localhost/api/auth/get-session"));
 }

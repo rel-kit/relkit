@@ -4,7 +4,7 @@ import { invokeFunction, type InvocationCompletion, type InvocationContext } fro
 import { bindDescriptorIdentity } from "relkit/invocation";
 import createOrder from "../../../examples/commerce/src/services/orders/functions/create-order.function.ts";
 import getOrder from "../../../examples/commerce/src/services/orders/functions/get-order.function.ts";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 
 bindDescriptorIdentity(createOrder, "orders.create-order");
 bindDescriptorIdentity(getOrder, "orders.get-order");
@@ -56,8 +56,8 @@ test("rejects forged undeclared clients at runtime", async () => {
   let forgedClientCalled = false;
   const target = {
     id: "fixture.forged-client",
-    input: z.object({}),
-    output: z.object({ ok: z.literal(true) }),
+    input: s.object({}),
+    output: s.object({ ok: s.literal(true) }),
     handler: async (_input: Record<string, never>, context: InvocationContext) => {
       const cache = Reflect.get(context, "cache");
       if (typeof cache !== "object" || cache === null)

@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { defineError, defineFunction } from "../../src/functions/index.js";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { Cause, Effect, Exit, Layer } from "effect";
 import { defineTool } from "../../src/tools/define-tool.js";
 import {
@@ -16,8 +16,8 @@ import { validateToolArgumentsEffect } from "../../src/tools/runtime-input.js";
 
 const target = defineFunction({
   id: "orders.edge",
-  input: z.object({ id: z.string() }),
-  output: z.object({ id: z.string() }),
+  input: s.object({ id: s.string() }),
+  output: s.object({ id: s.string() }),
   handler: ({ id }) => ({ id }),
 });
 const tool = defineTool({
@@ -148,7 +148,7 @@ test("a schema rejection becomes a typed argument failure", async () => {
 test("declared target errors reach the engine invocation", async () => {
   const unavailable = defineError({
     id: "orders.unavailable",
-    data: z.object({}),
+    data: s.object({}),
     message: "Unavailable",
   });
   const withError = defineFunction({

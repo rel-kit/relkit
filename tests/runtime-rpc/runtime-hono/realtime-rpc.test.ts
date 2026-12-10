@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { createLocalRealtimeProvider } from "relkit/providers-local";
 import { createProviderRealtimeDispatcher } from "relkit/host";
 import { defineChannel } from "relkit/realtime";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { createApp } from "relkit/runtime-hono";
 import {
   channelPlan,
@@ -31,8 +31,8 @@ test("managed realtime iterator tails an authorized retained channel", async () 
   const provider = createLocalRealtimeProvider(root, { pollingMs: 50 });
   const channel = defineChannel({
     id: "orders.updates",
-    params: z.object({ id: z.string() }),
-    events: { changed: z.object({ value: z.number() }) },
+    params: s.object({ id: s.string() }),
+    events: { changed: s.object({ value: s.number() }) },
     client: { authorize: () => true },
     replay: { retentionMs: 300_000, maxEvents: 100 },
   });
@@ -93,8 +93,8 @@ test("managed realtime iterator uses the same oRPC protocol over WebSockets", as
   const provider = createLocalRealtimeProvider(root, { pollingMs: 50 });
   const channel = defineChannel({
     id: "orders.updates",
-    params: z.object({ id: z.string() }),
-    events: { changed: z.object({ value: z.number() }) },
+    params: s.object({ id: s.string() }),
+    events: { changed: s.object({ value: s.number() }) },
     client: { authorize: () => true },
     replay: { retentionMs: 300_000, maxEvents: 100 },
   });

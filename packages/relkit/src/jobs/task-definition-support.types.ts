@@ -53,9 +53,3 @@ export interface TaskObservation<
   readonly progress?: [ProgressSchema] extends [undefined] ? never : "live" | "durable";
   readonly streams?: Readonly<{ [Name in keyof Streams & string]?: "live" | "history" }>;
 }
-
-/** Value of the deprecated `logging` option of a task; nothing reads it. */
-export interface TaskLogging {
-  readonly level?: "trace" | "debug" | "info" | "warn" | "error";
-  readonly redact?: readonly string[];
-}

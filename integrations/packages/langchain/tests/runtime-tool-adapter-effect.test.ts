@@ -3,14 +3,14 @@
 import { Effect } from "effect";
 import { expect, test } from "vitest";
 import { defineFunction } from "relkit/functions";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { defineTool } from "relkit/tools";
 import { invokeAgentTool, invokeAgentToolEffect } from "../src/runtime-tool-adapter.js";
 
 const target = defineFunction({
   id: "orders.lookup",
-  input: z.object({ id: z.string() }),
-  output: z.object({ state: z.string() }),
+  input: s.object({ id: s.string() }),
+  output: s.object({ state: s.string() }),
   handler: async ({ id }) => ({ state: id }),
 });
 const tool = defineTool({

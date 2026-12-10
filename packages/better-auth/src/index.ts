@@ -1,6 +1,5 @@
 /** Lazy authentication authoring and its server activation on `relkit/database`. @packageDocumentation */
 import { createDescriptorBase } from "relkit/contracts";
-import { deprecated } from "relkit/diagnostics";
 import { createUnboundIdentity } from "relkit/invocation";
 import type { BetterAuthAccessOf } from "./access.types.js";
 import type {
@@ -71,38 +70,19 @@ export function defineBetterAuthService<const Instance extends BetterAuthInstanc
   Instance["$Infer"]["Session"],
   BetterAuthAccessOf<Instance["options"]>
 >;
-/**
- * Defines lazy authentication from Better Auth options, using the application's database service.
- * @deprecated Write a Better Auth file and pass its instance as `defineBetterAuthService({ auth })`.
- * @typeParam Options - Native options retaining session and plugin inference.
- * @param options - Native SDK configuration.
- * @returns A frozen declaration and stable handler; inactive handlers return 503.
- * @throws TypeError When options is not an object or specifies database/basePath.
- * @category Services
- * @since 0.0.5
- */
-export function defineBetterAuthService<const Options extends BetterAuthServiceOptions>(
-  options: Options,
-): BetterAuthServiceDescriptor<Options>;
 export function defineBetterAuthService(
-  options: BetterAuthServiceOptions | BetterAuthInstanceServiceOptions<BetterAuthInstance>,
+  options: BetterAuthInstanceServiceOptions<BetterAuthInstance>,
 ): BetterAuthServiceDescriptor<BetterAuthServiceOptions, unknown> {
   if (options === null || typeof options !== "object" || Array.isArray(options))
     throw new TypeError("Better Auth service options must be an object");
   const instance = instanceOf(options);
-  if (instance === undefined) {
-    deprecated(
-      "RELKIT_DEPRECATED_BETTER_AUTH_OPTIONS",
-      "a Better Auth file passed as `defineBetterAuthService({ auth })`",
+  if (instance === undefined)
+    throw new TypeError(
+      "defineBetterAuthService takes { auth }, the instance betterAuth() returns; the Better Auth options form was removed in 1.0.0. Run `relkit migrate` to move the options into a Better Auth file.",
     );
-    if (Object.hasOwn(options, "database"))
-      throw new TypeError("Better Auth service database is provided by the database service");
-    if (Object.hasOwn(options, "basePath"))
-      throw new TypeError("Better Auth basePath is derived from its ALL route");
-  }
-  const native = instance?.auth.options;
+  const native = instance.auth.options;
   const runtime: BetterAuthDeclarationRuntime<BetterAuthServiceOptions> = {
-    options: native ?? (options as BetterAuthServiceOptions),
+    options: native,
     activation: undefined,
     handle: undefined,
   };
@@ -111,15 +91,12 @@ export function defineBetterAuthService(
       ? new Response("Service Unavailable", { status: 503 })
       : runtime.handle(request);
   }) as BetterAuthHandler<unknown>;
-  const capability =
-    instance === undefined
-      ? { kind: "better-auth" as const }
-      : {
-          kind: "better-auth" as const,
-          basePath: native?.basePath ?? DEFAULT_BASE_PATH,
-          mount: instance.mount !== false,
-          database: native?.database === undefined ? ("relkit" as const) : ("custom" as const),
-        };
+  const capability = {
+    kind: "better-auth" as const,
+    basePath: native.basePath ?? DEFAULT_BASE_PATH,
+    mount: instance.mount !== false,
+    database: native.database === undefined ? ("relkit" as const) : ("custom" as const),
+  };
   const descriptor = {
     ...createDescriptorBase("service", createUnboundIdentity()),
     capability: Object.freeze(capability),
@@ -136,7 +113,7 @@ export function defineBetterAuthService(
   >;
 }
 
-/** Recognizes `{ auth }` holding a Better Auth instance, as opposed to native options. */
+/** Recognizes `{ auth }` holding a Better Auth instance; anything else is not a service option. */
 function instanceOf(
   options: object,
 ): BetterAuthInstanceServiceOptions<BetterAuthInstance> | undefined {

@@ -1,13 +1,13 @@
 import { defineRoute, defineServiceRoutes, type RouteModuleContract } from "relkit/routes";
 import { defineFunction } from "relkit/functions";
 import { defineService } from "relkit/services";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 
 type AssertModule<Expected, Actual extends Expected> = Actual;
 const example = defineFunction({
   id: "users.example",
-  input: z.object({ id: z.string() }),
-  output: z.object({ id: z.string() }),
+  input: s.object({ id: s.string() }),
+  output: s.object({ id: s.string() }),
   handler: async ({ id }) => ({ id }),
 });
 const service = defineService({ functions: { example } });

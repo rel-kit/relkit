@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import {
   decodeJobWire,
   defineTask,
@@ -14,7 +14,7 @@ import {
 
 test("keeps raw handler output separate from validated canonical output", async () => {
   let transforms = 0;
-  const output = z.string().transform((value) => {
+  const output = s.string().transform((value) => {
     transforms += 1;
     return Number(value);
   });
@@ -26,11 +26,11 @@ test("keeps raw handler output separate from validated canonical output", async 
 
 test("validates a transformed input once and replays its canonical value", async () => {
   let transforms = 0;
-  const input = z.string().transform((value) => {
+  const input = s.string().transform((value) => {
     transforms += 1;
     return Number(value);
   });
-  const inputWire = z.number();
+  const inputWire = s.number();
   const accepted = await validateTaskInput(input, "7");
   expect(accepted.value).toBe(7);
   expect(decodeJobWire(accepted.wire)).toBe(7);
@@ -39,8 +39,8 @@ test("validates a transformed input once and replays its canonical value", async
 });
 
 test("rejects a changing wire validator and preserves void envelopes", async () => {
-  const input = z.number();
-  const changingWire = z.number().transform((value) => value + 1);
+  const input = s.number();
+  const changingWire = s.number().transform((value) => value + 1);
   await expect(validateCanonicalInput(input, 7, changingWire)).rejects.toMatchObject({
     code: "RELKIT_TASK_INPUT_WIRE_NON_IDENTITY",
   });
@@ -66,8 +66,8 @@ test("rejects schemas whose canonical projection contains binary values", () => 
     defineTask({
       id: "binary-output-task",
       version: "1",
-      input: z.object({}),
-      output: z.file(),
+      input: s.object({}),
+      output: s.file(),
       handler: async () => new File(["value"], "value.txt"),
     } as never),
   ).toThrow("canonical");
@@ -75,8 +75,8 @@ test("rejects schemas whose canonical projection contains binary values", () => 
     defineTask({
       id: "binary-input-task",
       version: "1",
-      input: z.file(),
-      output: z.number(),
+      input: s.file(),
+      output: s.number(),
       handler: async () => 1,
     } as never),
   ).toThrow("canonical");

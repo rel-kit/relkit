@@ -3,7 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { getJsonSchema, z } from "../../src/schema/index.js";
+import { getJsonSchema, s } from "../../src/schema/index.js";
 import { getSchemaMetadata } from "../../src/schema/schema-metadata.js";
 
 test("schema metadata survives independent package copies", async () => {
@@ -20,18 +20,18 @@ test("schema metadata survives independent package copies", async () => {
       output,
     ]);
     const other = await import(output);
-    const schema = other.z.string().min(1).max(8);
+    const schema = other.s.string().min(1).max(8);
     expect(getJsonSchema(schema)).toEqual({
       ok: true,
       schema: { type: "string", minLength: 1, maxLength: 8 },
     });
-    expect(getSchemaMetadata(other.z.string().optional())?.optional).toBe(true);
+    expect(getSchemaMetadata(other.s.string().optional())?.optional).toBe(true);
     expect(schema["~standard"].jsonSchema.input({ target: "draft-2020-12" })).toEqual({
       type: "string",
       minLength: 1,
       maxLength: 8,
     });
-    expect(other.getJsonSchema(z.number().int().positive())).toEqual({
+    expect(other.getJsonSchema(s.number().int().positive())).toEqual({
       ok: true,
       schema: { type: "integer", exclusiveMinimum: 0 },
     });

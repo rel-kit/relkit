@@ -9,7 +9,6 @@ import {
   copyConcurrency,
   copyDependencies,
   copyErrors,
-  copyLogging,
   copyObservation,
   copyResources,
   copyStreams,
@@ -36,12 +35,12 @@ const unsupportedTaskFields = ["invoke", "target"] as const;
  * @example
  * ```ts
  * import { defineTask } from "relkit/tasks";
- * import { z } from "relkit/schema";
+ * import { s } from "relkit/schema";
  * const exportOrders = defineTask({
  *   id: "orders.export",
  *   version: "1",
- *   input: z.object({ orderIds: z.array(z.string()) }),
- *   output: z.object({ exported: z.number() }),
+ *   input: s.object({ orderIds: s.array(s.string()) }),
+ *   output: s.object({ exported: s.number() }),
  *   handler: async ({ orderIds }) => ({ exported: orderIds.length }),
  * });
  * void exportOrders;
@@ -118,10 +117,13 @@ export function defineTaskValue<
     throw new TypeError(
       "`publishes` was removed; declare each event under `dependencies.events` and publish it with `ctx.events.<name>.publish(payload)`",
     );
+  if ((options as { readonly logging?: unknown }).logging !== undefined)
+    throw new TypeError(
+      "`logging` was removed in 1.0.0; it never had an effect. Remove it from the task, and list a key in `telemetry.redaction.redactKeys` of `defineApp` to keep it out of telemetry",
+    );
   const tags = copyTaskTags(options.tags);
   const resources = copyResources(options.resources);
   const concurrency = copyConcurrency(options.concurrency, options.inputWire ?? options.input);
-  const logging = copyLogging(options.logging);
   assertHook(options.onStart, "onStart");
   assertHook(options.onSuccess, "onSuccess");
   assertHook(options.onFailure, "onFailure");
@@ -147,7 +149,6 @@ export function defineTaskValue<
     ...(concurrency === undefined ? {} : { concurrency }),
     ...(maxDuration === undefined ? {} : { maxDuration }),
     ...(maxElapsed === undefined ? {} : { maxElapsed }),
-    ...(logging === undefined ? {} : { logging }),
     ...(options.onStart === undefined ? {} : { onStart: options.onStart }),
     ...(options.onSuccess === undefined ? {} : { onSuccess: options.onSuccess }),
     ...(options.onFailure === undefined ? {} : { onFailure: options.onFailure }),

@@ -1,16 +1,16 @@
 import { expect, test } from "vitest";
 import { Effect, Result } from "effect";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import {
   copyObservation,
   copyObservationEffect,
   TaskObservationError,
 } from "../../src/jobs/task-observation-validation.ts";
 
-const streams = { log: z.string() };
+const streams = { log: s.string() };
 
 test("defaults declared progress and streams to live observation", async () => {
-  const normalized = await Effect.runPromise(copyObservationEffect(undefined, z.string(), streams));
+  const normalized = await Effect.runPromise(copyObservationEffect(undefined, s.string(), streams));
   expect(normalized).toEqual({ progress: "live", streams: { log: "live" } });
   expect(Object.isFrozen(normalized)).toBe(true);
   expect(

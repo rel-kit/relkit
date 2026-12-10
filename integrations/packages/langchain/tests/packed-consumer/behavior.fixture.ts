@@ -6,7 +6,7 @@ import { MemorySaver } from "@langchain/langgraph";
 import { tool } from "langchain";
 import { invokeAgent } from "@relkit/langchain";
 import { createTestAgent, createTestModel } from "@relkit/langchain/testing";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 
 const limits = { maxSteps: 4, maxToolCalls: 2, timeoutMs: 5_000 };
 const engine = {
@@ -26,7 +26,7 @@ function selectedToolFixture() {
       executions += 1;
       return { doubled: value * 2 };
     },
-    { name: "double", description: "Double a number", schema: z.object({ value: z.number() }) },
+    { name: "double", description: "Double a number", schema: s.object({ value: s.number() }) },
   );
   const model = createTestModel({
     script: [
@@ -39,8 +39,8 @@ function selectedToolFixture() {
   const agent = defineAgent({
     id: "packed.double",
     runtime: langchain({ model: model.languageModel, checkpointer: saver, tools: [nativeTool] }),
-    input: z.object({ message: z.string() }),
-    output: z.object({ answer: z.string() }),
+    input: s.object({ message: s.string() }),
+    output: s.object({ answer: s.string() }),
     instructions: "Use the selected tool.",
     tools: [],
     limits,
@@ -97,8 +97,8 @@ async function publicHarness() {
   const agent = defineAgent({
     id: "packed.helper",
     runtime: langchain(),
-    input: z.object({ message: z.string() }),
-    output: z.object({ answer: z.string() }),
+    input: s.object({ message: s.string() }),
+    output: s.object({ answer: s.string() }),
     instructions: "Reply",
     tools: [],
     limits,

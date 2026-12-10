@@ -6,7 +6,7 @@ import type {
 } from "../contracts/index.js";
 import type { StandardSchemaV1 } from "../schema/index.js";
 /** Frozen cache descriptor with phantom key and value types.
- * @example const descriptor = defineCache({ id: "prices", key: z.string(), value: z.number() });
+ * @example const descriptor = defineCache({ id: "prices", key: s.string(), value: s.number() });
  */
 export interface CacheDescriptor<
   Id extends string,

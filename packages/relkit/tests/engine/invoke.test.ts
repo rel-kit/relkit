@@ -1,6 +1,6 @@
 import { defineError, defineFunction, fail } from "../../src/app/index.js";
 import type { ProtocolId } from "../../src/contracts/index.js";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { Effect } from "effect";
 import { describe, expect, test } from "vitest";
 import {
@@ -22,8 +22,8 @@ function target(
 ): InvocationTarget {
   return {
     id: "orders.get",
-    input: z.object({ value: z.number() }),
-    output: z.object({ value: z.number() }),
+    input: s.object({ value: s.number() }),
+    output: s.object({ value: s.number() }),
     handler,
     ...overrides,
   };
@@ -177,8 +177,8 @@ describe("function invocation pipeline", () => {
     const events: string[] = [];
     const transformed = defineFunction({
       id: "orders.hooks",
-      input: z.object({ value: z.number() }),
-      output: z.object({ value: z.number() }),
+      input: s.object({ value: s.number() }),
+      output: s.object({ value: s.number() }),
       onBefore: (input, context) => {
         events.push(`before:${context.invocation.source}`);
         return { value: input.value + 1 };
@@ -201,8 +201,8 @@ describe("function invocation pipeline", () => {
     let after = false;
     const failed = defineFunction({
       id: "orders.failed-hooks",
-      input: z.object({ value: z.number() }),
-      output: z.object({ value: z.number() }),
+      input: s.object({ value: s.number() }),
+      output: s.object({ value: s.number() }),
       handler: () => {
         throw new Error("failed");
       },
@@ -219,8 +219,8 @@ describe("function invocation pipeline", () => {
     let invalidHandler = false;
     const invalid = defineFunction({
       id: "orders.invalid-hook",
-      input: z.object({ value: z.number() }),
-      output: z.object({ value: z.number() }),
+      input: s.object({ value: s.number() }),
+      output: s.object({ value: s.number() }),
       onBefore: () => ({ value: "invalid" }) as never,
       handler: (input) => {
         invalidHandler = true;
@@ -289,7 +289,7 @@ describe("function invocation pipeline", () => {
   });
 
   test("validates declared error data before exposing it", async () => {
-    const data = z.object({ reason: z.string() });
+    const data = s.object({ reason: s.string() });
     const declared = (): Error => {
       const error = new Error("not available") as Error & Record<string, unknown>;
       error.name = "DeclaredError";
@@ -321,12 +321,12 @@ describe("function invocation pipeline", () => {
   test("runs plain and Effect function failures through the declared error path", async () => {
     const unavailable = defineError({
       id: "orders.returned-unavailable",
-      data: z.object({ reason: z.string() }),
+      data: s.object({ reason: s.string() }),
       message: ({ reason }) => reason,
       retry: "never",
     });
-    const input = z.object({});
-    const output = z.object({ ok: z.boolean() });
+    const input = s.object({});
+    const output = s.object({ ok: s.boolean() });
     const plain = defineFunction({
       id: "orders.returned-plain",
       input,

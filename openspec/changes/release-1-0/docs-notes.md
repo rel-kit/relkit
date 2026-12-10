@@ -109,9 +109,22 @@ Taken from the contract tests (`packages/relkit/tests/database/contract/query-bu
 | --- | --- | --- |
 | Maturity: filters, read replicas, views, and hooks with the audit trail are Core. | D8 | pending |
 | Versioning: RelKit is at 1.0, with the release date in place of the target date; the policy in the present tense; the criteria table kept as the record of what was measured. | D9 | pending |
-| Versioning: every deprecated API was removed in `1.0.0`: the three behind a `RELKIT_DEPRECATED_*` code, `z` of `relkit/schema`, and the Inspector's `dropped` and `producerDropped`. | decision 5 | pending |
+| Versioning: every deprecated API was removed in `1.0.0`: the package `@relkit/app` (`RELKIT_DEPRECATED_APP_PACKAGE`), the Better Auth options form of `defineBetterAuthService` (`RELKIT_DEPRECATED_BETTER_AUTH_OPTIONS`), the `logging` option of `defineTask` (`RELKIT_DEPRECATED_TASK_LOGGING`), `z` of `relkit/schema`, and the Inspector's `dropped` and `producerDropped`. Nothing deprecated is left, so the deprecation section describes the policy from 1.0 (one minor with a `RELKIT_DEPRECATED_*` warning, then removal in the next major), not a list. | decision 5; `release-1-0` task 2.1 | ready |
 | Roadmap: remove "What RelKit will not do before 1.0"; a new feature area starts in Labs. | D9 | pending |
 | Telemetry reference: `relkit.database.entity` (the entity of a repository call or a hook run), `relkit.database.target` (`primary` or `replica`), `relkit.database.target_reason` (`write-function`, `no-replica`, `eventual`, `no-token`, `caught-up`, `replica-behind`), `relkit.database.replica` (`<entry>.replicas[<index>]`) and `relkit.database.hook` (the hook name on a `relkit.database.hook` span; `<Entity>.<hook>` on the span of a write whose hook failed). The source is the header of `packages/relkit/src/database/database-telemetry.ts`, which the API reference of `relkit/database` is generated from. | D3 | ready |
+
+### Removals in `1.0.0`
+
+Every deprecated API was removed by `release-1-0` task 2.1. Each line names a page that still shows the old form today.
+
+| What it must say | Pages today | From | Status |
+| --- | --- | --- | --- |
+| `relkit/schema` exports `s` only; `z` is gone. Every example uses `s` (or a schema library such as Zod imported from its own package). `ZBuilder` is still the name of the builder's type. | `api/schema.mdx` and every generated API page whose TSDoc example used `z` (regenerated; see "Forced edits"); `modules/database/read-replicas.mdx` | `release-1-0` task 2.1 | ready |
+| `defineTask` has no `logging` option: it is a type error, and `defineTask` throws `` `logging` was removed in 1.0.0 `` with the replacement (`telemetry.redaction.redactKeys` of `defineApp`). `relkit check` no longer reports `RELKIT_DEPRECATED_TASK_LOGGING`. Remove the option from the task options table. | `modules/jobs/execution-policy.mdx`, `api/jobs.mdx` | `release-1-0` task 2.1 | ready |
+| `defineBetterAuthService` takes `{ auth }` (the instance `betterAuth()` returns, plus `mount: false`) and nothing else; the options form throws a `TypeError` that names `relkit migrate`. | `modules/auth/index.mdx`, `_setup/auth.mdx` | `release-1-0` task 2.1 | ready |
+| `@relkit/app` is not a package of RelKit 1.0: no install line, no import path, no row in the package tables. The 0.9 migration guide keeps it as the old form. | `versioning.mdx`, `_snippets/generated/maturity.mdx` | `release-1-0` task 2.1 | ready |
+| The answer of `/_relkit/v1/storage` has `recordsLostBeforeHistory` (`byApplicationProducer`, `byInspectionBuffer`, `byHistoryStore`) and no `dropped` or `producerDropped`. | `api/inspector.mdx` | `release-1-0` task 2.1 | ready |
+| The error pages of `RELKIT_DEPRECATED_APP_PACKAGE`, `RELKIT_DEPRECATED_BETTER_AUTH_OPTIONS` and `RELKIT_DEPRECATED_TASK_LOGGING` stay, so an old code still resolves; each now says the API was removed in `1.0.0` and how to move (generated from the catalog). | `errors/relkit-deprecated-*.mdx`, `errors/index.mdx` | `release-1-0` task 2.1 | ready |
 
 ### Development loop
 
@@ -178,4 +191,7 @@ Edits this change made in `apps/docs` because a check failed without them.
 | `apps/docs/content/docs/api/database.mdx` | Regenerated: `DatabaseErrorCode` gains `RELKIT_DB_WHERE_OPERATOR`, and source line links moved (`release-1-0` task 3.3). | `bun --cwd=apps/docs run generate:check` |
 | `apps/docs/content/docs/api/database.mdx` and `apps/docs/content/_snippets/generated/exports/database.mdx` | Regenerated: source line links into `tests/database/contract/harness.ts` moved (`release-1-0` task 3.1). | `bun --cwd=apps/docs run generate:check` |
 
+| `apps/docs/scripts/feature-catalog.ts` | The schema feature's documented entry point is `s`, not `z` (`release-1-0` task 2.1). | `bun --cwd=apps/docs run generate` ("does not export documented entrypoint z") |
+| `apps/docs/content/docs/errors/relkit-deprecated-app-package.mdx`, `relkit-deprecated-better-auth-options.mdx`, `relkit-deprecated-task-logging.mdx`, `relkit-create-template-invalid.mdx`, `errors/index.mdx` | Regenerated: the three codes say the API was removed in `1.0.0`; the template code no longer claims a `@relkit/app` dependency (`release-1-0` task 2.1). | `bun --cwd=apps/docs run generate:check` |
+| `apps/docs/content/docs/api/*.mdx` (agents, app, better-auth, cache, effect, events, functions, jobs, public, realtime, routes, schema, services, testing, tools, integrations/ai-sdk, inngest, langchain), `_snippets/generated/exports/jobs.mdx`, `exports/schema.mdx`, `api-overview.mdx`, `coverage.json`, `maturity.mdx`, `_snippets/source/tests/compiler/rate-limit.test--shared-rate-limit.ts` | Regenerated: `z`, `TaskLogging`, the Better Auth options overload and `@relkit/app` are gone, and TSDoc examples use `s` (`release-1-0` task 2.1). | `bun --cwd=apps/docs run generate:check` |
 Every file above except the four guides and `labs.spec.ts` of task 7.1 is generated (task 7.2 ran the command once; the docs build and `labs.spec.ts` passed on this machine), written by `bun --cwd=apps/docs run generate` in phases 2, 3 and 4; no hand-written page was touched. The rewrite regenerates them with the same command. Task 6.4 (2026-12-09) compared this table with `git log --name-only b8213cbf7..HEAD -- apps/docs`: the change touched 22 files in `apps/docs`, and each is listed. Phase 6 made no edit there.

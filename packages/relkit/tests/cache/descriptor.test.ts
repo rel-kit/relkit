@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { Effect } from "effect";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import {
   CacheDescriptorError,
   assertCacheDescriptor,
@@ -13,8 +13,8 @@ import {
 import { runDescriptor } from "../../src/cache/define-cache-compat.js";
 const options = {
   id: "prices",
-  key: z.string(),
-  value: z.number(),
+  key: s.string(),
+  value: s.number(),
   defaultTtlMs: 1000,
   maxTtlMs: 5000,
 };

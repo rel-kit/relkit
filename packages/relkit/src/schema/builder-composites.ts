@@ -20,7 +20,7 @@ import type { StandardSchemaV1 } from "./standard-schema.types.js";
  * Builds an object validator from named child schemas.
  * @param shape - Child schemas by property name.
  * @returns An object schema with inferred optional keys and ordered issues.
- * @example objectSchema({ id: z.string() });
+ * @example objectSchema({ id: s.string() });
  */
 export function objectSchema<S extends Shape>(shape: S): Schema<ObjectInput<S>, ObjectOutput<S>> {
   return buildSchema("builder.object", () => {
@@ -60,7 +60,7 @@ export function objectSchema<S extends Shape>(shape: S): Schema<ObjectInput<S>, 
  * Builds an array validator from one item schema.
  * @param schema - Validator for each array item.
  * @returns An array schema with ordered issues and outputs.
- * @example arraySchema(z.number());
+ * @example arraySchema(s.number());
  */
 export function arraySchema<S extends AnySchema>(schema: S): Schema<InputOf<S>[], OutputOf<S>[]> {
   return buildSchema("builder.array", () => {
@@ -95,7 +95,7 @@ export function arraySchema<S extends AnySchema>(schema: S): Schema<InputOf<S>[]
  * Builds a nonempty union with first-success precedence.
  * @param schemas - Member validators in declaration order.
  * @returns A union schema with inferred member types.
- * @example unionSchema([z.string(), z.number()]);
+ * @example unionSchema([s.string(), s.number()]);
  */
 export function unionSchema<S extends SchemaTuple>(
   schemas: S,

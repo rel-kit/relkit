@@ -6,7 +6,7 @@ export type { SchemaOperation, SchemaTelemetryService } from "./schema-observabi
 
 /**
  * Injectable observer for schema operation spans and metrics.
- * @example Effect.provide(validateEffect(z.string(), "ok"), SchemaTelemetryLive);
+ * @example Effect.provide(validateEffect(s.string(), "ok"), SchemaTelemetryLive);
  */
 export class SchemaTelemetry extends Context.Service<SchemaTelemetry, SchemaTelemetryService>()(
   "relkit/schema/SchemaTelemetry",
@@ -14,7 +14,7 @@ export class SchemaTelemetry extends Context.Service<SchemaTelemetry, SchemaTele
 
 /**
  * Live schema telemetry based on Effect spans, Clock, and Metric.
- * @example Effect.runSync(Effect.provide(validateSyncEffect(z.string(), "ok"), SchemaTelemetryLive));
+ * @example Effect.runSync(Effect.provide(validateSyncEffect(s.string(), "ok"), SchemaTelemetryLive));
  */
 export const SchemaTelemetryLive = Layer.succeed(SchemaTelemetry, { observe: observeLive });
 

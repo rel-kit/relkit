@@ -1,15 +1,15 @@
 import { Effect } from "effect";
 import { defineEvent, defineEventFunction } from "relkit/events";
 import { defineError, defineFunction } from "relkit/functions";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 
 export const created = defineEvent({
   id: "type_order_created",
-  input: z.object({ orderId: z.string(), quantity: z.string().transform(Number) }),
+  input: s.object({ orderId: s.string(), quantity: s.string().transform(Number) }),
 });
 export const receipt = defineEvent({
   id: "type_receipt_requested",
-  input: z.object({ orderId: z.string() }),
+  input: s.object({ orderId: s.string() }),
 });
 
 declare global {
@@ -23,8 +23,8 @@ declare global {
 
 defineFunction({
   id: "typed_publisher",
-  input: z.unknown(),
-  output: z.void(),
+  input: s.unknown(),
+  output: s.void(),
   dependencies: { events: { orderCreated: created } },
   handler: async (_, context) => {
     await context.events.orderCreated.publish({ orderId: "1", quantity: "2" });
@@ -37,8 +37,8 @@ defineFunction({
 });
 
 defineFunction({
-  input: z.unknown(),
-  output: z.void(),
+  input: s.unknown(),
+  output: s.void(),
   handler: (_, context) => {
     // @ts-expect-error no declared events expose no event clients
     context.events.orderCreated;
@@ -75,14 +75,14 @@ defineEventFunction({
   id: "bad_input",
   event: "type_order_created",
   // @ts-expect-error event input comes from its contract
-  input: z.unknown(),
+  input: s.unknown(),
   handler: () => {},
 });
 defineEventFunction({
   id: "bad_output",
   event: "type_order_created",
   // @ts-expect-error event functions only succeed with void
-  output: z.void(),
+  output: s.void(),
   handler: () => {},
 });
 defineEventFunction({
@@ -104,7 +104,7 @@ defineEventFunction({ id: "bad_result", event: "type_order_created", handler: ()
 
 const failed = defineError({
   id: "type_receipt_failed",
-  data: z.object({ reason: z.string() }),
+  data: s.object({ reason: s.string() }),
   message: ({ reason }) => reason,
   retry: "later",
 });

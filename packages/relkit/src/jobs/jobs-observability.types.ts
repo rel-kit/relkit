@@ -122,7 +122,6 @@ export type JobsOperation =
   | "taskPolicy.tags"
   | "taskPolicy.resources"
   | "taskPolicy.concurrency"
-  | "taskPolicy.logging"
   | "taskPolicy.retryDelay"
   | "jobValidation.admission"
   | "jobValidation.client"

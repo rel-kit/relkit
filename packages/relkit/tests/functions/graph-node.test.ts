@@ -1,6 +1,6 @@
 import { describe, expect, expectTypeOf, test } from "vitest";
 import { bindDescriptorIdentity, DispatcherBoundary } from "../../src/invocation/index.js";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { Cause, Effect, Exit, Layer } from "effect";
 import {
   defineFunction,
@@ -18,8 +18,8 @@ describe("function graph-node views", () => {
   test("preserves function contracts and invokes the original function once", async () => {
     let calls = 0;
     const target = defineFunction({
-      input: z.object({ orderId: z.string() }),
-      output: z.object({ summary: z.string() }),
+      input: s.object({ orderId: s.string() }),
+      output: s.object({ summary: s.string() }),
       title: "Lookup order",
       description: "Loads an order summary",
       tags: ["orders"],
@@ -71,8 +71,8 @@ describe("function graph-node views", () => {
   test("rejects invalid options and streaming function views", () => {
     const stream = defineFunction({
       id: "orders.stream",
-      input: z.object({ orderId: z.string() }),
-      output: streamOf(z.object({ token: z.string() })),
+      input: s.object({ orderId: s.string() }),
+      output: streamOf(s.object({ token: s.string() })),
       handler: async function* () {
         yield { token: "ready" };
       },
@@ -83,8 +83,8 @@ describe("function graph-node views", () => {
 
     const target = defineFunction({
       id: "orders.lookup",
-      input: z.object({ orderId: z.string() }),
-      output: z.object({ summary: z.string() }),
+      input: s.object({ orderId: s.string() }),
+      output: s.object({ summary: s.string() }),
       handler: ({ orderId }) => ({ summary: orderId }),
     });
     expectTypeOf(target.asGraphNode().id).toEqualTypeOf<"orders.lookup">();
@@ -97,8 +97,8 @@ describe("function graph-node views", () => {
   test("reports graph invocation dispatch failure through the tagged channel", async () => {
     const target = defineFunction({
       id: "orders.lookup",
-      input: z.object({ orderId: z.string() }),
-      output: z.object({ summary: z.string() }),
+      input: s.object({ orderId: s.string() }),
+      output: s.object({ summary: s.string() }),
       handler: ({ orderId }) => ({ summary: orderId }),
     });
     const dispatcher = {
@@ -125,8 +125,8 @@ describe("function graph-node views", () => {
 test("a graph view invokes with the dispatcher supplied at call time", async () => {
   const target = defineFunction({
     id: "orders.lookup",
-    input: z.object({ id: z.string() }),
-    output: z.object({ id: z.string() }),
+    input: s.object({ id: s.string() }),
+    output: s.object({ id: s.string() }),
     handler: () => ({ id: "handler" }),
   });
   const node = await Effect.runPromise(createFunctionGraphNodeEffect(target, target));

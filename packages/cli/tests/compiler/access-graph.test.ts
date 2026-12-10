@@ -1,16 +1,16 @@
 /** Checks that function access rules are recorded in the graph. */
 import { expect, it } from "vitest";
 import { defineFunction } from "relkit/functions";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { normalizeCompilation } from "../../src/compiler/normalize.js";
 import { defineService } from "relkit";
 
-const empty = z.object({});
+const empty = s.object({});
 
 it("records roles, permissions and a predicate marker on the function node", () => {
   const refundOrder = defineFunction({
     id: "orders.refund-order",
-    input: z.object({ orderId: z.string() }),
+    input: s.object({ orderId: s.string() }),
     output: empty,
     access: {
       roles: ["admin", "support"],

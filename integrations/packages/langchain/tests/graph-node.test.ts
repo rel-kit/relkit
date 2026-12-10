@@ -2,7 +2,7 @@
 
 import { describe, expect, expectTypeOf, test } from "vitest";
 import { Command, END, Send, interrupt } from "@langchain/langgraph";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { defineGraphNode } from "../src/index.js";
 import { isGraphNodeDescriptor } from "../src/define-graph-node.js";
 import { assertGraphNodeDestinations } from "../src/graph-node-validation.js";
@@ -73,7 +73,7 @@ async function caseKeepsTypedSchemasResumeInputAndNative() {
     id: "review",
     input,
     output,
-    resume: z.boolean(),
+    resume: s.boolean(),
     ends: ["approve", "reject"] as const,
     handler: ({ summary }) =>
       summary.length > 0
@@ -83,7 +83,7 @@ async function caseKeepsTypedSchemasResumeInputAndNative() {
   expect(isGraphNodeDescriptor(node)).toBe(true);
   expect(Object.isFrozen(node)).toBe(true);
   expect(Object.isFrozen(node.ends)).toBe(true);
-  expectTypeOf(node.resume).toEqualTypeOf<ReturnType<typeof z.boolean> | undefined>();
+  expectTypeOf(node.resume).toEqualTypeOf<ReturnType<typeof s.boolean> | undefined>();
   const inferredInput: Parameters<typeof node.handler>[0] = { summary: "safe" };
   const expectedInput: {
     summary: string;
@@ -95,7 +95,7 @@ async function caseKeepsTypedSchemasResumeInputAndNative() {
     id: "pause",
     input,
     output,
-    resume: z.string(),
+    resume: s.string(),
     handler: () => interrupt("pause"),
   });
   await expect(Promise.resolve(paused.handler(inferredInput))).rejects.toThrow(

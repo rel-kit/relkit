@@ -22,7 +22,6 @@ export type {
   TaskHandlerResult,
   TaskHookContext,
   TaskInput,
-  TaskLogging,
   TaskOutput,
   TaskProgressInput,
   TaskProgressOutput,

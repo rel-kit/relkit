@@ -67,7 +67,7 @@ export function assertHook(value: unknown, name: string): void {
  * @param value - Candidate schema.
  * @param name - Schema label.
  * @returns The schema or tagged validation failure.
- * @example Effect.runSync(assertSchemaEffect(z.string(), "input"));
+ * @example Effect.runSync(assertSchemaEffect(s.string(), "input"));
  */
 export const assertSchemaEffect = Effect.fn("functions.function.assert-schema")(
   (value: unknown, name: string) =>
@@ -91,7 +91,7 @@ export const assertSchemaEffect = Effect.fn("functions.function.assert-schema")(
  * @param name - Schema label.
  * @returns Nothing when valid.
  * @throws TypeError for malformed schemas.
- * @example assertSchema(z.string(), "input");
+ * @example assertSchema(s.string(), "input");
  */
 export function assertSchema(value: unknown, name: string): asserts value is StandardSchemaV1 {
   runFunctionSync(assertSchemaEffect(value, name));

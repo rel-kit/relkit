@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { Effect } from "effect";
 import {
   defineChannel,
@@ -12,15 +12,15 @@ describe("defineChannel", () => {
   test("distinguishes internal, public, and protected declarations", () => {
     const internal = defineChannel({
       id: "orders.internal",
-      params: z.object({ orderId: z.string() }),
-      events: { changed: z.object({ status: z.string() }) },
+      params: s.object({ orderId: s.string() }),
+      events: { changed: s.object({ status: s.string() }) },
     });
     expect(internal.client).toBeUndefined();
     expect(
       defineChannel({
         id: "announcements",
-        params: z.object({}),
-        events: { posted: z.string() },
+        params: s.object({}),
+        events: { posted: s.string() },
         client: { public: true },
       }).client,
     ).toEqual({ public: true });
@@ -30,11 +30,11 @@ describe("defineChannel", () => {
     expect(
       defineChannel({
         id: "orders.viewers",
-        params: z.object({ orderId: z.string() }),
+        params: s.object({ orderId: s.string() }),
         events: {},
         client: { authorize: async () => true },
         presence: {
-          member: z.object({ displayName: z.string() }),
+          member: s.object({ displayName: s.string() }),
           resolve: async () => ({ displayName: "Ada" }),
           maxMembers: 100,
         },
@@ -43,23 +43,23 @@ describe("defineChannel", () => {
     expect(() =>
       defineChannel({
         id: "public.members",
-        params: z.object({}),
+        params: s.object({}),
         events: {},
         client: { public: true },
-        presence: { member: z.string(), resolve: async () => "Ada", maxMembers: 10 },
+        presence: { member: s.string(), resolve: async () => "Ada", maxMembers: 10 },
       }),
     ).toThrow("protected channel");
   });
 
   test("rejects ambiguous exposure and empty declarations", () => {
-    expect(() => defineChannel({ id: "empty", params: z.object({}), events: {} })).toThrow(
+    expect(() => defineChannel({ id: "empty", params: s.object({}), events: {} })).toThrow(
       "must declare presence",
     );
     expect(() =>
       defineChannel({
         id: "bad",
-        params: z.object({}),
-        events: { changed: z.string() },
+        params: s.object({}),
+        events: { changed: s.string() },
         client: { public: true, authorize: async () => true } as never,
       }),
     ).toThrow("exclusively");
@@ -69,8 +69,8 @@ describe("defineChannel", () => {
 test("backend methods validate values and dispatch through the bound generation scope", async () => {
   const channel = defineChannel({
     id: "orders.backend",
-    params: z.object({ orderId: z.string() }),
-    events: { changed: z.object({ status: z.string() }) },
+    params: s.object({ orderId: s.string() }),
+    events: { changed: s.object({ status: s.string() }) },
     client: { public: true },
     presence: "count",
   });

@@ -6,7 +6,7 @@ import {
   type BindToolsInput,
 } from "@langchain/core/language_models/chat_models";
 import type { ChatResult } from "@langchain/core/outputs";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { tool } from "langchain";
 
 interface ScriptedToolCall {
@@ -88,6 +88,6 @@ export function createNativeStringTool(
   return tool(handler, {
     name,
     description: `${name} a value.`,
-    schema: z.object({ value: z.string() }),
+    schema: s.object({ value: s.string() }),
   });
 }

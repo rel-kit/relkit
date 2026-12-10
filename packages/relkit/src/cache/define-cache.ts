@@ -24,7 +24,7 @@ export { CacheDescriptorError } from "./define-cache-error.js";
 /** Defines a typed, frozen cache contract in Effect.
  * @param options - Identifier, schemas, metadata, and TTL policy.
  * @returns A descriptor or a tagged descriptor error.
- * @example Effect.runSync(defineCacheEffect({ id: "prices", key: z.string(), value: z.number() }));
+ * @example Effect.runSync(defineCacheEffect({ id: "prices", key: s.string(), value: s.number() }));
  */
 export const defineCacheEffect = Effect.fn("cache.define")(
   <
@@ -95,8 +95,8 @@ export const defineCacheEffect = Effect.fn("cache.define")(
  * @example
  * ```ts
  * import { defineCache } from "relkit/cache";
- * import { z } from "relkit/schema";
- * const prices = defineCache({ id: "prices", key: z.string(), value: z.number() });
+ * import { s } from "relkit/schema";
+ * const prices = defineCache({ id: "prices", key: s.string(), value: s.number() });
  * ```
  * @category Resources
  * @since 0.1.0

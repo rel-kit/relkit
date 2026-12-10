@@ -1,8 +1,8 @@
 import { defineError } from "relkit";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 
 const NotFoundError = defineError({
-  data: z.object({ orderId: z.string() }),
+  data: s.object({ orderId: s.string() }),
   message: ({ orderId }) => `Order ${orderId} was not found`,
   http: { status: 404 },
 });

@@ -1,14 +1,14 @@
 import type { ProtocolId } from "../../src/contracts/index.js";
 import { dispatchInvocation } from "../../src/invocation/index.js";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { describe, expect, test } from "vitest";
 import {
   InvocationValidationError,
   invokeFunction,
   type InvocationTarget,
 } from "../../src/engine/index.js";
-const valueInput = z.object({ value: z.number() });
-const valueOutput = z.object({ value: z.number() });
+const valueInput = s.object({ value: s.number() });
+const valueOutput = s.object({ value: s.number() });
 
 function ids() {
   let next = 0;
@@ -97,7 +97,7 @@ describe("direct child descriptor invocation", () => {
     const outcomes: Array<{ functionId: string; outcome: string }> = [];
     const inputChild: InvocationTarget = {
       id: "orders.input-child",
-      input: z.number(),
+      input: s.number(),
       output: valueOutput,
       handler: () => {
         throw new Error("input child must not run");
@@ -105,15 +105,15 @@ describe("direct child descriptor invocation", () => {
     };
     const outputChild: InvocationTarget = {
       id: "orders.output-child",
-      input: z.number(),
+      input: s.number(),
       output: valueOutput,
       handler: () => ({ value: "invalid" }),
     };
     const invokeFromParent = async (child: InvocationTarget, input: unknown) => {
       const parent: InvocationTarget = {
         id: `orders.parent-${child.id}`,
-        input: z.object({}),
-        output: z.object({ ok: z.boolean() }),
+        input: s.object({}),
+        output: s.object({ ok: s.boolean() }),
         handler: async (_value) => {
           try {
             await dispatchInvocation({ target: child, input });
@@ -157,8 +157,8 @@ describe("direct child descriptor invocation", () => {
     });
     const child: InvocationTarget = {
       id: "orders.wait-child",
-      input: z.object({}),
-      output: z.object({ ok: z.literal(true) }),
+      input: s.object({}),
+      output: s.object({ ok: s.literal(true) }),
       handler: (_input, context) =>
         new Promise((_resolve, reject) => {
           childStarted();
@@ -170,8 +170,8 @@ describe("direct child descriptor invocation", () => {
     };
     const parent: InvocationTarget = {
       id: "orders.wait-parent",
-      input: z.object({}),
-      output: z.object({ ok: z.literal(true) }),
+      input: s.object({}),
+      output: s.object({ ok: s.literal(true) }),
       handler: (_input) => dispatchInvocation({ target: child, input: {} }),
     };
     const execution = invokeFunction(

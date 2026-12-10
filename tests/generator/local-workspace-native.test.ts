@@ -4,9 +4,9 @@ import { lstat, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { useWorkspaceDependencies } from "../../packages/cli/src/local.js";
-import appManifest from "../../packages/app/package.json" with { type: "json" };
 import cliManifest from "../../packages/cli/package.json" with { type: "json" };
 import langchainManifest from "../../integrations/packages/langchain/package.json" with { type: "json" };
+import relkitManifest from "../../packages/relkit/package.json" with { type: "json" };
 
 const roots: string[] = [];
 const successful = new Set<string>();
@@ -25,7 +25,7 @@ test("local create shares matching native dependencies without changing differen
     join(root, "package.json"),
     JSON.stringify({
       dependencies: {
-        "@relkit/app": appManifest.version,
+        relkit: relkitManifest.version,
         "@relkit/langchain": langchainManifest.version,
         "@langchain/langgraph": "1.4.14",
         langchain: "1.5.10",
@@ -39,7 +39,7 @@ test("local create shares matching native dependencies without changing differen
   expect(names).toContain("langchain");
   const manifest = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
   expect(manifest.dependencies).toEqual({
-    "@relkit/app": "link:@relkit/app",
+    relkit: "link:relkit",
     "@relkit/langchain": "link:@relkit/langchain",
     "@langchain/langgraph": "link:@langchain/langgraph",
     langchain: "link:langchain",
@@ -64,7 +64,7 @@ test("local links keep web dependencies local and repair previously linked inspe
       join(root, "package.json"),
       JSON.stringify({
         dependencies: {
-          "@relkit/app": appManifest.version,
+          relkit: relkitManifest.version,
           langchain: "link:langchain",
           next: linked ? "link:next" : "16.3.3",
           react: linked ? "link:react" : "19.2.8",

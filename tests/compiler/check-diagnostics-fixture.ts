@@ -39,8 +39,7 @@ export async function checkFixture(
   await mkdir(join(repository, ".relkit"), { recursive: true });
   const root = await mkdtemp(join(repository, ".relkit/check-diagnostics-"));
   try {
-    await mkdir(join(root, "node_modules/@relkit"), { recursive: true });
-    await symlink(join(repository, "packages/app"), join(root, "node_modules/@relkit/app"));
+    await mkdir(join(root, "node_modules"), { recursive: true });
     await symlink(dirname(manifest), join(root, "node_modules/typescript"));
     for (const [file, text] of Object.entries({ ...sources, ...generated(root, sources) })) {
       await mkdir(dirname(join(root, file)), { recursive: true });

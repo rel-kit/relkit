@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { defineFunction } from "../../src/app/index.js";
 import { invokeFunction, type InvocationTarget } from "../../src/engine/index.js";
 import type { RegistrationPlan } from "../../src/graph/index.js";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { createApp } from "../../src/runtime-hono/index.ts";
 import { runtimeCohort } from "./test-cohort.ts";
 
@@ -49,8 +49,8 @@ describe("framework-neutral HTTP request materialization", () => {
 describe("inferred input decoding", () => {
   const target = defineFunction({
     id: "orders.reserve",
-    input: z.object({ quantity: z.number().int(), limit: z.number().int() }),
-    output: z.object({ quantity: z.number(), limit: z.number() }),
+    input: s.object({ quantity: s.number().int(), limit: s.number().int() }),
+    output: s.object({ quantity: s.number(), limit: s.number() }),
     handler: async (input) => input,
   });
 

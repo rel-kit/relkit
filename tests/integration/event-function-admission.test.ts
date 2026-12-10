@@ -9,7 +9,7 @@ import {
 } from "relkit/events";
 import { defineFunction } from "relkit/functions";
 import { createRegistrationPlan, hashGraph, type ApplicationGraph } from "relkit/graph";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { bindDescriptorIdentity, getDescriptorIdentity } from "relkit/invocation";
 import {
   createTestRuntime,
@@ -17,7 +17,7 @@ import {
 } from "../../packages/testing/src/index.ts";
 import { runtimeCohort } from "./runtime-cohort.ts";
 
-const event = defineEvent({ id: "created", input: z.object({ id: z.string() }) });
+const event = defineEvent({ id: "created", input: s.object({ id: s.string() }) });
 const consumer = defineEventFunction({
   id: "reaction",
   event: "created" as never,
@@ -33,8 +33,8 @@ const manifest = {
 
 test("event binding and registration preserve inferred function identities", () => {
   const inferred = defineFunction({
-    input: z.unknown(),
-    output: z.void(),
+    input: s.unknown(),
+    output: s.void(),
     dependencies: { events: { created: event } },
     handler: () => {},
   });
@@ -58,8 +58,8 @@ test("event binding and registration preserve inferred function identities", () 
 test("the test runtime resolves declared event dependencies for direct and nested calls", async () => {
   const publisher = defineFunction({
     id: "publisher",
-    input: z.object({ id: z.string() }),
-    output: z.void(),
+    input: s.object({ id: s.string() }),
+    output: s.void(),
     dependencies: { events: { created: event } },
     handler: async (input, context) => {
       await context.events.created.publish(input);
@@ -68,7 +68,7 @@ test("the test runtime resolves declared event dependencies for direct and neste
   const caller = defineFunction({
     id: "caller",
     input: publisher.input,
-    output: z.void(),
+    output: s.void(),
     dependencies: { functions: { publisher } },
     handler: (input, context) => context.functions.publisher(input),
   });
@@ -129,8 +129,8 @@ test("the registry is authoritative even when a callable target is forged", asyn
 test("borrowed tool methods cannot turn an event function into a callable", () => {
   const callable = defineFunction({
     id: "caller",
-    input: z.unknown(),
-    output: z.void(),
+    input: s.unknown(),
+    output: s.void(),
     handler: () => {},
   });
   expect(callable).not.toHaveProperty("invoke");
@@ -175,7 +175,7 @@ test("registration rejects event-only routes, services, jobs, schedules, tools, 
 test("successful non-void values fail even when the output schema is forged", async () => {
   await expect(
     invoke({
-      target: { ...target, output: z.unknown(), handler: () => 42 },
+      target: { ...target, output: s.unknown(), handler: () => 42 },
       source: "event-delivery",
       input: { id: "1" },
     }),

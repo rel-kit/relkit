@@ -1,5 +1,5 @@
 import { Effect, Layer } from "effect";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { expect, test } from "vitest";
 import { createOperationId } from "../../src/realtime/operation-ids.js";
 import {
@@ -32,10 +32,10 @@ function options(provider = fixtureProvider()): ProviderRealtimeDispatcherOption
 test("replay and member presence use authored limits", async () => {
   const memberChannel = defineChannel({
     id: "members",
-    params: z.object({}),
-    events: { posted: z.string() },
+    params: s.object({}),
+    events: { posted: s.string() },
     client: { authorize: () => true },
-    presence: { member: z.string(), resolve: () => "Ada", maxMembers: 7 },
+    presence: { member: s.string(), resolve: () => "Ada", maxMembers: 7 },
     replay: { retentionMs: 5000, maxEvents: 3 },
   });
   const provider = fixtureProvider({

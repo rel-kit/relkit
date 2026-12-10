@@ -5,7 +5,7 @@
  */
 import { expect, test, vi } from "vitest";
 import { Effect, Exit, Layer } from "effect";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import {
   DependencySource,
   SelectedDependenciesLayer,
@@ -31,7 +31,7 @@ test("rpc_without_optional_sdks", async () => {
     manifest: {
       ...options.manifest,
       functions: {
-        hello: { input: z.object({}), output: z.object({ ok: z.boolean() }) },
+        hello: { input: s.object({}), output: s.object({ ok: s.boolean() }) },
       },
     },
   });

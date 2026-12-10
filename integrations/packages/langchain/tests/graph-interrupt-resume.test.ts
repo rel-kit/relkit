@@ -11,7 +11,7 @@ import {
   StateSchema,
   interrupt,
 } from "@langchain/langgraph";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import {
   AgentRuntimeError,
   GraphInterruptedError,
@@ -39,18 +39,18 @@ describe("graph interruption", () => {
  * @returns Completion after fixture assertions and owned cleanup settle.
  */
 async function caseRejectsResumeWithoutAWaitingContinuationAnd() {
-  const state = new StateSchema({ value: z.string(), answer: z.string().optional() });
+  const state = new StateSchema({ value: s.string(), answer: s.string().optional() });
   const route = defineGraphNode({
     id: "route",
-    input: z.object({ value: z.string() }),
-    output: z.object({ answer: z.string() }),
+    input: s.object({ value: s.string() }),
+    output: s.object({ answer: s.string() }),
     handler: ({ value }) => ({ answer: value }),
   });
   const graph = defineGraph({
     id: "invalid-route",
     state,
-    input: z.object({ value: z.string() }),
-    output: z.object({ answer: z.string() }),
+    input: s.object({ value: s.string() }),
+    output: s.object({ answer: s.string() }),
     nodes: [route],
     edges: (edge) =>
       edge.addEdge(START, "route").addConditionalEdges("route", () => "missing" as "route"),
@@ -115,35 +115,35 @@ async function caseMapsACompleteHeterogeneousParallelReplyBatch() {
  */
 function parallelReviewFixture() {
   const state = new StateSchema({
-    prompt: z.string(),
-    approved: z.boolean().optional(),
-    note: z.string().optional(),
+    prompt: s.string(),
+    approved: s.boolean().optional(),
+    note: s.string().optional(),
   });
   const approval = defineGraphNode({
     id: "approval",
-    input: z.object({ prompt: z.string() }),
-    output: z.object({ approved: z.boolean() }),
-    resume: z.boolean(),
+    input: s.object({ prompt: s.string() }),
+    output: s.object({ approved: s.boolean() }),
+    resume: s.boolean(),
     handler: () => ({ approved: interrupt({ question: "Approve?" }) as boolean }),
   });
   const note = defineGraphNode({
     id: "collect-note",
-    input: z.object({ prompt: z.string() }),
-    output: z.object({ note: z.string() }),
-    resume: z.string(),
+    input: s.object({ prompt: s.string() }),
+    output: s.object({ note: s.string() }),
+    resume: s.string(),
     handler: () => ({ note: interrupt({ question: "Note?" }) as string }),
   });
   const finish = defineGraphNode({
     id: "finish",
-    input: z.object({ approved: z.boolean(), note: z.string() }),
-    output: z.object({ approved: z.boolean(), note: z.string() }),
+    input: s.object({ approved: s.boolean(), note: s.string() }),
+    output: s.object({ approved: s.boolean(), note: s.string() }),
     handler: ({ approved, note }) => ({ approved, note }),
   });
   const graph = defineGraph({
     id: "parallel-interrupts",
     state,
-    input: z.object({ prompt: z.string() }),
-    output: z.object({ approved: z.boolean(), note: z.string() }),
+    input: s.object({ prompt: s.string() }),
+    output: s.object({ approved: s.boolean(), note: s.string() }),
     nodes: [approval, note, finish],
     edges: (edge) =>
       edge

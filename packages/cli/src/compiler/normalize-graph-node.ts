@@ -112,7 +112,6 @@ export const graphNodeForEffect = Effect.fn("Compiler.graphNodeFor")(
             retry: value.retry,
             maxDuration: value.maxDuration,
             maxElapsed: value.maxElapsed,
-            logging: value.logging,
           }),
           resources: clean(value.resources),
           concurrency: clean(value.concurrency),

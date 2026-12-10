@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { z } from "../../src/schema/index.js";
+import { s as z } from "../../src/schema/index.js";
 import { createApp } from "../../src/runtime-hono/index.js";
 import { mapRequest, type MappingRequest } from "../../src/runtime-hono/request-mapping.js";
 import type { RegistrationPlan } from "../../src/graph/index.js";

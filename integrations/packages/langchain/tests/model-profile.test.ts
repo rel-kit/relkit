@@ -1,7 +1,7 @@
 /** Rebinding the `default` model profile changes the model an agent runs on without agent code changes. */
 import { defineAgent } from "relkit/agents";
 import { type ResolvedAgentModel } from "relkit/agent-adapters";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { FakeToolCallingModel } from "langchain";
 import { expect, test } from "vitest";
 import { langchain } from "../src/adapter.js";
@@ -17,8 +17,8 @@ const agent = defineAgent({
   id: "profiles.agent",
   runtime: langchain(),
   model: "default",
-  input: z.object({ message: z.string() }),
-  output: z.object({ answer: z.string() }),
+  input: s.object({ message: s.string() }),
+  output: s.object({ answer: s.string() }),
   instructions: "Name your model.",
   tools: [],
   limits: { maxSteps: 2, maxToolCalls: 1, timeoutMs: 5_000 },

@@ -24,7 +24,7 @@ export const CORE_COVERAGE: Readonly<Record<string, FeatureCoverage>> = {
   "Application model and compiler": {
     kind: "runtime",
     tests: everywhere(api("hello"), core("schemas"), core("env-config")),
-    paths: ["packages/app/", "packages/cli/src/compiler/", "templates/default/v1/api/"],
+    paths: ["packages/cli/src/compiler/", "templates/default/v1/api/"],
   },
   Functions: {
     kind: "runtime",

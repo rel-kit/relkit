@@ -10,7 +10,7 @@ import { createProviderRealtimeDispatcher } from "relkit/host";
 import { defineChannel } from "relkit/realtime";
 import type { RuntimeAdapter } from "relkit/runtime";
 import { createApp } from "relkit/runtime-hono";
-import { z } from "relkit/schema";
+import { s as z } from "relkit/schema";
 import {
   channelPlan,
   manifest,

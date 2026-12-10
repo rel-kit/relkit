@@ -24,7 +24,7 @@ export const appSubpaths = [
 
 /**
  * Entry points only `relkit` publishes from its application facade: `relkit/app` is the former root
- * that the deprecated `@relkit/app` re-exports, and `relkit/effect` holds the Effect forms.
+ * surface, and `relkit/effect` holds the Effect forms.
  */
 export const relkitFacadeSubpaths = { app: "index", effect: "effect" } as const;
 

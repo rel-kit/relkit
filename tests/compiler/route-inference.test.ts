@@ -2,14 +2,14 @@ import { describe, expect, test } from "bun:test";
 import { normalizeCompilation } from "../../packages/cli/src/compiler/index.ts";
 import { defineError, defineFunction } from "relkit/functions";
 import { defineRoute } from "relkit/routes";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 
 describe("route contract inference", () => {
   test("rejects framework-reserved route paths", () => {
     const target = defineFunction({
       id: "reserved.read",
-      input: z.object({}),
-      output: z.string(),
+      input: s.object({}),
+      output: s.string(),
       handler: async () => "no",
     });
     const result = compile(target, "GET", "src/routes/_relkit/v1/openapi.json/route.ts");
@@ -22,15 +22,15 @@ describe("route contract inference", () => {
   test("maps path and remaining GET fields and infers success, errors, and validation", () => {
     const notFound = defineError({
       id: "orders.not-found",
-      data: z.object({ orderId: z.string() }),
+      data: s.object({ orderId: s.string() }),
       message: "Not found",
       retry: "never",
       http: { status: 404 },
     });
     const target = defineFunction({
       id: "orders.read",
-      input: z.object({ orderId: z.string(), expand: z.string().optional() }),
-      output: z.object({ ok: z.boolean() }),
+      input: s.object({ orderId: s.string(), expand: s.string().optional() }),
+      output: s.object({ ok: s.boolean() }),
       errors: [notFound],
       handler: async (input) =>
         input.orderId === "missing" ? new notFound({ orderId: input.orderId }) : { ok: true },
@@ -56,8 +56,8 @@ describe("route contract inference", () => {
   test("maps matching path fields and rejects unmatched parameters during inference", () => {
     const target = defineFunction({
       id: "orders.read",
-      input: z.object({ orderId: z.string() }),
-      output: z.object({ ok: z.boolean() }),
+      input: s.object({ orderId: s.string() }),
+      output: s.object({ ok: s.boolean() }),
       handler: async () => ({ ok: true }),
     });
     const result = compile(
@@ -82,8 +82,8 @@ describe("route contract inference", () => {
   test("rejects unmatched catch-all parameters during inference", () => {
     const target = defineFunction({
       id: "docs.read",
-      input: z.object({}),
-      output: z.object({ ok: z.boolean() }),
+      input: s.object({}),
+      output: s.object({ ok: s.boolean() }),
       handler: async () => ({ ok: true }),
     });
     const result = compile(target, "GET", "src/routes/docs/[...parts]/route.ts");
@@ -101,8 +101,8 @@ describe("route contract inference", () => {
   test("keeps explicit request mappings as complete overrides", () => {
     const target = defineFunction({
       id: "orders.search",
-      input: z.object({ query: z.string() }),
-      output: z.object({ ok: z.boolean() }),
+      input: s.object({ query: s.string() }),
+      output: s.object({ ok: s.boolean() }),
       handler: async () => ({ ok: true }),
     });
     const descriptor = defineRoute({
@@ -139,20 +139,20 @@ describe("route contract inference", () => {
   test("includes declared errors without explicit HTTP status mappings", () => {
     const invalid = defineError({
       id: "orders.invalid",
-      data: z.object({ reason: z.string() }),
+      data: s.object({ reason: s.string() }),
       message: "Invalid order",
       retry: "never",
     });
     const unavailable = defineError({
       id: "orders.unavailable",
-      data: z.object({ reason: z.string() }),
+      data: s.object({ reason: s.string() }),
       message: "Order unavailable",
       retry: "later",
     });
     const target = defineFunction({
       id: "orders.read",
-      input: z.object({ kind: z.string() }),
-      output: z.object({ ok: z.boolean() }),
+      input: s.object({ kind: s.string() }),
+      output: s.object({ ok: s.boolean() }),
       errors: [invalid, unavailable],
       handler: async (input) =>
         input.kind === "invalid"
@@ -174,8 +174,8 @@ describe("route contract inference", () => {
   test("maps write fields to JSON and infers void as 204", () => {
     const target = defineFunction({
       id: "orders.delete",
-      input: z.object({ reason: z.string() }),
-      output: z.void(),
+      input: s.object({ reason: s.string() }),
+      output: s.void(),
       handler: async () => undefined,
     });
     const value = routeValue(compile(target, "POST", "src/routes/orders/route.ts"));
@@ -191,15 +191,15 @@ describe("route contract inference", () => {
   });
 
   test("maps write fields to multipart when the route accepts form data", () => {
-    const file = z.file({ maxBytes: 10 * 1024 * 1024, mediaTypes: ["image/png"] });
+    const file = s.file({ maxBytes: 10 * 1024 * 1024, mediaTypes: ["image/png"] });
     const target = defineFunction({
       id: "assets.upload",
-      input: z.object({
-        label: z.string(),
+      input: s.object({
+        label: s.string(),
         primary: file,
-        attachments: z.array(file),
+        attachments: s.array(file),
       }),
-      output: z.object({ ok: z.boolean() }),
+      output: s.object({ ok: s.boolean() }),
       handler: async () => ({ ok: true }),
     });
     const value = routeValue(
@@ -223,8 +223,8 @@ describe("route contract inference", () => {
   test("preserves schema defaults in inferred request mappings", () => {
     const target = defineFunction({
       id: "hello.read",
-      input: z.object({ name: z.string().default("world") }),
-      output: z.object({ message: z.string() }),
+      input: s.object({ name: s.string().default("world") }),
+      output: s.object({ message: s.string() }),
       handler: async () => ({ message: "Hello, world!" }),
     });
 
@@ -239,8 +239,8 @@ describe("route contract inference", () => {
   test("infers catch-all arrays and reports unusable input projections", () => {
     const target = defineFunction({
       id: "files.read",
-      input: z.object({ parts: z.array(z.string()) }),
-      output: z.object({ ok: z.boolean() }),
+      input: s.object({ parts: s.array(s.string()) }),
+      output: s.object({ ok: s.boolean() }),
       handler: async () => ({ ok: true }),
     });
     const caught = compile(target, "GET", "src/routes/files/[...parts]/route.ts");
@@ -251,8 +251,8 @@ describe("route contract inference", () => {
 
     const scalar = defineFunction({
       id: "scalar.read",
-      input: z.string(),
-      output: z.string(),
+      input: s.string(),
+      output: s.string(),
       handler: async (value) => value,
     });
     const invalid = compile(scalar, "GET", "src/routes/[id]/route.ts");

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import {
   CacheCapabilityError,
   CacheDependencyError,
@@ -46,8 +46,8 @@ describe("cache Promise client", () => {
       ownerId: "orders.create",
       cacheId: "prices",
       source,
-      keySchema: z.object({ sku: z.string() }),
-      valueSchema: z.number().int(),
+      keySchema: s.object({ sku: s.string() }),
+      valueSchema: s.number().int(),
       defaultTtlMs: 1000,
       maxTtlMs: 5000,
       bridge: {
@@ -109,8 +109,8 @@ describe("cache Promise client", () => {
       ownerId: "orders.create",
       cacheId: "prices",
       source: provider({ set: async () => void writes++ }),
-      keySchema: z.string(),
-      valueSchema: z.number(),
+      keySchema: s.string(),
+      valueSchema: s.number(),
       maxTtlMs: 100,
     });
     await expect(client.set("sku", "bad" as never)).rejects.toBeInstanceOf(
@@ -126,8 +126,8 @@ describe("cache Promise client", () => {
       ownerId: "orders.create",
       cacheId: "labels",
       source: provider({ increment: async () => "bad" }),
-      keySchema: z.string(),
-      valueSchema: z.string(),
+      keySchema: s.string(),
+      valueSchema: s.string(),
     });
     await expect(
       (text as { increment: () => Promise<unknown> }).increment(),
@@ -136,8 +136,8 @@ describe("cache Promise client", () => {
       ownerId: "orders.create",
       cacheId: "prices",
       source: provider({ capabilities: { increment: false } }),
-      keySchema: z.string(),
-      valueSchema: z.number(),
+      keySchema: s.string(),
+      valueSchema: s.number(),
     });
     await expect(unsupported.increment("sku")).rejects.toBeInstanceOf(CacheCapabilityError);
   });
@@ -154,8 +154,8 @@ describe("cache Promise client", () => {
           return 1;
         },
       }),
-      keySchema: z.string(),
-      valueSchema: z.number(),
+      keySchema: s.string(),
+      valueSchema: s.number(),
       signal: () => controller.signal,
     });
     const execution = client.get("sku");

@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { defineFunction } from "../../src/functions/index.js";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { Effect, Fiber, Layer } from "effect";
 import { defineTool } from "../../src/tools/define-tool.js";
 import { ToolEngineService } from "../../src/tools/runtime-engine.js";
@@ -9,8 +9,8 @@ import type { ToolEngineInvocation } from "../../src/tools/runtime.types.js";
 
 const target = defineFunction({
   id: "orders.interrupt",
-  input: z.object({ id: z.string() }),
-  output: z.object({ id: z.string() }),
+  input: s.object({ id: s.string() }),
+  output: s.object({ id: s.string() }),
   handler: ({ id }) => ({ id }),
 });
 const tool = defineTool({

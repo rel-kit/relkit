@@ -53,7 +53,6 @@ export async function packPackages(
   const names = packingWorkspaceClosure(
     [
       "relkit",
-      "@relkit/app",
       "@relkit/cli",
       "@relkit/testing",
       "create-relkit",

@@ -40,12 +40,12 @@ export default defineApp({
 });
 `,
     "src/hello/cache/greetings.cache.ts": `import { defineCache } from "relkit/cache";
-import { z } from "relkit/schema";
+import { s as z } from "relkit/schema";
 
 export default defineCache({ id: "hello.greetings", key: z.string(), value: z.string() });
 `,
     "src/hello/tasks/export.task.ts": `import { defineTask } from "relkit/tasks";
-import { z } from "relkit/schema";
+import { s as z } from "relkit/schema";
 
 export default defineTask({ id: "hello.export", version: "1", input: z.object({}), output: z.object({}), handler: async () => ({}) });
 `,

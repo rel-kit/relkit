@@ -85,7 +85,7 @@ export class SchemaImplementation<TInput, TOutput> implements InternalSchema<TIn
   /**
    * Accepts an omitted or undefined value.
    * @returns A schema with optional input and output.
-   * @example z.string().optional();
+   * @example s.string().optional();
    */
   optional(): Schema<TInput | undefined, TOutput | undefined> {
     return buildSchema("schema.optional", () =>
@@ -98,7 +98,7 @@ export class SchemaImplementation<TInput, TOutput> implements InternalSchema<TIn
   /**
    * Accepts null without changing other validation.
    * @returns A nullable schema.
-   * @example z.string().nullable();
+   * @example s.string().nullable();
    */
   nullable(): Schema<TInput | null, TOutput | null> {
     return buildSchema("schema.nullable", () =>
@@ -112,7 +112,7 @@ export class SchemaImplementation<TInput, TOutput> implements InternalSchema<TIn
    * Substitutes a value when input is undefined.
    * @param value - Constant or lazy default value.
    * @returns A schema with optional input and required output.
-   * @example z.string().default("pending");
+   * @example s.string().default("pending");
    */
   default(value: TInput | (() => TInput)): Schema<TInput | undefined, TOutput> {
     return buildSchema("schema.default", () =>
@@ -129,7 +129,7 @@ export class SchemaImplementation<TInput, TOutput> implements InternalSchema<TIn
    * Maps a validated value to a new output.
    * @param transform - Synchronous or asynchronous output mapper.
    * @returns A schema with the transformed output type.
-   * @example z.string().transform(Number);
+   * @example s.string().transform(Number);
    */
   transform<TNext>(transform: (value: TOutput) => TNext | Promise<TNext>): Schema<TInput, TNext> {
     return buildSchema("schema.transform", () =>
@@ -148,7 +148,7 @@ export class SchemaImplementation<TInput, TOutput> implements InternalSchema<TIn
    * @param check - Predicate for validated output.
    * @param message - Issue text when the predicate fails.
    * @returns A refined schema.
-   * @example z.number().refine((value) => value > 0);
+   * @example s.number().refine((value) => value > 0);
    */
   refine(
     check: (value: TOutput) => boolean | Promise<boolean>,
@@ -170,7 +170,7 @@ export class SchemaImplementation<TInput, TOutput> implements InternalSchema<TIn
    * @param value - Input to parse.
    * @returns Validated output.
    * @throws SchemaValidationError or TypeError for invalid or asynchronous input.
-   * @example z.string().parse("ready");
+   * @example s.string().parse("ready");
    */
   parse(value: unknown): TOutput {
     return parseSchemaSync(() => this._run(value, []));
@@ -181,7 +181,7 @@ export class SchemaImplementation<TInput, TOutput> implements InternalSchema<TIn
    * @param value - Input to parse.
    * @returns A promise of validated output.
    * @throws SchemaValidationError when validation fails.
-   * @example await z.string().parseAsync("ready");
+   * @example await s.string().parseAsync("ready");
    */
   async parseAsync(value: unknown): Promise<TOutput> {
     return parseSchemaAsync(() => this._run(value, []));
@@ -191,7 +191,7 @@ export class SchemaImplementation<TInput, TOutput> implements InternalSchema<TIn
    * Returns issues instead of throwing for invalid input.
    * @param value - Input to validate.
    * @returns A result or promise matching validator behavior.
-   * @example z.string().safeParse("ready");
+   * @example s.string().safeParse("ready");
    */
   safeParse(value: unknown): StandardResult<TOutput> | Promise<StandardResult<TOutput>> {
     return safeParseSchema(() => this._run(value, []));

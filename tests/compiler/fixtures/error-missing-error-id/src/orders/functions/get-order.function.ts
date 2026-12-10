@@ -1,15 +1,15 @@
 import { defineError, defineFunction } from "relkit";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import notFound from "../errors/not-found.error.js";
 
 const InvalidError = defineError({
-  data: z.object({ orderId: z.string() }),
+  data: s.object({ orderId: s.string() }),
   message: "The order ID is invalid",
 });
 
 export default defineFunction({
-  input: z.object({ orderId: z.string() }),
-  output: z.object({ orderId: z.string() }),
+  input: s.object({ orderId: s.string() }),
+  output: s.object({ orderId: s.string() }),
   errors: [notFound, InvalidError],
   handler: async ({ orderId }) => ({ orderId }),
 });

@@ -1,10 +1,10 @@
 import { defineFunction } from "relkit";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 
 const hello = defineFunction({
   id: "hello.say-hello",
-  input: z.object({ name: z.string() }),
-  output: z.object({ message: z.string() }),
+  input: s.object({ name: s.string() }),
+  output: s.object({ message: s.string() }),
   handler: async (input, context) => {
     context.log.info("hello invoked", { name: input.name });
     return { message: `Hello, ${input.name}` };

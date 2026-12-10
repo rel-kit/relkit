@@ -26,7 +26,7 @@ import {
 import { defineRoute, http } from "relkit/routes";
 import { normalizeCompilation } from "../../../packages/cli/src/compiler/index.ts";
 import { GRAPH_VERSION } from "relkit/contracts";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { runtimeCohort } from "../runtime-cohort.ts";
 
 const source = { file: "src/http.ts", line: 1, column: 1 } as const;
@@ -264,7 +264,7 @@ describe("HTTP integration", () => {
     });
     const harness = createHarness({
       plan: planFor([mapped, upload]),
-      transforms: { trim: z.string().transform((value) => value.trim()) },
+      transforms: { trim: s.string().transform((value) => value.trim()) },
       handlers: {
         mapped: (input) => input,
         upload: (input) => input,
@@ -303,8 +303,8 @@ describe("HTTP integration", () => {
   test("decodes inferred URL inputs from the target schema", async () => {
     const target = defineFunction({
       id: "users.read",
-      input: z.object({ id: z.number().int(), active: z.boolean() }),
-      output: z.object({ id: z.number(), active: z.boolean() }),
+      input: s.object({ id: s.number().int(), active: s.boolean() }),
+      output: s.object({ id: s.number(), active: s.boolean() }),
       handler: async (input) => input,
     });
     const descriptor = defineRoute({ target });
@@ -409,8 +409,8 @@ describe("HTTP integration", () => {
     let handlerCalled = false;
     const target: InvocationTarget = {
       id: "schema",
-      input: z.object({ id: z.literal("accepted") }),
-      output: z.object({ ok: z.literal(true) }),
+      input: s.object({ id: s.literal("accepted") }),
+      output: s.object({ ok: s.literal(true) }),
       handler: () => {
         handlerCalled = true;
         return { ok: true };
@@ -441,15 +441,15 @@ describe("HTTP integration", () => {
   test("maps declared errors, defects, and timeouts to safe responses", async () => {
     const missing = defineError({
       id: "orders.missing",
-      data: z.object({ orderId: z.string() }),
+      data: s.object({ orderId: s.string() }),
       message: "Order not found",
       http: { status: 404 },
       retry: "never",
     });
     const declaredTarget: InvocationTarget = {
       id: "declared",
-      input: z.object({}),
-      output: z.object({ ok: z.literal(true) }),
+      input: s.object({}),
+      output: s.object({ ok: s.literal(true) }),
       errors: [{ id: missing.id, data: missing.data }],
       handler: () => {
         throw missing.create({ orderId: "order-1" });
@@ -457,16 +457,16 @@ describe("HTTP integration", () => {
     };
     const defectTarget: InvocationTarget = {
       id: "defect",
-      input: z.object({}),
-      output: z.object({ ok: z.literal(true) }),
+      input: s.object({}),
+      output: s.object({ ok: s.literal(true) }),
       handler: () => {
         throw new Error("database-password");
       },
     };
     const timeoutTarget: InvocationTarget = {
       id: "timeout",
-      input: z.object({}),
-      output: z.object({ ok: z.literal(true) }),
+      input: s.object({}),
+      output: s.object({ ok: s.literal(true) }),
       handler: (_input, context) =>
         new Promise<never>((_resolve, reject) => {
           context.signal.addEventListener("abort", () => reject(context.signal.reason), {
@@ -605,8 +605,8 @@ describe("HTTP integration", () => {
     const observed = createTestObservability();
     const target: InvocationTarget = {
       id: "hooks",
-      input: z.object({}),
-      output: z.object({ ok: z.literal(true) }),
+      input: s.object({}),
+      output: s.object({ ok: s.literal(true) }),
       handler: () => ({ ok: true }),
     };
     const harness = createHarness({
@@ -662,7 +662,7 @@ describe("HTTP integration", () => {
           responses: [success("result")],
         }),
       ]),
-      responseMapping: { mode: "test", responseSchemas: { result: z.object({ ok: z.boolean() }) } },
+      responseMapping: { mode: "test", responseSchemas: { result: s.object({ ok: s.boolean() }) } },
       handlers: { response: () => ({ ok: "wrong" }) },
     });
     try {
@@ -677,8 +677,8 @@ describe("HTTP integration", () => {
   test("rejects normalized route collisions before startup", () => {
     const target = defineFunction({
       id: "collision.target",
-      input: z.object({ id: z.string() }),
-      output: z.object({ ok: z.literal(true) }),
+      input: s.object({ id: s.string() }),
+      output: s.object({ ok: s.literal(true) }),
       handler: async () => ({ ok: true }),
     });
     const first = defineRoute({
@@ -718,8 +718,8 @@ describe("HTTP integration", () => {
     let contextSignal: AbortSignal | undefined;
     const target: InvocationTarget = {
       id: "disconnect",
-      input: z.object({}),
-      output: z.object({ ok: z.literal(true) }),
+      input: s.object({}),
+      output: s.object({ ok: s.literal(true) }),
       handler: (_input, context) => {
         contextSignal = context.signal;
         started.resolve();

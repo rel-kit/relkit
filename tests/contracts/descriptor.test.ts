@@ -12,7 +12,7 @@ import {
 import { defineJob } from "../../packages/relkit/src/jobs/define-job.ts";
 import { defineTask } from "../../packages/relkit/src/jobs/define-task.ts";
 import { defineService, isServiceDescriptor } from "relkit/services";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 
 describe("descriptor contracts", () => {
   test("uses the global brand and normalized immutable refs", () => {
@@ -55,8 +55,8 @@ describe("descriptor contracts", () => {
     const task = defineTask({
       id: "orders.reconcile",
       version: "1",
-      input: z.object({ id: z.string() }),
-      output: z.object({ ok: z.boolean() }),
+      input: s.object({ id: s.string() }),
+      output: s.object({ ok: s.boolean() }),
       handler: async () => ({ ok: true }),
     });
     const job = defineJob({ name: "reconcile", task });

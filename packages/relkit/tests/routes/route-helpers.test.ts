@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { Effect } from "effect";
 import { defineFunction, streamOf } from "../../src/functions/index.js";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import {
   copyClient,
   copyClientEffect,
@@ -23,7 +23,7 @@ import {
 import { RouteOperationError } from "../../src/routes/route-observability.js";
 import { http } from "../../src/routes/http-dsl.js";
 
-const output = z.object({ ok: z.boolean() });
+const output = s.object({ ok: s.boolean() });
 
 describe("route authoring helpers", () => {
   test("copies client policies and reports tagged invalid input", () => {
@@ -39,7 +39,7 @@ describe("route authoring helpers", () => {
 
   test("requires streamOf for native streaming", () => {
     expect(copyStream(undefined, output)).toBeUndefined();
-    const stream = streamOf(z.string());
+    const stream = streamOf(s.string());
     expect(Effect.runSync(copyStreamEffect({ format: "sse" }, stream))).toEqual({ format: "sse" });
     expect(() => copyStream({ format: "text" }, output)).toThrow("requires streamOf");
     expect(() => copyStream({ format: "bad" }, stream)).toThrow("format");
@@ -86,7 +86,7 @@ describe("route authoring helpers", () => {
   test("accepts numeric cache stores and rejects other value schemas", () => {
     const target = defineFunction({
       id: "test.target",
-      input: z.object({}),
+      input: s.object({}),
       output,
       handler: async () => ({ ok: true }),
     });
@@ -94,13 +94,13 @@ describe("route authoring helpers", () => {
     const key = http.constant("all");
     const numericStore = {
       ref: { kind: "cache" as const, id: "numeric" },
-      key: z.string(),
-      value: z.number(),
+      key: s.string(),
+      value: s.number(),
     };
     expect(copyRateLimit({ limit: 1, windowMs: 10, key, store: numericStore })?.store).toBe(
       numericStore,
     );
-    const stringStore = { ...numericStore, value: z.string() };
+    const stringStore = { ...numericStore, value: s.string() };
     expect(() => copyRateLimit({ limit: 1, windowMs: 10, key, store: stringStore })).toThrow(
       "numeric values",
     );

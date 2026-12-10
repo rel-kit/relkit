@@ -1,10 +1,10 @@
 import { defineRoute, defineTransform, http } from "relkit";
 import orders from "../../../orders/service.js";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 
 export const normalizeOrderId = defineTransform({
   id: "orders.normalize-id",
-  schema: z.string(),
+  schema: s.string(),
 });
 
 export const GET = defineRoute({

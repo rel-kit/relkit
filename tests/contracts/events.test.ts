@@ -2,17 +2,17 @@ import { createTestEvent } from "../../packages/testing/src/index.ts";
 import type { InvocationContext } from "relkit/engine";
 import { defineError } from "relkit/functions";
 import { defineEventFunction } from "relkit/events";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import {
   registerEventContractSuite,
   type EventContractTarget,
   type EventContractTrigger,
 } from "./events.ts";
 
-const payload = z.object({ orderId: z.string() });
+const payload = s.object({ orderId: s.string() });
 const retryableError = defineError({
   id: "events.retryable",
-  data: z.object({ reason: z.string() }),
+  data: s.object({ reason: s.string() }),
   message: "retryable",
   retry: "later",
 });

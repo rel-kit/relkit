@@ -11,7 +11,7 @@ import {
   resolveModelSelector,
   resolveModelSelectorEffect,
 } from "relkit/agents/model-selection";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 
 const configuration = parseModelProviderConfiguration({
   defaultProvider: "openai",
@@ -70,8 +70,8 @@ function caseKeepsModelSelectionOptionalAndAcceptsNative() {
   const omitted = defineAgent({
     id: "support.omitted",
     runtime: langchain(),
-    input: z.string(),
-    output: z.string(),
+    input: s.string(),
+    output: s.string(),
     instructions: "Answer safely.",
     tools: [],
     limits: { maxSteps: 1, maxToolCalls: 1, timeoutMs: 1000 },
@@ -79,8 +79,8 @@ function caseKeepsModelSelectionOptionalAndAcceptsNative() {
   const selected = defineAgent({
     id: "support.selected",
     runtime: langchain(),
-    input: z.string(),
-    output: z.string(),
+    input: s.string(),
+    output: s.string(),
     model: "openai:gpt-4.1",
     instructions: "Answer safely.",
     tools: [],
@@ -93,8 +93,8 @@ function caseKeepsModelSelectionOptionalAndAcceptsNative() {
   const direct = defineAgent({
     id: "support.live",
     runtime: langchain({ model: native }),
-    input: z.string(),
-    output: z.string(),
+    input: s.string(),
+    output: s.string(),
     instructions: "Answer safely.",
     tools: [],
     limits: { maxSteps: 1, maxToolCalls: 1, timeoutMs: 1000 },

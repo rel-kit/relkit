@@ -19,7 +19,6 @@ test("the real check pipeline rejects an inferred users path without id input", 
   );
   // Link the generated project's dependencies without relying on workspace hoisting.
   await mkdir(join(root, "node_modules/@relkit"), { recursive: true });
-  await symlink(join(repository, "packages/app"), join(root, "node_modules/@relkit/app"));
   await symlink(join(repository, "packages/testing"), join(root, "node_modules/@relkit/testing"));
   await symlink(
     join(repository, "packages/relkit/node_modules/zod"),
@@ -31,7 +30,7 @@ test("the real check pipeline rejects an inferred users path without id input", 
     join(root, "src/users/functions/example.function.ts"),
     `
 import { defineFunction } from "relkit/functions";
-import { z } from "relkit/schema";
+import { s as z } from "relkit/schema";
 const example = defineFunction({ id: "users.example", input: z.object({ value: z.string() }),
   output: z.object({ value: z.string() }), handler: async ({ value }) => ({ value }) });
 export default example;`,

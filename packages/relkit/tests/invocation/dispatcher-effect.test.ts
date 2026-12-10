@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
 import { Effect, Fiber, Layer } from "effect";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import {
   DispatcherBoundary,
   InvocationDispatchFailure,
@@ -13,8 +13,8 @@ import type { InvocationDispatcher, InvocationTarget } from "../../src/invocatio
 
 const target: InvocationTarget = {
   id: "orders.lookup",
-  input: z.object({}),
-  output: z.string(),
+  input: s.object({}),
+  output: s.string(),
   handler: () => "standalone",
 };
 

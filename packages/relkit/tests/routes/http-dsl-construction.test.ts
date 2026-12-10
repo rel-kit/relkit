@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { Effect } from "effect";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import {
   defineTransform,
   defineTransformEffect,
@@ -92,7 +92,7 @@ describe("HTTP mapping construction", () => {
   });
 
   test("defines serializable transforms and validates references", () => {
-    const schema = z.string();
+    const schema = s.string();
     const descriptor = Effect.runSync(
       defineTransformEffect({ id: "text.upper", schema, tags: ["text"] }),
     );

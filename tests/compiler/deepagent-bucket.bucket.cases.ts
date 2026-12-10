@@ -6,15 +6,15 @@ import { expect } from "bun:test";
 import { defineBucket } from "relkit/buckets";
 import { defineCache } from "relkit/cache";
 import { normalizeCompilation } from "../../packages/cli/src/compiler/index.ts";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { limits } from "./deepagent-bucket.fixture.js";
 export function case1Bucket() {
   const workspace = defineBucket({ id: "agent.workspace", visibility: "private" });
   const agent = defineAgent({
     id: "research.agent",
     runtime: langchain({ backend: workspace }),
-    input: z.string(),
-    output: z.string(),
+    input: s.string(),
+    output: s.string(),
     instructions: "Research safely.",
     tools: [],
     limits,
@@ -52,14 +52,14 @@ export function case1Bucket() {
 export function case2Bucket() {
   const cache = defineCache({
     id: "agent.cache",
-    key: z.string(),
-    value: z.string(),
+    key: s.string(),
+    value: s.string(),
   });
   const agent = defineAgent({
     id: "bad.agent",
     runtime: langchain({ backend: cache }),
-    input: z.string(),
-    output: z.string(),
+    input: s.string(),
+    output: s.string(),
     instructions: "Fail compilation.",
     tools: [],
     limits,

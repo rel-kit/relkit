@@ -49,7 +49,7 @@ async function main(): Promise<void> {
   };
   const compile = compiler.normalizeCompilation as (input: PerformanceRecord) => PerformanceRecord;
   const compilation = scales.map((descriptors) => {
-    const fixture = makeDescriptors(descriptors, functions.defineFunction, schema.z);
+    const fixture = makeDescriptors(descriptors, functions.defineFunction, schema.s);
     const before = process.memoryUsage().heapUsed;
     const started = performance.now();
     const result = compile({ descriptors: fixture, projectRoot: root });

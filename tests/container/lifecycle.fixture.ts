@@ -95,12 +95,12 @@ export async function within<T>(promise: Promise<T>, timeoutMs: number): Promise
 /** @returns The original in-flight cancellation and telemetry flush handler source. */
 export function handlerSource(): string {
   return `import { defineFunction } from "relkit";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 
 const hello = defineFunction({
   id: "hello.say-hello",
-  input: z.object({ name: z.string() }),
-  output: z.object({ message: z.string() }),
+  input: s.object({ name: s.string() }),
+  output: s.object({ message: s.string() }),
   handler: async (input, context) => {
     const started = process.env.RELKIT_TEST_INFLIGHT_FILE;
     const flushed = process.env.RELKIT_TEST_FLUSH_FILE;

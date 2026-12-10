@@ -1,5 +1,5 @@
 /** Checks generic public agent state selection, client policy copying and invalid policy diagnostics. */
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { Effect, Metric, Tracer } from "effect";
 import { expect, test } from "vitest";
 import {
@@ -15,7 +15,7 @@ test("copies public and guarded client policies through Effect and sync adapters
       {
         public: true,
         state: ["answer"],
-        events: { completed: z.string() },
+        events: { completed: s.string() },
       },
       allowed,
     ),
@@ -45,7 +45,7 @@ test("reports malformed client policy cases by tag with original TypeError messa
     [{ public: true, state: ["other"] }, 'Agent client state key "other" is not declared'],
     [{ public: true, events: [] }, "Agent client events must be an object"],
     [
-      { public: true, events: { "": z.string() } },
+      { public: true, events: { "": s.string() } },
       'Agent client event "" must be a Standard Schema v1 validator',
     ],
     [

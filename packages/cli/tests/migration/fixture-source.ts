@@ -32,7 +32,7 @@ export function migrationFixtureFiles(repository: string) {
     "src/hello/service.ts":
       'import { defineService } from "relkit";\nimport hello from "./functions/hello.function.js";\nexport default defineService({ functions: { hello } });\n',
     "src/hello/functions/hello.function.ts":
-      'import { defineFunction } from "relkit";\nimport { z } from "relkit/schema";\nexport default defineFunction({ input: z.object({}), output: z.string(), handler: async () => "hello" });\n',
+      'import { defineFunction } from "relkit";\nimport { s } from "relkit/schema";\nexport default defineFunction({ input: s.object({}), output: s.string(), handler: async () => "hello" });\n',
     "src/hello/assets/message.bin": "asset-byte-sentinel",
     "src/routes/route.ts":
       'import { defineRoute } from "relkit";\nimport hello from "../hello/service.js";\nexport const GET = defineRoute({ target: hello.hello });\n',

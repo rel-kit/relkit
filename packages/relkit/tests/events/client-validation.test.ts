@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { Effect, Layer } from "effect";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import {
   assertOptionalText,
   assertOptionalTextEffect,
@@ -33,7 +33,7 @@ const context = {
 
 describe("client validation and metadata", () => {
   test("decodes payloads and keeps undefined schemas transparent", async () => {
-    const schema = z.object({ id: z.string() });
+    const schema = s.object({ id: s.string() });
     expect(await Effect.runPromise(parsePayloadEffect(schema, { id: "one" }))).toEqual({
       id: "one",
     });

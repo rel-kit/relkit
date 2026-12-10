@@ -2,8 +2,8 @@
  * Rehearses the beta release locally, publishing nothing: it versions the candidate from the
  * pending changesets (`<next>-beta.0`), builds and packs the release closure, rewrites the
  * archives to the beta version, serves them from a local candidate registry, applies the
- * release's deprecations the way `npm deprecate` would (the final `@relkit/app`), and runs the
- * creation, runtime and packed-consumer checks against that registry.
+ * release's deprecations the way `npm deprecate` would, and runs the creation and runtime
+ * checks against that registry.
  *
  * Usage: `bun scripts/rehearse-beta.ts [--templates minimal,api] [--keep]`.
  */
@@ -12,7 +12,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { packPackages, readManifests, startRegistry } from "./pack-and-smoke-create-relkit-pack.js";
 import { betaVersion, reversionArchives } from "./rehearse-beta-pack.js";
-import { creationSuite, legacyConsumerSuite, runtimeSuite } from "./rehearse-beta-suites.js";
+import { creationSuite, runtimeSuite } from "./rehearse-beta-suites.js";
 import { releaseDeprecations } from "./release-deprecations.js";
 
 const root = resolve(import.meta.dirname, "..");
@@ -71,17 +71,9 @@ async function main(): Promise<void> {
     for (const template of templates)
       created.push(await creationSuite(temporary, env, version, template));
     await runtimeSuite(created[0]!, env, port);
-    await legacyConsumerSuite(
-      created[0]!,
-      temporary,
-      env,
-      version,
-      releaseDeprecations["@relkit/app"]!,
-      url,
-    );
     succeeded = true;
     console.log(
-      `Beta rehearsal passed for ${version}: ${templates.join(", ")} created, served on Bun and Node, and a project on the final @relkit/app built and migrated.`,
+      `Beta rehearsal passed for ${version}: ${templates.join(", ")} created and served on Bun and Node.`,
     );
   } finally {
     for (const server of servers) server.stop(true);

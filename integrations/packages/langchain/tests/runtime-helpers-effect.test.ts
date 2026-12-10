@@ -1,6 +1,6 @@
 /** Exercises native runtime helpers effect behavior through the integration owner, preserving the original assertions and scoped test fixtures. */
 
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { Effect, Result } from "effect";
 import { expect, test } from "vitest";
 import { selectedStateSchemas, selectedStateSchemasEffect } from "../src/runtime-state-schemas.js";
@@ -12,7 +12,7 @@ import {
 } from "../src/runtime-utils.js";
 
 test("runtime helper Effects validate values, JSON, and selected state", async () => {
-  const schema = z.object({ answer: z.string() });
+  const schema = s.object({ answer: s.string() });
   expect(await Effect.runPromise(validateValueEffect(schema, { answer: "yes" }, "output"))).toEqual(
     { answer: "yes" },
   );
@@ -20,7 +20,7 @@ test("runtime helper Effects validate values, JSON, and selected state", async (
     answer: "yes",
   });
   expect(jsonValue({ answer: "yes" }, 1024, "output")).toEqual({ answer: "yes" });
-  const source = { fields: { answer: z.string() } };
+  const source = { fields: { answer: s.string() } };
   expect(Effect.runSync(selectedStateSchemasEffect([source], ["answer"])).get("answer")).toBe(
     source.fields.answer,
   );
@@ -32,7 +32,7 @@ test("runtime helper Effects validate values, JSON, and selected state", async (
 });
 
 test("runtime helper Effects tag expected validation failures", async () => {
-  const schema = z.object({ answer: z.string() });
+  const schema = s.object({ answer: s.string() });
   const invalid = await Effect.runPromise(Effect.result(validateValueEffect(schema, {}, "input")));
   expect(Result.isFailure(invalid)).toBe(true);
   if (Result.isFailure(invalid)) expect(invalid.failure._tag).toBe("AgentInvocationFailure");

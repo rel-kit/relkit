@@ -11,7 +11,7 @@ import {
   StateSchema,
   interrupt,
 } from "@langchain/langgraph";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import {
   AgentRuntimeError,
   GraphInterruptedError,
@@ -21,18 +21,18 @@ import {
 } from "../src/index.js";
 
 const resumeCases = [
-  { name: "boolean", type: "boolean", schema: z.boolean(), reply: false, invalid: "yes" },
+  { name: "boolean", type: "boolean", schema: s.boolean(), reply: false, invalid: "yes" },
   {
     name: "text",
     type: "string",
-    schema: z.string(),
+    schema: s.string(),
     reply: "42 Example Street",
     invalid: 42,
   },
   {
     name: "structured",
     type: "object",
-    schema: z.object({ approved: z.boolean(), note: z.string() }),
+    schema: s.object({ approved: s.boolean(), note: s.string() }),
     reply: { approved: true, note: "checked" },
     invalid: { approved: "yes", note: "checked" },
   },
@@ -54,19 +54,19 @@ describe("graph interruption", () => {
  * @returns Completion after fixture assertions and owned cleanup settle.
  */
 async function caseRequiresACheckpointerForResumableGraphs() {
-  const state = new StateSchema({ prompt: z.string(), approved: z.boolean().optional() });
+  const state = new StateSchema({ prompt: s.string(), approved: s.boolean().optional() });
   const review = defineGraphNode({
     id: "review",
-    input: z.object({ prompt: z.string() }),
-    output: z.object({ approved: z.boolean() }),
-    resume: z.boolean(),
+    input: s.object({ prompt: s.string() }),
+    output: s.object({ approved: s.boolean() }),
+    resume: s.boolean(),
     handler: () => ({ approved: true }),
   });
   const graph = defineGraph({
     id: "missing-checkpointer",
     state,
-    input: z.object({ prompt: z.string() }),
-    output: z.object({ approved: z.boolean() }),
+    input: s.object({ prompt: s.string() }),
+    output: s.object({ approved: s.boolean() }),
     nodes: [review],
     edges: (edge) => edge.addEdge(START, "review").addEdge("review", END),
     limits,
@@ -89,14 +89,14 @@ async function caseRequiresACheckpointerForResumableGraphs() {
 function resumableReviewFixture(example: (typeof resumeCases)[number]) {
   const checkpointer = new MemorySaver();
   const state = new StateSchema({
-    prompt: z.string(),
+    prompt: s.string(),
     answer: example.schema.optional(),
   });
   let entries = 0;
   const review = defineGraphNode({
     id: "review",
-    input: z.object({ prompt: z.string() }),
-    output: z.object({ answer: example.schema }),
+    input: s.object({ prompt: s.string() }),
+    output: s.object({ answer: example.schema }),
     resume: example.schema,
     ends: ["finish"] as const,
     handler: () => {
@@ -109,15 +109,15 @@ function resumableReviewFixture(example: (typeof resumeCases)[number]) {
   });
   const finish = defineGraphNode({
     id: "finish",
-    input: z.object({ answer: example.schema }),
-    output: z.object({ answer: example.schema }),
+    input: s.object({ answer: example.schema }),
+    output: s.object({ answer: example.schema }),
     handler: ({ answer }) => ({ answer }),
   });
   const graph = defineGraph({
     id: `interrupt-${example.name}`,
     state,
-    input: z.object({ prompt: z.string() }),
-    output: z.object({ answer: example.schema }),
+    input: s.object({ prompt: s.string() }),
+    output: s.object({ answer: example.schema }),
     nodes: [review, finish],
     edges: (edge) => edge.addEdge(START, "review").addEdge("finish", END),
     checkpointer,

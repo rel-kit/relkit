@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { defineFunction } from "../../src/functions/index.js";
 import { bindDescriptorIdentityEffect, IdentityStore } from "../../src/invocation/index.js";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { Effect, Layer } from "effect";
 import { defineTool, defineToolEffect } from "../../src/tools/define-tool.js";
 import { copyFunctionTargetEffect } from "../../src/tools/define-tool-validation.js";
@@ -24,8 +24,8 @@ function isolatedIdentityStore(nextUnboundId?: () => string) {
   });
 }
 
-const input = z.object({ id: z.string() });
-const output = z.object({ id: z.string() });
+const input = s.object({ id: s.string() });
+const output = s.object({ id: s.string() });
 
 test("Effect authoring uses injected target bindings and ID generation", () => {
   const identity = isolatedIdentityStore();

@@ -6,7 +6,7 @@ import { MemorySaver } from "@langchain/langgraph";
 import { tool } from "langchain";
 import { type AgentRuntimeOptions } from "@relkit/langchain";
 import { createTestAgent, createTestModel, type TestModelTurn } from "@relkit/langchain/testing";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 
 /** Accepts real engine authority while the compiler checks native objects and inferred input/output. */
 export function nativePublicTypes(engine: AgentRuntimeOptions["engine"]) {
@@ -16,7 +16,7 @@ export function nativePublicTypes(engine: AgentRuntimeOptions["engine"]) {
   const nativeTool = tool(async ({ value }: { value: number }) => ({ doubled: value * 2 }), {
     name: "double",
     description: "Double a number",
-    schema: z.object({ value: z.number() }),
+    schema: s.object({ value: s.number() }),
   });
   const agent = defineAgent({
     id: "packed.public-types",
@@ -25,8 +25,8 @@ export function nativePublicTypes(engine: AgentRuntimeOptions["engine"]) {
       checkpointer: new MemorySaver(),
       tools: [nativeTool],
     }),
-    input: z.object({ message: z.string() }),
-    output: z.object({ answer: z.string() }),
+    input: s.object({ message: s.string() }),
+    output: s.object({ answer: s.string() }),
     instructions: "Use the selected native tool.",
     tools: [],
     limits: { maxSteps: 4, maxToolCalls: 2, timeoutMs: 5_000 },

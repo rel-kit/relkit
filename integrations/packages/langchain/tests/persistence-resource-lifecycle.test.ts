@@ -2,7 +2,7 @@
 
 import { describe, expect, test } from "vitest";
 import { END, START, InMemoryStore, MemorySaver, StateSchema } from "@langchain/langgraph";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import {
   defineCheckpointerDb,
   defineGraph,
@@ -147,18 +147,18 @@ async function caseAcquiresGraphPersistenceOnlyWhenExecutionStarts() {
       disposes += 1;
     },
   });
-  const state = new StateSchema({ value: z.string(), answer: z.string().optional() });
+  const state = new StateSchema({ value: s.string(), answer: s.string().optional() });
   const node = defineGraphNode({
     id: "run",
-    input: z.object({ value: z.string() }),
-    output: z.object({ answer: z.string() }),
+    input: s.object({ value: s.string() }),
+    output: s.object({ answer: s.string() }),
     handler: ({ value }) => ({ answer: value }),
   });
   const graph = defineGraph({
     id: "lazy-persistence",
     state,
-    input: z.object({ value: z.string() }),
-    output: z.object({ answer: z.string() }),
+    input: s.object({ value: s.string() }),
+    output: s.object({ answer: s.string() }),
     nodes: [node],
     edges: (edge) => edge.addEdge(START, "run").addEdge("run", END),
     checkpointer,

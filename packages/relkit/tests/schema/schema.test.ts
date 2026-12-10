@@ -5,16 +5,16 @@ import {
   JSON_SCHEMA_UNAVAILABLE,
   validate,
   validateSync,
-  z,
+  s,
 } from "../../src/schema/index.js";
 import { thirdPartyProduct } from "./fixtures/third-party.js";
 import { unavailableJsonSchema } from "./fixtures/unavailable-json-schema.js";
 
-const orderSchema = z.object({
-  orderId: z.string().uuid(),
-  quantity: z.number().int().positive(),
-  status: z.string().default("pending"),
-  tags: z.array(z.string().min(1)).optional(),
+const orderSchema = s.object({
+  orderId: s.string().uuid(),
+  quantity: s.number().int().positive(),
+  status: s.string().default("pending"),
+  tags: s.array(s.string().min(1)).optional(),
 });
 
 function readGolden(name: string): unknown {
@@ -27,7 +27,7 @@ describe("@relkit/schema", () => {
       orderId: "550e8400-e29b-41d4-a716-446655440000",
       quantity: 2,
     });
-    const asyncSchema = z.string().transform(async (value) => value.trim());
+    const asyncSchema = s.string().transform(async (value) => value.trim());
     const asyncResult = await validate(asyncSchema, "  hello ");
 
     expect(defaulted).toEqual({
@@ -44,7 +44,7 @@ describe("@relkit/schema", () => {
   });
 
   test("applies v3-style defaults and transforms", async () => {
-    const total = z
+    const total = s
       .number()
       .nonnegative()
       .transform((value) => value.toFixed(2));
@@ -59,9 +59,9 @@ describe("@relkit/schema", () => {
   });
 
   test("preserves nested object and array issue paths", () => {
-    const schema = z.object({
-      profile: z.object({ email: z.string().email() }),
-      lines: z.array(z.object({ quantity: z.number().positive() })),
+    const schema = s.object({
+      profile: s.object({ email: s.string().email() }),
+      lines: s.array(s.object({ quantity: s.number().positive() })),
     });
     const result = validateSync(schema, {
       profile: { email: "invalid" },
@@ -77,7 +77,7 @@ describe("@relkit/schema", () => {
   });
 
   test("accepts a third-party Standard Schema fixture and prefixes its issues", () => {
-    const schema = z.object({ product: thirdPartyProduct });
+    const schema = s.object({ product: thirdPartyProduct });
     const invalid = validateSync(schema, { product: { name: 42 } });
     const valid = validateSync(schema, { product: { name: "  mug " } });
 
@@ -96,15 +96,15 @@ describe("@relkit/schema", () => {
   });
 
   test("projects void outputs without pretending undefined is JSON", () => {
-    expect(validateSync(z.void(), undefined)).toEqual({ value: undefined });
-    expect(getJsonSchema(z.void())).toEqual({
+    expect(validateSync(s.void(), undefined)).toEqual({ value: undefined });
+    expect(getJsonSchema(s.void())).toEqual({
       ok: true,
       schema: { "x-relkit-void": true },
     });
   });
 
   test("validates Web Files and projects binary upload constraints", () => {
-    const schema = z.file({ maxBytes: 5, mediaTypes: ["image/*", "text/plain"] });
+    const schema = s.file({ maxBytes: 5, mediaTypes: ["image/*", "text/plain"] });
     const valid = new File(["hello"], "hello.txt", { type: "text/plain" });
     const oversized = new File(["123456"], "large.txt", { type: "text/plain" });
     const unsupported = new File(["{}"], "data.json", { type: "application/json" });
@@ -129,20 +129,20 @@ describe("@relkit/schema", () => {
 
   test("keeps validation and JSON Schema goldens stable", async () => {
     const nestedIssues = validateSync(
-      z.object({
-        profile: z.object({ email: z.string().email() }),
-        lines: z.array(z.object({ quantity: z.number().positive() })),
+      s.object({
+        profile: s.object({ email: s.string().email() }),
+        lines: s.array(s.object({ quantity: s.number().positive() })),
       }),
       { profile: { email: "invalid" }, lines: [{ quantity: 0 }] },
     );
-    const thirdPartyIssues = validateSync(z.object({ product: thirdPartyProduct }), {
+    const thirdPartyIssues = validateSync(s.object({ product: thirdPartyProduct }), {
       product: { name: 42 },
     });
     const asyncResult = await validate(
-      z.string().transform(async (value) => value.trim()),
+      s.string().transform(async (value) => value.trim()),
       "  hello ",
     );
-    const transformed = await z
+    const transformed = await s
       .number()
       .nonnegative()
       .transform((value) => value.toFixed(2))

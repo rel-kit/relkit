@@ -89,13 +89,13 @@ test("replicas on a sqlite() entry fail to type-check and to open", async () => 
 
 test('defineFunction with databaseAccess: "read" types a read-only context and marks the descriptor', async () => {
   const { defineFunction } = await import("../../src/functions/index.js");
-  const { z } = await import("../../src/schema/index.js");
+  const { s } = await import("../../src/schema/index.js");
   const reader = defineFunction({
     id: "users.count-read",
     databaseAccess: "read",
     consistency: "eventual",
-    input: z.object({}),
-    output: z.number(),
+    input: s.object({}),
+    output: s.number(),
     dependencies: { databases: { main: database } },
     handler: async (_input, context) => {
       // @ts-expect-error -- a read function's databases have no write method.
@@ -108,8 +108,8 @@ test('defineFunction with databaseAccess: "read" types a read-only context and m
     defineFunction({
       id: "users.bad",
       consistency: "eventual",
-      input: z.object({}),
-      output: z.number(),
+      input: s.object({}),
+      output: s.number(),
       handler: async () => 1,
     }),
   ).toThrow('consistency needs databaseAccess: "read"');

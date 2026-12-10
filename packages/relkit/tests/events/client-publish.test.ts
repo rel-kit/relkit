@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
 import { Effect, Layer } from "effect";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { createEventClient, createEventClientEffect } from "../../src/events/client.js";
 import { EventPublisher, publishEventEffect } from "../../src/events/client-publish.js";
 import { EventWorkFailed } from "../../src/events/client-operation.js";
@@ -13,7 +13,7 @@ import {
   EventProviderError,
 } from "../../src/events/client-errors.js";
 
-const schema = z.object({ id: z.string() });
+const schema = s.object({ id: s.string() });
 const response = { accepted: true as const, instanceId: "event-1" };
 const provider = { publish: vi.fn(async () => response) };
 const options = () => ({

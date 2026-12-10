@@ -16,7 +16,7 @@ import { defineGraph, defineGraphNode, invokeAgent } from "@relkit/langchain";
 import type { RegistrationPlan } from "relkit/graph";
 import { createLocalAgentStateProvider } from "relkit/providers-local";
 
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { createApp, type RuntimeManifest } from "relkit/runtime-hono";
 
 import { runtimeCohort } from "../../../packages/relkit/tests/runtime-hono/test-cohort.ts";
@@ -85,13 +85,13 @@ function graphResumeEngine(graph: ReturnType<typeof singleReviewGraph>["graph"])
 }
 
 function singleReviewGraph() {
-  const state = new StateSchema({ orderId: z.string(), approved: z.boolean().optional() });
+  const state = new StateSchema({ orderId: s.string(), approved: s.boolean().optional() });
   let entries = 0;
   const review = defineGraphNode({
     id: "review",
-    input: z.object({ orderId: z.string() }),
-    output: z.object({ approved: z.boolean() }),
-    resume: z.boolean(),
+    input: s.object({ orderId: s.string() }),
+    output: s.object({ approved: s.boolean() }),
+    resume: s.boolean(),
     ends: [END],
     handler: () => {
       entries += 1;
@@ -103,8 +103,8 @@ function singleReviewGraph() {
   const graph = defineGraph({
     id: "orders.review",
     state,
-    input: z.object({ orderId: z.string() }),
-    output: z.object({ approved: z.boolean() }),
+    input: s.object({ orderId: s.string() }),
+    output: s.object({ approved: s.boolean() }),
     nodes: [review],
     edges: (edge) => edge.addEdge(START, "review").addEdge("review", END),
     checkpointer: new MemorySaver(),

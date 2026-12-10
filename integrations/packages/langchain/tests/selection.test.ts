@@ -4,7 +4,7 @@
  */
 import { langchain } from "../src/adapter.js";
 import { defineAgent } from "relkit/agents";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { Effect, Layer, Result } from "effect";
 import { expect, test } from "vitest";
 import { invokeAgent } from "../src/agent-invocation.js";
@@ -16,8 +16,8 @@ import { createTestModel } from "./test-model.js";
 const agent = defineAgent({
   id: "selection",
   runtime: langchain(),
-  input: z.object({ prompt: z.string() }),
-  output: z.object({ answer: z.string() }),
+  input: s.object({ prompt: s.string() }),
+  output: s.object({ answer: s.string() }),
   model: "test:model",
   instructions: "Answer briefly.",
   tools: [],

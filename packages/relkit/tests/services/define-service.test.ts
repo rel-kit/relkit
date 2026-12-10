@@ -3,7 +3,7 @@ import { Cause, Effect, Exit, Layer, Tracer } from "effect";
 import { defineEvent } from "../../src/events/index.js";
 import { defineFunction } from "../../src/functions/index.js";
 import { defineJob, defineTask } from "../../src/jobs/index.js";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import {
   DescriptorIdentityError,
   getDescriptorServiceIdentity,
@@ -18,14 +18,14 @@ import {
 
 const lookup = defineFunction({
   id: "orders.lookup",
-  input: z.object({ id: z.string() }),
-  output: z.object({ id: z.string() }),
+  input: s.object({ id: s.string() }),
+  output: s.object({ id: s.string() }),
   handler: async (input) => input,
 });
 const created = defineEvent({
   id: "orders.created",
   version: 1,
-  input: z.object({ id: z.string() }),
+  input: s.object({ id: s.string() }),
 });
 
 describe("service authoring", () => {
@@ -41,7 +41,7 @@ describe("service authoring", () => {
   });
 
   test("supports empty, inferred, and event-only services", () => {
-    const eventOnly = defineEvent({ id: "events.created", input: z.object({ id: z.string() }) });
+    const eventOnly = defineEvent({ id: "events.created", input: s.object({ id: s.string() }) });
     expect(isServiceDescriptor(defineService({ id: "empty" }))).toBe(true);
     expect(defineService({ id: "events", events: { created: eventOnly } }).created).toBe(eventOnly);
     expect(defineService({}).id).toMatch(/^unbound\./);
@@ -51,8 +51,8 @@ describe("service authoring", () => {
     const task = defineTask({
       id: "services.task",
       version: "1",
-      input: z.string(),
-      output: z.string(),
+      input: s.string(),
+      output: s.string(),
       handler: async (input) => input,
     });
     const job = defineJob({ name: "serviceJob", task });
@@ -93,7 +93,7 @@ describe("service authoring", () => {
   });
 
   test("runs event validation in the caller trace", () => {
-    const event = defineEvent({ id: "traced.created", input: z.string() });
+    const event = defineEvent({ id: "traced.created", input: s.string() });
     const spans: string[] = [];
     const tracer = Tracer.make({
       span(options) {
@@ -109,7 +109,7 @@ describe("service authoring", () => {
   });
 
   test("preserves an unexpected event getter defect through both APIs", () => {
-    const event = defineEvent({ id: "getter.created", input: z.string() });
+    const event = defineEvent({ id: "getter.created", input: s.string() });
     const defect = new Error("event input getter failed");
     const broken = new Proxy(event, {
       get(target, property, receiver) {
@@ -127,8 +127,8 @@ describe("service authoring", () => {
   test("rejects member ownership conflicts through both APIs", () => {
     const member = defineFunction({
       id: "shared.member",
-      input: z.object({}),
-      output: z.object({}),
+      input: s.object({}),
+      output: s.object({}),
       handler: () => ({}),
     });
     defineService({ id: "first", functions: { member } });

@@ -2,7 +2,7 @@ import { expect, it } from "@effect/vitest";
 import { cancellationFailure, unexpectedDefect } from "../../src/invocation/index.js";
 import { defineTask, encodeJobWire } from "../../src/jobs/index.js";
 import { createLoggerLayer, type LogRecord } from "../../src/runtime-effect/index.js";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { Deferred, Effect, Fiber, Logger, Metric } from "effect";
 import { TestClock } from "effect/testing";
 import { vi } from "vitest";
@@ -60,8 +60,8 @@ it.effect("measures one live invocation across a controlled handler wait", () =>
         .invoke<number, number>({
           target: {
             id: "metric.success",
-            input: z.number(),
-            output: z.number(),
+            input: s.number(),
+            output: s.number(),
             handler: async (input) => {
               runEngineSync(Deferred.succeed(started, undefined));
               await runEnginePromise(Deferred.await(release));
@@ -91,8 +91,8 @@ it.effect("records validation failure and preserves the completion error instanc
         .invoke({
           target: {
             id: "metric.validation",
-            input: z.number(),
-            output: z.number(),
+            input: s.number(),
+            output: s.number(),
             handler: (input) => input,
           },
           input: "invalid" as unknown as number,
@@ -121,8 +121,8 @@ it.effect("records normalized defects without wrapping their public identity", (
         .invoke({
           target: {
             id: "metric.defect",
-            input: z.unknown(),
-            output: z.unknown(),
+            input: s.unknown(),
+            output: s.unknown(),
             handler: () => {
               throw failure;
             },
@@ -148,8 +148,8 @@ it.effect("records pre-aborted requests as interrupted without invoking the hand
         .invoke({
           target: {
             id: "metric.abort",
-            input: z.unknown(),
-            output: z.unknown(),
+            input: s.unknown(),
+            output: s.unknown(),
             handler: () => {
               called = true;
             },
@@ -175,8 +175,8 @@ it.effect("records interruption after native invocation cleanup has completed", 
         .invoke({
           target: {
             id: "metric.interrupt",
-            input: z.unknown(),
-            output: z.unknown(),
+            input: s.unknown(),
+            output: s.unknown(),
             handler: (_input, context) =>
               new Promise((_resolve, reject) => {
                 context.signal.addEventListener("abort", () => reject(context.signal.reason), {
@@ -209,8 +209,8 @@ it.effect("leaves opaque task suspension nonterminal in both owning operations",
       const task = defineTask({
         id: "metric.suspend",
         version: "1",
-        input: z.number(),
-        output: z.number(),
+        input: s.number(),
+        output: s.number(),
         handler: async () => {
           throw marker;
         },
@@ -259,10 +259,10 @@ for (const ending of ["eof", "failure", "cancel"] as const) {
         const failure = unexpectedDefect(new Error("stream defect"));
         let handlerCalls = 0;
         let releases = 0;
-        const output = { ...z.unknown(), kind: "stream", item: z.number() };
+        const output = { ...s.unknown(), kind: "stream", item: s.number() };
         const target: InvocationTarget<unknown, AsyncIterable<number>> = {
           id: "metric.stream",
-          input: z.unknown(),
+          input: s.unknown(),
           output,
           handler: async function* () {
             handlerCalls++;
@@ -319,8 +319,8 @@ it.effect("keeps a returned stream alive after the creation scope closes", () =>
         (yield* InvocationService).invoke({
           target: {
             id: "metric.transferred-stream",
-            input: z.unknown(),
-            output: { ...z.unknown(), kind: "stream", item: z.number() },
+            input: s.unknown(),
+            output: { ...s.unknown(), kind: "stream", item: s.number() },
             handler: async function* () {
               yield 7;
             },
@@ -355,8 +355,8 @@ it.effect("returns during the first pending pull by aborting and joining native 
       const stream = yield* (yield* InvocationService).invoke({
         target: {
           id: "metric.pending-stream",
-          input: z.unknown(),
-          output: { ...z.unknown(), kind: "stream", item: z.number() },
+          input: s.unknown(),
+          output: { ...s.unknown(), kind: "stream", item: s.number() },
           handler: async (_input, context) => {
             await new Promise<void>((resolve) => {
               context.signal.addEventListener(
@@ -401,8 +401,8 @@ it.effect("retains opaque suspension without a terminal outcome when opening a s
       const stream = yield* (yield* InvocationService).invoke({
         target: {
           id: "metric.stream-suspension",
-          input: z.unknown(),
-          output: { ...z.unknown(), kind: "stream", item: z.number() },
+          input: s.unknown(),
+          output: { ...s.unknown(), kind: "stream", item: s.number() },
           handler: () => {
             throw marker;
           },
@@ -435,8 +435,8 @@ it.effect("keeps failed stream opening silent with an explicitly empty logger se
         const stream = yield* (yield* InvocationService).invoke({
           target: {
             id: "metric.stream-quiet",
-            input: z.unknown(),
-            output: { ...z.unknown(), kind: "stream", item: z.number() },
+            input: s.unknown(),
+            output: { ...s.unknown(), kind: "stream", item: s.number() },
             handler: () => {
               throw failure;
             },
@@ -464,8 +464,8 @@ it.effect("uses the captured logger for an iterator cleanup failure", () => {
     const stream = yield* (yield* InvocationService).invoke({
       target: {
         id: "metric.cleanup-logger",
-        input: z.unknown(),
-        output: { ...z.unknown(), kind: "stream", item: z.number() },
+        input: s.unknown(),
+        output: { ...s.unknown(), kind: "stream", item: s.number() },
         handler: () => ({
           [Symbol.asyncIterator]: () => ({
             next: async () => ({ done: true, value: undefined }),
@@ -498,8 +498,8 @@ it.effect("aborts an acquired source while its next pull is pending", () =>
       const stream = yield* (yield* InvocationService).invoke({
         target: {
           id: "metric.active-pull",
-          input: z.unknown(),
-          output: { ...z.unknown(), kind: "stream", item: z.number() },
+          input: s.unknown(),
+          output: { ...s.unknown(), kind: "stream", item: s.number() },
           handler: async function* (_input, context) {
             yield 1;
             await new Promise<void>((_resolve, reject) => {
@@ -535,8 +535,8 @@ it.effect("rejects a second consumer without cancelling the active stream", () =
       const stream = yield* (yield* InvocationService).invoke({
         target: {
           id: "metric.single-consumer",
-          input: z.unknown(),
-          output: { ...z.unknown(), kind: "stream", item: z.number() },
+          input: s.unknown(),
+          output: { ...s.unknown(), kind: "stream", item: s.number() },
           handler: async function* () {
             yield 1;
             yield 2;

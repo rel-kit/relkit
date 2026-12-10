@@ -1,8 +1,8 @@
 import type { RegistrationPlan, ToolRegistration } from "../../../src/graph/index.js";
-import { z } from "../../../src/schema/index.js";
+import { s } from "../../../src/schema/index.js";
 const source = { file: "src/tools.ts", line: 1, column: 1 };
-export const input = z.object({ value: z.string() });
-export const output = z.object({ echoed: z.string() });
+export const input = s.object({ value: s.string() });
+export const output = s.object({ echoed: s.string() });
 
 export function tool(
   id: string,

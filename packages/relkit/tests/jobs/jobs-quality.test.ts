@@ -1,11 +1,10 @@
 import { expect, test } from "vitest";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import {
   assertBoundedString,
   assertCanonicalScalarKey,
   assertFieldName,
   copyConcurrency,
-  copyLogging,
   copyResources,
   copyTaskTags,
   memoryBytes,
@@ -97,34 +96,23 @@ test("covers retry multiplication, jitter and policy copy boundaries", () => {
   expect(copyConcurrency(undefined)).toBeUndefined();
   expect(copyConcurrency({ limit: 1 })).toEqual({ limit: 1 });
   expect(
-    copyConcurrency({ limit: 2, key: "tenantId" }, z.object({ tenantId: z.string() })),
+    copyConcurrency({ limit: 2, key: "tenantId" }, s.object({ tenantId: s.string() })),
   ).toEqual({ limit: 2, key: "tenantId" });
   expect(() => copyConcurrency(null)).toThrow();
   expect(() => copyConcurrency({ limit: 0 })).toThrow();
   expect(() =>
-    copyConcurrency({ limit: 1, key: "missing" }, z.object({ tenantId: z.string() })),
+    copyConcurrency({ limit: 1, key: "missing" }, s.object({ tenantId: s.string() })),
   ).toThrow();
 });
 
-test("covers canonical field and logging validation", () => {
+test("covers canonical field validation", () => {
   expect(() =>
-    assertCanonicalScalarKey(z.object({ tenantId: z.string() }), "tenantId", "key"),
+    assertCanonicalScalarKey(s.object({ tenantId: s.string() }), "tenantId", "key"),
   ).not.toThrow();
-  expect(() => assertCanonicalScalarKey(z.object({ flag: z.boolean() }), "flag", "key")).toThrow();
+  expect(() => assertCanonicalScalarKey(s.object({ flag: s.boolean() }), "flag", "key")).toThrow();
   expect(() =>
-    assertCanonicalScalarKey(z.object({ tenantId: z.string() }), "missing", "key"),
+    assertCanonicalScalarKey(s.object({ tenantId: s.string() }), "missing", "key"),
   ).toThrow();
-
-  expect(copyLogging(undefined)).toBeUndefined();
-  expect(copyLogging({})).toEqual({});
-  expect(copyLogging({ level: "warn", redact: ["secret"] })).toEqual({
-    level: "warn",
-    redact: ["secret"],
-  });
-  expect(() => copyLogging(null)).toThrow();
-  expect(() => copyLogging({ level: "verbose" })).toThrow();
-  expect(() => copyLogging({ redact: "secret" })).toThrow();
-  expect(() => copyLogging({ redact: ["secret", "secret"] })).toThrow("unique");
 });
 
 test("covers deterministic provider profile selection and binding errors", () => {

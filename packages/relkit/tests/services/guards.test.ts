@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { Effect } from "effect";
 import { defineFunction } from "../../src/functions/index.js";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import {
   assertServiceDescriptor,
   assertServiceDescriptorEffect,
@@ -28,8 +28,8 @@ import {
 
 const lookup = defineFunction({
   id: "guards.lookup",
-  input: z.object({}),
-  output: z.object({}),
+  input: s.object({}),
+  output: s.object({}),
   handler: () => ({}),
 });
 
@@ -85,8 +85,8 @@ describe("service guards", () => {
   test("freezes and lists public members through both APIs", () => {
     const ownLookup = defineFunction({
       id: "guards.members",
-      input: z.object({}),
-      output: z.object({}),
+      input: s.object({}),
+      output: s.object({}),
       handler: () => ({}),
     });
     const service = defineService({ id: "guards-members", functions: { ownLookup } });

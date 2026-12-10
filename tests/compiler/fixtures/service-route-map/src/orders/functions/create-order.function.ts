@@ -1,8 +1,8 @@
 import { defineFunction } from "relkit";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 
 export default defineFunction({
-  input: z.object({ sku: z.string() }),
-  output: z.object({ orderId: z.string() }),
+  input: s.object({ sku: s.string() }),
+  output: s.object({ orderId: s.string() }),
   handler: async ({ sku }) => ({ orderId: `order-${sku}` }),
 });

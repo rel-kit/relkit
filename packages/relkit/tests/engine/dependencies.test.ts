@@ -1,6 +1,6 @@
 import { bindDescriptorIdentity, createUnboundIdentity } from "../../src/invocation/index.js";
 import type { InvocationRunner } from "../../src/runtime-effect/index.js";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { Effect } from "effect";
 import { describe, expect, test } from "vitest";
 import {
@@ -148,8 +148,8 @@ describe("declared dependency clients", () => {
     };
     const target: InvocationTarget<unknown, { readonly ok: true }, InvocationContext> = {
       id: "orders.handle",
-      input: z.object({}),
-      output: z.object({ ok: z.literal(true) }),
+      input: s.object({}),
+      output: s.object({ ok: s.literal(true) }),
       dependencies: { jobs: { send: ref("job", "orders.send") } },
       handler: async (_input, context) => {
         const clients = context as unknown as {

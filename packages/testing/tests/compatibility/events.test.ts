@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { defineEventFunction } from "relkit/events";
 import { createTestEvent } from "../../src/index.ts";
 
@@ -23,7 +23,7 @@ describe("testing event fake", () => {
     const event = await createTestEvent({
       eventId: "orders.created",
       version: 1,
-      payloadSchema: z.object({ orderId: z.string() }),
+      payloadSchema: s.object({ orderId: s.string() }),
       target: {
         ...target,
         handler: async (input) => {

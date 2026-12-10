@@ -9,7 +9,7 @@ import {
   startRootSpan,
   type SpanLifecycle,
 } from "relkit/invocation";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { defineTool } from "relkit/tools";
 import { invokeAgent, type AgentRuntimeOptions } from "../src/index.ts";
 import { ApprovalRequiredError } from "relkit/agents";

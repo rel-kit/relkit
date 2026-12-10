@@ -1,19 +1,19 @@
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 
-export const orderInput = z.object({ orderId: z.string(), sku: z.string() });
-export const lookupInput = z.object({ orderId: z.string() });
-export const orderOutput = z.object({ orderId: z.string(), totalCents: z.number() });
-export const eventPayload = z.object({ orderId: z.string(), sku: z.string() });
-export const eventEnvelope = z.object({
-  eventId: z.string(),
-  version: z.number(),
+export const orderInput = s.object({ orderId: s.string(), sku: s.string() });
+export const lookupInput = s.object({ orderId: s.string() });
+export const orderOutput = s.object({ orderId: s.string(), totalCents: s.number() });
+export const eventPayload = s.object({ orderId: s.string(), sku: s.string() });
+export const eventEnvelope = s.object({
+  eventId: s.string(),
+  version: s.number(),
   payload: eventPayload,
 });
-export const receiptInput = z.object({ orderId: z.string() });
-export const receiptOutput = z.object({ receiptId: z.string() });
-export const authInput = z.object({ authorization: z.string() });
-export const authOutput = z.object({ allowed: z.boolean() });
-export const agentInput = z.object({ question: z.string() });
-export const agentOutput = z.object({ answer: z.string() });
-export const priceKey = z.object({ sku: z.string() });
-export const priceValue = z.number();
+export const receiptInput = s.object({ orderId: s.string() });
+export const receiptOutput = s.object({ receiptId: s.string() });
+export const authInput = s.object({ authorization: s.string() });
+export const authOutput = s.object({ allowed: s.boolean() });
+export const agentInput = s.object({ question: s.string() });
+export const agentOutput = s.object({ answer: s.string() });
+export const priceKey = s.object({ sku: s.string() });
+export const priceValue = s.number();

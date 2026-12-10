@@ -6,7 +6,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { RegistrationPlan } from "../../src/graph/index.js";
-import { z } from "../../src/schema/index.js";
+import { s as z } from "../../src/schema/index.js";
 import { createLocalAgentStateProvider } from "../../src/providers-local/index.js";
 import type { RuntimeManifest } from "../../src/runtime-hono/index.js";
 import { createAgUiApp as createApp } from "./optional-app-fixture.js";

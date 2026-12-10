@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { Cause, Effect, Exit, Layer, Metric } from "effect";
-import { z, type StandardSchemaV1 } from "../../src/schema/index.js";
+import { s, type StandardSchemaV1 } from "../../src/schema/index.js";
 import { defineError } from "../../src/functions/define-error.js";
 import { fail, failEffect } from "../../src/functions/handler-result.js";
 import {
@@ -24,7 +24,7 @@ describe("Effect authoring boundaries", () => {
         return effect;
       },
     });
-    const output = await Effect.runPromise(Effect.provide(streamOfEffect(z.string()), testLayer));
+    const output = await Effect.runPromise(Effect.provide(streamOfEffect(s.string()), testLayer));
     expect(output.kind).toBe("stream");
     expect(observed).toEqual(["stream.create"]);
     expect(await Effect.runPromise(isStreamOutputSchemaEffect(output))).toBe(true);
@@ -45,7 +45,7 @@ describe("Effect authoring boundaries", () => {
   test("fails an Effect with the declared error", async () => {
     const NotFound = defineError({
       id: "orders.not-found",
-      data: z.object({ id: z.string() }),
+      data: s.object({ id: s.string() }),
       message: "Missing order",
     });
     const failure = await Effect.runPromise(Effect.flip(failEffect(NotFound, { id: "one" })));
@@ -65,7 +65,7 @@ describe("Effect authoring boundaries", () => {
     const snapshots = await Effect.runPromise(
       Effect.provideService(
         Effect.gen(function* () {
-          yield* streamOfEffect(z.string());
+          yield* streamOfEffect(s.string());
           yield* Effect.exit(streamOfEffect(null as unknown as StandardSchemaV1));
           return yield* Metric.snapshot;
         }),

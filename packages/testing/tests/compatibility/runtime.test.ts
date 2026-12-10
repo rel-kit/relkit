@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, rmSync } from "node:fs";
 import { defineEnv, env } from "relkit/config";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { invokeFunction } from "../../src/index.ts";
 import { createTestRuntime } from "../fixtures/owned-compatibility.ts";
 
@@ -16,8 +16,8 @@ let observedRecord: { readonly source: string } | undefined;
 
 const target = {
   id: "testing.echo",
-  input: z.object({ value: z.number() }),
-  output: z.object({ value: z.number(), now: z.number() }),
+  input: s.object({ value: s.number() }),
+  output: s.object({ value: s.number(), now: s.number() }),
   handler: async (
     input: { value: number },
     context: {
@@ -53,8 +53,8 @@ describe("testing runtime foundation", () => {
   test("supplies deterministic dependency fakes to direct invocations", async () => {
     const dependent = {
       id: "testing.dependencies",
-      input: z.object({ message: z.string() }),
-      output: z.object({ accepted: z.boolean() }),
+      input: s.object({ message: s.string() }),
+      output: s.object({ accepted: s.boolean() }),
       dependencies: {
         buckets: {
           assets: { ref: { kind: "bucket", id: "testing.assets" } },
@@ -63,7 +63,7 @@ describe("testing runtime foundation", () => {
           notice: {
             ref: { kind: "event", id: "testing.notice" },
             version: 1,
-            input: z.object({ message: z.string() }),
+            input: s.object({ message: s.string() }),
           },
         },
       },

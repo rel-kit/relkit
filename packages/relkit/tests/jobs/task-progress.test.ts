@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { Effect, Layer, Result } from "effect";
 import {
   createTaskProgressEmitter,
@@ -14,7 +14,7 @@ test("validates progress and stream inputs and returns delivery receipts", async
   let transforms = 0;
   let progressValue = "";
   const progress = createTaskProgressEmitter(
-    z.string().transform((value) => {
+    s.string().transform((value) => {
       transforms += 1;
       return value.trim();
     }),
@@ -28,7 +28,7 @@ test("validates progress and stream inputs and returns delivery receipts", async
   expect(progressValue).toBe("ready");
   expect(transforms).toBe(1);
   let identity: { readonly name: string; readonly generation?: string } | undefined;
-  const stream = createTaskStreamEmitter(z.string(), {
+  const stream = createTaskStreamEmitter(s.string(), {
     name: "text",
     generation: "attempt-1",
     sink: (_value, _signal, received) => {
@@ -41,25 +41,25 @@ test("validates progress and stream inputs and returns delivery receipts", async
   expect(identity).toEqual({ name: "text", generation: "attempt-1" });
 });
 test("reports live delivery loss and rejects durable delivery loss", async () => {
-  const live = createTaskProgressEmitter(z.string(), {
+  const live = createTaskProgressEmitter(s.string(), {
     sink: () => Promise.reject(new Error("offline")),
   });
   await expect(live.emit("value")).resolves.toMatchObject({ outcome: "unavailable" });
-  const durable = createTaskProgressEmitter(z.string(), {
+  const durable = createTaskProgressEmitter(s.string(), {
     durable: true,
     sink: () => Promise.reject(new Error("offline")),
   });
   await expect(durable.emit("value")).rejects.toMatchObject({
     code: "RELKIT_TASK_PROGRESS_PERSISTENCE",
   });
-  await expect(createTaskProgressEmitter(z.string()).emit(42 as never)).rejects.toBeInstanceOf(
+  await expect(createTaskProgressEmitter(s.string()).emit(42 as never)).rejects.toBeInstanceOf(
     TaskEmissionError,
   );
 });
 test("enforces item size and stream naming contracts", async () => {
-  expect(() => createTaskStreamEmitter(z.string(), { name: "bad-name" })).toThrow();
+  expect(() => createTaskStreamEmitter(s.string(), { name: "bad-name" })).toThrow();
   await expect(
-    createTaskProgressEmitter(z.string()).emit("x".repeat(64 * 1024)),
+    createTaskProgressEmitter(s.string()).emit("x".repeat(64 * 1024)),
   ).rejects.toMatchObject({
     code: "RELKIT_TASK_PROGRESS_TOO_LARGE",
   });
@@ -77,7 +77,7 @@ test("Effect emitters expose typed failures and substitutable operation telemetr
   );
   const progress = await Effect.runPromise(
     Effect.provide(
-      createTaskProgressEmitterEffect(z.string(), { sink: () => ({ outcome: "sent" }) }),
+      createTaskProgressEmitterEffect(s.string(), { sink: () => ({ outcome: "sent" }) }),
       telemetry,
     ),
   );
@@ -93,7 +93,7 @@ test("Effect emitters expose typed failures and substitutable operation telemetr
     expect(failed.failure.code).toBe("RELKIT_TASK_PROGRESS_INVALID");
   }
   const stream = await Effect.runPromise(
-    Effect.provide(createTaskStreamEmitterEffect(z.string(), { name: "events" }), telemetry),
+    Effect.provide(createTaskStreamEmitterEffect(s.string(), { name: "events" }), telemetry),
   );
   await Effect.runPromise(Effect.provide(stream.emitEffect("value"), telemetry));
   expect(seen).toEqual([

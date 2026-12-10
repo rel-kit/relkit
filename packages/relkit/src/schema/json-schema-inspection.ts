@@ -12,7 +12,7 @@ import type { JsonValue, StandardSchemaV1 } from "./standard-schema.types.js";
  * @param schema - Compatible schema to inspect.
  * @param direction - Legacy, input, or output direction.
  * @returns A projection factory, if available.
- * @example Effect.runSync(getSchemaProjectionEffect(z.string(), "input"));
+ * @example Effect.runSync(getSchemaProjectionEffect(s.string(), "input"));
  */
 export function getSchemaProjectionEffect(
   schema: StandardSchemaV1,
@@ -57,7 +57,7 @@ function sideProjection(
  * @param schema - Compatible schema to inspect.
  * @param direction - Legacy, input, or output direction.
  * @returns A projection factory, if available.
- * @example getSchemaProjection(z.string(), "input");
+ * @example getSchemaProjection(s.string(), "input");
  */
 export function getSchemaProjection(
   schema: StandardSchemaV1,
@@ -71,7 +71,7 @@ export function getSchemaProjection(
  * @param schema - Compatible schema to inspect.
  * @param direction - Legacy, input, or output direction.
  * @returns Whether an omitted property is accepted.
- * @example Effect.runSync(isSchemaOptionalEffect(z.string().optional()));
+ * @example Effect.runSync(isSchemaOptionalEffect(s.string().optional()));
  */
 export function isSchemaOptionalEffect(
   schema: StandardSchemaV1,
@@ -85,7 +85,7 @@ export function isSchemaOptionalEffect(
  * @param schema - Compatible schema to inspect.
  * @param direction - Legacy, input, or output direction.
  * @returns Whether the schema is optional in that direction.
- * @example isSchemaOptional(z.string().optional());
+ * @example isSchemaOptional(s.string().optional());
  */
 export function isSchemaOptional(
   schema: StandardSchemaV1,

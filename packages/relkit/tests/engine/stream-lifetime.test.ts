@@ -1,14 +1,14 @@
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { expect, test } from "vitest";
 import type { InvocationTarget } from "../../src/engine/invoke-types.js";
 import { invoke } from "../../src/engine/invoke.js";
 
 test("stream ownership lasts through consumer return and closes exactly once", async () => {
   const events: string[] = [];
-  const output = { ...z.unknown(), kind: "stream", item: z.number() };
+  const output = { ...s.unknown(), kind: "stream", item: s.number() };
   const target: InvocationTarget<unknown, AsyncIterable<number>> = {
     id: "reports.stream",
-    input: z.unknown(),
+    input: s.unknown(),
     output,
     handler: async function* () {
       events.push("handler");

@@ -4,12 +4,12 @@ import {
   dispatchInvocation,
   RelkitStreamError,
 } from "../../src/invocation/index.js";
-import { z, type StandardSchemaV1 } from "../../src/schema/index.js";
+import { s, type StandardSchemaV1 } from "../../src/schema/index.js";
 import { defineFunction, streamOf } from "../../src/functions/index.js";
 
 describe("streamOf invocation", () => {
   test("projects item JSON Schema and validates iterable shape", async () => {
-    const schema = streamOf(z.string());
+    const schema = streamOf(s.string());
     expect(schema.relkit.jsonSchema()).toMatchObject({ kind: "stream", item: { type: "string" } });
     const values = (async function* () {
       yield "one";
@@ -36,8 +36,8 @@ describe("streamOf invocation", () => {
     const events: string[] = [];
     const target = defineFunction({
       id: "reports.stream",
-      input: z.object({}),
-      output: streamOf(z.number().int()),
+      input: s.object({}),
+      output: streamOf(s.number().int()),
       handler: async function* () {
         events.push("started");
         try {
@@ -61,8 +61,8 @@ describe("streamOf invocation", () => {
   test("rejects a second consumer", async () => {
     const target = defineFunction({
       id: "reports.once",
-      input: z.object({}),
-      output: streamOf(z.string()),
+      input: s.object({}),
+      output: streamOf(s.string()),
       handler: async function* () {
         yield "ok";
       },
@@ -78,8 +78,8 @@ describe("streamOf invocation", () => {
   test("rejects invalid and oversized items", async () => {
     const invalid = defineFunction({
       id: "reports.invalid",
-      input: z.object({}),
-      output: streamOf(z.string()),
+      input: s.object({}),
+      output: streamOf(s.string()),
       handler: async function* () {
         yield 1 as never;
       },
@@ -90,8 +90,8 @@ describe("streamOf invocation", () => {
 
     const oversized = defineFunction({
       id: "reports.large",
-      input: z.object({}),
-      output: streamOf(z.string()),
+      input: s.object({}),
+      output: streamOf(s.string()),
       handler: async function* () {
         yield "x".repeat(1024 * 1024);
       },

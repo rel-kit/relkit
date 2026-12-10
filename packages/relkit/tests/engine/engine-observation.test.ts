@@ -2,7 +2,7 @@
 import { expect, it } from "@effect/vitest";
 import type { InvocationRunner } from "../../src/invocation/index.js";
 import { createLoggerLayer, type LogRecord } from "../../src/runtime-effect/index.js";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { Effect, Metric, References } from "effect";
 import { vi } from "vitest";
 import { enginePromise, runEnginePromise } from "../../src/engine/engine-runtime.js";
@@ -15,8 +15,8 @@ it("keeps unconfigured Promise callers quiet", async () => {
     await invoke({
       target: {
         id: "quiet.echo",
-        input: z.number(),
-        output: z.number(),
+        input: s.number(),
+        output: s.number(),
         handler: (value) => value,
       },
       input: 2,
@@ -24,8 +24,8 @@ it("keeps unconfigured Promise callers quiet", async () => {
     await invoke({
       target: {
         id: "quiet.runner",
-        input: z.number(),
-        output: z.number(),
+        input: s.number(),
+        output: s.number(),
         handler: (value) => value,
       },
       input: 3,
@@ -86,7 +86,7 @@ it("uses the existing invocation runner for engine diagnostics", async () => {
   };
   expect(
     await invoke({
-      target: { id: "echo", input: z.number(), output: z.number(), handler: (input) => input },
+      target: { id: "echo", input: s.number(), output: s.number(), handler: (input) => input },
       input: 4,
       effectRunner: runner,
     }),
@@ -102,8 +102,8 @@ it.effect("does not classify native suspension as a terminal operation failure",
     const result = yield* invokeEffect({
       target: {
         id: "suspend",
-        input: z.unknown(),
-        output: z.unknown(),
+        input: s.unknown(),
+        output: s.unknown(),
         handler: () => {
           throw marker;
         },

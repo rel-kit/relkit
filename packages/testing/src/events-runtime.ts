@@ -13,7 +13,7 @@ import {
   type EventProvider,
   type UnknownEventEnvelope,
 } from "relkit/events";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import type { EventDeliveryResult, EventRouter } from "relkit/providers-local";
 
 import { createEventTraceBridge } from "./events-runtime-utils.js";
@@ -50,7 +50,7 @@ export async function createTestEventRuntime<Payload, Output>(
   } = input;
   const contract =
     options.event ??
-    defineEvent({ id: eventId, version, input: options.payloadSchema ?? z.unknown() });
+    defineEvent({ id: eventId, version, input: options.payloadSchema ?? s.unknown() });
   const targets = new Map(
     triggers.map(({ target }) => [
       target.id,

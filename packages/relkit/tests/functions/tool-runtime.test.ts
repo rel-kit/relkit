@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
 import { DispatcherBoundary } from "../../src/invocation/index.js";
-import { SchemaValidatorLive, z } from "../../src/schema/index.js";
+import { SchemaValidatorLive, s } from "../../src/schema/index.js";
 import { Cause, Effect, Exit, Layer } from "effect";
 import { defineFunction } from "../../src/functions/define-function.js";
 import { createFunctionTool } from "../../src/functions/function-tool.js";
@@ -17,8 +17,8 @@ function makeTarget() {
   let starts = 0;
   const target = defineFunction({
     id: "orders.lookup",
-    input: z.object({ id: z.string() }),
-    output: z.object({ id: z.string() }),
+    input: s.object({ id: s.string() }),
+    output: s.object({ id: s.string() }),
     handler: ({ id }) => {
       starts += 1;
       return { id };

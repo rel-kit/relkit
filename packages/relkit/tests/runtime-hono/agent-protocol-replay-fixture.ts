@@ -13,7 +13,7 @@ import {
   assertJsonValue,
   type JsonValue,
 } from "../../src/contracts/index.js";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import type { RuntimeManifest, HttpEngine } from "../../src/runtime-hono/index.js";
 import { createAgUiApp as createApp } from "./optional-app-fixture.js";
 import { runtimeCohort } from "./test-cohort.js";
@@ -72,8 +72,8 @@ export async function protocolFixture(
   const agent = defineAgent({
     id: "support.echo",
     runtime: langchain(),
-    input: z.string(),
-    output: z.string(),
+    input: s.string(),
+    output: s.string(),
     instructions: "Echo.",
     tools: [],
     limits: { maxSteps: 1, maxToolCalls: 1, timeoutMs: 1_000 },

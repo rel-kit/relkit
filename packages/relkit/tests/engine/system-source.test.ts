@@ -1,6 +1,6 @@
 /** Checks that calls made through the runtime handle are traced as `system` calls. */
 import { defineFunction } from "../../src/app/index.js";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { defineService } from "../../src/services/index.js";
 import { expect, test } from "vitest";
 import {
@@ -13,8 +13,8 @@ import {
 test("runtime-handle calls carry the system source on their invocation and span", async () => {
   const priceOrder = defineFunction({
     id: "orders.price-order",
-    input: z.object({ quantity: z.number() }),
-    output: z.object({ totalCents: z.number() }),
+    input: s.object({ quantity: s.number() }),
+    output: s.object({ totalCents: s.number() }),
     handler: async ({ quantity }, context) => {
       expect(context.invocation.source).toBe("system");
       return { totalCents: quantity * 100 };

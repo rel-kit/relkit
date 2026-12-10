@@ -9,7 +9,7 @@ import { defineBucket } from "relkit/buckets";
 import { defineCache } from "relkit/cache";
 import { defineEvent } from "relkit/events";
 import { defineJob, defineTask } from "relkit/jobs";
-import { z, type InferInput, type InferOutput } from "relkit/schema";
+import { s as z, type InferInput, type InferOutput } from "relkit/schema";
 import { defineTool } from "relkit/tools";
 
 const transformedInput = z

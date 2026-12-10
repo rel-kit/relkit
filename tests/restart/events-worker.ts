@@ -1,7 +1,7 @@
 import { access, appendFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { defineEventFunction } from "relkit/events";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { createTestEvent } from "../../packages/testing/src/index.ts";
 import { resolveRestartStateRoot } from "./state-root.ts";
 
@@ -36,7 +36,7 @@ const retry = {
   multiplier: 1,
   jitter: "none" as const,
 };
-const payloadSchema = z.object({ orderId: z.string() });
+const payloadSchema = s.object({ orderId: s.string() });
 
 await run();
 

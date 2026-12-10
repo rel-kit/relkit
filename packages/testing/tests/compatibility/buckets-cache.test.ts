@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { createTestRuntime } from "../fixtures/owned-compatibility.ts";
 
 describe("testing bucket and cache fakes", () => {
@@ -7,8 +7,8 @@ describe("testing bucket and cache fakes", () => {
     const runtime = createTestRuntime({ startTimeMs: 100 });
     const bucket = runtime.fakes.createBucket("assets");
     const cache = runtime.fakes.createCache("prices", {
-      keySchema: z.object({ sku: z.string() }),
-      valueSchema: z.number(),
+      keySchema: s.object({ sku: s.string() }),
+      valueSchema: s.number(),
       defaultTtlMs: 10,
     });
 

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { Effect, Layer } from "effect";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { ManagedStreamIO, managedValidatedStreamEffect } from "../../src/invocation/index.js";
 
 describe("managed stream Effect operations", () => {
@@ -43,7 +43,7 @@ describe("managed stream Effect operations", () => {
       Effect.provide(
         managedValidatedStreamEffect<number>({
           source,
-          schema: z.number(),
+          schema: s.number(),
           maxItemBytes: 10,
           idleMs: 1000,
           abort: () => undefined,
@@ -82,7 +82,7 @@ describe("managed stream Effect operations", () => {
     const stream = Effect.runSync(
       managedValidatedStreamEffect<number>({
         source,
-        schema: z.number(),
+        schema: s.number(),
         maxItemBytes: 10,
         idleMs: 1000,
         abort: () => undefined,
@@ -135,7 +135,7 @@ describe("managed stream Effect operations", () => {
       Effect.provide(
         managedValidatedStreamEffect({
           source,
-          schema: z.number(),
+          schema: s.number(),
           maxItemBytes: 10,
           idleMs: 1000,
           abort: (reason) => reasons.push(reason),
@@ -185,7 +185,7 @@ describe("managed stream Effect operations", () => {
         Effect.provide(
           managedValidatedStreamEffect({
             source,
-            schema: z.number(),
+            schema: s.number(),
             maxItemBytes: 10,
             idleMs: 1000,
             abort: () => {

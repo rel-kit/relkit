@@ -15,7 +15,7 @@ import { canCarryStandardSchema } from "../contracts/index.js";
  * @param name - Stable field name for diagnostics.
  * @returns An Effect with the schema or an AgentValidationError.
  * @example
- * const schema = Effect.runSync(assertAgentSchemaEffect(z.string(), "input"));
+ * const schema = Effect.runSync(assertAgentSchemaEffect(s.string(), "input"));
  */
 export const assertAgentSchemaEffect = Effect.fn("Agents.validation.assertSchema")(
   function* (value: unknown, name: string) {
@@ -42,7 +42,7 @@ export const assertAgentSchemaEffect = Effect.fn("Agents.validation.assertSchema
  * @returns Nothing; narrows the value to StandardSchemaV1.
  * @throws TypeError when the value is not a Standard Schema v1 validator.
  * @example
- * assertAgentSchema(z.string(), "input");
+ * assertAgentSchema(s.string(), "input");
  */
 export function assertAgentSchema(value: unknown, name: string): asserts value is StandardSchemaV1 {
   Effect.runSync(
@@ -62,7 +62,7 @@ export function assertAgentSchema(value: unknown, name: string): asserts value i
  * @param value - Candidate schema.
  * @returns An Effect with a boolean; it has no typed failure.
  * @example
- * const valid = Effect.runSync(isAgentSchemaEffect(z.string()));
+ * const valid = Effect.runSync(isAgentSchemaEffect(s.string()));
  */
 export const isAgentSchemaEffect = Effect.fn("Agents.validation.isSchema")(
   function* (value: unknown) {

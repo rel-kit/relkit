@@ -1,9 +1,9 @@
 import { expect, test } from "vitest";
-import { getJsonSchema, z } from "../../src/schema/index.js";
+import { getJsonSchema, s } from "../../src/schema/index.js";
 import { getSchemaMetadata } from "../../src/schema/schema-metadata.js";
 
 test("projects transformed schemas by input/output direction", () => {
-  const refined = z.string().min(1);
+  const refined = s.string().min(1);
   const transformed = refined.transform(Number);
   expect(getSchemaMetadata(refined)).toMatchObject({ refined: true });
   expect(getSchemaMetadata(transformed)).toMatchObject({ refined: true, transformed: true });
@@ -25,9 +25,9 @@ test("projects transformed schemas by input/output direction", () => {
 
 test("preserves nested default and transform provenance without calling defaults", () => {
   let calls = 0;
-  const schema = z.object({
-    id: z.string().transform(Number),
-    status: z.string().default(() => {
+  const schema = s.object({
+    id: s.string().transform(Number),
+    status: s.string().default(() => {
       calls += 1;
       return "ready";
     }),

@@ -3,7 +3,7 @@ import { defineAgent } from "relkit/agents";
 import { langchain } from "../src/index.ts";
 import { expect, test } from "vitest";
 import { MemorySaver } from "@langchain/langgraph";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { createNativeStringTool } from "./test-native-tool.ts";
 import { createTestModel } from "./test-model.ts";
 import { GraphInterruptedError, invokeAgent } from "../src/index.ts";
@@ -23,8 +23,8 @@ test("resumes a native DeepAgents human-input checkpoint", async () => {
       checkpointer: new MemorySaver(),
       tools: [danger],
     }),
-    input: z.object({ message: z.string() }),
-    output: z.object({ answer: z.string() }),
+    input: s.object({ message: s.string() }),
+    output: s.object({ answer: s.string() }),
     instructions: "Call danger once, then finish.",
     tools: [],
     limits: { maxSteps: 4, maxToolCalls: 2, timeoutMs: 2_000 },

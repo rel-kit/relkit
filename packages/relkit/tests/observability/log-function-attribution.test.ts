@@ -7,7 +7,7 @@
 import { expect, test } from "vitest";
 import { Context, Effect, Option } from "effect";
 import { invokeFunction, type InvocationTarget } from "../../src/engine/index.js";
-import { z } from "../../src/schema/index.js";
+import { s as z } from "../../src/schema/index.js";
 import { createLoggerLayer, type LogRecord } from "../../src/runtime-effect/logger.js";
 import { runInExecutionContext, SpanRuntime } from "../../src/invocation/index.js";
 import { createSpanId, createTraceId } from "../../src/contracts/index.js";

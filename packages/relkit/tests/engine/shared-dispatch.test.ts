@@ -9,7 +9,7 @@ import {
 } from "../../src/contracts/index.js";
 import { hashGraph, type ApplicationGraph } from "../../src/graph/index.js";
 import { dispatchInvocation } from "../../src/invocation/index.js";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { expect, test } from "vitest";
 import {
   createInspectableObservabilityHooks,
@@ -20,8 +20,8 @@ import { createFunctionRegistry } from "../../src/engine/registry.js";
 import { invocationTarget, runtimeHandler } from "./fixtures.js";
 
 const source = { file: "src/functions.ts", line: 1, column: 1 } as const;
-const input = z.number();
-const output = z.number();
+const input = s.number();
+const output = s.number();
 
 test("engine dispatch uses the verified generation registry in its shared scope", async () => {
   const child: InvocationTarget<number, number> = {

@@ -10,7 +10,7 @@ import {
 
 export async function measureWorkloads(modules: PerformanceRecord): Promise<PerformanceRecord> {
   const { contracts, schema, engine, events, runtime, testing, supervisor, layoutModule } = modules;
-  const io = schema.z.object({ value: schema.z.string() });
+  const io = schema.s.object({ value: schema.s.string() });
   const invokeFunction = engine.invokeFunction as (
     target: PerformanceRecord,
     input: unknown,
@@ -60,7 +60,7 @@ export async function measureWorkloads(modules: PerformanceRecord): Promise<Perf
       throw new Error("Stream fixture failed");
   });
 
-  const eventSchema = schema.z.object({ value: schema.z.number() });
+  const eventSchema = schema.s.object({ value: schema.s.number() });
   const event = await testing.createTestEvent({
     eventId: "bench.event",
     version: 1,

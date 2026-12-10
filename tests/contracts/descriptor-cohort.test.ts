@@ -31,12 +31,12 @@ import {
   defineProviderBehavior,
   defineProviderCapability,
 } from "relkit/provider";
-import { getJsonSchema, z } from "relkit/schema";
+import { getJsonSchema, s } from "relkit/schema";
 import { dispatchInvocation } from "relkit/invocation";
 
-const input = z.object({ id: z.string() });
-const output = z.object({ ok: z.boolean() });
-const errorData = z.object({ orderId: z.string() });
+const input = s.object({ id: s.string() });
+const output = s.object({ ok: s.boolean() });
+const errorData = s.object({ orderId: s.string() });
 
 const notFound = defineError({
   id: "orders.not-found",
@@ -58,14 +58,14 @@ const lookup = defineFunction({
 const created = defineEvent({
   id: "orders.created",
   version: 1,
-  input: z.object({ orderId: z.string() }),
+  input: s.object({ orderId: s.string() }),
   sensitiveFields: ["email"],
 });
 
 const changed = defineEvent({
   id: "orders.changed",
   version: 2,
-  input: z.object({ orderId: z.string(), state: z.string() }),
+  input: s.object({ orderId: s.string(), state: s.string() }),
 });
 
 describe.serial("Phase 2 descriptor cohort", () => {
@@ -107,8 +107,8 @@ describe.serial("Phase 2 descriptor cohort", () => {
     });
     const cache = defineCache({
       id: "orders.prices",
-      key: z.object({ sku: z.string() }),
-      value: z.object({ price: z.number() }),
+      key: s.object({ sku: s.string() }),
+      value: s.object({ price: s.number() }),
       defaultTtlMs: 1_000,
       maxTtlMs: 10_000,
     });
@@ -130,8 +130,8 @@ describe.serial("Phase 2 descriptor cohort", () => {
     const agent = defineAgent({
       id: "orders.support",
       runtime: langchain(),
-      input: z.object({ prompt: z.string() }),
-      output: z.object({ answer: z.string() }),
+      input: s.object({ prompt: s.string() }),
+      output: s.object({ answer: s.string() }),
       model: "default",
       instructions: "Answer order questions",
       tools: [agentTool],
@@ -175,7 +175,7 @@ describe.serial("Phase 2 descriptor cohort", () => {
   });
 
   test("serializes route ASTs and named transform projections without closures", () => {
-    const transform = defineTransform({ id: "orders.id", schema: z.string().uuid() });
+    const transform = defineTransform({ id: "orders.id", schema: s.string().uuid() });
     const projection = getJsonSchema(transform.schema);
     expect(projection.ok).toBe(true);
     if (projection.ok) expect(projection.schema.type).toBe("string");
@@ -232,7 +232,7 @@ describe.serial("Phase 2 descriptor cohort", () => {
     expect(typeof middleware.handler).toBe("function");
     expect(Object.prototype.hasOwnProperty.call(route, "middleware")).toBe(false);
     expect(() =>
-      defineTransform({ id: "bad.transform", schema: z.string(), handler: () => "bad" } as never),
+      defineTransform({ id: "bad.transform", schema: s.string(), handler: () => "bad" } as never),
     ).toThrow("cannot own handlers");
     expect(() => http.constant({ callback: (() => "bad") as unknown as string })).toThrow(
       "Invalid JSON value",
@@ -280,8 +280,8 @@ describe.serial("Phase 2 descriptor cohort", () => {
     const cache = defineCache({
       id: "orders.lookup-cache",
       connection: "default",
-      key: z.object({ sku: z.string() }),
-      value: z.object({ price: z.number() }),
+      key: s.object({ sku: s.string() }),
+      value: s.object({ price: s.number() }),
       defaultTtlMs: 1_000,
       maxTtlMs: 2_000,
     });
@@ -296,8 +296,8 @@ describe.serial("Phase 2 descriptor cohort", () => {
     const agent = defineAgent({
       id: "orders.support-agent",
       runtime: langchain(),
-      input: z.object({ prompt: z.string() }),
-      output: z.object({ answer: z.string() }),
+      input: s.object({ prompt: s.string() }),
+      output: s.object({ answer: s.string() }),
       model: "openai.default",
       instructions: { template: "Answer {{prompt}}", variables: ["prompt"] },
       tools: [tool],
@@ -325,8 +325,8 @@ describe.serial("Phase 2 descriptor cohort", () => {
       defineAgent({
         id: "bad.agent",
         runtime: langchain(),
-        input: z.unknown(),
-        output: z.unknown(),
+        input: s.unknown(),
+        output: s.unknown(),
         model: "default",
         instructions: "bad",
         tools: [tool],
