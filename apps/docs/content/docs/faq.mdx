@@ -10,8 +10,7 @@ Bigger picture: [Why RelKit](/docs/why-relkit).
 
 ## Is RelKit ready for production? [#production]
 
-Yes, pre-1.0: [deployment guide](/docs/operate/deploy-docker). Expect one breaking release before
-1.0, with a migration command and guide.
+Pre-1.0, but you can run a production server today: [deployment guide](/docs/operate/deploy-docker). Minor releases can still break Core; each changelog entry shows the old and new form ([Versioning](/docs/versioning)).
 
 ## Which runtimes does RelKit support? [#runtimes]
 
@@ -48,7 +47,7 @@ Agent skill in `.agents/skills/relkit`, [`llms.txt`](https://relkit.dev/llms.txt
 
 ## Can I move an existing Express or Hono app? [#migrate]
 
-Yes, one endpoint at a time. Hono serves the rest from inside RelKit.
+Yes, one endpoint at a time. Your Hono app keeps serving the endpoints not moved yet, from inside RelKit.
 [Migrate from Express or Hono](/guides/migrate/from-express-or-hono).
 
 ## What does RelKit cost? [#license]

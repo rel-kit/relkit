@@ -22,7 +22,7 @@ and agent, with a stable ID and the links between them. From it:
 | Checks before you run           | `bun run check` validates the whole graph, such as duplicate or ambiguous routes and invalid declarations, each problem with a `RELKIT_*` code. |
 | An HTTP server and its contract | The same schemas validate requests, produce the OpenAPI document and type the generated client.                                                 |
 | Background work without glue    | Jobs, schedules and events run on your Postgres database, or on Inngest or Trigger.dev when you need them.                                      |
-| A live map of the app           | The optional [Inspector](/docs/operate/inspector) shows the graph, traces and logs, and calls a function by hand.                               |
+| A live map of the app           | The optional [Inspector](/docs/operate/inspector) shows the graph, traces and logs, and lets you call a function by hand.                       |
 | Help for coding agents          | An agent skill in `.agents/skills/relkit` and [`llms.txt`](https://relkit.dev/llms.txt), so an agent finds the right file and API.              |
 
 Handlers are plain `async` functions. [Effect](https://effect.website) runs inside RelKit; you don't
@@ -32,8 +32,8 @@ need to know it.
 
 <Callout type="warning" title="RelKit is young" icon="triangle-alert">
   Pre-1.0, few outside users so far. Runs on **Bun 1.3.10 or later** and **Node.js 22 (22.17 or
-  later) and 24**. One breaking release is planned before 1.0, with a migration command and guide.
-  Production deployment: [one container image built with `relkit
+  later) and 24**. Before 1.0, minor releases can break Core; each changelog entry shows the old and
+  new form. Production deployment: [one container image built with `relkit
   docker`](/docs/operate/deploy-docker).
 </Callout>
 

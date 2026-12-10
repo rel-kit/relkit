@@ -48,8 +48,7 @@ contents stay.
 bun run relkit migrate layout --write
 ```
 
-Before and after both must pass check and typecheck (in staging folders) and keep IDs, ownership,
-contracts, exposure, policies, bindings and resources. Missing validation = refusal. Installs,
+Nothing is written until the baseline and the candidate both pass check and typecheck in staging folders and keep IDs, ownership, contracts, exposure, policies, bindings and resources. Missing validation = refusal. Installs,
 SQL migrations, seeds, providers, cloud and global skills: never touched.
 
 The returned `.relkit/migrations/<id>/receipt.json` holds the before and after bytes: keep it

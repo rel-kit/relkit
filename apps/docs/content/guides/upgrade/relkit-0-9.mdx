@@ -145,7 +145,7 @@ export const sendReceiptTask = defineTask({
 export default defineJob({ name: "sendReceipt", task: sendReceiptTask, service: "queue" });
 ```
 
-`ctx.jobs.<name>.enqueue(input)` becomes `trigger(input)`. Runs report `runId`, not `instanceId`;
+`relkit migrate` rewrites `ctx.jobs.<name>.enqueue(input)` to `trigger(input)`. Runs report `runId`, not `instanceId`;
 reads of `instanceId` are listed.
 
 ## Explicit error IDs [#error-ids]
@@ -222,7 +222,7 @@ Other calls outside a handler, such as a channel trigger, are listed. Tools and 
 
 ## Export service route maps [#service-routes]
 
-A route module default-exports its `defineServiceRoutes` map. Listed: a module that already has a
+`relkit migrate` rewrites `export const { POST } = defineServiceRoutes(…)` to a default export. Listed: a module that already has a
 default export or reads a destructured handler.
 
 <Diff
@@ -259,8 +259,7 @@ export const ALL = defineRoute({
   /_snippets/source/apps/docs/examples/migrate-0-9/src/routes/orders/[orderId]/route.ts
 </include>
 
-Listed: a protected path with no route module. Session on the MCP endpoint: set
-`server.mcp: { auth: "required" }` in `defineApp`.
+Listed: a protected path with no route module. `/mcp` in the old list is not carried over: set `server.mcp: { auth: "required" }` in `defineApp` to keep its session check.
 
 ## Move Better Auth options into a Better Auth file [#better-auth-file]
 
@@ -355,7 +354,7 @@ Read `body.code`, `status`, `detail` and `data`.
 
 ## Remove the account issuer column [#better-auth-account-issuer]
 
-Who: projects created with Better Auth 1.7.1. Better Auth 1.7.0 to 1.7.2 required an `issuer`
+Who: a project whose database still has a required `account.issuer` column (projects created with Better Auth 1.7.1 have it). Better Auth 1.7.0 to 1.7.2 required an `issuer`
 column on `account` and a unique index on `issuer` and `accountId`. RelKit 0.9.1 installs Better Auth
 1.7.7. From 1.7.3, Better Auth never writes `issuer`, identifies an account by `providerId` and
 `accountId`, checks the schema at start, and refuses to start while the column is required.
@@ -398,7 +397,7 @@ ALTER TABLE "account" DROP COLUMN "issuer";
 5. `bun run db:migrate` (`relkit db migrate up`) in every environment before the new release serves
    requests. Sign up a new user; sign in with an old one.
 
-Keep the values: make the column nullable and keep the index; Better Auth accepts that.
+To keep the values, make the column nullable in that migration instead of dropping it, and keep the index; Better Auth accepts that.
 `advanced.database.validateSchema: false` turns the start check off, but inserts with a required
 `issuer` still fail.
 

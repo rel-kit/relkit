@@ -180,10 +180,12 @@ counts as unset. Errors list each entry and the names it reads, never values.
 
 | Start stops with                 | When                                                                                                            |
 | -------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `RELKIT_PROVIDER_ENV_MISSING`    | A store has none set. `relkit dev` adds `Run relkit docker, then docker compose up -d`.                         |
+| `RELKIT_PROVIDER_ENV_MISSING`    | A store has none set.                                                                                           |
 | `RELKIT_PROVIDER_ENV_INCOMPLETE` | A store has some set.                                                                                           |
 | `RELKIT_STORAGE_SHARED_BUCKET`   | Two `storage` entries on one endpoint and bucket.                                                               |
 | `RELKIT_DATABASE_SHARED`         | Two database services on one database or file. Jobs and events can still share one database service's database. |
+
+In `relkit dev`, both env errors end with `Run relkit docker, then docker compose up -d`.
 
 One job service in `providers` runs every job that names no connection; `relkit check` and startup
 say so when a Postgres `database` entry sits beside it.
