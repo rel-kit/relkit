@@ -1,5 +1,5 @@
 /**
- * The release gate of a major version (D10 of `openspec/changes/release-1-0/design.md`). The
+ * The release gate of a major version (D10 of `openspec/changes/archive/2026-12-10-release-1-0/design.md`). The
  * version pull request publishes by itself once a major changeset reaches `main`, so the gate is
  * checked on a candidate commit before it, and its record is committed after it: the candidate,
  * the links of the gate's runs, the measurement report and a hash of the source files of every

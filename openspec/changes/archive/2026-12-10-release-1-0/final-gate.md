@@ -43,3 +43,20 @@ The branch was rebased on `main` (lead decisions 31 and 32), which changed files
 | Gate record (5.3) | `.changeset/release-gate.json`, commit `759986c22`, `sourceHash` `sha256:0463bad0…b7d3` | `bun scripts/release-gate.ts` passes; fails (exit 1) with a line appended to `packages/relkit/src/agent-adapters/adapter-bridge.ts`; restored |
 | `bun run prepush` (5.4) | at `759986c22`, then `bun run check` at `7097d371d` (only a changeset added between) | passed. The first run failed once: `release-staging-completeness.test.ts` timed out at 30 s at a host load of 15 (the docs rewrite was building beside it); alone it passes in 91 ms, and the repeated run passed |
 | `bun scripts/ci-local.ts` (5.4) | at `759986c22`, then in full at `7097d371d` | passed at `7097d371d`, every job and the CI Gate. At `759986c22` changeset coverage failed for real: 0.14.0 had consumed the changesets that named `@relkit/ai-sdk`, `@relkit/langchain`, `@relkit/otlp`, `@relkit/redis`, `@relkit/s3`, `@relkit/sentry`, `@relkit/trigger` and `create-relkit`; fixed by `.changeset/release-1-0-workspace.md` in `7097d371d` |
+
+## The gate at the candidate `685db6f30`, rebased on the docs rewrite
+
+The branch was rebased on `main` at `6643a7057` (lead decisions 33 and 34), and tasks 4.2 and 4.3 landed, so the gate ran again.
+
+| Proof | Run or command | Result |
+| --- | --- | --- |
+| Core nightly | [48592414652](https://github.com/rel-kit/relkit/actions/runs/48592414652) | passed, every job: runtime HTTP, runtime features (the Postgres, MySQL, MongoDB and SQLite capability suites of 3.1 to 3.3) and read replicas on Bun, Node 22 and Node 24, Node creation, the inspector container |
+| Creation canary | [48592422324](https://github.com/rel-kit/relkit/actions/runs/48592422324) | passed |
+| `metrics.yml` with `strict` | [48534173557](https://github.com/rel-kit/relkit/actions/runs/48534173557), kept | it reads the latest runs on `main`, not the branch, so a new run would read the same |
+| Reference measurement | kept from `4df8d80ce` (lead decision 34) | 100 functions: reload p95 960.7 ms, check adds 201.1 MiB |
+| Gate record (5.3) | `.changeset/release-gate.json`, commit `aab39dd47`, `sourceHash` `sha256:0f55d028…06c8` | `bun scripts/release-gate.ts` passes; fails (exit 1) with a line appended to `packages/relkit/src/agent-adapters/adapter-bridge.ts`; restored |
+| `bun run prepush` (5.4) | at `52183d872` | passed. The first run at `aab39dd47` failed on the user-text check ("just" in the new 0.14 upgrade guide); fixed in `52183d872` |
+| `bun scripts/ci-local.ts` (5.4) | at `52183d872`; changeset coverage again at `e5d34d5b8` | passed, every job and the CI Gate |
+| Pull request CI at `685db6f30` | run 48592424520 | the static checks and unit tests failed on the same "just" (fixed in `52183d872`); both release rehearsals failed because `main`'s `.changeset/docs-revamp-links.md` named `@relkit/app`, which 2.1 removed (fixed in `e5d34d5b8`; `bun x changeset status` and `bun scripts/version-packages.ts --check` plan every package at `1.0.0`). Every other job passed. The next push runs them again |
+| Docs (4.2, 4.3) | `bun --cwd=apps/docs run check`, `bun --cwd=apps/docs run build`, `bun run test:docs` | passed (305 tests) |
+
