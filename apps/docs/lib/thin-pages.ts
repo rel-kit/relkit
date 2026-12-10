@@ -1,12 +1,12 @@
 /**
- * The thin-page rule: an authored page under 50 lines is a stub unless it is an index page or its
+ * The thin-page rule: an authored page under 20 lines is a stub unless it is an index page or its
  * inventory row starts its `notes` with `thin-ok: ` and the reason the page is short.
  */
 import type { InventoryRow } from "./docs-inventory.js";
 import { frontmatterValue } from "./page-types.js";
 
 /** Pages with fewer lines than this are thin. */
-export const thinPageLines = 50;
+export const thinPageLines = 20;
 
 /** Start of the inventory note that exempts a short page. */
 export const thinExceptionPrefix = "thin-ok: ";

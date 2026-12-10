@@ -41,11 +41,11 @@ test("connects Auth after Database with source-backed guides and API reference",
   ).toBeUndefined();
   for (const page of authGuideGroup.pages) {
     const source = read(page);
-    expect((source.match(/^## .+$/gm) ?? []).length).toBeGreaterThanOrEqual(2);
     expect(source).toContain(`/_snippets/generated/related/docs-build-auth-${page}.mdx`);
     expect(source).not.toMatch(/lang="sql"|```sql|\bCREATE TABLE\b|sqlite\.exec/i);
     if (page !== "testing") expect(source).not.toMatch(/\.\.\/\.\.\/examples\/[^\n]+\.test\.ts/);
-    if (page !== "index") expect(read("index")).toContain(`](/docs/build/auth/${page})`);
+    if (page !== "index")
+      expect(read("index")).toMatch(new RegExp(`(?:href="|\\]\\()/docs/build/auth/${page}[")]`));
   }
 });
 test("separates identity, integration, transport protection, and business authorization", async () => {

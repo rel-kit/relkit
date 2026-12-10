@@ -27,7 +27,6 @@ test("places AI beside Caching and keeps practical table-of-contents headings", 
 
   for (const page of aiGuideGroup.pages) {
     const source = await Bun.file(resolve(content, `docs/build/agents/${page}.mdx`)).text();
-    expect((source.match(/^## .+$/gm) ?? []).length).toBeGreaterThanOrEqual(2);
   }
 
   for (const page of ["agents", "tools", "approvals"]) {

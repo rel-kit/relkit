@@ -1,4 +1,4 @@
-/** Checks the Docs tab order and that every sidebar label is the title of the page it links. */
+/** Checks the Docs tab order, and that every sidebar row shows its page's own short label or its title. */
 import { expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -27,24 +27,28 @@ function rows(items: readonly SidebarItemConfig[]): SidebarItemConfig[] {
   );
 }
 
+/** The label a page asks for: its `sidebar.label`, else its title.
+ * @param source - Page source. @returns The label and whether the page set its own. */
+function shownLabel(source: string): { label: string | undefined; own: boolean } {
+  const own = /^sidebar:\n(?: {2}.*\n)*? {2}label:\s*(.+)$/mu.exec(source)?.[1]?.trim();
+  return { label: own ?? frontmatterValue(source, "title"), own: own !== undefined };
+}
+
 const groups = documentationSidebar.filter((item): item is Group => typeof item !== "string");
 const group = (label: string) => groups.find((item) => item.label === label)!;
 const labels = (items: readonly SidebarItemConfig[] = []) =>
-  items.map((item) =>
-    typeof item === "string" ? frontmatterValue(pageSource(item), "title") : item.label,
-  );
+  items.map((item) => (typeof item === "string" ? shownLabel(pageSource(item)).label : item.label));
 
-test("no sidebar label differs from the title of its page", () => {
+test("every sidebar row shows its page's own label or its title, and an own label is short", () => {
   const different: string[] = [];
   for (const row of rows(documentationSidebar)) {
     const route = typeof row === "string" ? row : row.root;
     if (route === undefined) continue;
-    const source = pageSource(route);
-    const title = frontmatterValue(source, "title");
-    const own = /^sidebar:\n(?: {2}.*\n)*? {2}label:\s*(.+)$/mu.exec(source)?.[1]?.trim();
-    const label = typeof row === "string" ? (own ?? title) : row.label;
-    if (label !== title || (own !== undefined && own !== title))
-      different.push(`${route}: label "${label}", title "${title}"`);
+    const { label, own } = shownLabel(pageSource(route));
+    if (typeof row !== "string" && row.label !== label)
+      different.push(`${route}: group label "${row.label}", page label "${label}"`);
+    if (own && (label ?? "").split(" ").length > 3)
+      different.push(`${route}: sidebar.label "${label}" is longer than three words`);
   }
   expect(different).toEqual([]);
 });

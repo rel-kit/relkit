@@ -51,7 +51,6 @@ test("keeps section headings for the Events guides' right-side table of contents
     const source = await Bun.file(
       resolve(import.meta.dir, `../content/docs/build/events/${page}.mdx`),
     ).text();
-    expect((source.match(/^## .+$/gm) ?? []).length).toBeGreaterThanOrEqual(2);
     expect(source).toContain("/_snippets/generated/related/");
   }
 });

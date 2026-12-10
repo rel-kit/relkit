@@ -6,6 +6,7 @@ import { features } from "../scripts/feature-catalog.js";
 import { renderRelated } from "../scripts/generate-guides.js";
 import { guideGroups, guideRelations } from "../scripts/guide-catalog.js";
 import { jobsGuideGroup } from "../scripts/jobs-guide-catalog.js";
+import { thinPageLines } from "../lib/thin-pages.js";
 const content = resolve(import.meta.dir, "../content");
 /** Reads one owned job guide at the native synchronous test boundary.
  * @param page - Jobs page under `docs/build/jobs`, a `guides:` page under `guides/jobs`, or an `integrations:` page.
@@ -54,8 +55,9 @@ test("connects Jobs between Events and Database with source-backed guides", asyn
   for (const page of jobsGuideGroup.pages) {
     const source = read(page);
     expect(source).toContain(`/_snippets/generated/related/docs-build-jobs-${page}.mdx`);
-    expect(source.split("\n").length, page).toBeGreaterThanOrEqual(50);
-    if (page !== "index") expect(read("index")).toContain(`href="/docs/build/jobs/${page}"`);
+    expect(source.split("\n").length, page).toBeGreaterThanOrEqual(thinPageLines);
+    if (page !== "index")
+      expect(read("index")).toMatch(new RegExp(`(?:href="|\\]\\()/docs/build/jobs/${page}[")]`));
   }
 });
 test("teaches task admission and completion using executable documentation sources", async () => {

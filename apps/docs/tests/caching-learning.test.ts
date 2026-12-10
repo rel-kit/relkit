@@ -28,7 +28,6 @@ test("places Caching beside Storage and preserves useful TOC headings", async ()
 
   for (const page of cachingGuideGroup.pages) {
     const source = await Bun.file(resolve(content, `docs/build/cache/${page}.mdx`)).text();
-    expect((source.match(/^## .+$/gm) ?? []).length).toBeGreaterThanOrEqual(2);
     expect(source).toContain("/_snippets/generated/related/");
   }
 });

@@ -59,6 +59,14 @@ export const targetSections = [
 export type InventoryRow = Readonly<Record<(typeof inventoryColumns)[number], string>>;
 
 /**
+ * Quotes one CSV field when it holds a quote, a comma or a line break.
+ * @param value - Field text. @returns The field as written in the file.
+ */
+export function csvField(value: string): string {
+  return /[",\n]/u.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
+}
+
+/**
  * Parses CSV text with quoted fields, doubled quotes and line breaks inside quotes.
  * @param text - CSV source.
  * @returns Records of fields, without blank trailing lines.

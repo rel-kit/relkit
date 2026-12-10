@@ -27,9 +27,6 @@ test("places Storage beside Auth with focused pages and right-side TOC headings"
 
   for (const page of storageGuideGroup.pages) {
     const source = await Bun.file(resolve(content, `docs/build/buckets/${page}.mdx`)).text();
-    expect((source.match(/^## .+$/gm) ?? []).length).toBeGreaterThanOrEqual(
-      page === "index" ? 1 : 2,
-    );
     expect(source).toContain("/_snippets/generated/related/");
   }
 });

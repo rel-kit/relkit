@@ -10,7 +10,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { candidateCounts, candidates, componentsUsed } from "../lib/component-usage.js";
 import { componentCandidates } from "../lib/component-usage.js";
-import { inventoryColumns, parseCsv } from "../lib/docs-inventory.js";
+import { csvField, inventoryColumns, parseCsv } from "../lib/docs-inventory.js";
 import { authoredPages } from "./check-inventory.js";
 
 const PARTIAL = /<include>\s*(\/_(?:setup|frontend)\/[^<\s]+)\s*<\/include>/gu;
@@ -81,10 +81,6 @@ export function usageTotals(usage: readonly PageUsage[]) {
     ),
     candidates: candidatePages,
   };
-}
-
-function csvField(value: string): string {
-  return /[",\n]/u.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
 }
 
 /**

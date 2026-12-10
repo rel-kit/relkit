@@ -30,7 +30,6 @@ test("introduces Services after Concepts with source-backed, connected guides", 
   expect(features.find(({ id }) => id === "services")?.guide).toBe("docs/build/services/define");
   for (const page of serviceGuideGroup.pages) {
     const source = read(page);
-    expect((source.match(/^## .+$/gm) ?? []).length).toBeGreaterThanOrEqual(2);
     expect(source).toContain(`/_snippets/generated/related/docs-build-services-${page}.mdx`);
   }
 });

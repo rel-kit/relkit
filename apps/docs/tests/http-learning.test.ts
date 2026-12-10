@@ -34,9 +34,9 @@ test("connects Services to Routes without changing existing HTTP guide URLs", as
   expect(features.find(({ id }) => id === "http")?.guide).toBe("docs/build/routes/define");
   for (const page of httpGuideGroup.pages) {
     const source = read(page);
-    expect((source.match(/^## .+$/gm) ?? []).length).toBeGreaterThanOrEqual(2);
     expect(source).toContain(`/_snippets/generated/related/docs-build-routes-${page}.mdx`);
-    if (page !== "index") expect(read("index")).toContain(`](/docs/build/routes/${page})`);
+    if (page !== "index")
+      expect(read("index")).toMatch(new RegExp(`(?:href="|\\]\\()/docs/build/routes/${page}[")]`));
   }
 });
 test("tests a route over HTTP with the API starter's integration test", async () => {

@@ -1,5 +1,7 @@
 import { expect, test } from "bun:test";
-import { resolve } from "node:path";
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import {
   inventoryColumns,
   inventoryProblems,
@@ -8,7 +10,7 @@ import {
   parseInventory,
   type InventoryRow,
 } from "../lib/docs-inventory.js";
-import { authoredPages } from "../scripts/check-inventory.js";
+import { authoredPages, writeInventoryLines } from "../scripts/check-inventory.js";
 
 const app = resolve(import.meta.dir, "..");
 const row = (values: Partial<InventoryRow>): InventoryRow => ({
@@ -88,4 +90,24 @@ test("CSV fields keep commas, quotes and line breaks inside quotes", () => {
   expect(() => parseInventory("path,url\n")).toThrow("Inventory header");
   expect(parseInventory(`${inventoryColumns.join(",")}\n`)).toEqual([]);
   expect(pageUrl("content/docs/modules/jobs/index.mdx")).toBe("/docs/modules/jobs");
+});
+
+test("--write-lines sets the lines column from the files and keeps every other field", () => {
+  const app = mkdtempSync(join(tmpdir(), "docs-inventory-"));
+  try {
+    mkdirSync(join(app, "data"));
+    const header = inventoryColumns.join(",");
+    const fields = (lines: string) =>
+      inventoryColumns
+        .map((column) => (column === "lines" ? lines : column === "notes" ? '"a, ""b"""' : column))
+        .join(",");
+    writeFileSync(join(app, "data/docs-inventory.csv"), `${header}\n${fields("9")}\n`);
+    expect(writeInventoryLines(app, new Map([["path", 12]]))).toBe(1);
+    expect(readFileSync(join(app, "data/docs-inventory.csv"), "utf8")).toBe(
+      `${header}\n${fields("12")}\n`,
+    );
+    expect(writeInventoryLines(app, new Map([["path", 12]]))).toBe(0);
+  } finally {
+    rmSync(app, { recursive: true, force: true });
+  }
 });

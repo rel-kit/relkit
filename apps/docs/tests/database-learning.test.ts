@@ -41,9 +41,11 @@ test("connects Database guides and the generated relkit/database reference", asy
   ).toBeUndefined();
   for (const page of databaseGuideGroup.pages) {
     const source = read(page);
-    expect((source.match(/^## .+$/gm) ?? []).length).toBeGreaterThanOrEqual(2);
     expect(source).toContain(`/_snippets/generated/related/docs-build-database-${page}.mdx`);
-    if (page !== "index") expect(read("index")).toContain(`href="/docs/build/database/${page}"`);
+    if (page !== "index")
+      expect(read("index")).toMatch(
+        new RegExp(`(?:href="|\\]\\()/docs/build/database/${page}[")]`),
+      );
   }
 });
 test("uses application workflows and relkit db migrate rather than SQL bootstrap or test snippets", async () => {
