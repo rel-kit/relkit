@@ -54,6 +54,18 @@ test("from 1.0 the new form alone does not replace the migration rule", async ()
   );
 });
 
+test("at 1.0.0 a breaking changeset needs a guide link and a rule, and passes with both", async () => {
+  const problems = await breakingMigrationProblems({
+    changesets: join(fixture, "one-zero"),
+    guides: join(fixture, "guides"),
+    ruleAnchors: new Set(["error-ids"]),
+    version: "1.0.0",
+  });
+  expect(problems).toEqual([
+    "without-rule-and-guide.md: link the migration guide section of this change (/guides/migrate/<page>#<section>).",
+  ]);
+});
+
 test("the repository's breaking changesets each have a rule and a guide section", async () => {
   const problems = await breakingMigrationProblems({
     changesets: join(root, ".changeset"),
