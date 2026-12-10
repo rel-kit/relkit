@@ -141,3 +141,22 @@ test("create --initial refuses a database with some tables or applied migrations
     await second.close();
   }
 });
+
+test("a first migration on a database without entity tables leaves the Drizzle log and RelKit's tables alone", async () => {
+  const path = join(root, "drizzle.sqlite");
+  const sqlite = new DatabaseSync(path);
+  sqlite.exec("create table __drizzle_migrations (id integer primary key, hash text not null)");
+  sqlite.exec("create table relkit_job_runs (run_id text primary key)");
+  sqlite.close();
+  const migrations = await open(database, path);
+  try {
+    const created = await migrations.create({ name: "initial" });
+    const source = await readFile(join(root, "migrations", created.file!), "utf8");
+    expect(source).toMatch(/create table \\`users\\`/);
+    expect(source).not.toContain("__drizzle_migrations");
+    expect(source).not.toContain("relkit_job_runs");
+  } finally {
+    await migrations.close();
+  }
+});
+

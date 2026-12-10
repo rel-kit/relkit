@@ -97,6 +97,10 @@ export async function migrationsOf(
     // A database Drizzle created keeps its log in the `drizzle` schema on Postgres; adoption leaves it.
     ignoreSchema: ["drizzle"],
   });
+  // The schema generator reads its options once, when it is built, and opening the service built
+  // it already: without this, a diff against the live database (no snapshot yet) drops the tables
+  // above, such as an adopted database's Drizzle log.
+  (orm.schema as unknown as { options: object }).options = orm.config.get("schemaGenerator");
   MigratorClass.register(orm);
   const migrator = orm.migrator as unknown as Migrator;
   // MikroORM's own discovery: the folder's files, or the build's list.
