@@ -4,7 +4,6 @@ import type { ApiPackage } from "./documentation-catalog.js";
 export const aiGuideGroup = {
   directory: "docs/build/agents",
   title: "Agents and tools",
-  icon: "Bot",
   pages: [
     "index",
     "tools",

@@ -6,12 +6,11 @@ import { startJourney } from "../lib/start-journey.js";
  * Describes one navigation group without opening or evaluating its source pages.
  * @param directory - Documentation directory.
  * @param title - User-facing section title.
- * @param icon - Supported navigation icon.
  * @param pages - Ordered authored pages.
  * @returns Unmodified group metadata.
  */
-export function group(directory: string, title: string, icon: string, pages: readonly string[]) {
-  return { directory, title, icon, pages };
+export function group(directory: string, title: string, pages: readonly string[]) {
+  return { directory, title, pages };
 }
 
 /**

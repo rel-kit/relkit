@@ -6,7 +6,6 @@ import { startJourney } from "../lib/start-journey.js";
 import { apiPackageName } from "./documentation-catalog.js";
 import { features } from "./feature-catalog.js";
 import { guideGroups, guideRelations, overviewPages } from "./guide-catalog.js";
-import { emitNavigation } from "./generate-navigation.js";
 import type { Emit } from "./generation.types.js";
 
 export async function generateGuides(
@@ -16,7 +15,6 @@ export async function generateGuides(
   emit: Emit,
 ): Promise<void> {
   await validateCatalog(root, content);
-  await emitNavigation(emit);
   await emit("_snippets/generated/capabilities.mdx", renderCapabilities());
   await emit(
     "_snippets/generated/create-options.mdx",

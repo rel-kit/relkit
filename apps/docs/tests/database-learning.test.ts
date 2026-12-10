@@ -26,10 +26,6 @@ test("connects Database guides and the generated relkit/database reference", asy
   expect(
     groups.slice(groups.indexOf("docs/build/jobs"), groups.indexOf("docs/build/buckets") + 1),
   ).toEqual(["docs/build/jobs", "docs/build/database", "docs/build/auth", "docs/build/buckets"]);
-  expect((await import("../content/docs/build/database/meta.js")).default).toMatchObject({
-    title: "Database",
-    pages: databaseGuideGroup.pages,
-  });
   expect(apiPackages).toContain("database");
   expect(features.find(({ id }) => id === "database")?.guide).toBe("docs/build/database/index");
   expect(

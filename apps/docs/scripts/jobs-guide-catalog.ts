@@ -4,7 +4,6 @@ import type { ApiPackage } from "./documentation-catalog.js";
 export const jobsGuideGroup = {
   directory: "docs/build/jobs",
   title: "Jobs",
-  icon: "ListTodo",
   pages: [
     "index",
     "define",

@@ -1,12 +1,11 @@
 import { expect, test } from "bun:test";
 import { resolve } from "node:path";
-import { icons } from "lucide-react";
 import { eventGuideGroup } from "../scripts/event-guide-catalog.js";
 import { generateGuides, renderRelated } from "../scripts/generate-guides.js";
 import { guideGroups, guideRelations } from "../scripts/guide-catalog.js";
 import { getCliHelpModel } from "@relkit/cli/help";
 
-test("preserves navigation ordering and emits Blume-compatible section icons", async () => {
+test("emits related pages and no folder navigation metadata", async () => {
   const output = new Map<string, string>();
   await generateGuides(
     resolve(import.meta.dir, "../../.."),
@@ -17,28 +16,8 @@ test("preserves navigation ordering and emits Blume-compatible section icons", a
     },
   );
 
-  expect(output.has("docs/build/events/meta.ts")).toBe(true);
-  expect(output.has("docs/learn/meta.ts")).toBe(true);
-  expect(output.has("start/events/meta.json")).toBe(false);
-  for (const { directory, pages } of guideGroups) {
-    const source = output.get(`${directory}/meta.ts`)!;
-    expect(source).toContain(`"pages":${JSON.stringify(pages)}`);
-    const icon = source.match(/"icon":"([^"]+)"/)?.[1];
-    expect(icon).toMatch(/^[a-z]+(?:-[a-z0-9]+)*$/);
-    const name = icon!
-      .split("-")
-      .map((part) => part[0]!.toUpperCase() + part.slice(1))
-      .join("");
-    expect(icons[name as keyof typeof icons]).toBeDefined();
-  }
-  expect(output.get("docs/build/buckets/meta.ts")).toContain('"icon":"hard-drive"');
-  expect(output.get("docs/build/auth/meta.ts")).toContain('"icon":"shield-check"');
-  const meta = (await import("../content/docs/build/events/meta.js")).default;
-  expect(meta).toMatchObject({
-    title: "Events",
-    display: "page",
-    pages: ["index", "define", "consume"],
-  });
+  // The explicit sidebar (scripts/sidebar-catalog.ts) is the only navigation: no folder metadata.
+  expect([...output.keys()].filter((path) => /(?:^|\/)meta\.(?:ts|json)$/u.test(path))).toEqual([]);
   for (const page of eventGuideGroup.pages) {
     expect(output.has(`_snippets/generated/related/docs-build-events-${page}.mdx`)).toBe(true);
   }

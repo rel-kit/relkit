@@ -20,10 +20,6 @@ test("introduces Services after Concepts with source-backed, connected guides", 
     "docs/build/routes",
     "docs/build/events",
   ]);
-  expect((await import("../content/docs/build/services/meta.js")).default).toMatchObject({
-    title: "Services",
-    pages: serviceGuideGroup.pages,
-  });
   expect(
     guideRelations.find(({ path }) => path === "docs/concepts/environment")?.next,
   ).toBeUndefined();

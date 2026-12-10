@@ -3,7 +3,6 @@ import type { ApiPackage } from "./documentation-catalog.js";
 export const eventGuideGroup = {
   directory: "docs/build/events",
   title: "Events",
-  icon: "Radio",
   pages: ["index", "define", "consume"],
 } as const;
 

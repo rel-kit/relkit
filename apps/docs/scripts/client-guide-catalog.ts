@@ -3,7 +3,6 @@ import type { ApiPackage } from "./documentation-catalog.js";
 export const clientGuideGroup = {
   directory: "docs/build/client",
   title: "Client",
-  icon: "PanelsTopLeft",
   pages: [
     "index",
     "transports",
@@ -34,7 +33,6 @@ export const clientGuideRelations = clientGuideGroup.pages.map((page) => ({
 export const frontendGuideGroup = {
   directory: "guides/frontend",
   title: "Frontend",
-  icon: "PanelsTopLeft",
   pages: ["connect-react"],
 } as const;
 

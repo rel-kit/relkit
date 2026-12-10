@@ -1,7 +1,7 @@
 /** Orders tutorial pages in reading order, with the pages that surround it, and their source relations. */
 import { group, relation } from "./guide-catalog-helpers.js";
 
-export const learnGuideGroup = group("docs/learn", "Build the Orders API", "Rocket", [
+export const learnGuideGroup = group("docs/learn", "Build the Orders API", [
   "index",
   "create-an-app",
   "installation",

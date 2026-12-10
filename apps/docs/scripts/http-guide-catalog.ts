@@ -4,7 +4,6 @@ import type { ApiPackage } from "./documentation-catalog.js";
 export const httpGuideGroup = {
   directory: "docs/build/routes",
   title: "Routes",
-  icon: "Globe",
   pages: [
     "index",
     "define",

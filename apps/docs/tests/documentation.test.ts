@@ -9,6 +9,7 @@ import {
   renderCommandOptions,
   renderRelated,
 } from "../scripts/generate-guides.js";
+import { documentationSidebar } from "../scripts/generate-navigation.js";
 import { guideGroups, guideRelations } from "../scripts/guide-catalog.js";
 import { markdownFiles } from "./documentation-fixture.js";
 const content = resolve(import.meta.dir, "../content");
@@ -49,14 +50,17 @@ test("leads with the five product concepts and separates guides from API referen
   ])
     expect(landingSources).not.toContain(removed);
 
-  expect((await import("../content/docs/api/meta.js")).default).toMatchObject({
-    title: "Reference",
-    pages: expect.arrayContaining(["app", "integrations"]),
-  });
-  expect((await import("../content/docs/api/integrations/meta.js")).default).toMatchObject({
-    title: "Integrations",
-    pages: expect.arrayContaining(["redis", "s3", "sentry", "otlp"]),
-  });
+  const reference = documentationSidebar.find(
+    (item) => typeof item !== "string" && item.root === "/docs/api",
+  );
+  expect(reference).toMatchObject({ label: "Reference" });
+  const rows = JSON.stringify(reference);
+  for (const route of [
+    "/docs/api/app",
+    "/docs/api/integrations/redis",
+    "/docs/api/integrations/otlp",
+  ])
+    expect(rows).toContain(`"${route}"`);
 });
 
 test("keeps Concepts near Start and retires the duplicate Async section", async () => {

@@ -52,8 +52,7 @@ scripts/sync-app-skill.ts` copies it into every template under
 4. Place the page in its sidebar group (the "Which section a page belongs in" table of
    `apps/docs/CONTRIBUTING.md`) through the catalogs in `apps/docs/scripts`: `guide-catalog.ts` and
    the `*-guide-catalog.ts` files, plus `sidebar-catalog.ts` for Getting started, Development,
-   Deployment, integration pages and About, which list their pages by hand. Never edit a `meta.ts`
-   file. Record its installation disposition in `apps/docs/scripts/installation-coverage.json`.
+   Deployment, integration pages and About, which list their pages by hand. Record its installation disposition in `apps/docs/scripts/installation-coverage.json`.
 5. Add a redirect in `apps/docs/redirects.json` for any changed URL, pointing straight at the final
    URL. Update older entries so that no redirect chains.
 6. Run the noise checklist from [style](references/style.md) on every page you touched, and log

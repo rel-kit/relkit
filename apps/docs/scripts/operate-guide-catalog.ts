@@ -1,7 +1,7 @@
 /** Run and operate: local development, testing, inspection, deployment and the CLI. */
 import { group, relation } from "./guide-catalog-helpers.js";
 
-export const operateGuideGroup = group("docs/operate", "Run and operate", "Wrench", [
+export const operateGuideGroup = group("docs/operate", "Run and operate", [
   "index",
   "local-development",
   "local-services",
@@ -17,11 +17,7 @@ export const operateGuideGroup = group("docs/operate", "Run and operate", "Wrenc
   "troubleshooting",
 ]);
 
-export const operateCliGroup = group("docs/operate/cli", "Use the CLI", "Terminal", [
-  "index",
-  "add",
-  "check",
-]);
+export const operateCliGroup = group("docs/operate/cli", "Use the CLI", ["index", "add", "check"]);
 
 export const operateGuideRelations = [
   relation("docs/operate/index", ["app", "testing"], ["templates/default/v1/api/package.json"]),

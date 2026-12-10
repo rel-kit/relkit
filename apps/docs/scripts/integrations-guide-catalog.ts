@@ -2,7 +2,7 @@
 import type { ApiPackage } from "./documentation-catalog.js";
 import { group, relation } from "./guide-catalog-helpers.js";
 
-export const integrationsGuideGroup = group("docs/integrations", "Integrations", "Plug", [
+export const integrationsGuideGroup = group("docs/integrations", "Integrations", [
   "index",
   "redis",
   "s3",

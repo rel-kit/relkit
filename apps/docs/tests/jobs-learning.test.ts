@@ -34,10 +34,6 @@ test("connects Jobs between Events and Database with source-backed guides", asyn
     "docs/build/jobs",
     "docs/build/database",
   ]);
-  expect((await import("../content/docs/build/jobs/meta.js")).default).toMatchObject({
-    title: "Jobs",
-    pages: jobsGuideGroup.pages,
-  });
   expect(jobsGuideGroup.pages.length).toBeLessThanOrEqual(9);
   expect(
     guideRelations.find(({ path }) => path === "guides/events/react-to-order-events")?.next,

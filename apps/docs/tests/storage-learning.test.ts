@@ -18,10 +18,6 @@ test("places Storage beside Auth with focused pages and right-side TOC headings"
     "docs/build/auth",
     "docs/build/buckets",
   ]);
-  expect((await import("../content/docs/build/buckets/meta.js")).default).toMatchObject({
-    title: "Buckets",
-    pages: storageGuideGroup.pages,
-  });
   expect(guideRelations.some(({ path }) => path === "resources-ai/buckets")).toBe(false);
   expect(await Bun.file(resolve(content, "resources-ai/buckets.mdx")).exists()).toBe(false);
 

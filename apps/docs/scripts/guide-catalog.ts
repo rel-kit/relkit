@@ -25,7 +25,6 @@ import {
   integrationsGuideGroup,
   integrationsGuideRelations,
 } from "./integrations-guide-catalog.js";
-import { interimGuideGroups } from "./moved-groups.js";
 import { operationsGuideRelations } from "./operations-guide-catalog.js";
 import { projectPageRelations, projectPages } from "./project-pages-catalog.js";
 import { learnGuideGroup, learnGuideRelations } from "./learn-guide-catalog.js";
@@ -63,22 +62,20 @@ export const guideGroups = [
   integrationsGuideGroup,
   operateGuideGroup,
   operateCliGroup,
-  ...interimGuideGroups,
-  group("guides/migrate", "Migrate", "ArrowRightLeft", ["from-express-or-hono"]),
+  group("guides/migrate", "Migrate", ["from-express-or-hono"]),
   upgradeGuideGroup,
   frontendGuideGroup,
-  group("guides/storage", "Buckets", "HardDrive", ["upload-product-images"]),
-  group("guides/caching", "Cache", "Zap", ["cache-product-prices"]),
-  group("guides/events", "Events", "Radio", ["react-to-order-events"]),
-  group("guides/jobs", "Jobs", "ListTodo", ["export-orders-in-the-background"]),
-  group("guides/realtime", "Realtime", "Radio", ["show-live-order-status"]),
-  group("guides/testing", "Testing", "FlaskConical", ["test-orders-api-end-to-end"]),
-  group("guides/deployment", "Deployment", "Container", ["deploy-orders-api-with-docker"]),
-  group("guides/database", "Database", "Database", ["register-users-in-a-transaction"]),
-  group("guides/auth", "Auth", "ShieldCheck", ["email-password-sign-in"]),
-  group("guides/ai", "Agents and tools", "Bot", ["build-an-offline-agent"]),
+  group("guides/storage", "Buckets", ["upload-product-images"]),
+  group("guides/caching", "Cache", ["cache-product-prices"]),
+  group("guides/events", "Events", ["react-to-order-events"]),
+  group("guides/jobs", "Jobs", ["export-orders-in-the-background"]),
+  group("guides/realtime", "Realtime", ["show-live-order-status"]),
+  group("guides/testing", "Testing", ["test-orders-api-end-to-end"]),
+  group("guides/deployment", "Deployment", ["deploy-orders-api-with-docker"]),
+  group("guides/database", "Database", ["register-users-in-a-transaction"]),
+  group("guides/auth", "Auth", ["email-password-sign-in"]),
+  group("guides/ai", "Agents and tools", ["build-an-offline-agent"]),
 ] as const;
-export { movedGroups } from "./moved-groups.js";
 const relations = [
   relation("docs/index", ["app", "routes", "testing"], ["templates/default/v1/api/README.md"]),
   relation("docs/build/index", ["app"], []),

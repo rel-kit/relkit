@@ -19,7 +19,7 @@ export function addPageToGroup(
   slug: string,
 ): string | undefined {
   const pattern = new RegExp(
-    `group\\(\\s*"${escapeRegExp(directory)}",\\s*"[^"]*",\\s*"[^"]*",\\s*\\[[\\s\\S]*?\\]\\s*\\)`,
+    `group\\(\\s*"${escapeRegExp(directory)}",\\s*"[^"]*",\\s*\\[[\\s\\S]*?\\]\\s*\\)`,
     "u",
   );
   const call = pattern.exec(source);

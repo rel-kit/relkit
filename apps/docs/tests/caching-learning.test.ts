@@ -19,10 +19,6 @@ test("places Caching beside Storage and preserves useful TOC headings", async ()
     "docs/build/buckets",
     "docs/build/cache",
   ]);
-  expect((await import("../content/docs/build/cache/meta.js")).default).toMatchObject({
-    title: "Cache",
-    pages: cachingGuideGroup.pages,
-  });
   expect(guideRelations.some(({ path }) => path === "resources-ai/cache")).toBe(false);
   expect(await Bun.file(resolve(content, "resources-ai/cache.mdx")).exists()).toBe(false);
 

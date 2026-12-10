@@ -84,7 +84,7 @@ lines that matter, taken from a tested file by a named region.
 
 ### Requirement: Generated documentation outputs are not edited by hand
 
-Navigation (`meta.ts` files), the API and CLI reference, the error pages, the shared snippets,
+The sidebar, the API and CLI reference, the error pages, the shared snippets,
 `llms.txt`, `llms-full.txt`, the per-page Markdown and the docs bundled in the `relkit` package SHALL be
 generated from catalogs, source JSDoc, the command model, the diagnostics catalog and authored pages.
 Verification SHALL fail when a generated output is stale or obsolete.

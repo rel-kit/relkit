@@ -20,10 +20,6 @@ test("places AI beside Caching and keeps practical table-of-contents headings", 
     "docs/build/cache",
     "docs/build/agents",
   ]);
-  expect((await import("../content/docs/build/agents/meta.js")).default).toMatchObject({
-    title: "Agents and tools",
-    pages: aiGuideGroup.pages,
-  });
 
   for (const page of aiGuideGroup.pages) {
     const source = await Bun.file(resolve(content, `docs/build/agents/${page}.mdx`)).text();

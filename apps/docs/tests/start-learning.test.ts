@@ -20,10 +20,6 @@ test("keeps a single ordered Orders journey with optional scaffolding last", asy
   // none is a tutorial chapter.
   pages.splice(2, 0, "installation", "project-structure", "coding-agents");
   expect(guideGroups.find(({ directory }) => directory === "docs/learn")?.pages).toEqual(pages);
-  expect((await import("../content/docs/learn/meta.js")).default).toMatchObject({
-    title: "Build the Orders API",
-    pages,
-  });
   for (const [index, path] of startJourney.entries()) {
     expect(existsSync(resolve(content, `${path}.mdx`))).toBe(true);
     const relation = guideRelations.find((item) => item.path === path);

@@ -46,7 +46,7 @@ Read the draft once per habit. Each hit is a line to cut or rewrite.
   page, one line. A reviewer restores it or moves it to reference.
 - Never drop a fact that `apps/docs/evals/questions.yaml` or a test under `apps/docs/tests`
   asserts. Keep it on the page, in the new voice. Grep the tests for the page's path first.
-- Never edit generated files, `meta.ts`, `apps/docs/content/docs/api`,
+- Never edit generated files: `apps/docs/content/docs/api`,
   `apps/docs/content/docs/errors` or `apps/docs/content/_snippets`.
 - Never drop an anchor other pages link to. Move it: `## Good to know [#limits]`.
 

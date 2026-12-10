@@ -1,7 +1,7 @@
 /** Upgrade guides: one page per release from 0.9, the optional layout move, and their evidence. */
 import { group, relation } from "./guide-catalog-helpers.js";
 
-export const upgradeGuideGroup = group("guides/upgrade", "Upgrade guides", "CircleArrowUp", [
+export const upgradeGuideGroup = group("guides/upgrade", "Upgrade guides", [
   "index",
   "relkit-0-13",
   "relkit-0-12",

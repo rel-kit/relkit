@@ -182,7 +182,7 @@ in the table above that already has a group in `scripts/*-guide-catalog.ts` or
 - adds the page and its source relation to the catalog that owns the directory;
 - adds the page's row to `data/docs-inventory.csv` and its entry to
   `scripts/installation-coverage.json`;
-- runs `bun run generate`, so the `meta.ts` files and related-page lists are current.
+- runs `bun run generate`, so the related-page lists are current.
 
 `bun run check` passes right after the command. It prints the one thing left for you: replace the
 `TODO` title and description, follow the template, delete its comments, and set the `title` column
@@ -202,7 +202,7 @@ Pages and navigation:
 - Give every page an allowed `type`. [`check:types`]
 - Add the page to `scripts/guide-catalog.ts` or its capability catalog, and to
   `scripts/sidebar-catalog.ts` when its group lists pages by hand. The generator owns every
-  `meta.ts` file, the sidebar and the related-page lists; never edit them by hand.
+  sidebar and the related-page lists; never edit them by hand.
   [`generate:check`, `tests/navigation.test.ts`, `tests/sidebar-labels.test.ts`]
 - Record the page's installation disposition in `scripts/installation-coverage.json`.
   [`tests/installation-coverage.test.ts`]
@@ -379,13 +379,13 @@ desktop/mobile, theme, reduced-motion, and animation baseline.
 How much review a docs change needs depends on what it changes. `.github/CODEOWNERS` requests the
 maintainer for every path in the second tier.
 
-| Tier       | The change                                                                                                                                                                                                | Needs                                                          |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| Prose      | Wording, examples and fixes inside an existing page that keep its type, path, title and anchors                                                                                                           | Passing checks and one reviewer                                |
-| Structural | A new page; navigation (`scripts/guide-catalog.ts`, `scripts/*-guide-catalog.ts`, `scripts/installation-coverage.json`); `redirects.json`; a generator or check under `scripts`; page templates and `lib` | Passing checks and approval from a maintainer (the code owner) |
+| Tier       | The change                                                                                                                                                                                                                              | Needs                                                          |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Prose      | Wording, examples and fixes inside an existing page that keep its type, path, title and anchors                                                                                                                                         | Passing checks and one reviewer                                |
+| Structural | A new page; navigation (`scripts/guide-catalog.ts`, `scripts/*-guide-catalog.ts`, `scripts/sidebar-catalog.ts`, `scripts/installation-coverage.json`); `redirects.json`; a generator or check under `scripts`; page templates and `lib` | Passing checks and approval from a maintainer (the code owner) |
 
-A pull request that mixes both tiers is structural. Navigation and the `meta.ts` files are
-generated: review the catalog change, not the generated output.
+A pull request that mixes both tiers is structural. The sidebar is built from the catalogs: review
+the catalog change, not the generated output.
 
 ## Review a docs pull request
 

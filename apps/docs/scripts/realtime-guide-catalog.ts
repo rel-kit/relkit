@@ -4,7 +4,6 @@ import type { ApiPackage } from "./documentation-catalog.js";
 export const realtimeGuideGroup = {
   directory: "docs/build/realtime",
   title: "Realtime",
-  icon: "Radio",
   pages: ["index", "channels", "access", "react", "presence", "recovery"],
 } as const;
 

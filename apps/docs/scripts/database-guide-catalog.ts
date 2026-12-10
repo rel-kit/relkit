@@ -18,7 +18,6 @@ export const databaseFeature = feature(
 export const databaseGuideGroup = {
   directory: "docs/build/database",
   title: "Database",
-  icon: "Database",
   pages: [
     "index",
     "define",

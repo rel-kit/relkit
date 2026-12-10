@@ -1,7 +1,7 @@
 /** Concepts: the pages that explain RelKit's model, in reading order, and their source relations. */
 import { group, relation } from "./guide-catalog-helpers.js";
 
-export const conceptsGuideGroup = group("docs/concepts", "Concepts", "Blocks", [
+export const conceptsGuideGroup = group("docs/concepts", "Concepts", [
   "index",
   "application",
   "functions",

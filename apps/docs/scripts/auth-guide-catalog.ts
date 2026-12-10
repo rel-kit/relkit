@@ -14,7 +14,6 @@ export const authFeature = feature(
 export const authGuideGroup = {
   directory: "docs/build/auth",
   title: "Auth",
-  icon: "ShieldCheck",
   pages: [
     "index",
     "better-auth",

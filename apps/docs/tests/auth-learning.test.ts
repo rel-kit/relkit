@@ -26,10 +26,6 @@ test("connects Auth after Database with source-backed guides and API reference",
   expect(
     groups.slice(groups.indexOf("docs/build/database"), groups.indexOf("docs/build/buckets") + 1),
   ).toEqual(["docs/build/database", "docs/build/auth", "docs/build/buckets"]);
-  expect((await import("../content/docs/build/auth/meta.js")).default).toMatchObject({
-    title: "Auth",
-    pages: authGuideGroup.pages,
-  });
   expect(apiPackages).toContain("better-auth");
   expect(features.find(({ id }) => id === "auth")?.guide).toBe("docs/build/auth/index");
   expect(

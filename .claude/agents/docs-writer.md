@@ -52,7 +52,7 @@ asking for changes, use review mode.
 ## Limits
 
 - Do not push, open pull requests, or change Git history.
-- Do not edit generated files: every `meta.ts`, `apps/docs/content/docs/api`,
+- Do not edit generated files: `apps/docs/content/docs/api`,
   `apps/docs/content/docs/errors` and `apps/docs/content/_snippets`.
 - When a plan or request conflicts with the repository's own files (`AGENTS.md`, `WRITING.md`,
   `apps/docs/CONTRIBUTING.md`), report the conflict instead of resolving it silently.

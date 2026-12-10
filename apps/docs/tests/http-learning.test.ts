@@ -21,10 +21,6 @@ test("connects Services to Routes without changing existing HTTP guide URLs", as
     "docs/build/routes",
     "docs/build/events",
   ]);
-  expect((await import("../content/docs/build/routes/meta.js")).default).toMatchObject({
-    title: "Routes",
-    pages: httpGuideGroup.pages,
-  });
   expect(
     guideRelations.find(({ path }) => path === "docs/build/services/define")?.next,
   ).toBeUndefined();
