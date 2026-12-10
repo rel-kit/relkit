@@ -1,5 +1,7 @@
 /**
- * The query builder's contract tests on MySQL, each on a fresh database of the server of
+ * The contract tests on MySQL: the query builder and the
+ * `where` operators (not `sql-errors.test.ts`: an enum is a native `ENUM` here, so a value outside
+ * it is no check violation), each on a fresh database of the server of
  * `RELKIT_TEST_MYSQL_URL` (`contract/harness.ts`). The `mysql-capabilities` suite of
  * `scripts/runtime-features.sh` runs it on each Tier 1 runtime; the database project runs the same
  * tests on SQLite. Its own folder keeps `scripts/maturity-workflows.ts` from counting the other
@@ -12,7 +14,10 @@ export default defineConfig({
   root: resolve(import.meta.dirname, "../../.."),
   test: {
     dir: resolve(import.meta.dirname, "../../.."),
-    include: ["tests/database/contract/query-builder*.test.ts"],
+    include: [
+      "tests/database/contract/query-builder*.test.ts",
+      "tests/database/contract/where-operators.test.ts",
+    ],
     env: { RELKIT_CONTRACT_DATABASE: "mysql" },
   },
 });

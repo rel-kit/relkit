@@ -8,7 +8,7 @@
  * creates `relkit_audit_records`; a throwing hook fails the write with `RELKIT_DB_HOOK_FAILED` and keeps no
  * row or record; an audited update records the actor and the field names, never a value.
  * Filters: a tenant filter on reads, counts, pages, relation loads and writes, failing closed
- * without its params.
+ * without its params. Lock and connection codes: `labs-errors.ts`.
  */
 import { strict as assert } from "node:assert";
 import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
@@ -17,6 +17,7 @@ import { defineDatabase, defineEntity, defineView, sql } from "relkit/database";
 import { openMigrations } from "relkit/database/server";
 import { activateDatabaseService, runDatabaseInvocation } from "relkit/database/server";
 import { acquirePostgres } from "../postgres-harness.ts";
+import { assertConnectionFailed, assertLockConflict } from "./labs-errors.ts";
 
 const runtime =
   typeof process.versions.bun === "string"
@@ -229,6 +230,9 @@ try {
   } finally {
     await audited.close();
   }
+  await assertLockConflict({ connection, postgresDriver });
+  await assertConnectionFailed({ connection, postgresDriver });
+  console.log(`lock and connection codes: pass on ${runtime}`);
 } finally {
   await rm(folder, { recursive: true, force: true });
   await database.close();

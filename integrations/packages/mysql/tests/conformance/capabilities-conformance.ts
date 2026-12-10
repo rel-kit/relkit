@@ -1,8 +1,8 @@
 /**
  * The database capabilities on MySQL for one runtime, as the D4 table offers them: filters, the
  * `virtual` and `view` kinds of a view, hooks with the audit trail, and the coded errors of a
- * failed write. MySQL has no materialized views, so that section checks the refusal
- * (`RELKIT_DB_VIEW_DIALECT`). Run it with `bun` and with `node --experimental-strip-types` on
+ * failed write, a lock conflict and a refused connection. MySQL has no materialized views, so
+ * that section checks the refusal (`RELKIT_DB_VIEW_DIALECT`). Run it with `bun` and with `node --experimental-strip-types` on
  * Node 22 and Node 24, against `RELKIT_TEST_MYSQL_URL`. It imports the built packages. Each section
  * runs on its own database and reports pass or fail by itself, so one failing capability does not
  * hide the others; the script exits with 1 when a section fails.
@@ -16,6 +16,7 @@ import { activateDatabaseService, runDatabaseInvocation } from "relkit/database/
 import { acquireMysql, type TestMysql } from "../mysql-harness.ts";
 import { Account, Order, Organization, Project, orderRows } from "./capabilities-entities.ts";
 import { assertErrorCodes, errorService } from "./capabilities-errors.ts";
+import { assertConnectionFailed, assertLockConflict } from "./capabilities-locks.ts";
 
 const runtime =
   typeof process.versions.bun === "string"
@@ -233,7 +234,7 @@ async function hooksAndAudit(database: TestMysql): Promise<void> {
   }
 }
 
-/** A failed write reaches the caller as a coded `DatabaseError` (`capabilities-errors.ts`). */
+/** A failed write, a lock conflict and a refused connection are coded (`capabilities-errors.ts`, `-locks.ts`). */
 async function errorCodes(database: TestMysql): Promise<void> {
   const active = await migrated(errorService, database);
   try {
@@ -241,4 +242,7 @@ async function errorCodes(database: TestMysql): Promise<void> {
   } finally {
     await active.close();
   }
+  const entry = { connection: { entry: "default", adapterId: "mysql", url: database.url } };
+  await assertLockConflict({ ...entry, mysqlDriver });
+  await assertConnectionFailed({ ...entry, mysqlDriver });
 }
