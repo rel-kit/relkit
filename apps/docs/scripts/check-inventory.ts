@@ -45,7 +45,7 @@ export function writeInventoryLines(app: string, pages: ReadonlyMap<string, numb
     const lines = pages.get(fields[0]!);
     if (lines === undefined || fields[at] === String(lines)) return fields;
     changed += 1;
-    return fields.with(at, String(lines));
+    return [...fields.slice(0, at), String(lines), ...fields.slice(at + 1)];
   });
   const text = [inventoryColumns, ...rows].map((fields) => fields.map(csvField).join(","));
   writeFileSync(file, `${text.join("\n")}\n`);

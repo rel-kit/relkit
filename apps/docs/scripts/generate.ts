@@ -46,6 +46,11 @@ if (!Number.isInteger(apiConcurrency) || apiConcurrency < 1 || apiConcurrency > 
  * @returns Completion after all generated outputs are written or checked.
  */
 async function main(): Promise<void> {
+  if (process.argv.includes("--snippets-only")) {
+    // Writes or checks only the source-include copies, for page edits that share one checkout.
+    await generateSourceSnippets(root, await authoredSources(), emit);
+    return;
+  }
   const cliPackage = JSON.parse(
     await readFile(resolve(root, "packages/cli/package.json"), "utf8"),
   ) as { readonly version: string };
@@ -70,14 +75,7 @@ async function main(): Promise<void> {
   await generateErrorPages(root, content, emit);
   await emitCli(cliModel);
   await generateChangelog(emit);
-  const pages = (await contentFiles(content)).filter(
-    (path) =>
-      /\.mdx?$/.test(path) &&
-      !path.includes("/_snippets/") &&
-      !path.includes("/generated/") &&
-      !path.includes("/api/"),
-  );
-  await generateSourceSnippets(root, pages, emit);
+  await generateSourceSnippets(root, await authoredSources(), emit);
   if (process.argv.includes("--content-only")) {
     for (const { slug } of apiPackageDefinitions) {
       expected.add(resolve(content, `docs/api/${slug}.mdx`));
@@ -93,6 +91,18 @@ async function main(): Promise<void> {
   await generateDerivedOutputs(root, resolve(import.meta.dir, ".."), checkOnly);
   console.log(
     checkOnly ? "Generated documentation is current." : "Generated documentation updated.",
+  );
+}
+
+/** Lists the authored pages and partials whose source includes the generator copies.
+ * @returns Absolute paths outside the generated snippet and API trees. */
+async function authoredSources(): Promise<string[]> {
+  return (await contentFiles(content)).filter(
+    (path) =>
+      /\.mdx?$/.test(path) &&
+      !path.includes("/_snippets/") &&
+      !path.includes("/generated/") &&
+      !path.includes("/api/"),
   );
 }
 
