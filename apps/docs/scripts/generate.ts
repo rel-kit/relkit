@@ -21,6 +21,7 @@ import { generateInstallations } from "./generate-installations.js";
 import { contentFiles, pruneGenerated } from "./generation-files.js";
 import { labsRoutes, maturityTables, roadmapStatus } from "./maturity-table.js";
 import { criteriaPage, devLoopBenchmarks, metricsPage } from "./metrics-page.js";
+import { frontendSourceIncludes } from "./api-frontend.js";
 import { generateSourceSnippets } from "./source-snippets.js";
 import { referenceOverview } from "./api-related.js";
 import {
@@ -48,7 +49,7 @@ if (!Number.isInteger(apiConcurrency) || apiConcurrency < 1 || apiConcurrency > 
 async function main(): Promise<void> {
   if (process.argv.includes("--snippets-only")) {
     // Writes or checks only the source-include copies, for page edits that share one checkout.
-    await generateSourceSnippets(root, await authoredSources(), emit);
+    await generateSourceSnippets(root, await authoredSources(), emit, frontendSourceIncludes());
     return;
   }
   const cliPackage = JSON.parse(
@@ -75,7 +76,7 @@ async function main(): Promise<void> {
   await generateErrorPages(root, content, emit);
   await emitCli(cliModel);
   await generateChangelog(emit);
-  await generateSourceSnippets(root, await authoredSources(), emit);
+  await generateSourceSnippets(root, await authoredSources(), emit, frontendSourceIncludes());
   if (process.argv.includes("--content-only")) {
     for (const { slug } of apiPackageDefinitions) {
       expected.add(resolve(content, `docs/api/${slug}.mdx`));

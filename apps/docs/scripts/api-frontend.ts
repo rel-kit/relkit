@@ -1,6 +1,8 @@
 /** Places paired backend/frontend examples inside their owning generated API entry, preserving source identity and fenced Markdown. */
 import { nextFenceState, type FenceState } from "blume/core/code-fences.ts";
 import { frontendExamples } from "./frontend-examples.js";
+import type { SourceInclude } from "./generation.types.js";
+import { sourceIncludes } from "./source-snippets.js";
 
 /** Adds a source-backed browser example before the next API entry, never inside a code fence.
  * @param markdown - Cleaned docgen output for one implementation file.
@@ -40,6 +42,14 @@ export function withFrontendExample(markdown: string, source: string): string {
   if (matches !== 1)
     throw new Error(`Expected one frontend example owner: ${source}:${example.symbol}`);
   return output.join("\n");
+}
+
+/** Lists the backend source copies the API reference includes, which no authored page may own.
+ * @returns The include sources and their copies under `/_snippets/source/`. */
+export function frontendSourceIncludes(): SourceInclude[] {
+  return sourceIncludes(
+    frontendExamples.flatMap(({ backend }) => backend.map(sourceInclude)).join("\n"),
+  );
 }
 
 /** Reuses a materialized backend source or region with a reader-facing filename.
