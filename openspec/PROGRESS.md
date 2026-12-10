@@ -11,7 +11,7 @@
 | [measure-core-and-promote-realtime](#measure-core-and-promote-realtime) | 45 of 45 | archived 2026-11-30 |  |  |
 | [promote-agent-adapters](#promote-agent-adapters) | 39 of 39 | archived 2026-12-01 |  |  |
 | [meet-1-0-criteria](#meet-1-0-criteria) | 36 of 36 | archived 2026-12-02 |  |  |
-| [stabilize-database](#stabilize-database) | 37 of 37 | done |  |  |
+| [stabilize-database](#stabilize-database) | 37 of 37 | archived 2026-12-10 |  |  |
 | [release-1-0](#release-1-0) | 0 of 18 | not started | 1. The logistics trial on `0.14.0` | 1.1 Upgrade the logistics application to `0.14.0` from npm: apply the sev… |
 
 ## Waiting on you
@@ -85,7 +85,7 @@ Meet the 1.0 criteria that are still open
 
 Move the database capabilities to Core
 
-37 of 37 tasks done. Files: [proposal](changes/stabilize-database/proposal.md), [design](changes/stabilize-database/design.md), [tasks](changes/stabilize-database/tasks.md).
+37 of 37 tasks done, archived 2026-12-10. Files: [proposal](changes/archive/2026-12-10-stabilize-database/proposal.md), [design](changes/archive/2026-12-10-stabilize-database/design.md), [tasks](changes/archive/2026-12-10-stabilize-database/tasks.md).
 
 | Phase | Done | Status |
 | --- | --- | --- |
