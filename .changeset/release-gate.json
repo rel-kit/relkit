@@ -1,11 +1,11 @@
 {
   "version": "1.0.0",
-  "candidate": "4df8d80ce78c376076854f1350e985c681911980",
+  "candidate": "7018bb3134e6e2785203fd16e9d4ef78bf04c525",
   "runs": {
-    "core-nightly": "https://github.com/rel-kit/relkit/actions/runs/48509340487",
-    "creation-canary": "https://github.com/rel-kit/relkit/actions/runs/48509346015",
-    "metrics-strict": "https://github.com/rel-kit/relkit/actions/runs/48509685408"
+    "core-nightly": "https://github.com/rel-kit/relkit/actions/runs/48534057168",
+    "creation-canary": "https://github.com/rel-kit/relkit/actions/runs/48534062897",
+    "metrics-strict": "https://github.com/rel-kit/relkit/actions/runs/48534173557"
   },
   "measurement": "openspec/changes/release-1-0/evidence/dev-loop-reference.json",
-  "sourceHash": "sha256:9a2b3533c5b8361f11beffc048ca76ffc4f07b2a6cf2f2d2f91aecca79de1ead"
+  "sourceHash": "sha256:0463bad05fb870628355de96ff2eac595e8d63d0655217fdaefda4b74dceb7d3"
 }
