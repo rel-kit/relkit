@@ -47,7 +47,6 @@ export const installationRecipes = {
     title: "RelKit in an existing project",
     selections: [{ name: "relkit" }, { name: "@relkit/cli", section: "devDependencies" }],
   },
-  tools: { title: "Function tools", selections: [{ name: "relkit" }] },
   mcp: {
     title: "Tool-only MCP",
     selections: [{ name: "relkit", capabilities: ["mcp"], includeOwner: false }],
@@ -104,12 +103,10 @@ export const installationRecipes = {
   },
   mysql: { title: "MySQL database", selections: [{ name: "@relkit/mysql" }] },
   mongodb: { title: "MongoDB database", selections: [{ name: "@relkit/mongodb" }] },
-  "redis-connected": { title: "Connected Redis", selections: [{ name: "@relkit/redis" }] },
   s3: {
     title: "S3-compatible bucket",
     selections: [{ name: "@relkit/s3" }],
   },
-  "s3-connected": { title: "Connected S3", selections: [{ name: "@relkit/s3" }] },
   inngest: {
     title: "Inngest jobs",
     selections: [{ name: "@relkit/inngest", capabilities: ["job"] }],
