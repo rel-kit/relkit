@@ -1,5 +1,5 @@
 # @relkit/langchain
 
-## 0.14.1
+## 1.0.0
 
 See the root CHANGELOG.md for this release batch.

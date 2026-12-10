@@ -33,16 +33,16 @@ const entries: readonly CreateCapabilityEvidence[] = Object.freeze([
     template: "minimal",
     examples: true,
     identity: Object.freeze({
-      release: "0.14.1",
+      release: "1.0.0",
       bun: "1.3.10",
       typescript: "5.9.3",
       packageCatalogDigest: "ccab3d3c37e78d90c6e2c6be823cb58b92e06e5455df7c593bc35660ffc32d6c",
       template: "default/v1/minimal",
       snapshotProtocol: 1,
     }),
-    templateDigest: "4777c98a88fe37cd236d97545169830f7b5c0c201bd478194da987873fef7d8d",
-    freshEvidence: "create-capabilities/0.14.1/fresh.json",
-    restartEvidence: "create-capabilities/0.14.1/restart.json",
+    templateDigest: "0c6cab456695a96228e83ee53d328fa35a5068e5e0339374a4ecc56c56fca80f",
+    freshEvidence: "create-capabilities/1.0.0/fresh.json",
+    restartEvidence: "create-capabilities/1.0.0/restart.json",
   }),
 ]);
 
