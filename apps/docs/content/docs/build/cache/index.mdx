@@ -9,14 +9,8 @@ sidebar:
   icon: zap
 ---
 
-A cache temporarily stores a value so later requests can reuse it without repeating the original
-work. Product prices, search results and calculated summaries are common examples. Use a cache when
-a lookup is expensive and a slightly older result is acceptable; skip it when every request must see
-the latest value. Keep the original data in your database or another source you can read again.
-
-## Example [#example]
-
-This cache stores a product's price in cents for one minute by default:
+Keep a loaded value for a set time. Later calls reuse it. Use it when a lookup is slow and a
+slightly old result is fine.
 
 <include
   source="examples/commerce/src/services/orders/cache/prices.cache.ts"
@@ -26,47 +20,27 @@ This cache stores a product's price in cents for one minute by default:
   /_snippets/source/examples/commerce/src/services/orders/cache/prices.cache.ts
 </include>
 
-A function that declares the cache under `dependencies.cache` reads it as `context.cache.prices`.
-`getOrSet()` returns the saved value or loads, saves and returns a missing one. Caches have no
-generated browser API: a frontend reads cached values through the route of a function that uses
-the cache.
+A price in cents, kept one minute. A function with the cache in `dependencies.cache` reads
+`context.cache.prices`. No browser API: a frontend reads through a route.
 
 <include>/_setup/caching.mdx</include>
 
 ## What you can do [#what-you-can-do]
 
-<CardGroup cols={2}>
-  <Card title="Define a cache" href="/docs/build/cache/define" icon="settings">
-    Choose the keys, value shape and default lifetime.
-  </Card>
-  <Card
-    title="Read, write and expire cached values"
-    href="/docs/build/cache/read-write"
-    icon="arrow-left-right"
-  >
-    Load on a miss, write directly, set lifetimes and remove stale values.
-  </Card>
-  <Card title="Cache product prices" href="/guides/caching/cache-product-prices" icon="zap">
-    Follow a complete example in an existing app.
-  </Card>
-</CardGroup>
+| Task                                  | Page                                                         |
+| ------------------------------------- | ------------------------------------------------------------ |
+| Choose keys, value and lifetime       | [Defining caches](/docs/build/cache/define)                  |
+| Load on a miss, write, expire, delete | [Reading and writing](/docs/build/cache/read-write)          |
+| Full example in an app                | [Cache product prices](/guides/caching/cache-product-prices) |
+| See keys, lifetimes and values        | [Inspector](/docs/operate/inspector), **Cache** tab          |
 
-After the separate [Inspector setup](/docs/operate/inspector), open **Cache** and select
-your cache to see keys and their remaining lifetime. Choose **View value** to inspect a saved value.
+## Good to know [#limits]
 
-## Limits [#limits]
-
-- A cache is not a source of truth. Keep the original data where you can read it again.
-- A cache error is not a cache miss: decide whether your app fails the request or reads the
-  original data when the cache is unavailable.
-- Redis, through `@relkit/redis`, is the cache integration. A cache descriptor alone does not
-  select one; the `cache` entry in `relkit.config.ts` does.
-- To limit HTTP requests, use [route rate limits](/docs/build/routes/rate-limits) instead of a
-  counter cache.
-
-## Reference [#reference]
-
-See the [Cache reference](/docs/api/cache) for `defineCache` and the cache client's exact
-operations.
+- A cache holds copies. Keep the original data where you can read it again.
+- Cache down is an error, not a miss. Choose: fail the request or read the original data.
+- Store = Redis, through `@relkit/redis`. The `cache` entry in `relkit.config.ts` picks it, not the
+  cache file.
+- To limit HTTP requests, use [route rate limits](/docs/build/routes/rate-limits).
+- Reference: [Cache API](/docs/api/cache).
 
 <include>/_snippets/generated/related/docs-build-cache-index.mdx</include>

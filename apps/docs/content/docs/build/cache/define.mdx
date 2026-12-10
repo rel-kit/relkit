@@ -5,44 +5,33 @@ type: how-to
 related:
   - /docs/api/cache
 sidebar:
+  label: Defining caches
   icon: settings
 ---
 
-Define a cache to name a stored value, describe its schema and set how long it remains valid.
+Name a cached value, its schemas and how long it lives.
 
-<Callout type="note" title="Before you begin" icon="clipboard-check">
-  You need a RelKit app, such as the one from the [Quickstart](/docs/learn/create-an-app), with an
-  `orders` service and a running Docker daemon. [Cache setup](/docs/build/cache#pre-setup) adds the
-  `cache` entry and the local Redis.
-</Callout>
-
-<Steps>
-<Step icon="terminal">
+Needs: an `orders` service and Docker running. [Cache setup](/docs/build/cache#pre-setup).
 
 ## 1. Scaffold the cache [#scaffold-a-cache]
-
-From the application root, with an existing `orders` service:
 
 ```sh title="Terminal"
 bun run relkit add cache prices --service orders
 ```
 
-The command creates `src/services/orders/cache/prices.cache.ts`. Skip this step if you already ran
-it in [Cache setup](/docs/build/cache#pre-setup). With one `cache` entry, the command reuses it;
-without one, it adds `cache: { default: redis() }` and installs `@relkit/redis`. To select a named
-entry, pass `--profile requests`. With `--no-install`, run `bun install` and `bun run check` before
-you continue. For every flag, see the [cache command reference](/docs/api/cli#relkit-add-cache-name).
+Creates `src/services/orders/cache/prices.cache.ts`. Already done in setup? Skip it.
 
-`redis()` connects to any Redis its variable names; set it in production. The CLI never asks for
-credentials.
+| Flag           | Does                                                      |
+| -------------- | --------------------------------------------------------- |
+| `--service`    | The service that owns the cache.                          |
+| `--profile`    | Use a named `cache` entry, like `requests`.               |
+| `--no-install` | Skip install. Then run `bun install` and `bun run check`. |
 
-</Step>
-<Step icon="database">
+All flags: [CLI reference](/docs/api/cli#relkit-add-cache-name).
 
-## 2. Define the cache [#define-the-cache]
+## 2. Set keys, value and lifetime [#define-the-cache]
 
-Edit the generated file, or create `src/services/orders/cache/prices.cache.ts` by hand with
-`defineCache`. Keep the generated `id`. This example uses the `cache` entry named `requests`:
+Keep the generated `id`.
 
 <include
   source="examples/commerce/src/services/orders/cache/prices.cache.ts"
@@ -52,31 +41,32 @@ Edit the generated file, or create `src/services/orders/cache/prices.cache.ts` b
   /_snippets/source/examples/commerce/src/services/orders/cache/prices.cache.ts
 </include>
 
-- `id` is the cache's stable, unique name.
-- `key` describes how to identify a value. Here, `{ sku: "book" }` identifies one product's price.
-- `value` describes what to store: a non-negative integer price in cents.
-- `defaultTtlMs` is the lifetime in milliseconds when a write does not specify one. `60_000` means
-  one minute.
-- `maxTtlMs` is the longest allowed lifetime. Requests above this limit are rejected, not shortened.
-- `connection` names the `cache` entry in `relkit.config.ts`. This example uses `"requests"`. With
-  one `cache` entry, leave it out.
+| Option       | Does                                                                |
+| ------------ | ------------------------------------------------------------------- |
+| `id`         | Stable, unique name.                                                |
+| `key`        | Schema that finds a value. `{ sku: "book" }` = one product's price. |
+| `value`      | Schema of what is stored. Here: price in cents, integer, 0 or more. |
+| `connection` | The `cache` entry in `relkit.config.ts`. Leave out with one entry.  |
 
-Both lifetime settings are optional. Set a default when data should expire; setting only `maxTtlMs`
-does not choose a lifetime for every write.
+`defaultTtlMs` is the lifetime in milliseconds when a write does not specify one. `maxTtlMs` is the
+longest allowed lifetime. Requests above this limit are rejected, not shortened. Both optional.
 
-</Step>
-</Steps>
-
-## Verify [#check-your-cache]
-
-Make sure the cache's `connection` names a `cache` entry in `relkit.config.ts`, or that there is only
-one. Then, from your app's root, run:
+## Check your cache [#check-your-cache]
 
 ```sh title="Terminal"
 bun run check
 ```
 
-The check passes when the cache's schemas and entry are valid. Next,
-[read and write values from a function](/docs/build/cache/read-write).
+Passes when the schemas and the `cache` entry are valid. Next:
+[Reading and writing](/docs/build/cache/read-write).
+
+## Good to know
+
+- Only `maxTtlMs`, no `defaultTtlMs`? Writes get no lifetime from it. Set a default when data
+  should expire.
+- `redis()` connects to the Redis its variable names. Set it in production. The CLI never asks for
+  keys.
+- With one `cache` entry, the CLI reuses it. With none, it adds `cache: { default: redis() }` and
+  installs `@relkit/redis`.
 
 <include>/_snippets/generated/related/docs-build-cache-define.mdx</include>
