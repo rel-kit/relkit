@@ -14,6 +14,8 @@ A quick reference generated from these pages of the RelKit docs. The docs are au
 [defineApp](https://relkit.dev/docs/api/app/defineapp) from `relkit/config` declares it. Domain handlers do not import
 this file.
 
+### Configure the app with defineApp
+
 ```ts title="templates/default/v1/minimal/relkit.config.ts"
 /** Declares backend defaults; inspection remains disabled unless explicitly enabled. */
 import { defineApp } from "relkit/config";

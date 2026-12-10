@@ -37,7 +37,7 @@
       "pages": [
         {
           "route": "/docs/concepts/application",
-          "sections": []
+          "sections": ["Configure the app with defineApp"]
         },
         { "route": "/docs/concepts/environment", "sections": [] },
         { "route": "/docs/operate/verify-config-change" }
