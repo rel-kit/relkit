@@ -51,7 +51,8 @@ Refresh the page: the view reloads from its route query and starts at a new live
   checkpoint from another identity or session, a policy change, a provider reset, or a future or
   foreign checkpoint. Refetch the route for all of them.
 - Replay is a speed-up. Keep a route query however long the window.
-- Retention full: the append fails with a typed overload. Nothing unexpired is evicted to make room.
+- Over `maxEvents`, the partition's oldest events are dropped. Over the app-wide partition or
+  retained-byte limit, the append fails with a typed overload; other partitions are never evicted.
 - Provider epoch changed = retained state may be reset. RelKit reports a gap; it never claims an
   event did not exist.
 - No gap at handoff: the provider reads, registers its wait, reads again. An event appended during

@@ -58,8 +58,8 @@ checkpoint and returns its selected output.
 - Checkpoints are saved under a thread ID built from app, environment, state profile, agent, owner
   and `threadId`. Two users with one `threadId` never share a checkpoint. A direct `invokeAgent`
   call passes `threadId` to the saver unchanged.
-- The reply is bound to the waiting revision, scope, action, policy and schema. Repeat resumes are
-  dropped. Competing workers are fenced.
+- The reply is bound to the waiting revision, scope, action, policy and schema. A repeated resume request is
+  deduplicated; it runs once. Competing workers are fenced.
 - Task retries never replace an agent's thread or checkpoint. Restart safety:
   [Streaming](/docs/build/agents/streaming#reconnect-and-recover-a-thread).
 

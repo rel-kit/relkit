@@ -63,7 +63,9 @@ reach your app. An agent's `tools` array does not limit which tools MCP clients 
 MCP rejects tools with `approval: "always"`, and `"on-write"` tools whose side effect is `write` or
 `external`. It returns
 [`RELKIT_MCP_APPROVAL_REQUIRED`](/docs/errors/relkit-mcp-approval-required) without running the
-function. A client's confirm dialog does not count. Run such a tool from an agent instead.
+function. A client's confirm dialog does not count. Run such a tool from an agent instead. Set
+`approval: "never"` only when the tool is safe to run without a person. Never drop a required
+approval just to make an MCP call work.
 
 ## Disable the MCP endpoint [#disable-the-mcp-endpoint]
 

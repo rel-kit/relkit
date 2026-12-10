@@ -80,12 +80,14 @@ another function.
 
 ## Good to know
 
+- `relkit add tool` defaults to `--side-effect read --approval never`. Set both for any write.
 - `approval: "never"` = the model calls it with no one asked. Check permissions in the target
   function, even for reads.
 - Mark `sideEffect` honestly. A write marked `read` skips `on-write` approval.
 - `approval` is a policy string. A custom decision is a callback to
   [`tool.invoke(input, { approval })`](/docs/build/agents/approvals#use-an-approval-callback).
-- Tools reach MCP by default. Adding one to an agent: its [`tools` array](/docs/build/agents/agents).
+- Once `server.mcp` is on, every tool is on MCP unless it sets `mcp: false`. Adding one to an
+  agent: its [`tools` array](/docs/build/agents/agents).
 - LangChain `tool()` tools go in `langchain({ tools })`, as
   [Defining agents](/docs/build/agents/agents#add-langchain-native-tools-and-middleware) shows.
 

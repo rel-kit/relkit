@@ -117,8 +117,8 @@ order. `createTestBucketFake` from `@relkit/testing` keeps the bucket in memory.
   it idempotent.
 - Each thread gets a private prefix in the bucket. Skills or memory every thread needs go on a
   native backend.
-- Memory files are read once per thread, at its first run. Later writes reach it only by
-  `read_file`. Skills are read each run until one is found, then kept. Tested with `deepagents`
+- Memory files are read once per thread, at its first run. A memory file written later on the same thread
+  reaches the agent only through `read_file`. Skills are read each run until one is found, then kept. Tested with `deepagents`
   1.13.3.
 - A subagent uses the parent's model unless it sets one. It shares the parent's thread with its own
   checkpoint namespace, counts toward the parent's limits, and sees only the task, not the input.
