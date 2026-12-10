@@ -6,47 +6,35 @@ related:
   - /docs/api/events
   - /guides/events/react-to-order-events
 sidebar:
+  label: Defining events
   icon: send
 ---
 
-Define an event to give an application fact a stable name and a validated payload, then publish it
-from the function that performs the operation.
+Name an event, check its data, publish it from a function.
 
-<Callout type="note" title="Before you begin" icon="clipboard-check">
-  You need a RelKit app, such as the one from the [Quickstart](/docs/learn/create-an-app), with an
-  `orders` service. Durable event functions store their deliveries in a Postgres `database` entry:
-  [Events setup](/docs/build/events#pre-setup) installs `@relkit/postgres` and adds it. An event
-  whose functions are all ephemeral needs no store.
-</Callout>
-
-<Steps>
-<Step icon="terminal">
+Needs: an `orders` service. Durable event functions need the Postgres `database` entry from
+[Events setup](/docs/build/events#pre-setup).
 
 ## 1. Scaffold an event contract [#scaffold-an-event-contract]
-
-From the application root, with an existing `orders` service:
 
 ```sh title="Terminal"
 bun run relkit add event order-created --service orders
 ```
 
-The command creates `src/services/orders/events/order-created.event.ts`, a version-1 contract with a
-string `value` payload and ID `orders.order-created-event`. It registers the event's type and
-exposes the event through the service. Pass `--internal` to omit service exposure.
+Creates `src/services/orders/events/order-created.event.ts`: ID `orders.order-created-event`,
+version 1, a string `value`. Exposed through the service.
 
-Use `--profile events` to name a `database` entry. Without it, scaffolding reuses the one `database`
-entry, or adds `database: { default: postgres() }`. With `--no-install`, finish `bun install` and
-`bun run check`. For every flag, see the
-[event command reference](/docs/api/cli#relkit-add-event-name). To write the file by hand, skip the
-command and create it in the next step.
+| Flag           | Does                                                                    |
+| -------------- | ----------------------------------------------------------------------- |
+| `--internal`   | Do not expose it through the service.                                   |
+| `--profile`    | Name the `database` entry. Default: reuse the one, or add `postgres()`. |
+| `--no-install` | Skip install. Then run `bun install` and `bun run check`.               |
 
-</Step>
-<Step icon="settings">
+All flags: [CLI reference](/docs/api/cli#relkit-add-event-name).
 
 ## 2. Define the event [#define-the-event]
 
-Use `defineEvent` to name an event and describe its data. Replace the scaffolded payload, or create
-`src/services/orders/events/order-created.event.ts`:
+Use `defineEvent`. Replace the scaffolded data:
 
 <include
   source="apps/docs/examples/events/order-created.event.ts"
@@ -56,18 +44,13 @@ Use `defineEvent` to name an event and describe its data. Replace the scaffolded
   /_snippets/source/apps/docs/examples/events/order-created.event.ts
 </include>
 
-- `id` uniquely names the event. Use this same name when publishing and consuming it.
-- `input` describes the data to send with the event.
-- `version` is optional and defaults to `1`.
-
-Here, each order event carries an order ID, product code and total.
-
-</Step>
-<Step icon="eye-off">
+| Option    | Does                                          |
+| --------- | --------------------------------------------- |
+| `id`      | Unique name. Publishers and consumers use it. |
+| `input`   | Schema of the data the event carries.         |
+| `version` | Optional. Default `1`.                        |
 
 ## 3. Mark sensitive fields [#mark-sensitive-fields]
-
-List the fields of the payload that must not be shown to people in `sensitiveFields`:
 
 ```ts illustrative="true" title="src/services/orders/events/order-created.event.ts"
 export default defineEvent({
@@ -77,57 +60,39 @@ export default defineEvent({
 });
 ```
 
-RelKit records `[REDACTED]` in place of those fields wherever it records the payload: the trace of
-the function that publishes the event, the trace of each event function that receives it, the
-Inspector's views of those traces, and telemetry exporters. The publisher, the event functions and a
-replay receive the real values, so the event store keeps them.
+Traces, the Inspector and telemetry exporters show `[REDACTED]` for those fields.
 
-A name such as `cardNumber` matches a key of that name anywhere in the payload, whatever its case
-and separators. A dotted path such as `customer.email` matches from the root of the payload, and an
-array index is a segment of the path (`items.0.note`). Payloads are recorded only when
-`telemetry.redaction.mode` is `"development-redacted"`; the keys of that policy, such as `password`
-and `token`, are redacted as well.
-
-</Step>
-<Step icon="send">
+| Entry            | Matches                                                  |
+| ---------------- | -------------------------------------------------------- |
+| `cardNumber`     | That key anywhere, any case or separator.                |
+| `customer.email` | That path from the payload root. `items.0.note` = index. |
 
 ## 4. Publish from a function [#publish-from-a-function]
 
-Publish the event from the `defineFunction` that creates the order:
-
 <include
-  source="apps/docs/examples/events/create-order.function.ts"
+  source="apps/docs/examples/events/create-order.function.ts#publish"
   lang="ts"
   meta='title="src/services/orders/functions/create-order.function.ts"'
 >
-  /_snippets/source/apps/docs/examples/events/create-order.function.ts
+  /_snippets/source/apps/docs/examples/events/create-order.function--publish.ts
 </include>
 
-This function uses the [Orders example's](/guides/events/react-to-order-events) `priceOrder`
-helper. To publish the event:
-
-1. Import the `orderCreated` event descriptor.
-2. Add `dependencies: { events: { orderCreated } }` to allow this function to publish the event.
-3. Call `await context.events.orderCreated.publish(order)` to send the order data.
-
-The key you choose under `dependencies.events` becomes the name under `context.events`. The data
-must match the event's `input` schema. Only declared events are available through `context.events`.
-A `defineEventFunction` publishes events the same way.
-
-Publishing waits for the event to be accepted, not for its consumers to finish. Your function can
-return the order while confirmation runs separately.
-
-</Step>
-</Steps>
-
-## Verify [#check-your-event]
-
-From your app's root, run:
+The key in `dependencies.events` gives `context.events.orderCreated`. Only declared events are
+there. The data must match `input`. A `defineEventFunction` publishes the same way.
 
 ```sh title="Terminal"
 bun run check
 ```
 
-The check passes when the event and the publishing function's declared dependencies are valid. Next, [add a subscriber](/docs/build/events/consume).
+Passes when the event and the function's dependencies are valid. Next:
+[Consuming events](/docs/build/events/consume).
+
+## Good to know
+
+- The publisher, consumers and replays get the real values. The event store keeps them.
+- Payloads are recorded only when `telemetry.redaction.mode` is `"development-redacted"`. Its own
+  keys, such as `password` and `token`, are redacted too.
+- Publish waits for the event to be accepted, not for consumers. The function can return first.
+- An event whose functions are all ephemeral needs no store.
 
 <include>/_snippets/generated/related/docs-build-events-define.mdx</include>
