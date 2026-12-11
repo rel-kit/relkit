@@ -149,7 +149,7 @@ Never edit `.relkit` to fix one. Run `relkit check` to rewrite `.relkit/generate
 | [`RELKIT_START_BUILD_MISSING`](/docs/errors/relkit-start-build-missing)               | No build in `.relkit/build`.                   | `relkit build`                     |
 | `relkit start` stops: `Built graph and manifest hashes do not match.`                 | A file in `.relkit/build` was changed by hand. | `relkit build`                     |
 | [`RELKIT_GRAPH_NOT_FOUND`](/docs/errors/relkit-graph-not-found), naming a check error | The check failed before it wrote a graph.      | Fix the error, then `relkit check` |
-| [`RELKIT_GRAPH_HASH_MISMATCH`](/docs/errors/relkit-graph-hash-mismatch)               | The graph changed since you took the hash.     | `relkit check`                     |
+| [`RELKIT_GRAPH_HASH_MISMATCH`](/docs/errors/relkit-graph-hash-mismatch)               | The graph changed since you took the hash.     | `relkit check`, or update the hash |
 
 ## Good to know
 
