@@ -1,21 +1,16 @@
 /**
  * npm and pnpm projects run their tests with Vitest on Node, Bun projects keep `bun test`: checks
  * the exact rewrite of the scripts, devDependencies, tsconfig `types` and every test file's import
- * for each template, and that the pinned versions match the workspace.
+ * for each template, at the build catalog's Vitest and `@types/node` versions.
  */
 import { afterEach, expect, test } from "bun:test";
 import { cp, mkdtemp, readFile, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { buildCatalogDependency } from "../src/build-catalog.js";
 import { generateProject } from "../src/generate.js";
 import { normalizeCreateOptions } from "../src/options.js";
-import {
-  NODE_TYPES_VERSION,
-  NODE_VITEST_CONFIG,
-  NODE_VITEST_VERSION,
-  nodeTestManifest,
-  nodeTestSource,
-} from "../src/node-test-runner.js";
+import { NODE_VITEST_CONFIG, nodeTestManifest, nodeTestSource } from "../src/node-test-runner.js";
 
 const workspace = resolve(import.meta.dir, "../../..");
 /**
@@ -27,6 +22,8 @@ const workspace = resolve(import.meta.dir, "../../..");
 const fromVitest = (quote = '"') => `from ${quote}vitest${quote}`;
 const templateRoot = join(workspace, "templates/default/v1");
 const TEMPLATES = ["minimal", "api", "agent", "fullstack", "tasks"] as const;
+const VITEST = buildCatalogDependency("vitest");
+const NODE_TYPES = buildCatalogDependency("@types/node");
 const parents: string[] = [];
 afterEach(async () => {
   for (const parent of parents.splice(0)) await rm(parent, { recursive: true, force: true });
@@ -81,12 +78,18 @@ for (const template of TEMPLATES)
     expect(bunTypes).toBeDefined();
     expect(after.devDependencies).toEqual({
       ...kept,
-      "@types/node": NODE_TYPES_VERSION,
-      vitest: NODE_VITEST_VERSION,
+      "@types/node": NODE_TYPES,
+      vitest: VITEST,
     });
     expect(Object.keys(after.devDependencies)).toEqual(Object.keys(after.devDependencies).sort());
     expect(after.dependencies).toEqual(before.dependencies);
-    expect(after.overrides).toEqual({ vitest: NODE_VITEST_VERSION });
+    expect(after.overrides).toEqual({ vitest: VITEST });
+    // The template's fields keep their order; the field the user agent cannot name is left out.
+    expect(Object.keys(after)).toEqual([
+      ...Object.keys(before).filter((field) => field !== "packageManager"),
+      "overrides",
+      "allowScripts",
+    ]);
     expect((await json(join(root, "tsconfig.json"))).compilerOptions.types).toEqual(["node"]);
     expect(await readFile(join(root, "vitest.config.ts"), "utf8")).toBe(NODE_VITEST_CONFIG);
     const files = await testFiles(root);
@@ -104,7 +107,7 @@ test("pnpm projects get the same Vitest setup", async () => {
   const root = await create("api", "pnpm");
   const manifest = await json(join(root, "package.json"));
   expect(manifest.scripts.test).toBe("vitest run");
-  expect(manifest.devDependencies.vitest).toBe(NODE_VITEST_VERSION);
+  expect(manifest.devDependencies.vitest).toBe(VITEST);
   expect(manifest.devDependencies["@types/bun"]).toBeUndefined();
   expect(manifest.overrides).toBeUndefined();
   expect(await readFile(join(root, "vitest.config.ts"), "utf8")).toBe(NODE_VITEST_CONFIG);
@@ -126,12 +129,6 @@ test("Bun projects keep bun test and the template test files", async () => {
     );
 });
 
-test("pins the workspace's Vitest and @types/node versions", async () => {
-  const manifest = await json(join(workspace, "package.json"));
-  expect(NODE_VITEST_VERSION).toBe(manifest.catalog.vitest);
-  expect(NODE_TYPES_VERSION).toBe(manifest.devDependencies["@types/node"]);
-});
-
 test("refuses test files and manifests it cannot convert", () => {
   const once = 'import { expect, test } from "bun:test";\n';
   expect(nodeTestSource(once)).toBe(`import { expect, test } ${fromVitest()};\n`);
@@ -139,9 +136,12 @@ test("refuses test files and manifests it cannot convert", () => {
   expect(nodeTestSource(once + once)).toBeUndefined();
   expect(nodeTestSource(`${once}import { $ } from "bun";\n`)).toBeUndefined();
   expect(
-    nodeTestManifest('{"scripts":{"test":"jest"},"devDependencies":{}}', "npm"),
+    nodeTestManifest({ scripts: { test: "jest" }, devDependencies: {} }, "npm"),
   ).toBeUndefined();
   expect(
-    nodeTestManifest('{"scripts":{"test":"bun test"},"devDependencies":{"typescript":"5"}}', "npm"),
+    nodeTestManifest(
+      { scripts: { test: "bun test" }, devDependencies: { typescript: "5" } },
+      "npm",
+    ),
   ).toBeUndefined();
 });

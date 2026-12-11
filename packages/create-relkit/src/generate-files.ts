@@ -6,7 +6,12 @@ import { GeneratorFileSystem } from "./generator-filesystem.js";
 import { domainError } from "./generator-errors.js";
 import type { GeneratorDomainError, GeneratorIoError } from "./generator-errors.js";
 import { runGeneratorPromise } from "./generator-runtime.js";
-import { useNodeTestRunnerEffect } from "./node-test-runner.js";
+import {
+  invalidForNode,
+  nodeTestManifest,
+  readProjectManifestEffect,
+  useNodeTestRunnerEffect,
+} from "./node-test-runner.js";
 import type { CreateOptions } from "./options.js";
 import {
   creationPackageManager,
@@ -130,18 +135,22 @@ const customizePackageManagerEffect = Effect.fn("ProjectFiles.packageManager")(f
 ) {
   const manager = creationPackageManager(options.packageManager);
   if (manager === "bun") return;
-  yield* useNodeTestRunnerEffect(root, manager);
+  const path = join(root, "package.json");
+  const converted = nodeTestManifest(yield* readProjectManifestEffect(path), manager);
+  if (converted === undefined) return yield* invalidForNode(path);
+  yield* useNodeTestRunnerEffect(root);
   const fs = yield* GeneratorFileSystem;
   if (manager === "pnpm") yield* fs.write(join(root, "pnpm-workspace.yaml"), PNPM_WORKSPACE);
-  const path = join(root, "package.json");
-  const content = yield* fs.readText(path);
   const agent = packageManagerFromUserAgent();
   const version = agent?.name === manager ? agent.version : undefined;
-  const field = version === undefined ? "" : `$1"packageManager": "${manager}@${version}",\n`;
-  const next = content.replace(/^(\s*)"packageManager": "bun@[^"]*",\n/m, field);
+  const { packageManager: _bun, ...rest } = converted;
+  // Spread over the manifest, the field keeps its place; without a version it is left out.
+  const manifest =
+    version === undefined ? rest : { ...converted, packageManager: `${manager}@${version}` };
+  const content = `${JSON.stringify(manifest, null, 2)}\n`;
   // Like pnpm's settings above, npm's approval names esbuild only, for any version: `@relkit/cli`
   // and its dependencies may depend on different esbuild versions.
-  yield* fs.write(path, manager === "npm" ? withAllowedInstallScript(next, "esbuild") : next);
+  yield* fs.write(path, manager === "npm" ? withAllowedInstallScript(content, "esbuild") : content);
 });
 
 /**

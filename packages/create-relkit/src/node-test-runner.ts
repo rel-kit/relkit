@@ -7,17 +7,16 @@
  * `RELKIT_CREATE_TEMPLATE_INVALID` instead of producing a half-converted project.
  */
 import { join } from "node:path";
-import { Effect } from "effect";
+import { Effect, Schema } from "effect";
+import { buildCatalogDependency } from "./build-catalog.js";
 import { GenerateProjectError } from "./generate-types.js";
 import { GeneratorFileSystem } from "./generator-filesystem.js";
-import { domainError } from "./generator-errors.js";
+import { domainError, domainTry } from "./generator-errors.js";
 import { listProjectFilesEffect, replaceOnceEffect } from "./generate-files-utilities.js";
+import { ProjectManifest } from "./project-manifest.schemas.js";
 
-/** Vitest version Node projects pin; a creator test keeps it equal to the workspace catalog. */
-export const NODE_VITEST_VERSION = "5.0.1";
-
-/** `@types/node` version Node projects pin; a creator test keeps it equal to the workspace's. */
-export const NODE_TYPES_VERSION = "26.6.4";
+/** A project's decoded `package.json`; fields other than its dependency maps are kept as they are. */
+export type ProjectManifestFields = typeof ProjectManifest.Type;
 
 /**
  * `vitest.config.ts` of a Node project. `tsconfigPaths` resolves the `@app/*` alias from
@@ -32,40 +31,57 @@ export default defineConfig({ resolve: { tsconfigPaths: true } });
 const BUN_TEST = /^bun test(?= |$)/;
 const BUN_IMPORT = 'from "bun:test";';
 
-/** The `package.json` fields this transform reads and writes. */
-interface TestManifest {
-  scripts?: Record<string, string>;
-  devDependencies?: Record<string, string>;
-  [field: string]: unknown;
-}
+/**
+ * Reads and decodes a staged project's `package.json`.
+ * @param path - Manifest path.
+ * @returns The decoded manifest in the file's key order, or a domain failure for invalid JSON or
+ * field types.
+ */
+export const readProjectManifestEffect = Effect.fn("ProjectFiles.readManifest")(function* (
+  path: string,
+) {
+  const fs = yield* GeneratorFileSystem;
+  const source = yield* fs.readText(path);
+  const parsed = yield* domainTry(() => JSON.parse(source) as unknown);
+  const decoded = yield* Schema.decodeUnknownEffect(ProjectManifest)(parsed).pipe(
+    Effect.mapError(domainError),
+  );
+  // Decoding lists the declared fields first; spreading over the parsed object keeps the file's order.
+  return { ...(parsed as Record<string, unknown>), ...decoded };
+});
 
 /**
- * Rewrites `package.json` for Vitest: every `bun test …` script becomes `vitest run …`, and
- * `@types/bun` gives way to `@types/node` and `vitest`, with devDependencies kept sorted. npm
- * projects also get `overrides.vitest`: Vitest's optional peers accept any later Vitest, and npm 10
- * (Node 22's) crashes in its peer resolution unless every `vitest` peer resolves to this version.
- * @param content - Template `package.json` text.
+ * Moves a manifest to Vitest: every `bun test …` script becomes `vitest run …`, and `@types/bun`
+ * gives way to `@types/node` and `vitest` at the build catalog's versions, with devDependencies kept
+ * sorted. npm projects also get `overrides.vitest`: Vitest's optional peers accept any later Vitest,
+ * and npm 10 (Node 22's) crashes in its peer resolution unless every `vitest` peer resolves to it.
+ * @param manifest - Template manifest.
  * @param manager - Package manager installing the project.
- * @returns The rewritten text, or undefined when there is no `bun test` script or no `@types/bun`.
+ * @returns The new manifest, or undefined when there is no `bun test` script or no `@types/bun`.
  */
-export function nodeTestManifest(content: string, manager: "npm" | "pnpm"): string | undefined {
-  const manifest = JSON.parse(content) as TestManifest;
+export function nodeTestManifest(
+  manifest: ProjectManifestFields,
+  manager: "npm" | "pnpm",
+): ProjectManifestFields | undefined {
   const scripts = manifest.scripts ?? {};
   const dev = manifest.devDependencies ?? {};
   if (!BUN_TEST.test(scripts["test"] ?? "") || dev["@types/bun"] === undefined) return undefined;
-  manifest.scripts = Object.fromEntries(
-    Object.entries(scripts).map(([name, command]) => [
-      name,
-      command.replace(BUN_TEST, "vitest run"),
-    ]),
-  );
+  const vitest = buildCatalogDependency("vitest");
   const { "@types/bun": _bun, ...rest } = dev;
-  const next = { ...rest, "@types/node": NODE_TYPES_VERSION, vitest: NODE_VITEST_VERSION };
-  manifest.devDependencies = Object.fromEntries(
-    Object.entries(next).sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0)),
-  );
-  if (manager === "npm") manifest["overrides"] = { vitest: NODE_VITEST_VERSION };
-  return `${JSON.stringify(manifest, null, 2)}\n`;
+  const next = { ...rest, "@types/node": buildCatalogDependency("@types/node"), vitest };
+  return {
+    ...manifest,
+    scripts: Object.fromEntries(
+      Object.entries(scripts).map(([name, command]) => [
+        name,
+        command.replace(BUN_TEST, "vitest run"),
+      ]),
+    ),
+    devDependencies: Object.fromEntries(
+      Object.entries(next).sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0)),
+    ),
+    ...(manager === "npm" ? { overrides: { vitest } } : {}),
+  };
 }
 
 /**
@@ -86,7 +102,7 @@ export function nodeTestSource(content: string): string | undefined {
  * @param path - File that has an unexpected shape.
  * @returns A failed Effect carrying `RELKIT_CREATE_TEMPLATE_INVALID`.
  */
-function invalid(path: string) {
+export function invalidForNode(path: string) {
   return Effect.fail(
     domainError(
       new GenerateProjectError(
@@ -98,21 +114,16 @@ function invalid(path: string) {
 }
 
 /**
- * Converts the staged project's tests to Vitest: `package.json`, `tsconfig.json`,
- * `vitest.config.ts` and every `tests/**\/*.test.ts` file.
+ * Converts the staged project's other files to Vitest: `tsconfig.json`, `vitest.config.ts` and
+ * every `tests/**\/*.test.ts` file. `package.json` is the caller's, through {@link nodeTestManifest},
+ * so it is written once with the package manager's other settings.
  * @param root - Staged project root.
- * @param manager - Package manager installing the project.
  * @returns Completion once every file is rewritten; a template-shape failure otherwise.
  */
 export const useNodeTestRunnerEffect = Effect.fn("ProjectFiles.nodeTestRunner")(function* (
   root: string,
-  manager: "npm" | "pnpm",
 ) {
   const fs = yield* GeneratorFileSystem;
-  const manifestPath = join(root, "package.json");
-  const manifest = nodeTestManifest(yield* fs.readText(manifestPath), manager);
-  if (manifest === undefined) return yield* invalid(manifestPath);
-  yield* fs.write(manifestPath, manifest);
   yield* replaceOnceEffect(join(root, "tsconfig.json"), '"types": ["bun"]', '"types": ["node"]');
   yield* fs.write(join(root, "vitest.config.ts"), NODE_VITEST_CONFIG, { mode: 0o644 });
   const tests = (yield* listProjectFilesEffect(root)).filter(
@@ -120,7 +131,7 @@ export const useNodeTestRunnerEffect = Effect.fn("ProjectFiles.nodeTestRunner")(
   );
   for (const path of tests) {
     const source = nodeTestSource(yield* fs.readText(join(root, path)));
-    if (source === undefined) return yield* invalid(join(root, path));
+    if (source === undefined) return yield* invalidForNode(join(root, path));
     yield* fs.write(join(root, path), source);
   }
 });
