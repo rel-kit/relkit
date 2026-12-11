@@ -11,6 +11,7 @@ import {
   currentCreateCapabilityIdentity,
   supportedCreateTemplates,
 } from "../src/create-capabilities.js";
+import { applies, runtimeName } from "../src/create-capabilities-match.js";
 
 const identity = CREATE_CAPABILITY_TABLE.entries[0]!.identity;
 const supported = {
@@ -74,6 +75,33 @@ describe("creation capability evidence", () => {
       "none for this RelKit and Bun version",
     );
     expect(() => assertCreateCapability(supported, { ...identity, bun: "1.3.11" })).not.toThrow();
+  });
+
+  it("matches Node evidence by release, template and Node major version only", () => {
+    const node = {
+      template: "api",
+      examples: true,
+      identity: { release: identity.release, node: "24.22.2", template: "default/v1/api" },
+      templateDigest: "0".repeat(64),
+      steps: ["create", "tests", "build", "start", "health"],
+      smokeEvidence: `create-capabilities/${identity.release}/node-24/api.json`,
+    } as const;
+    const running = { ...identity, template: "default/v1/api" };
+    expect(applies(node, { ...running, bun: "node-24.11.0" })).toBe(true);
+    expect(applies(node, { ...running, bun: "node-v24.0.1" })).toBe(true);
+    expect(applies(node, { ...running, bun: "node-22.17.0" })).toBe(false);
+    expect(applies(node, { ...running, bun: "1.3.10" })).toBe(false);
+    expect(applies(node, { ...running, bun: "node-24.11.0", release: "0.0.1" })).toBe(false);
+    expect(applies(node, { ...identity, bun: "node-24.11.0" })).toBe(false);
+    // Bun evidence never covers creation on Node, and the warning names the Node line.
+    expect(applies(CREATE_CAPABILITY_TABLE.entries[0]!, { ...identity, bun: "node-24.11.0" })).toBe(
+      false,
+    );
+    expect(runtimeName({ ...identity, bun: "node-24.11.0" })).toBe("Node 24.11");
+    expect(
+      checkCreateCapability(supported, { identity: { ...identity, bun: "node-24.11.0" } })?.message,
+    ).toContain(`has not been tested with RelKit ${identity.release} on Node 24.11`);
+    expect(CREATE_CAPABILITY_TABLE.node).toEqual([]);
   });
 
   it("filters partial interactive choices with the same table", () => {

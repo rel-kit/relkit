@@ -28,6 +28,7 @@ import {
   templateDigest,
   validateCreationReport,
 } from "./release-create-evidence.js";
+import { assembleNodeCapabilities } from "./create-capability-node.js";
 import { assembleCapabilities } from "./create-capability-assembly.js";
 import { pullTemplateImages } from "./local-images.js";
 
@@ -213,8 +214,14 @@ async function render(): Promise<void> {
     resultsDirectory,
     currentCreateCapabilityIdentity,
   );
+  const release = currentCreateCapabilityIdentity().release;
+  const node = await assembleNodeCapabilities(root, resultsDirectory, release);
   const sourcePath = join(root, "packages/create-relkit/src/create-capabilities.ts");
-  const source = renderCapabilitySource(await readFile(sourcePath, "utf8"), assembly.entries);
+  const source = renderCapabilitySource(
+    await readFile(sourcePath, "utf8"),
+    assembly.entries,
+    node.entries,
+  );
   const output = join(resultsDirectory, "rendered");
   await mkdir(output, { recursive: true });
   const config = await resolveConfig(sourcePath);
@@ -228,6 +235,10 @@ async function render(): Promise<void> {
       "",
       ...assembly.entries.map((entry) => `- \`${entry.template}\`: tested`),
       ...assembly.omitted.map((item) => `- \`${item.template}\`: left out, ${item.reason}`),
+      ...node.entries.map(
+        (e) => `- \`${e.template}\` on Node ${e.identity.node}: ${e.steps.join(", ")}`,
+      ),
+      ...node.omitted.map((o) => `- \`${o.template}\` on Node ${o.node}: left out, ${o.reason}`),
       "",
     ].join("\n"),
   );

@@ -26,10 +26,10 @@ last-known-good backend active. In a second terminal, call the example route:
 curl http://localhost:3000/hello\?name=RelKit
 ```
 
-Before each release, CI creates and starts every template on Bun; RelKit 1.0.0 recorded the
-default `minimal` template only. A template the release did not record, `--no-examples` or
-creating on Node prints a `RELKIT_CREATE_UNTESTED` warning and continues; pass `--strict` to
-refuse untested combinations.
+Before each release, CI creates and starts every template on Bun, and creates, tests and builds
+every template with npm on Node 22 and 24; RelKit 1.0.0 recorded the default `minimal` template on
+Bun only. A template or runtime version the release did not record, or `--no-examples`, prints a
+`RELKIT_CREATE_UNTESTED` warning and continues; pass `--strict` to refuse untested combinations.
 Deployment is described on the [deployment page](https://relkit.dev/docs/operate/deploy-docker):
 `relkit docker` writes the image files.
 

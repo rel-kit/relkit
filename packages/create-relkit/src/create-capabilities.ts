@@ -7,12 +7,14 @@
 import { createHash } from "node:crypto";
 import manifest from "../package.json" with { type: "json" };
 import { CREATE_OPTION_DEFAULTS, type CreateOptions, type CreateTemplate } from "./options.js";
+import { applies, runtimeName, type RecordedCapability } from "./create-capabilities-match.js";
 
 import type {
   CreateCapabilityTuple,
   CreateCapabilityIdentity,
   CreateCapabilityEvidence,
   CreateCapabilityWarning,
+  CreateNodeCapabilityEvidence,
   PartialCreateCapability,
 } from "./create-capabilities.types.js";
 export type {
@@ -20,6 +22,8 @@ export type {
   CreateCapabilityIdentity,
   CreateCapabilityEvidence,
   CreateCapabilityWarning,
+  CreateNodeCapabilityEvidence,
+  CreateNodeCapabilityIdentity,
 } from "./create-capabilities.types.js";
 
 /** Stable code for a combination without current CI evidence. */
@@ -46,10 +50,17 @@ const entries: readonly CreateCapabilityEvidence[] = Object.freeze([
   }),
 ]);
 
+/** Combinations a functional smoke created and ran on Node with no Bun. */
+const nodeEntries: readonly CreateNodeCapabilityEvidence[] = Object.freeze([]);
+
 export const CREATE_CAPABILITY_TABLE = Object.freeze({
   version: 1,
   entries,
+  node: nodeEntries,
 });
+
+/** Bun and Node evidence, compared alike by release and template. */
+const recorded: readonly RecordedCapability[] = [...entries, ...nodeEntries];
 
 /** Strict-mode refusal of a combination without current CI evidence. */
 export class CreateUntestedError extends Error {
@@ -100,7 +111,7 @@ export function checkCreateCapability(
 ): CreateCapabilityWarning | undefined {
   const identity = settings.identity ?? currentCreateCapabilityIdentity(options.template);
   if (supported(options, identity)) return undefined;
-  const subject = `${formatTuple(options)} has not been tested with RelKit ${identity.release} on ${identity.bun.startsWith("node-") ? `Node ${runtimeLine(identity.bun.slice(5))}` : `Bun ${runtimeLine(identity.bun)}`}`;
+  const subject = `${formatTuple(options)} has not been tested with RelKit ${identity.release} on ${runtimeName(identity)}`;
   if (settings.strict === true) {
     const tested = testedTuples(identity).join(", ") || "none for this RelKit and Bun version";
     throw new CreateUntestedError(
@@ -137,10 +148,10 @@ export function supportedCreateTemplates(
   options: PartialCreateCapability,
   identity?: CreateCapabilityIdentity,
 ): readonly CreateTemplate[] {
-  return CREATE_CAPABILITY_TABLE.entries
+  return recorded
     .filter(
       (entry) =>
-        current(entry.identity, identity ?? currentCreateCapabilityIdentity(entry.template)) &&
+        applies(entry, identity ?? currentCreateCapabilityIdentity(entry.template)) &&
         matchesPartial(entry, options),
     )
     .map((entry) => entry.template);
@@ -156,9 +167,9 @@ export function supported(
   options: Pick<CreateOptions, "template" | "examples">,
   identity: CreateCapabilityIdentity = currentCreateCapabilityIdentity(options.template),
 ): boolean {
-  return CREATE_CAPABILITY_TABLE.entries.some(
+  return recorded.some(
     (entry) =>
-      current(entry.identity, identity) &&
+      applies(entry, identity) &&
       entry.template === options.template &&
       entry.examples === options.examples,
   );
@@ -170,34 +181,9 @@ export function supported(
  * @returns Deterministic native option descriptions.
  */
 function testedTuples(identity: CreateCapabilityIdentity): readonly string[] {
-  return CREATE_CAPABILITY_TABLE.entries
-    .filter((entry) =>
-      current(entry.identity, { ...identity, template: templateIdentity(entry.template) }),
-    )
+  return recorded
+    .filter((entry) => applies(entry, { ...identity, template: templateIdentity(entry.template) }))
     .map(formatTuple);
-}
-
-/**
- * Compares release and template identity plus the runtime's major and minor version.
- * @param left - Recorded evidence identity.
- * @param right - Current executing identity.
- * @returns Whether the evidence applies to the running tool.
- */
-function current(left: CreateCapabilityIdentity, right: CreateCapabilityIdentity): boolean {
-  return (
-    left.release === right.release &&
-    left.template === right.template &&
-    runtimeLine(left.bun) === runtimeLine(right.bun)
-  );
-}
-
-/**
- * Drops the patch and any pre-release suffix from a runtime version.
- * @param version - Semantic runtime version.
- * @returns The major.minor release line.
- */
-function runtimeLine(version: string): string {
-  return version.split(".", 2).join(".");
 }
 
 /**

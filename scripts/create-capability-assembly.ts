@@ -15,6 +15,7 @@ import {
   type CreateCapabilityIdentity,
   type CreateTemplate,
 } from "create-relkit";
+import type { NodeAssembly } from "./create-capability-node-summary.js";
 import {
   failureReason,
   templateDigest,
@@ -39,6 +40,8 @@ export interface CapabilityAssembly {
   readonly entries: readonly CreateCapabilityEvidence[];
   readonly accepted: readonly AcceptedReports[];
   readonly omitted: readonly OmittedTemplate[];
+  /** Entries and reports of the functional Node runs, when any ran. */
+  readonly node?: NodeAssembly;
 }
 
 /**

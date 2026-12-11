@@ -9,9 +9,11 @@
  * registry it serves.
  *
  *   node smoke.mjs --package-manager npm|pnpm [--template minimal] [--require-no-bun] [--keep]
- *                  [--postgres <admin-url>] [--tests-only]
+ *                  [--postgres <admin-url>] [--tests-only] [--functional --report <file>]
  *
  * `--tests-only` stops after the project's own tests, for templates the later steps do not fit.
+ * `--functional` runs the steps every template supports without an outside service instead, and
+ * writes which of them passed, failed or did not run to the `--report` file.
  */
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
@@ -30,6 +32,7 @@ import {
   type DatabaseSetup,
 } from "./node-creation-commands.js";
 import { devReadsDatabase } from "./node-creation-dev.js";
+import { FunctionalSteps, functionalSteps, writeReport } from "./node-creation-functional.js";
 import { inspectorListens } from "./node-creation-inspector.js";
 import { flag, option, runCaptured } from "./node-creation-process.js";
 import { postgresLeg } from "./node-creation-postgres.js";
@@ -115,7 +118,17 @@ async function main(): Promise<void> {
     delete env[name];
   const results: StepResult[] = [];
   const runtime = `Node ${process.version}`;
+  const functional = flag("functional") ? new FunctionalSteps() : undefined;
   try {
+    if (functional !== undefined) {
+      await functional.run("create", () =>
+        createProject(candidate, manager, env, temporary, "smoke-app", results).then((project) =>
+          functionalSteps(project, results, functional),
+        ),
+      );
+      console.log(`\nSteps on ${runtime} with ${manager}:\n${summarize(results)}`);
+      return;
+    }
     const project = await createProject(candidate, manager, env, temporary, "smoke-app", results);
     await testsPass(project, results);
     if (flag("tests-only")) {
@@ -149,10 +162,45 @@ async function main(): Promise<void> {
     console.error(`\nSteps before the failure:\n${summarize(results)}`);
     throw cause;
   } finally {
+    if (functional !== undefined) await report(candidate, manager, functional);
     await registry.close();
     if (!flag("keep")) await rm(temporary, { recursive: true, force: true });
     else console.log(`kept ${temporary}`);
   }
+}
+
+/**
+ * Writes the functional report to the `--report` file.
+ * @param candidate - The prepared candidate.
+ * @param manager - Package manager of the run.
+ * @param functional - Outcomes of the functional steps.
+ */
+async function report(
+  candidate: Candidate,
+  manager: "npm" | "pnpm",
+  functional: FunctionalSteps,
+): Promise<void> {
+  const path = option("report");
+  if (path === undefined) throw new Error("--functional needs --report <file>.");
+  const release = candidate.index.packages.find((entry) => entry.manifest.name === "create-relkit")
+    ?.manifest.version;
+  const steps = functional.list();
+  const template = option("template") ?? "minimal";
+  // Written by the pack job (`create-capability-node.ts digests`) beside the registry.
+  const digests = (await readFile(join(candidate.directory, "template-digests.json"), "utf8")
+    .then(JSON.parse)
+    .catch(() => ({}))) as Record<string, string>;
+  await writeReport(path, {
+    protocol: "relkit.node-creation-result",
+    version: 1,
+    release: release ?? "unknown",
+    template,
+    manager,
+    node: process.version.replace(/^v/u, ""),
+    ...(digests[template] === undefined ? {} : { templateDigest: digests[template] }),
+    steps,
+    passed: steps.every((entry) => entry.outcome !== "failed"),
+  });
 }
 
 await main();

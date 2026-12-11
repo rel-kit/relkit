@@ -223,6 +223,8 @@ test("only a version-only release pull request skips the slow measurements", asy
     "dev-loop-benchmark",
     "creation-capability",
     "creation-capability-table",
+    "node-creation-capability-pack",
+    "node-creation-capability",
     "pnpm-image",
   ];
   for (const [name, job] of Object.entries<{ if?: string }>(readiness.jobs)) {
@@ -241,7 +243,11 @@ test("creation is measured on the versioned candidate, and versioning reads thos
       Bun.YAML.parse(await readFile(resolve(root, ".github/workflows", name), "utf8")),
     ),
   );
-  for (const name of ["creation-capability", "creation-capability-table"]) {
+  for (const name of [
+    "creation-capability",
+    "creation-capability-table",
+    "node-creation-capability-pack",
+  ]) {
     const job = readiness.jobs[name];
     expect([job.needs].flat()).toContain("version");
     const steps = JSON.stringify(job.steps);
@@ -251,6 +257,15 @@ test("creation is measured on the versioned candidate, and versioning reads thos
   }
   expect(JSON.stringify(readiness.jobs["creation-capability-table"].steps)).toContain(
     "create-capability-table.ts render",
+  );
+  // Node runs report where the table job's download pattern finds them, and never block.
+  const node = readiness.jobs["node-creation-capability"];
+  expect(node["continue-on-error"]).toBe(true);
+  expect(node.strategy.matrix.node).toEqual(["22", "24"]);
+  expect(JSON.stringify(node.steps)).toContain("--functional");
+  expect(readiness.jobs["creation-capability-table"].needs).toContain("node-creation-capability");
+  expect(JSON.stringify(readiness.jobs["node-creation-capability-pack"].steps)).toContain(
+    "create-capability-node.ts digests",
   );
   const version = release.jobs.version;
   expect(version.permissions.actions).toBe("read");

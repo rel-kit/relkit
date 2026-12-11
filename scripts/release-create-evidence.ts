@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import { join, relative } from "node:path";
-import type { CreateCapabilityEvidence } from "create-relkit";
+import type { CreateCapabilityEvidence, CreateNodeCapabilityEvidence } from "create-relkit";
 
 /** Hashes the complete ordered template, including versioned dependency declarations. */
 export async function templateDigest(root: string): Promise<string> {
@@ -31,29 +31,37 @@ export async function templateDigest(root: string): Promise<string> {
 }
 
 /**
- * Replaces only the owned allow-list; generated candidate bytes are rolled back on failure.
+ * Replaces only the owned allow-lists; generated candidate bytes are rolled back on failure.
  * @param source - Current `create-capabilities.ts`.
- * @param entries - Every entry the table records, in order.
- * @returns The source with the new allow-list, before formatting.
+ * @param entries - Every Bun entry the table records, in order.
+ * @param nodeEntries - Every Node entry the table records, in order.
+ * @returns The source with the new allow-lists, before formatting.
  */
 export function renderCapabilitySource(
   source: string,
   entries: readonly CreateCapabilityEvidence[],
+  nodeEntries: readonly CreateNodeCapabilityEvidence[] = [],
 ): string {
-  const pattern =
-    /const entries: readonly CreateCapabilityEvidence\[\] = Object\.freeze\(\[[\s\S]*?\n\]\);/;
-  assert.ok(pattern.test(source), "Cannot locate the creation capability allow-list");
-  const literals = entries.map((entry) =>
-    JSON.stringify({ ...entry, identity: "__RELKIT_CREATE_IDENTITY__" }, null, 2).replace(
-      JSON.stringify("__RELKIT_CREATE_IDENTITY__"),
-      `Object.freeze(${JSON.stringify(entry.identity, null, 2)})`,
-    ),
-  );
-  const list = literals.map((literal) => `  Object.freeze(${literal}),\n`).join("");
-  return source.replace(
-    pattern,
-    () => `const entries: readonly CreateCapabilityEvidence[] = Object.freeze([\n${list}]);`,
-  );
+  return [
+    ["entries", "CreateCapabilityEvidence", entries],
+    ["nodeEntries", "CreateNodeCapabilityEvidence", nodeEntries],
+  ].reduce((text, [name, type, list]) => {
+    const pattern = new RegExp(
+      `const ${name as string}: readonly ${type as string}\\[\\] = Object\\.freeze\\(\\[(?:\\]|[\\s\\S]*?\\n\\])\\);`,
+    );
+    assert.ok(pattern.test(text), `Cannot locate the creation capability list ${name as string}`);
+    const literals = (list as readonly { readonly identity: unknown }[]).map((entry) =>
+      JSON.stringify({ ...entry, identity: "__RELKIT_CREATE_IDENTITY__" }, null, 2).replace(
+        JSON.stringify("__RELKIT_CREATE_IDENTITY__"),
+        `Object.freeze(${JSON.stringify(entry.identity, null, 2)})`,
+      ),
+    );
+    const body = literals.map((literal) => `  Object.freeze(${literal}),\n`).join("");
+    return text.replace(
+      pattern,
+      () => `const ${name as string}: readonly ${type as string}[] = Object.freeze([\n${body}]);`,
+    );
+  }, source);
 }
 
 function record(value: unknown): Record<string, unknown> {

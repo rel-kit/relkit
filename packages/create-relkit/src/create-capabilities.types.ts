@@ -38,6 +38,28 @@ export interface CreateCapabilityEvidence extends CreateCapabilityTuple {
   readonly restartEvidence: string;
 }
 
+/** Release, template and Node version of a functional creation smoke on Node. */
+export interface CreateNodeCapabilityIdentity {
+  /** Exact first-party release version. */
+  readonly release: string;
+  /** Exact Node version the smoke ran on; creation matches its major version. */
+  readonly node: string;
+  /** Exact source template directory identity. */
+  readonly template: string;
+}
+
+/** Combination a functional smoke created and ran on Node with no Bun, and the steps that passed. */
+export interface CreateNodeCapabilityEvidence extends CreateCapabilityTuple {
+  /** Release, template and Node version the smoke ran. */
+  readonly identity: CreateNodeCapabilityIdentity;
+  /** SHA-256 over ordered template paths and their complete bytes. */
+  readonly templateDigest: string;
+  /** Smoke steps that passed, in order; a step that did not run is not listed. */
+  readonly steps: readonly string[];
+  /** Smoke report, relative to the release's evidence reports. */
+  readonly smokeEvidence: string;
+}
+
 /** Unresolved interactive choices used only to filter certified complete tuples. */
 export type PartialCreateCapability = Readonly<{
   /** Optional starter choice. */

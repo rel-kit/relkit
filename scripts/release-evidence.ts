@@ -9,6 +9,7 @@
 import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { basename, join, relative, resolve } from "node:path";
+import { NO_NODE_RUNS, nodeSummary, type NodeAssembly } from "./create-capability-node-summary.js";
 
 /** Directory, relative to the repository root, that receives full reports. */
 export const EVIDENCE_REPORTS = "test-results/evidence";
@@ -43,6 +44,8 @@ export interface OtherTemplates {
     readonly restart: unknown;
   }[];
   readonly omitted: readonly { readonly template: string; readonly reason: string }[];
+  /** The functional Node runs, when any ran. */
+  readonly node?: NodeAssembly;
 }
 
 /**
@@ -72,7 +75,8 @@ export function creationSummary(
     ...otherTemplates(others),
     "A template is tested on Bun when each of its 20 fresh and 20 restart starts of the packed project answered within 30 seconds; the one-second target does not decide it.",
     "",
-    `Full reports \`create-capabilities/${release}/fresh.json\` and \`restart.json\`${others.accepted.length > 0 ? `, and \`create-capabilities/${release}/<template>/\` for the other templates,` : ""} are in ${location}.`,
+    ...nodeSummary(others.node ?? NO_NODE_RUNS),
+    `Full reports \`create-capabilities/${release}/fresh.json\` and \`restart.json\`${others.accepted.length > 0 ? `, and \`create-capabilities/${release}/<template>/\` for the other templates,` : ""}${(others.node?.accepted.length ?? 0) > 0 ? ` and \`create-capabilities/${release}/node-<major>/\` for the Node runs` : ""} are in ${location}.`,
     "",
   ].join("\n");
 }

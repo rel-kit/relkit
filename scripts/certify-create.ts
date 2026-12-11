@@ -10,6 +10,8 @@ import {
 } from "./release-create-evidence.js";
 import { CREATION_SUMMARIES, EVIDENCE_REPORTS, creationSummary } from "./release-evidence.js";
 import { assembleCapabilities, type CapabilityAssembly } from "./create-capability-assembly.js";
+import { assembleNodeCapabilities } from "./create-capability-node.js";
+import { NO_NODE_RUNS } from "./create-capability-node-summary.js";
 import type { CreateCapabilityEvidence } from "create-relkit";
 
 type Run = (args: string[]) => Promise<void>;
@@ -50,7 +52,9 @@ export async function certifyCreation(
   let passed = false;
   try {
     const config = await resolveConfig(sourcePath);
-    const candidate = await format(renderCapabilitySource(source, assembly.entries), {
+    const node = assembly.node ?? NO_NODE_RUNS;
+    const rendered = renderCapabilitySource(source, assembly.entries, node.entries);
+    const candidate = await format(rendered, {
       ...config,
       parser: "typescript",
     });
@@ -92,7 +96,16 @@ export async function certifyCreation(
       await retain(join(root, EVIDENCE_REPORTS, item.entry.freshEvidence), item.fresh);
       await retain(join(root, EVIDENCE_REPORTS, item.entry.restartEvidence), item.restart);
     }
-    for (const item of assembly.omitted) {
+    for (const item of node.accepted)
+      await retain(join(root, EVIDENCE_REPORTS, item.entry.smokeEvidence), item.report);
+    const leftOut = [
+      ...assembly.omitted,
+      ...node.omitted.map((item) => ({
+        ...item,
+        template: `${item.template} on Node ${item.node}`,
+      })),
+    ];
+    for (const item of leftOut) {
       const message = `${item.template} is left out of the creation table: ${item.reason}`;
       console.warn(process.env.GITHUB_ACTIONS === "true" ? `::warning::${message}` : message);
     }
@@ -109,6 +122,7 @@ export async function certifyCreation(
           restart: JSON.parse(item.restart),
         })),
         omitted: assembly.omitted,
+        node,
       },
     );
     await retain(
@@ -125,7 +139,7 @@ export async function certifyCreation(
       "packages/create-relkit/vitest.config.ts",
       "packages/create-relkit/tests/create-capabilities.effect.test.ts",
     ]);
-    for (const recorded of assembly.entries)
+    for (const recorded of [...assembly.entries, ...node.entries])
       assert.equal(
         await templateDigest(join(root, "templates/default/v1", recorded.template)),
         recorded.templateDigest,
@@ -185,12 +199,11 @@ async function main(): Promise<void> {
     restartEvidence: `create-capabilities/${identity.release}/restart.json`,
   };
   // The measurement jobs' results, when the workflow downloaded them; see create-capability-table.ts.
-  const assembly = await assembleCapabilities(
-    root,
-    entry,
-    join(root, "test-results", "creation-capability"),
-    currentCreateCapabilityIdentity,
-  );
+  const results = join(root, "test-results", "creation-capability");
+  const assembly = {
+    ...(await assembleCapabilities(root, entry, results, currentCreateCapabilityIdentity)),
+    node: await assembleNodeCapabilities(root, results, identity.release),
+  };
   await certifyCreation(
     root,
     entry,

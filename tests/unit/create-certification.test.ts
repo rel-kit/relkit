@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { certifyCreation } from "../../scripts/certify-create.ts";
 import { assembleCapabilities } from "../../scripts/create-capability-assembly.ts";
+import { assembleNodeCapabilities } from "../../scripts/create-capability-node.ts";
 import {
   failureReason,
   templateDigest,
@@ -120,12 +121,33 @@ for (const failure of ["none", "performance", "measurement", "report", "final-ch
       };
       if (failure === "none") {
         // No measurement jobs' results: the table keeps the minimal entry, with a warning each.
-        const assembly = await assembleCapabilities(
-          fixture,
-          fixtureEntry,
-          join(fixture, "test-results/creation-capability"),
-          (template) => ({ ...fixtureEntry.identity, template: `default/v1/${template}` }),
+        const results = join(fixture, "test-results/creation-capability");
+        // One functional Node run of the versioned bytes; start was not run.
+        await mkdir(join(results, "minimal"), { recursive: true });
+        await writeFile(
+          join(results, "minimal", "node-24.json"),
+          JSON.stringify({
+            protocol: "relkit.node-creation-result",
+            version: 1,
+            release: "9.9.9",
+            template: "minimal",
+            manager: "npm",
+            node: "24.11.0",
+            templateDigest: fixtureEntry.templateDigest,
+            steps: [
+              { name: "create", outcome: "passed" },
+              { name: "start and health", outcome: "not run", reason: "needs Redis" },
+            ],
+            passed: true,
+          }),
         );
+        const assembly = {
+          ...(await assembleCapabilities(fixture, fixtureEntry, results, (template) => ({
+            ...fixtureEntry.identity,
+            template: `default/v1/${template}`,
+          }))),
+          node: await assembleNodeCapabilities(fixture, results, "9.9.9"),
+        };
         const warnings: unknown[] = [];
         const warn = console.warn;
         console.warn = (message: unknown) => warnings.push(message);
@@ -138,7 +160,20 @@ for (const failure of ["none", "performance", "measurement", "report", "final-ch
           "api is left out of the creation table: not measured: no result.json",
         );
         const rendered = await readFile(sourcePath, "utf8");
-        expect(rendered.match(/release: "/gu)).toHaveLength(1);
+        expect(rendered.match(/release: "/gu)).toHaveLength(2);
+        expect(rendered).toContain(
+          'smokeEvidence: "create-capabilities/9.9.9/node-24/minimal.json"',
+        );
+        expect(rendered).toContain('steps: ["create"]');
+        expect(
+          await Bun.file(
+            join(fixture, "test-results/evidence/create-capabilities/9.9.9/node-24/minimal.json"),
+          ).exists(),
+        ).toBe(true);
+        expect(warnings).toContain(
+          "minimal on Node 22 is left out of the creation table: not run: no report",
+        );
+        expect(await readFile(summaryPath, "utf8")).toContain("A template is tested on Node when");
         expect(await readFile(summaryPath, "utf8")).toContain(
           "- `tasks`: not measured: no result.json",
         );
