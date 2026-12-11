@@ -4,6 +4,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { certifyCreation } from "../../scripts/certify-create.ts";
+import { assembleCapabilities } from "../../scripts/create-capability-assembly.ts";
 import {
   failureReason,
   templateDigest,
@@ -118,7 +119,29 @@ for (const failure of ["none", "performance", "measurement", "report", "final-ch
           throw new Error("packaged gate failed");
       };
       if (failure === "none") {
-        await certifyCreation(fixture, fixtureEntry, run);
+        // No measurement jobs' results: the table keeps the minimal entry, with a warning each.
+        const assembly = await assembleCapabilities(
+          fixture,
+          fixtureEntry,
+          join(fixture, "test-results/creation-capability"),
+          (template) => ({ ...fixtureEntry.identity, template: `default/v1/${template}` }),
+        );
+        const warnings: unknown[] = [];
+        const warn = console.warn;
+        console.warn = (message: unknown) => warnings.push(message);
+        try {
+          await certifyCreation(fixture, fixtureEntry, run, "readiness", assembly);
+        } finally {
+          console.warn = warn;
+        }
+        expect(warnings).toContain(
+          "api is left out of the creation table: not measured: no result.json",
+        );
+        const rendered = await readFile(sourcePath, "utf8");
+        expect(rendered.match(/release: "/gu)).toHaveLength(1);
+        expect(await readFile(summaryPath, "utf8")).toContain(
+          "- `tasks`: not measured: no result.json",
+        );
         expect(calls).toHaveLength(5);
         expect(JSON.parse(await readFile(restartPath, "utf8")).fixture.version).toBe("9.9.9");
         expect(await readFile(summaryPath, "utf8")).toContain(

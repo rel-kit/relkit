@@ -30,22 +30,29 @@ export async function templateDigest(root: string): Promise<string> {
   return hash.digest("hex");
 }
 
-/** Replaces only the owned allow-list; generated candidate bytes are rolled back on failure. */
-export function renderCapabilitySource(source: string, entry: CreateCapabilityEvidence): string {
+/**
+ * Replaces only the owned allow-list; generated candidate bytes are rolled back on failure.
+ * @param source - Current `create-capabilities.ts`.
+ * @param entries - Every entry the table records, in order.
+ * @returns The source with the new allow-list, before formatting.
+ */
+export function renderCapabilitySource(
+  source: string,
+  entries: readonly CreateCapabilityEvidence[],
+): string {
   const pattern =
     /const entries: readonly CreateCapabilityEvidence\[\] = Object\.freeze\(\[[\s\S]*?\n\]\);/;
   assert.ok(pattern.test(source), "Cannot locate the creation capability allow-list");
-  const literal = JSON.stringify(
-    { ...entry, identity: "__RELKIT_CREATE_IDENTITY__" },
-    null,
-    2,
-  ).replace(
-    JSON.stringify("__RELKIT_CREATE_IDENTITY__"),
-    `Object.freeze(${JSON.stringify(entry.identity, null, 2)})`,
+  const literals = entries.map((entry) =>
+    JSON.stringify({ ...entry, identity: "__RELKIT_CREATE_IDENTITY__" }, null, 2).replace(
+      JSON.stringify("__RELKIT_CREATE_IDENTITY__"),
+      `Object.freeze(${JSON.stringify(entry.identity, null, 2)})`,
+    ),
   );
+  const list = literals.map((literal) => `  Object.freeze(${literal}),\n`).join("");
   return source.replace(
     pattern,
-    `const entries: readonly CreateCapabilityEvidence[] = Object.freeze([\n  Object.freeze(${literal}),\n]);`,
+    () => `const entries: readonly CreateCapabilityEvidence[] = Object.freeze([\n${list}]);`,
   );
 }
 

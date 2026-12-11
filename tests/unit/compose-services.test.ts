@@ -16,7 +16,9 @@ test("reads the published loopback ports of each service", async () => {
 
 test("a fresh project uses the services started for the fixture, not the template's fixed ports", async () => {
   const root = await mkdtemp(join(tmpdir(), "relkit-share-services-"));
-  const [fixture, fresh, plain] = ["fixture", "fresh", "plain"].map((name) => join(root, name));
+  const fixture = join(root, "fixture");
+  const fresh = join(root, "fresh");
+  const plain = join(root, "plain");
   try {
     for (const directory of [fixture, fresh, plain]) await mkdir(directory);
     await writeFile(join(fixture, "compose.override.yaml"), "services: {}\n");

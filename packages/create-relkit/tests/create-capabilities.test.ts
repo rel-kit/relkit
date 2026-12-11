@@ -91,16 +91,23 @@ describe("creation capability evidence", () => {
     const root = join(import.meta.dirname, "../../..");
     for (const entry of CREATE_CAPABILITY_TABLE.entries) {
       const release = entry.identity.release;
-      expect(entry.freshEvidence).toBe(`create-capabilities/${release}/fresh.json`);
-      expect(entry.restartEvidence).toBe(`create-capabilities/${release}/restart.json`);
+      // Versioning measures minimal itself; other templates keep their reports in their own folder.
+      const folder = entry.template === "minimal" ? release : `${release}/${entry.template}`;
+      expect(entry.freshEvidence).toBe(`create-capabilities/${folder}/fresh.json`);
+      expect(entry.restartEvidence).toBe(`create-capabilities/${folder}/restart.json`);
       const summary = readFileSync(
         join(root, "docs/evidence/create-capabilities", `${release}.md`),
         "utf8",
       );
       expect(summary).toContain(`# create-relkit ${release} creation evidence`);
       expect(summary).toContain(`Bun ${entry.identity.bun}`);
-      expect(summary).toMatch(/^\|\s*fresh\s*\|\s*20\s*\|\s*passed\s*\|/mu);
-      expect(summary).toMatch(/^\|\s*restart\s*\|\s*20\s*\|\s*passed\s*\|/mu);
+      // Rows of other templates also name the template and the host that measured them.
+      const before = entry.template === "minimal" ? "" : `${entry.template}\\s*\\|\\s*`;
+      const host = entry.template === "minimal" ? "" : "[^|\\n]*\\|";
+      for (const set of ["fresh", "restart"])
+        expect(summary).toMatch(
+          new RegExp(`^\\|\\s*${before}${set}\\s*\\|${host}\\s*20\\s*\\|\\s*passed\\s*\\|`, "mu"),
+        );
     }
   });
 });

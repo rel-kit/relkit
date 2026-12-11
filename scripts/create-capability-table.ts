@@ -8,8 +8,14 @@
  *
  *   bun scripts/create-capability-table.ts measure --template api
  *   bun scripts/create-capability-table.ts merge
+ *   bun scripts/create-capability-table.ts render
+ *
+ * `render` writes the table versioning would commit, from the checkout's `minimal` entry and the
+ * results that measured the same candidate, to `rendered/create-capabilities.ts` without changing
+ * the source: a pull request shows the table its release would ship.
  */
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import { format, resolveConfig } from "prettier";
 import { join, resolve } from "node:path";
 import {
   CREATE_TEMPLATES,
@@ -18,9 +24,11 @@ import {
 } from "create-relkit";
 import {
   failureReason,
+  renderCapabilitySource,
   templateDigest,
   validateCreationReport,
 } from "./release-create-evidence.js";
+import { assembleCapabilities } from "./create-capability-assembly.js";
 import { pullTemplateImages } from "./local-images.js";
 
 /** One template's measurement outcome, written next to its reports. */
@@ -187,7 +195,42 @@ async function main(): Promise<void> {
       throw new Error("The default minimal template is untested; the release is blocked.");
     return;
   }
-  throw new Error("Usage: create-capability-table.ts measure|merge [options]");
+  if (mode === "render") return render();
+  throw new Error("Usage: create-capability-table.ts measure|merge|render [options]");
+}
+
+/** Renders the table versioning would commit for this checkout and lists what it leaves out. */
+async function render(): Promise<void> {
+  const { CREATE_CAPABILITY_TABLE, currentCreateCapabilityIdentity } =
+    await import("create-relkit");
+  const base = CREATE_CAPABILITY_TABLE.entries.find(
+    (entry) => entry.template === "minimal" && entry.examples,
+  );
+  if (base === undefined) throw new Error("The checkout's table has no minimal entry.");
+  const assembly = await assembleCapabilities(
+    root,
+    base,
+    resultsDirectory,
+    currentCreateCapabilityIdentity,
+  );
+  const sourcePath = join(root, "packages/create-relkit/src/create-capabilities.ts");
+  const source = renderCapabilitySource(await readFile(sourcePath, "utf8"), assembly.entries);
+  const output = join(resultsDirectory, "rendered");
+  await mkdir(output, { recursive: true });
+  const config = await resolveConfig(sourcePath);
+  await writeFile(
+    join(output, "create-capabilities.ts"),
+    await format(source, { ...config, parser: "typescript" }),
+  );
+  console.log(
+    [
+      `### Table versioning would commit for ${base.identity.release}`,
+      "",
+      ...assembly.entries.map((entry) => `- \`${entry.template}\`: tested`),
+      ...assembly.omitted.map((item) => `- \`${item.template}\`: left out, ${item.reason}`),
+      "",
+    ].join("\n"),
+  );
 }
 
 if (import.meta.main) await main();

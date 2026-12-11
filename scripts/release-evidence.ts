@@ -35,24 +35,30 @@ interface ReadinessReport {
 
 const seconds = (milliseconds: number) => `${(milliseconds / 1000).toFixed(2)} s`;
 
+/** Reports of one more template, and the templates left out of the table with the reason. */
+export interface OtherTemplates {
+  readonly accepted: readonly {
+    readonly template: string;
+    readonly fresh: unknown;
+    readonly restart: unknown;
+  }[];
+  readonly omitted: readonly { readonly template: string; readonly reason: string }[];
+}
+
 /**
  * Renders the committed summary of one creation certification.
  * @param release - `create-relkit` release the reports measured.
- * @param reports - Parsed fresh and restart readiness reports.
+ * @param reports - Parsed fresh and restart readiness reports of the default `minimal` template.
  * @param location - Where the full reports are kept; defaults to the workflow artifact and release asset.
+ * @param others - Other templates in the table, and those left out of it.
  * @returns Markdown that names where the full reports are.
  */
 export function creationSummary(
   release: string,
   reports: { readonly fresh: unknown; readonly restart: unknown },
   location = "the workflow artifact of the run that measured them and in the GitHub release's `evidence-<version>.tar.gz`",
+  others: OtherTemplates = { accepted: [], omitted: [] },
 ): string {
-  const rows = (["fresh", "restart"] as const).map((set) => {
-    const report = reports[set] as ReadinessReport;
-    const ready = report.readiness?.passed ?? report.summary.passed;
-    const target = report.summary.passed ? "met" : "missed";
-    return `| ${set} | ${report.summary.runs} | ${ready ? "passed" : "failed"} | ${seconds(report.summary.medianMs)} | ${seconds(report.summary.p95Ms)} | ${target} |`;
-  });
   const host = (reports.fresh as ReadinessReport).environment;
   return [
     `# create-relkit ${release} creation evidence`,
@@ -61,11 +67,49 @@ export function creationSummary(
     "",
     "| Set | Runs | Readiness | Median | p95 | One-second target |",
     "| --- | ---- | --------- | ------ | --- | ----------------- |",
-    ...rows,
+    ...(["fresh", "restart"] as const).map((set) => `| ${set} | ${row(reports[set])} |`),
     "",
-    `Full reports \`create-capabilities/${release}/fresh.json\` and \`restart.json\` are in ${location}.`,
+    ...otherTemplates(others),
+    "A template is tested on Bun when each of its 20 fresh and 20 restart starts of the packed project answered within 30 seconds; the one-second target does not decide it.",
+    "",
+    `Full reports \`create-capabilities/${release}/fresh.json\` and \`restart.json\`${others.accepted.length > 0 ? `, and \`create-capabilities/${release}/<template>/\` for the other templates,` : ""} are in ${location}.`,
     "",
   ].join("\n");
+}
+
+/** One summary row: runs, readiness, median, p95 and the one-second target. */
+function row(value: unknown): string {
+  const report = value as ReadinessReport;
+  const ready = report.readiness?.passed ?? report.summary.passed;
+  const target = report.summary.passed ? "met" : "missed";
+  return `${report.summary.runs} | ${ready ? "passed" : "failed"} | ${seconds(report.summary.medianMs)} | ${seconds(report.summary.p95Ms)} | ${target}`;
+}
+
+/** Rows of the other tested templates, then the templates left out with their reason. */
+function otherTemplates(others: OtherTemplates): string[] {
+  const lines: string[] = [];
+  if (others.accepted.length > 0)
+    lines.push(
+      "Other tested templates, with examples, `bun dev`, each measured by its own CI job:",
+      "",
+      "| Template | Set | Host | Runs | Readiness | Median | p95 | One-second target |",
+      "| -------- | --- | ---- | ---- | --------- | ------ | --- | ----------------- |",
+      ...others.accepted.flatMap((item) =>
+        (["fresh", "restart"] as const).map((set) => {
+          const environment = (item[set] as ReadinessReport).environment;
+          return `| ${item.template} | ${set} | ${environment.platform}-${environment.arch} | ${row(item[set])} |`;
+        }),
+      ),
+      "",
+    );
+  if (others.omitted.length > 0)
+    lines.push(
+      "Not tested on Bun for this release, so creating them prints `RELKIT_CREATE_UNTESTED`:",
+      "",
+      ...others.omitted.map((item) => `- \`${item.template}\`: ${item.reason}`),
+      "",
+    );
+  return lines;
 }
 
 async function files(directory: string): Promise<string[]> {

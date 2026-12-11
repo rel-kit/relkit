@@ -112,14 +112,13 @@ async function selectRelease(
       ...(await measuredEvidence(root, repository, sha, ci, read, signal)),
     };
   }
-  if (
-    (await pendingChangesets(root)) &&
-    head === (await currentMain(repository, read)) &&
-    (await releaseAuthority(root, repository, head, read, signal)) &&
-    // The merge and its later main CI both start Release; only the first versions this commit.
-    !(await releasePullBuiltOn(repository, head, read))
-  )
-    return { mode: "version", sha: head };
+  if (!(await pendingChangesets(root)) || head !== (await currentMain(repository, read)))
+    return { mode: "none", sha: head };
+  const ci = await releaseAuthority(root, repository, head, read, signal);
+  // The merge and its later main CI both start Release; only the first versions this commit.
+  if (ci && !(await releasePullBuiltOn(repository, head, read)))
+    // Versioning reads that run's creation measurements of the same versioned bytes.
+    return { mode: "version", sha: head, ci_run_id: ci.run };
   return { mode: "none", sha: head };
 }
 

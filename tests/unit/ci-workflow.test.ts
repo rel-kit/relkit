@@ -233,3 +233,39 @@ test("only a version-only release pull request skips the slow measurements", asy
     else expect(job.if).toBe("${{ !inputs.packaging_only }}");
   }
 });
+
+test("creation is measured on the versioned candidate, and versioning reads those measurements", async () => {
+  const root = resolve(import.meta.dir, "../..");
+  const [release, readiness] = await Promise.all(
+    ["ci.yml", "release-readiness.yml"].map(async (name) =>
+      Bun.YAML.parse(await readFile(resolve(root, ".github/workflows", name), "utf8")),
+    ),
+  );
+  for (const name of ["creation-capability", "creation-capability-table"]) {
+    const job = readiness.jobs[name];
+    expect([job.needs].flat()).toContain("version");
+    const steps = JSON.stringify(job.steps);
+    // The patch applies before installing and building, like the rehearsed packaging.
+    expect(steps.indexOf("release-candidate.patch")).toBeGreaterThan(-1);
+    expect(steps.indexOf("release-candidate.patch")).toBeLessThan(steps.indexOf("ci-install"));
+  }
+  expect(JSON.stringify(readiness.jobs["creation-capability-table"].steps)).toContain(
+    "create-capability-table.ts render",
+  );
+  const version = release.jobs.version;
+  expect(version.permissions.actions).toBe("read");
+  const download = version.steps.find((step: { uses?: string }) =>
+    step.uses?.startsWith("actions/download-artifact"),
+  );
+  // Missing measurements leave the minimal-only table; they never fail versioning.
+  expect(download["continue-on-error"]).toBe(true);
+  expect(download.with).toMatchObject({
+    pattern: "create-capability-table-*",
+    "run-id": "${{ needs.select-release-mode.outputs.ci_run_id }}",
+    path: "test-results/creation-capability",
+  });
+  const changesets = version.steps.findIndex((step: { uses?: string }) =>
+    step.uses?.startsWith("changesets/action/version"),
+  );
+  expect(version.steps.indexOf(download)).toBeLessThan(changesets);
+});

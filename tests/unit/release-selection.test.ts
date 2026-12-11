@@ -27,7 +27,10 @@ test(
     withReleaseFixture(async (f) => {
       expect((await f.run()).output).toContain("mode=none");
       await f.change();
-      expect((await f.run()).output).toContain("mode=version");
+      const version = (await f.run()).output;
+      expect(version).toContain("mode=version");
+      // Versioning reads the creation measurements of the run that verified the commit.
+      expect(version).toContain("ci_run_id=900");
       expect((await f.run({ noCi: true })).output).toContain("mode=none");
       const wrong = await f.run({ ciSha: "a".repeat(40) });
       expect(wrong.code).not.toBe(0);
@@ -48,7 +51,7 @@ test(
       expect(selected.output).toBe(`mode=publish\nsha=${source}\nci_run_id=900\n`);
       expect((await f.run({ sha: source, noCi: true })).output).toContain("mode=none");
       const next = await f.run({ complete: true, mainSha: advanced, ciSha: advanced });
-      expect(next.output).toBe(`mode=version\nsha=${advanced}\n`);
+      expect(next.output).toBe(`mode=version\nsha=${advanced}\nci_run_id=900\n`);
     }),
   30_000,
 );
@@ -144,7 +147,8 @@ test(
       const tree = (sha: string) => f.git("rev-parse", `${sha}^{tree}`);
       const pull = { id: 902, tree: tree(base) };
       const pending = { noCi: true, pullRuns: { [base]: pull } };
-      expect((await f.run(pending)).output).toBe(`mode=version\nsha=${base}\n`);
+      // The merged pull request's run verified the tree, so versioning reads its measurements.
+      expect((await f.run(pending)).output).toBe(`mode=version\nsha=${base}\nci_run_id=902\n`);
       for (const refused of [
         { ...pull, tree: "b".repeat(40) },
         { ...pull, fork: true },
@@ -174,7 +178,9 @@ test(
       await f.change();
       const head = f.commit();
       expect((await f.run({ releasePull: "current" })).output).toBe(`mode=none\nsha=${head}\n`);
-      expect((await f.run({ releasePull: "stale" })).output).toBe(`mode=version\nsha=${head}\n`);
+      expect((await f.run({ releasePull: "stale" })).output).toBe(
+        `mode=version\nsha=${head}\nci_run_id=900\n`,
+      );
     }),
   30_000,
 );
@@ -188,7 +194,7 @@ test(
       await f.change();
       const main = f.commit();
       expect((await f.run({ mainSha: main, ciSha: main })).output).toBe(
-        `mode=version\nsha=${main}\n`,
+        `mode=version\nsha=${main}\nci_run_id=900\n`,
       );
       const next = await f.plan("0.12.2");
       expect((await f.run()).output).toBe(`mode=publish\nsha=${next}\nci_run_id=900\n`);
