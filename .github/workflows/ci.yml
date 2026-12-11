@@ -142,8 +142,20 @@ jobs:
           pattern: "create-capability-table-*"
           run-id: ${{ needs.select-release-mode.outputs.ci_run_id }}
           github-token: ${{ github.token }}
-          path: test-results/creation-capability
-          merge-multiple: true
+          path: ${{ runner.temp }}/creation-tables
+      - name: Keep the measurements of the newest attempt only
+        # Each attempt's artifact holds one consistent set: its table job reads only its own
+        # attempt's legs. Merging attempts could mix their files, so the newest attempt wins.
+        if: steps.current.outputs.ready == 'true' && needs.select-release-mode.outputs.ci_run_id != ''
+        continue-on-error: true
+        shell: bash
+        run: |
+          newest="$(find "$RUNNER_TEMP/creation-tables" -mindepth 1 -maxdepth 1 -type d -name 'create-capability-table-*' | sort -V | tail -n 1)"
+          if test -n "$newest"; then
+            mkdir -p test-results/creation-capability
+            cp -R "$newest/." test-results/creation-capability/
+            echo "Creation measurements from $(basename "$newest")"
+          fi
       - id: release-app
         if: steps.current.outputs.ready == 'true'
         uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3
@@ -156,6 +168,9 @@ jobs:
         if: steps.current.outputs.ready == 'true'
         timeout-minutes: 20
         uses: changesets/action/version@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+        env:
+          # Versioning warns for each template the verifying run's measurements leave out.
+          RELKIT_CREATE_MEASUREMENTS: ${{ needs.select-release-mode.outputs.ci_run_id != '' && 'expected' || 'none' }}
         with:
           github-token: ${{ steps.release-app.outputs.token }}
           script: bun run version:packages

@@ -11,7 +11,7 @@
  *   bun scripts/create-capability-table.ts render
  *
  * `render` writes the table versioning would commit, from the checkout's `minimal` entry and the
- * results that measured the same candidate, to `rendered/create-capabilities.ts` without changing
+ * results that measured the same candidate, to `rendered/create-capabilities-recorded.ts` without changing
  * the source: a pull request shows the table its release would ship.
  */
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
@@ -216,7 +216,7 @@ async function render(): Promise<void> {
   );
   const release = currentCreateCapabilityIdentity().release;
   const node = await assembleNodeCapabilities(root, resultsDirectory, release);
-  const sourcePath = join(root, "packages/create-relkit/src/create-capabilities.ts");
+  const sourcePath = join(root, "packages/create-relkit/src/create-capabilities-recorded.ts");
   const source = renderCapabilitySource(
     await readFile(sourcePath, "utf8"),
     assembly.entries,
@@ -226,7 +226,7 @@ async function render(): Promise<void> {
   await mkdir(output, { recursive: true });
   const config = await resolveConfig(sourcePath);
   await writeFile(
-    join(output, "create-capabilities.ts"),
+    join(output, "create-capabilities-recorded.ts"),
     await format(source, { ...config, parser: "typescript" }),
   );
   console.log(

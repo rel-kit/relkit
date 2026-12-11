@@ -15,7 +15,7 @@ const derived = [
   "packages/cli/CHANGELOG.md",
   "integrations/packages/redis/package.json",
   "integrations/packages/redis/CHANGELOG.md",
-  "packages/create-relkit/src/create-capabilities.ts",
+  "packages/create-relkit/src/create-capabilities-recorded.ts",
   "templates/default/README.md",
   "templates/default/v1/minimal/package.json",
   "docs/evidence/create-capabilities/0.9.3.md",

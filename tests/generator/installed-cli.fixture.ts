@@ -109,6 +109,8 @@ export async function rejectUnsupportedInstalledCreate(fixture: InstalledCliFixt
       unsupported,
       "--template",
       "agent",
+      // No release records a template without its examples, so this stays untested.
+      "--no-examples",
       "--no-install",
       "--no-git",
       "--strict",

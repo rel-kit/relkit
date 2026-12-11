@@ -277,10 +277,19 @@ test("creation is measured on the versioned candidate, and versioning reads thos
   expect(download.with).toMatchObject({
     pattern: "create-capability-table-*",
     "run-id": "${{ needs.select-release-mode.outputs.ci_run_id }}",
-    path: "test-results/creation-capability",
+    path: "${{ runner.temp }}/creation-tables",
   });
+  // Attempts are never merged: the newest attempt's artifact alone becomes the results.
+  expect(download.with["merge-multiple"]).toBeUndefined();
+  const newest = version.steps[version.steps.indexOf(download) + 1];
+  expect(newest.run).toContain("sort -V | tail -n 1");
+  expect(newest.run).toContain("test-results/creation-capability");
   const changesets = version.steps.findIndex((step: { uses?: string }) =>
     step.uses?.startsWith("changesets/action/version"),
   );
   expect(version.steps.indexOf(download)).toBeLessThan(changesets);
+  // Versioning warns for every template left out only when it expected the measurements.
+  expect(version.steps[changesets].env.RELKIT_CREATE_MEASUREMENTS).toBe(
+    "${{ needs.select-release-mode.outputs.ci_run_id != '' && 'expected' || 'none' }}",
+  );
 });

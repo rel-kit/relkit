@@ -9,7 +9,11 @@ import {
   validateCreationReport,
 } from "./release-create-evidence.js";
 import { CREATION_SUMMARIES, EVIDENCE_REPORTS, creationSummary } from "./release-evidence.js";
-import { assembleCapabilities, type CapabilityAssembly } from "./create-capability-assembly.js";
+import {
+  assembleCapabilities,
+  leftOutNotices,
+  type CapabilityAssembly,
+} from "./create-capability-assembly.js";
 import { assembleNodeCapabilities } from "./create-capability-node.js";
 import { NO_NODE_RUNS } from "./create-capability-node-summary.js";
 import type { CreateCapabilityEvidence } from "create-relkit";
@@ -31,7 +35,7 @@ export async function certifyCreation(
   policy: "readiness" | "performance" = "readiness",
   assembly: CapabilityAssembly = { entries: [entry], accepted: [], omitted: [] },
 ): Promise<void> {
-  const sourcePath = join(root, "packages/create-relkit/src/create-capabilities.ts");
+  const sourcePath = join(root, "packages/create-relkit/src/create-capabilities-recorded.ts");
   const source = await readFile(sourcePath, "utf8");
   const temporary = await mkdtemp(
     join(process.env.RUNNER_TEMP ?? tmpdir(), "relkit-create-certification-"),
@@ -105,10 +109,10 @@ export async function certifyCreation(
         template: `${item.template} on Node ${item.node}`,
       })),
     ];
-    for (const item of leftOut) {
-      const message = `${item.template} is left out of the creation table: ${item.reason}`;
+    const notices = leftOutNotices(leftOut, process.env.RELKIT_CREATE_MEASUREMENTS === "expected");
+    for (const message of notices.warnings)
       console.warn(process.env.GITHUB_ACTIONS === "true" ? `::warning::${message}` : message);
-    }
+    if (notices.log !== undefined) console.log(notices.log);
     const summary = creationSummary(
       entry.identity.release,
       { fresh: reports.fresh, restart: reports.restart },

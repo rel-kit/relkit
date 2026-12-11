@@ -1,12 +1,11 @@
 /**
  * Functional Node creation run for every template: after the project is created and installed, it
  * runs the project's tests, `check` and `typecheck`, builds the server for Node, and starts the
- * build until `/_relkit/v1/health/live` answers 200. A template whose server needs the services
- * of its `compose.yaml` does not start here, so its start step is recorded as not run with that
- * reason. The report lists every step as passed, failed or not run, so a capability entry claims
- * exactly the steps that passed.
+ * build with `start` until `/_relkit/v1/health/live` answers 200. That liveness check does not
+ * need the Redis or Postgres a template's `compose.yaml` runs, so every template runs every step.
+ * The report lists every step as passed, failed or not run (after an earlier failure), so a
+ * capability entry claims exactly the steps that passed.
  */
-import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { checkPasses, testsPass } from "./node-creation-commands.js";
@@ -72,15 +71,6 @@ export class FunctionalSteps {
     }
   }
 
-  /**
-   * Records a step that cannot run here.
-   * @param name - Functional step.
-   * @param reason - Why it did not run.
-   */
-  skip(name: FunctionalStep, reason: string): void {
-    this.outcomes.set(name, { name, outcome: "not run", reason });
-  }
-
   /** @returns One outcome per functional step; a step never reached did not run. */
   list(): readonly StepOutcome[] {
     return FUNCTIONAL_STEPS.map(
@@ -117,10 +107,6 @@ export async function functionalSteps(
       mustSucceed(project, commands(project).relkit(["build", "--runtime", "node"])),
     ),
   );
-  if (existsSync(join(project.directory, "compose.yaml"))) {
-    steps.skip("start and health", "the server needs the services in compose.yaml");
-    return;
-  }
   await steps.run("start and health", () => serves(project, results));
 }
 

@@ -3,7 +3,7 @@ import { afterAll, expect, test } from "bun:test";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { assembleCapabilities } from "../../scripts/create-capability-assembly.ts";
+import { assembleCapabilities, leftOutNotices } from "../../scripts/create-capability-assembly.ts";
 import { templateDigest } from "../../scripts/release-create-evidence.ts";
 import { entry as base, report } from "../fixtures/create-certification.ts";
 
@@ -103,4 +103,29 @@ test("a failed measurement or a report that fails validation is left out with it
   expect(reasons.agent).toBe(
     "fresh readiness verdict (run 2: child-exited, exit code 1): expected true, got false",
   );
+});
+
+test("missing measurements are one plain line in a rehearsal and a warning each when expected", () => {
+  const leftOut = [
+    { template: "api", reason: "not measured: no result.json" },
+    { template: "agent on Node 22", reason: "not run: no report" },
+    { template: "tasks", reason: "measured other template bytes: digest a is not b" },
+  ];
+  const rehearsal = leftOutNotices(leftOut, false);
+  // A provided measurement that was rejected always warns.
+  expect(rehearsal.warnings).toEqual([
+    "tasks is left out of the creation table: measured other template bytes: digest a is not b",
+  ]);
+  expect(rehearsal.log).toBe(
+    "No creation measurements were provided for 2 template runs; the table records the default template and any provided measurement.",
+  );
+  expect(leftOutNotices(leftOut.slice(0, 2), false).warnings).toEqual([]);
+  const release = leftOutNotices(leftOut, true);
+  expect(release.warnings).toEqual([
+    "api is left out of the creation table: not measured: no result.json",
+    "agent on Node 22 is left out of the creation table: not run: no report",
+    "tasks is left out of the creation table: measured other template bytes: digest a is not b",
+  ]);
+  expect(release.log).toBeUndefined();
+  expect(leftOutNotices([], false)).toEqual({ warnings: [] });
 });

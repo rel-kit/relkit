@@ -8,13 +8,12 @@ import { createHash } from "node:crypto";
 import manifest from "../package.json" with { type: "json" };
 import { CREATE_OPTION_DEFAULTS, type CreateOptions, type CreateTemplate } from "./options.js";
 import { applies, runtimeName, type RecordedCapability } from "./create-capabilities-match.js";
+import { entries, nodeEntries } from "./create-capabilities-recorded.js";
 
 import type {
   CreateCapabilityTuple,
   CreateCapabilityIdentity,
-  CreateCapabilityEvidence,
   CreateCapabilityWarning,
-  CreateNodeCapabilityEvidence,
   PartialCreateCapability,
 } from "./create-capabilities.types.js";
 export type {
@@ -31,27 +30,6 @@ export const CREATE_UNTESTED_CODE = "RELKIT_CREATE_UNTESTED" as const;
 /** Docs page for {@link CREATE_UNTESTED_CODE}. */
 export const CREATE_UNTESTED_DOCS =
   "https://relkit.dev/docs/modules/cli/relkit-create-untested" as const;
-
-const entries: readonly CreateCapabilityEvidence[] = Object.freeze([
-  Object.freeze({
-    template: "minimal",
-    examples: true,
-    identity: Object.freeze({
-      release: "1.0.0",
-      bun: "1.3.10",
-      typescript: "5.9.3",
-      packageCatalogDigest: "ccab3d3c37e78d90c6e2c6be823cb58b92e06e5455df7c593bc35660ffc32d6c",
-      template: "default/v1/minimal",
-      snapshotProtocol: 1,
-    }),
-    templateDigest: "55d3c88578e7a4dec62367e51d9ceb800b87c2c25f67cdcc93605963038c2bd0",
-    freshEvidence: "create-capabilities/1.0.0/fresh.json",
-    restartEvidence: "create-capabilities/1.0.0/restart.json",
-  }),
-]);
-
-/** Combinations a functional smoke created and ran on Node with no Bun. */
-const nodeEntries: readonly CreateNodeCapabilityEvidence[] = Object.freeze([]);
 
 export const CREATE_CAPABILITY_TABLE = Object.freeze({
   version: 1,
@@ -111,9 +89,11 @@ export function checkCreateCapability(
 ): CreateCapabilityWarning | undefined {
   const identity = settings.identity ?? currentCreateCapabilityIdentity(options.template);
   if (supported(options, identity)) return undefined;
-  const subject = `${formatTuple(options)} has not been tested with RelKit ${identity.release} on ${runtimeName(identity)}`;
+  const runtime = runtimeName(identity);
+  const subject = `${formatTuple(options)} has not been tested with RelKit ${identity.release} on ${runtime}`;
   if (settings.strict === true) {
-    const tested = testedTuples(identity).join(", ") || "none for this RelKit and Bun version";
+    const tested =
+      testedTuples(identity).join(", ") || `none for RelKit ${identity.release} on ${runtime}`;
     throw new CreateUntestedError(
       `${subject}, and --strict refuses untested combinations. Tested: ${tested}. See ${CREATE_UNTESTED_DOCS}`,
     );
@@ -141,7 +121,7 @@ export function assertCreateCapability(
 /**
  * Lists templates with current evidence for the choices resolved so far.
  * @param options - Choices resolved so far by the native prompt flow.
- * @param identity - Executing tool identity; defaults to each entry's own template identity.
+ * @param identity - Executing tool identity, compared for each entry's own template; defaults to the running tool's.
  * @returns Templates that creation reports as tested.
  */
 export function supportedCreateTemplates(
@@ -151,8 +131,12 @@ export function supportedCreateTemplates(
   return recorded
     .filter(
       (entry) =>
-        applies(entry, identity ?? currentCreateCapabilityIdentity(entry.template)) &&
-        matchesPartial(entry, options),
+        applies(
+          entry,
+          identity === undefined
+            ? currentCreateCapabilityIdentity(entry.template)
+            : { ...identity, template: templateIdentity(entry.template) },
+        ) && matchesPartial(entry, options),
     )
     .map((entry) => entry.template);
 }

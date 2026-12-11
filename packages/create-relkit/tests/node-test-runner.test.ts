@@ -18,6 +18,13 @@ import {
 } from "../src/node-test-runner.js";
 
 const workspace = resolve(import.meta.dir, "../../..");
+/**
+ * Writes a Vitest import specifier without spelling one out: `scripts/test-packages.ts` runs a file
+ * under Vitest when its text imports from Vitest, and this file runs under `bun test`.
+ * @param quote - Quote character around the module name.
+ * @returns The `from` clause of a Vitest import.
+ */
+const fromVitest = (quote = '"') => `from ${quote}vitest${quote}`;
 const templateRoot = join(workspace, "templates/default/v1");
 const TEMPLATES = ["minimal", "api", "agent", "fullstack", "tasks"] as const;
 const parents: string[] = [];
@@ -88,7 +95,7 @@ for (const template of TEMPLATES)
     for (const file of files) {
       const original = await readFile(join(source, "tests", file), "utf8");
       expect(await readFile(join(root, "tests", file), "utf8")).toBe(
-        original.replace('from "bun:test";', 'from "vitest";'),
+        original.replace('from "bun:test";', `${fromVitest()};`),
       );
     }
   });
@@ -127,8 +134,8 @@ test("pins the workspace's Vitest and @types/node versions", async () => {
 
 test("refuses test files and manifests it cannot convert", () => {
   const once = 'import { expect, test } from "bun:test";\n';
-  expect(nodeTestSource(once)).toBe('import { expect, test } from "vitest";\n');
-  expect(nodeTestSource("import { test } from 'vitest';\n")).toBeUndefined();
+  expect(nodeTestSource(once)).toBe(`import { expect, test } ${fromVitest()};\n`);
+  expect(nodeTestSource(`import { test } ${fromVitest("'")};\n`)).toBeUndefined();
   expect(nodeTestSource(once + once)).toBeUndefined();
   expect(nodeTestSource(`${once}import { $ } from "bun";\n`)).toBeUndefined();
   expect(

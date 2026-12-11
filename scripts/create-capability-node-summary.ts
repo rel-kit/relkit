@@ -36,7 +36,7 @@ export const NO_NODE_RUNS: NodeAssembly = { entries: [], accepted: [], omitted: 
 export function nodeSummary(node: NodeAssembly): string[] {
   if (node.accepted.length === 0 && node.omitted.length === 0) return [];
   const lines = [
-    "A template is tested on Node when a project created from it with npm, on that Node major version and with no Bun installed, passed every step below that ran; a step that needs an outside service is listed as not run and is not part of the claim.",
+    "A template is tested on Node when a project created from it with npm, on that Node major version and with no Bun installed, passed every step below: create and install, tests, `check`, `typecheck`, the Node build, and `start` until the liveness check answered, which does not need the template's Redis or Postgres. A step listed as not run is not part of the claim.",
     "",
   ];
   if (node.accepted.length > 0)

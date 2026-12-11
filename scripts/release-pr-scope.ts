@@ -13,7 +13,7 @@ export const VERSION_DERIVED_PATHS: readonly RegExp[] = [
   /^(?:CHANGELOG|RELEASE_NOTES)\.md$/u,
   /^bun\.lock$/u,
   /^(?:packages|integrations\/packages)\/[^/]+\/(?:package\.json|CHANGELOG\.md)$/u,
-  /^packages\/create-relkit\/src\/create-capabilities\.ts$/u,
+  /^packages\/create-relkit\/src\/create-capabilities-recorded\.ts$/u,
   /^templates\/[^/]+\/README\.md$/u,
   /^templates\/[^/]+\/v\d+\/[^/]+\/package\.json$/u,
   /^docs\/evidence\/create-capabilities\/[^/]+\.md$/u,

@@ -85,9 +85,9 @@ test("a rejected report's reason names the failed check and the values compared"
 for (const failure of ["none", "performance", "measurement", "report", "final-check"] as const) {
   test(`certification preserves owned bytes when failure is ${failure}`, async () => {
     const fixture = await mkdtemp(join(tmpdir(), "relkit-certification-test-"));
-    const sourcePath = join(fixture, "packages/create-relkit/src/create-capabilities.ts");
+    const sourcePath = join(fixture, "packages/create-relkit/src/create-capabilities-recorded.ts");
     const source = await readFile(
-      join(root, "packages/create-relkit/src/create-capabilities.ts"),
+      join(root, "packages/create-relkit/src/create-capabilities-recorded.ts"),
       "utf8",
     );
     const restartPath = join(fixture, "test-results/evidence", entry.restartEvidence);
@@ -149,15 +149,19 @@ for (const failure of ["none", "performance", "measurement", "report", "final-ch
           node: await assembleNodeCapabilities(fixture, results, "9.9.9"),
         };
         const warnings: unknown[] = [];
-        const warn = console.warn;
+        const logs: unknown[] = [];
+        const [warn, log] = [console.warn, console.log];
         console.warn = (message: unknown) => warnings.push(message);
+        console.log = (message: unknown) => logs.push(message);
         try {
+          // A rehearsal expects no measurements: what is missing is one plain line, not warnings.
           await certifyCreation(fixture, fixtureEntry, run, "readiness", assembly);
         } finally {
-          console.warn = warn;
+          [console.warn, console.log] = [warn, log];
         }
-        expect(warnings).toContain(
-          "api is left out of the creation table: not measured: no result.json",
+        expect(warnings).toEqual([]);
+        expect(logs).toContain(
+          "No creation measurements were provided for 13 template runs; the table records the default template and any provided measurement.",
         );
         const rendered = await readFile(sourcePath, "utf8");
         expect(rendered.match(/release: "/gu)).toHaveLength(2);
@@ -170,9 +174,6 @@ for (const failure of ["none", "performance", "measurement", "report", "final-ch
             join(fixture, "test-results/evidence/create-capabilities/9.9.9/node-24/minimal.json"),
           ).exists(),
         ).toBe(true);
-        expect(warnings).toContain(
-          "minimal on Node 22 is left out of the creation table: not run: no report",
-        );
         expect(await readFile(summaryPath, "utf8")).toContain("A template is tested on Node when");
         expect(await readFile(summaryPath, "utf8")).toContain(
           "- `tasks`: not measured: no result.json",

@@ -32,7 +32,7 @@ export async function templateDigest(root: string): Promise<string> {
 
 /**
  * Replaces only the owned allow-lists; generated candidate bytes are rolled back on failure.
- * @param source - Current `create-capabilities.ts`.
+ * @param source - Current `create-capabilities-recorded.ts`.
  * @param entries - Every Bun entry the table records, in order.
  * @param nodeEntries - Every Node entry the table records, in order.
  * @returns The source with the new allow-lists, before formatting.
@@ -47,7 +47,7 @@ export function renderCapabilitySource(
     ["nodeEntries", "CreateNodeCapabilityEvidence", nodeEntries],
   ].reduce((text, [name, type, list]) => {
     const pattern = new RegExp(
-      `const ${name as string}: readonly ${type as string}\\[\\] = Object\\.freeze\\(\\[(?:\\]|[\\s\\S]*?\\n\\])\\);`,
+      `export const ${name as string}: readonly ${type as string}\\[\\] = Object\\.freeze\\(\\[(?:\\]|[\\s\\S]*?\\n\\])\\);`,
     );
     assert.ok(pattern.test(text), `Cannot locate the creation capability list ${name as string}`);
     const literals = (list as readonly { readonly identity: unknown }[]).map((entry) =>
@@ -59,7 +59,8 @@ export function renderCapabilitySource(
     const body = literals.map((literal) => `  Object.freeze(${literal}),\n`).join("");
     return text.replace(
       pattern,
-      () => `const ${name as string}: readonly ${type as string}[] = Object.freeze([\n${body}]);`,
+      () =>
+        `export const ${name as string}: readonly ${type as string}[] = Object.freeze([\n${body}]);`,
     );
   }, source);
 }

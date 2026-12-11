@@ -29,6 +29,8 @@ for (const [label, command] of [
         destination,
         "--template",
         "agent",
+        // No release records a template without its examples, so this stays untested.
+        "--no-examples",
         "--force-empty-directory",
         "--no-install",
         "--no-git",

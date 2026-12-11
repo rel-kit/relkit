@@ -12,8 +12,22 @@ import {
   supportedCreateTemplates,
 } from "../src/create-capabilities.js";
 import { applies, runtimeName } from "../src/create-capabilities-match.js";
+import { CREATE_TEMPLATES } from "../src/options.js";
 
+// Expectations come from the table itself: certification runs this file against the table it
+// has just rendered, which may record any template on Bun and on Node.
 const identity = CREATE_CAPABILITY_TABLE.entries[0]!.identity;
+const recorded = [...CREATE_CAPABILITY_TABLE.entries, ...CREATE_CAPABILITY_TABLE.node];
+const tested = CREATE_TEMPLATES.filter((template) =>
+  recorded.some(
+    (entry) =>
+      entry.template === template &&
+      entry.examples &&
+      applies(entry, currentCreateCapabilityIdentity(template)),
+  ),
+);
+/** No release records a template without its examples, so this stays untested. */
+const untested = { template: "minimal", examples: false } as const;
 const supported = {
   template: "minimal",
   examples: true,
@@ -23,7 +37,8 @@ describe("creation capability evidence", () => {
   it("reports the default combination as tested for the packaged release identity", () => {
     expect(() => assertCreateCapability(supported)).not.toThrow();
     expect(identity).toEqual(currentCreateCapabilityIdentity());
-    expect(supportedCreateTemplates({ examples: true })).toEqual(["minimal"]);
+    expect(tested).toContain("minimal");
+    expect([...supportedCreateTemplates({ examples: true })].sort()).toEqual([...tested].sort());
   });
 
   it("matches evidence by release, template and runtime major.minor", () => {
@@ -52,10 +67,10 @@ describe("creation capability evidence", () => {
   });
 
   it("warns about untested combinations instead of refusing them", () => {
-    const warning = checkCreateCapability({ ...supported, template: "agent" });
+    const warning = checkCreateCapability(untested);
     expect(warning).toEqual({
       code: "RELKIT_CREATE_UNTESTED",
-      message: expect.stringContaining("template=agent"),
+      message: expect.stringContaining("template=minimal/examples=off"),
       docs: CREATE_UNTESTED_DOCS,
     });
     expect(warning?.message).toContain("pass --strict");
@@ -65,14 +80,18 @@ describe("creation capability evidence", () => {
   });
 
   it("refuses untested combinations in strict mode and lists the tested ones", () => {
-    expect(() =>
-      checkCreateCapability({ ...supported, template: "agent" }, { strict: true, identity }),
-    ).toThrow(CreateUntestedError);
-    expect(() =>
-      checkCreateCapability({ ...supported, template: "agent" }, { strict: true, identity }),
-    ).toThrow("Tested: template=minimal/examples=on");
+    expect(() => checkCreateCapability(untested, { strict: true, identity })).toThrow(
+      CreateUntestedError,
+    );
+    expect(() => checkCreateCapability(untested, { strict: true, identity })).toThrow(
+      "Tested: template=minimal/examples=on",
+    );
     expect(() => assertCreateCapability(supported, { ...identity, bun: "1.4.4" })).toThrow(
-      "none for this RelKit and Bun version",
+      `Tested: none for RelKit ${identity.release} on Bun 1.4.`,
+    );
+    // On Node the refusal names Node; no release records Node 21.
+    expect(() => assertCreateCapability(supported, { ...identity, bun: "node-21.7.0" })).toThrow(
+      `Tested: none for RelKit ${identity.release} on Node 21.7.`,
     );
     expect(() => assertCreateCapability(supported, { ...identity, bun: "1.3.11" })).not.toThrow();
   });
@@ -99,20 +118,42 @@ describe("creation capability evidence", () => {
     );
     expect(runtimeName({ ...identity, bun: "node-24.11.0" })).toBe("Node 24.11");
     expect(
-      checkCreateCapability(supported, { identity: { ...identity, bun: "node-24.11.0" } })?.message,
-    ).toContain(`has not been tested with RelKit ${identity.release} on Node 24.11`);
-    expect(CREATE_CAPABILITY_TABLE.node).toEqual([]);
+      checkCreateCapability(supported, { identity: { ...identity, bun: "node-21.7.0" } })?.message,
+    ).toContain(`has not been tested with RelKit ${identity.release} on Node 21.7`);
+    for (const entry of CREATE_CAPABILITY_TABLE.node) {
+      const major = entry.identity.node.split(".", 1)[0];
+      expect(entry.identity.template).toBe(`default/v1/${entry.template}`);
+      expect(entry.smokeEvidence).toBe(
+        `create-capabilities/${entry.identity.release}/node-${major}/${entry.template}.json`,
+      );
+      expect(entry.steps).toContain("create");
+    }
   });
 
   it("filters partial interactive choices with the same table", () => {
-    expect(supportedCreateTemplates({ examples: true }, identity)).toEqual(["minimal"]);
-    expect(supportedCreateTemplates({ template: "agent", examples: true }, identity)).toEqual([]);
+    // An explicit identity is compared for each entry's own template, as the strict list is.
+    const onBun = CREATE_TEMPLATES.filter((template) =>
+      CREATE_CAPABILITY_TABLE.entries.some(
+        (entry) =>
+          entry.template === template &&
+          entry.examples &&
+          applies(entry, { ...identity, template: `default/v1/${entry.template}` }),
+      ),
+    );
+    expect([...supportedCreateTemplates({ examples: true }, identity)].sort()).toEqual(
+      [...onBun].sort(),
+    );
+    expect(supportedCreateTemplates({ template: "agent", examples: true }, identity)).toEqual(
+      onBun.includes("agent") ? ["agent"] : [],
+    );
     expect(supportedCreateTemplates({ examples: false }, identity)).toEqual([]);
   });
 
   it("pins the measured source template bytes", () => {
-    const root = join(import.meta.dirname, "../../../templates/default/v1/minimal");
-    expect(templateDigest(root)).toBe(CREATE_CAPABILITY_TABLE.entries[0]!.templateDigest);
+    for (const entry of recorded) {
+      const root = join(import.meta.dirname, "../../../templates/default/v1", entry.template);
+      expect(templateDigest(root), entry.template).toBe(entry.templateDigest);
+    }
   });
 
   it("gates every table entry on a committed passing evidence summary", () => {
@@ -136,6 +177,17 @@ describe("creation capability evidence", () => {
         expect(summary).toMatch(
           new RegExp(`^\\|\\s*${before}${set}\\s*\\|${host}\\s*20\\s*\\|\\s*passed\\s*\\|`, "mu"),
         );
+    }
+    // Each Node entry has its row, with the steps it claims, in its release's summary.
+    for (const entry of CREATE_CAPABILITY_TABLE.node) {
+      const summary = readFileSync(
+        join(root, "docs/evidence/create-capabilities", `${entry.identity.release}.md`),
+        "utf8",
+      );
+      // The committed summary is formatted, so cells may be padded.
+      const cells = [`\`${entry.template}\``, entry.identity.node, entry.steps.join(", ")];
+      const escaped = cells.map((cell) => cell.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&"));
+      expect(summary).toMatch(new RegExp(`^\\|\\s*${escaped.join("\\s*\\|\\s*")}\\s*\\|`, "mu"));
     }
   });
 });

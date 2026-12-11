@@ -130,3 +130,41 @@ function parseResult(text: string): Record<string, unknown> {
     throw new Error("unreadable result.json: not an object");
   return value as Record<string, unknown>;
 }
+
+/** Reasons that mean a template or Node run was not measured at all. */
+const NOT_MEASURED = /^not (?:measured: no result\.json|run: no report)$/u;
+
+/** What certification prints about templates and Node runs left out of the table. */
+export interface LeftOutNotices {
+  /** One per left-out item that deserves attention. */
+  readonly warnings: readonly string[];
+  /** One plain line for items that were simply not measured, when nobody expected them. */
+  readonly log?: string;
+}
+
+/**
+ * Decides how loudly to report what the table leaves out. The Release version job expects the
+ * verifying run's measurements (`RELKIT_CREATE_MEASUREMENTS=expected`), so anything missing there
+ * warns; the pull request rehearsal provides none, so missing measurements are one plain line.
+ * A measurement that was provided but rejected always warns.
+ * @param leftOut - Templates and Node runs left out, with their reasons.
+ * @param expected - Whether this run expected measurements to be provided.
+ * @returns The warnings and the plain line to print.
+ */
+export function leftOutNotices(
+  leftOut: readonly { readonly template: string; readonly reason: string }[],
+  expected: boolean,
+): LeftOutNotices {
+  const message = (item: { template: string; reason: string }) =>
+    `${item.template} is left out of the creation table: ${item.reason}`;
+  if (expected) return { warnings: leftOut.map(message) };
+  const missing = leftOut.filter((item) => NOT_MEASURED.test(item.reason));
+  return {
+    warnings: leftOut.filter((item) => !NOT_MEASURED.test(item.reason)).map(message),
+    ...(missing.length === 0
+      ? {}
+      : {
+          log: `No creation measurements were provided for ${missing.length} template runs; the table records the default template and any provided measurement.`,
+        }),
+  };
+}
