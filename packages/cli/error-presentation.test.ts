@@ -46,7 +46,7 @@ test("creation errors", () => {
     code: created.status,
     stderr: created.stderr
       .replace(/RelKit [\d.]+ for an? \w+ project created on \w+ [\d.]+/u, "<versions>")
-      .replace(/Tested: [^ ]+\./u, "Tested: <combinations>.")
+      .replace(/Tested: .+?\. See /u, "Tested: <combinations>. See ")
       .trim(),
   }).toMatchSnapshot();
   expect(existsSync(join(destination, "package.json"))).toBe(false);
