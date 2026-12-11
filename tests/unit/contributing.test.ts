@@ -42,7 +42,7 @@ test("the pull request template asks whether the change needs a spec", () => {
 
 test("the stop-doing rules appear in CONTRIBUTING and the review checklist", () => {
   const checklist = template.slice(template.indexOf("## Review checklist"));
-  expect(contributing).toContain("## Stop-doing rules until 1.0");
+  expect(contributing).toContain("## Stop-doing rules");
   for (const rule of [
     /new feature area/u,
     /--strict/u,

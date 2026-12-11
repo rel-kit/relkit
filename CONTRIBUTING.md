@@ -53,9 +53,9 @@ with a `relkit migrate` rule and a changelog link to its section of a migration 
 breaking change that an approved change listed shipped with a changelog entry that showed the old
 and the new form, and no rule or guide.
 
-## Stop-doing rules until 1.0
+## Stop-doing rules
 
-Until Core reaches 1.0, review rejects a change that:
+Review rejects a change that:
 
 - adds a new feature area — a descriptor kind, a provider family or an integration — that no
   approved OpenSpec change lists; open the OpenSpec change first and link it from the pull request;

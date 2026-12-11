@@ -7,7 +7,7 @@
 - [ ] This change needs an OpenSpec change — it adds a public API or descriptor kind, breaks existing behavior, adds a provider family, changes the graph or a protocol format, or is security-sensitive — and links the approved change here: <!-- link -->
 - [ ] This change needs no OpenSpec change.
 
-## Review checklist (stop-doing rules until 1.0)
+## Review checklist (stop-doing rules)
 
 - [ ] This change adds no new feature area (descriptor kind, provider family or integration), or the new feature area has an approved OpenSpec change, linked above.
 - [ ] Creation still warns, and refuses only with `--strict`, on untested setups.

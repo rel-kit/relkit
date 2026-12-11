@@ -1,6 +1,6 @@
 /**
- * Fails when a current-status surface still says RelKit is pre-1.0, or that a minor release can
- * break Core, while the release group is at 1.0 or later. Historical pages (the changelog, the 0.x
+ * Fails when a current-status surface still says RelKit is pre-1.0, that a rule lasts until 1.0,
+ * or that a minor release can break Core, while the release group is at 1.0 or later. Historical pages (the changelog, the 0.x
  * upgrade guides and `CHANGELOG.md`) keep their old wording and are not read. `bun run check` runs
  * it with the version of the `relkit` package.
  */
@@ -12,6 +12,7 @@ import { releaseVersion } from "./breaking-migrations.ts";
 export const STATUS_SURFACES = [
   "README.md",
   "CONTRIBUTING.md",
+  ".github/pull_request_template.md",
   "packages",
   "integrations/packages",
   "templates/default/v1",
@@ -33,6 +34,10 @@ const historical = [
 const stale: readonly { readonly pattern: RegExp; readonly says: string }[] = [
   { pattern: /\bpre-?1\.0\b/giu, says: "calls RelKit pre-1.0" },
   { pattern: /\bnot yet (?:at )?1\.0\b/giu, says: "says RelKit is not yet 1.0" },
+  {
+    pattern: /\buntil\s+(?:Core\s+|RelKit\s+)?(?:reaches\s+|is\s+at\s+)?1\.0\b/giu,
+    says: "says a rule lasts until 1.0",
+  },
   {
     pattern: /\bminor\s+releases?\s+(?:can|may|might|could)\s+(?:still\s+)?break\b/giu,
     says: "says a minor release can break Core",

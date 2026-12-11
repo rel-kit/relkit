@@ -19,4 +19,4 @@
 "relkit": patch
 ---
 
-Fixed: The app skill's upgrade steps describe the 1.0 versioning rule.
+Fixed: the app skill's upgrade steps describe the 1.0 versioning rule.
