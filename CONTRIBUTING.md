@@ -59,6 +59,13 @@ Review rejects a change that:
 
 - adds a new feature area — a descriptor kind, a provider family or an integration — that no
   approved OpenSpec change lists; open the OpenSpec change first and link it from the pull request;
+- adds a new feature area whose OpenSpec change names no application outside this repository that
+  asked for it or will use it, with what that application needs; samples, templates and examples in
+  this repository do not count. A link to an issue or discussion opened by the application's
+  maintainer, or the application's name and a contact, is enough; for a private application, its
+  maintainer names it in the change, vouches for it and sends the contact to a RelKit maintainer
+  privately. The change waits until it names one. Bug fixes, work inside an existing feature area and
+  work that keeps a stability promise need no name;
 - refuses to create a project on an untested setup; warn instead, and keep refusal behind `--strict`;
 - commits raw evidence or bug-fix report files; attach full reports to CI runs and releases, keep a
   short summary under `docs/evidence`, and link the GitHub issue; or
@@ -115,6 +122,7 @@ and CI run. Rules without a check are advisory and say so.
 | Pull requests pass `CI Gate` before merge                                                                        | Branch protection on `main`                                 |
 | This quickstart works from a clean checkout                                                                      | **Contributor quickstart** job (CI)                         |
 | OpenSpec scope and the stop-doing rules                                                                          | Review, using the pull request template checklist           |
+| A new feature area names an application outside this repository that asked for it; no check reads the name       | Advisory                                                    |
 | Add focused regression coverage for non-trivial behavior                                                         | Advisory                                                    |
 | Prefer existing utilities over new abstractions or dependencies                                                  | Advisory                                                    |
 | Do not hand-edit generated files                                                                                 | Advisory                                                    |

@@ -141,3 +141,37 @@ test("the pull request template and CONTRIBUTING record the feature freeze", asy
   expect(contributing).toContain("## Stop-doing rules");
   expect(contributing).toContain("https://relkit.dev/docs/maturity");
 });
+
+test("a new feature area names an outside application in all four policy places", async () => {
+  const read = (path: string) => readFile(join(root, path), "utf8");
+  const section = (text: string, heading: string) => {
+    const start = text.indexOf(heading);
+    expect(start).toBeGreaterThan(-1);
+    const end = text.indexOf("\n## ", start + heading.length);
+    return text.slice(start, end === -1 ? undefined : end);
+  };
+  const outside = /application outside this repository that\s+asked for/u;
+  const maturity = section(
+    await read("apps/docs/content/docs/maturity.mdx"),
+    "## New feature areas start in Labs [#new-feature-areas]",
+  );
+  expect(maturity).toMatch(outside);
+  expect(maturity).toMatch(/Samples, templates and examples in this repository do\s+not count/u);
+  expect(maturity).toMatch(/issue or discussion opened by the\s+application's maintainer/u);
+  expect(maturity).toMatch(/private application counts/u);
+  expect(maturity).toMatch(/the change waits/u);
+  expect(maturity).toMatch(/work inside an existing feature area/u);
+  const roadmap = section(
+    await read("apps/docs/content/docs/roadmap.mdx"),
+    "## How a new feature area starts [#new-feature-areas]",
+  );
+  expect(roadmap).toMatch(outside);
+  expect(roadmap).toContain("(/docs/maturity#new-feature-areas)");
+  const contributing = await read("CONTRIBUTING.md");
+  expect(section(contributing, "## Stop-doing rules")).toMatch(outside);
+  expect(contributing).toMatch(
+    /\| A new feature area names an application outside[^\n]*\| Advisory/u,
+  );
+  const checklist = section(await read(".github/pull_request_template.md"), "## Review checklist");
+  expect(checklist).toMatch(outside);
+});

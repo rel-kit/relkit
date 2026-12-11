@@ -45,6 +45,7 @@ test("the stop-doing rules appear in CONTRIBUTING and the review checklist", () 
   expect(contributing).toContain("## Stop-doing rules");
   for (const rule of [
     /new feature area/u,
+    /new feature area[^\n]*names an application outside this repository/u,
     /--strict/u,
     /raw evidence or bug-fix report files/u,
     /only one example application/u,
