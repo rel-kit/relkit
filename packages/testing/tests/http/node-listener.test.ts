@@ -103,6 +103,12 @@ describe("createTestHttpListener on Node", () => {
     await expect(aborted).resolves.toBeUndefined();
   });
 
+  it("gives a POST without a body a null body, as Bun does", async () => {
+    const listener = await listen((request) => new Response(String(request.body === null)));
+    const response = await listener.request("/empty", { method: "POST" });
+    expect(await response.text()).toBe("true");
+  });
+
   it("answers 500 when the application throws", async () => {
     const listener = await listen(() => {
       throw new Error("boom");
