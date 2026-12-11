@@ -22,7 +22,9 @@ export interface CreateNodeCapabilityIdentity {
   readonly node: string;
   /** Exact source template directory identity. */
   readonly template: string;
+  /** Package manager the smoke created and ran the project with; missing means npm. */
+  readonly packageManager?: PackageManagerName;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-capabilities.types.ts#L42)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-capabilities.types.ts#L49)

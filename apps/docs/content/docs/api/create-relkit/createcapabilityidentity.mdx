@@ -28,7 +28,13 @@ export interface CreateCapabilityIdentity {
   readonly template: string;
   /** Prepared-input snapshot protocol version. */
   readonly snapshotProtocol: number;
+  /**
+   * Package manager of the project being created. Bun evidence applies only to a Bun project, and
+   * Node evidence only to a project of the manager it was measured with. When it is missing, a
+   * creator on Bun is taken to create a Bun project and a creator on Node an npm project.
+   */
+  readonly packageManager?: PackageManagerName;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-capabilities.types.ts#L14)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-capabilities.types.ts#L15)

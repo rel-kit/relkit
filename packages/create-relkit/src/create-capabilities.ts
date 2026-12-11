@@ -38,10 +38,6 @@ export const CREATE_CAPABILITY_TABLE = Object.freeze({
   node: nodeEntries,
 });
 
-/** A complete creation choice, with the package manager when it was given. */
-type CheckedChoice = Pick<CreateOptions, "template" | "examples"> &
-  Readonly<{ packageManager?: PackageManagerName | undefined }>;
-
 /** Bun and Node evidence, compared alike by release and template. */
 const recorded: readonly RecordedCapability[] = [...entries, ...nodeEntries];
 
@@ -89,7 +85,7 @@ export function currentCreateCapabilityIdentity(
  * @throws CreateUntestedError when strict mode is set and the combination is untested.
  */
 export function checkCreateCapability(
-  options: CheckedChoice,
+  options: Pick<CreateOptions, "template" | "examples" | "packageManager">,
   settings: { readonly strict?: boolean; readonly identity?: CreateCapabilityIdentity } = {},
 ): CreateCapabilityWarning | undefined {
   const identity = projectIdentity(settings.identity, options.template, options.packageManager);
@@ -117,7 +113,7 @@ export function checkCreateCapability(
  * @returns When current evidence covers the complete combination.
  */
 export function assertCreateCapability(
-  options: CheckedChoice,
+  options: Pick<CreateOptions, "template" | "examples" | "packageManager">,
   identity: CreateCapabilityIdentity = projectIdentity(
     undefined,
     options.template,
@@ -155,7 +151,7 @@ export function supportedCreateTemplates(
  * @returns Whether current evidence covers this choice.
  */
 export function supported(
-  options: CheckedChoice,
+  options: Pick<CreateOptions, "template" | "examples" | "packageManager">,
   identity: CreateCapabilityIdentity = projectIdentity(
     undefined,
     options.template,
