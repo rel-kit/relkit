@@ -440,6 +440,14 @@
       "examples": []
     },
     {
+      "path": "docs/concepts/generated-files",
+      "api": ["app", "cli-api"],
+      "examples": [
+        "templates/default/v1/minimal/src/services/hello/functions/hello.function.ts",
+        "templates/default/v1/minimal/src/routes/hello/route.ts"
+      ]
+    },
+    {
       "path": "docs/build/services/effect",
       "api": ["effect", "functions", "testing"],
       "examples": [

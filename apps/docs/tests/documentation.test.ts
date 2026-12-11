@@ -82,6 +82,7 @@ test("keeps Concepts near Start and retires the duplicate Async section", async 
       "environment",
       "services-and-domains",
       "providers-integrations-adapters",
+      "generated-files",
     ],
   });
   expect(guideGroups.find(({ directory }) => directory === "docs/operate")).toMatchObject({
