@@ -29,7 +29,7 @@ export type {
 export const CREATE_UNTESTED_CODE = "RELKIT_CREATE_UNTESTED" as const;
 /** Docs page for {@link CREATE_UNTESTED_CODE}. */
 export const CREATE_UNTESTED_DOCS =
-  "https://relkit.dev/docs/modules/cli/relkit-create-untested" as const;
+  "https://relkit.dev/docs/errors/relkit-create-untested" as const;
 
 export const CREATE_CAPABILITY_TABLE = Object.freeze({
   version: 1,
