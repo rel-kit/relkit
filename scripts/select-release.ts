@@ -115,9 +115,11 @@ async function selectRelease(
   if (!(await pendingChangesets(root)) || head !== (await currentMain(repository, read)))
     return { mode: "none", sha: head };
   const ci = await releaseAuthority(root, repository, head, read, signal);
-  // The merge and its later main CI both start Release; only the first versions this commit.
-  if (ci && !(await releasePullBuiltOn(repository, head, read)))
-    // Versioning reads that run's creation measurements of the same versioned bytes.
+  // Versioning records the creation measurements of the run it names, so it waits for main CI:
+  // a main run always has the full scope and measured every template on these exact bytes, while
+  // a merged pull request's run measured them only when its own paths needed the full scope. The
+  // merge starts Release before main CI finishes; the later main CI run versions the commit.
+  if (ci?.source === "main" && !(await releasePullBuiltOn(repository, head, read)))
     return { mode: "version", sha: head, ci_run_id: ci.run };
   return { mode: "none", sha: head };
 }

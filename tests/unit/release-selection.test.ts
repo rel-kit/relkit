@@ -139,7 +139,7 @@ test(
 );
 
 test(
-  "a merged pull request run that recorded the same tree releases before main CI finishes",
+  "a merged pull request run publishes before main CI finishes, and versioning waits for main CI",
   () =>
     withReleaseFixture(async (f) => {
       await f.change();
@@ -147,8 +147,12 @@ test(
       const tree = (sha: string) => f.git("rev-parse", `${sha}^{tree}`);
       const pull = { id: 902, tree: tree(base) };
       const pending = { noCi: true, pullRuns: { [base]: pull } };
-      // The merged pull request's run verified the tree, so versioning reads its measurements.
-      expect((await f.run(pending)).output).toBe(`mode=version\nsha=${base}\nci_run_id=902\n`);
+      // Versioning waits for main CI: the pull request run may not have measured creation.
+      expect((await f.run(pending)).output).toBe(`mode=none\nsha=${base}\n`);
+      // Once main CI has verified the same commit, versioning reads that run's measurements.
+      expect((await f.run({ pullRuns: { [base]: pull } })).output).toBe(
+        `mode=version\nsha=${base}\nci_run_id=900\n`,
+      );
       for (const refused of [
         { ...pull, tree: "b".repeat(40) },
         { ...pull, fork: true },

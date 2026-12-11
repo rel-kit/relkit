@@ -331,3 +331,23 @@ test("the gate requires what the scope selects and refuses everything else", () 
     });
   }
 });
+
+test("every main run measures creation on every template, which versioning reads", () => {
+  // select-release.ts versions only from a main run of the commit; this is why that is enough.
+  const main = ciScope(root, undefined);
+  expect(main.full).toBe(true);
+  expect(main.versionOnly).toBe(false);
+  expect(main.groups.packaging).toBe(true);
+  const readiness = (
+    Bun.YAML.parse(read(".github/workflows/checks.yml")) as {
+      jobs: Record<string, { if?: string; with?: Record<string, string> }>;
+    }
+  ).jobs["release-readiness"]!;
+  expect(readiness.if).toContain("needs.scope.outputs.packaging == 'true'");
+  expect(readiness.with).toMatchObject({
+    version_only: "${{ needs.scope.outputs.version_only == 'true' }}",
+    packaging_only: "${{ needs.scope.outputs.full != 'true' }}",
+  });
+  // A docs-only pull request leaves creation out; its merge's main run still measures it.
+  expect(scope("apps/docs/content/docs/index.mdx").full).toBe(false);
+});
