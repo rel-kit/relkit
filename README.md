@@ -26,8 +26,9 @@ last-known-good backend active. In a second terminal, call the example route:
 curl http://localhost:3000/hello\?name=RelKit
 ```
 
-CI has tested creation of the default `minimal` template only; another template prints a
-`RELKIT_CREATE_UNTESTED` warning and continues; pass `--strict` to refuse untested combinations.
+Before each release, CI tests creating and starting the default `minimal` template on Bun.
+Another template, `--no-examples` or creating on Node prints a `RELKIT_CREATE_UNTESTED` warning
+and continues; pass `--strict` to refuse untested combinations.
 Deployment is described on the [deployment page](https://relkit.dev/docs/operate/deploy-docker):
 `relkit docker` writes the image files.
 
