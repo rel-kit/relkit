@@ -2,10 +2,13 @@
 name: Release
 
 on:
-  # A merge starts Release at once: the merged pull request's CI already tested the same Git tree.
+  # A merge starts Release at once. Publishing a merged release pull request can go ahead then:
+  # that pull request's CI already tested the same Git tree. Versioning does nothing yet.
   push:
     branches: [main]
-  # Fallback for a commit without such a run, for example a merge from a fork.
+  # The main CI run of the commit. Versioning waits for it, because it measured creation of every
+  # template on the bytes being versioned (select-release.ts); publishing uses it when the commit
+  # has no pull request run, for example a merge from a fork.
   # Only successful same-repository runs on main pass select-release-mode.
   workflow_run: # zizmor: ignore[dangerous-triggers]
     workflows: [CI]
