@@ -261,7 +261,7 @@ test("creation is measured on the versioned candidate, and versioning reads thos
   // Node runs report where the table job's download pattern finds them, and never block.
   const node = readiness.jobs["node-creation-capability"];
   expect(node["continue-on-error"]).toBe(true);
-  expect(node.strategy.matrix.node).toEqual(["22", "24"]);
+  // creation-matrices.test.ts compares this matrix with NODE_MAJORS and CREATE_TEMPLATES.
   expect(JSON.stringify(node.steps)).toContain("--functional");
   expect(readiness.jobs["creation-capability-table"].needs).toContain("node-creation-capability");
   expect(JSON.stringify(readiness.jobs["node-creation-capability-pack"].steps)).toContain(
