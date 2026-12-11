@@ -129,6 +129,22 @@ test("Bun projects keep bun test and the template test files", async () => {
     );
 });
 
+test("the testing page shows the import a Node project's test file gets", async () => {
+  const page = await readFile(
+    join(workspace, "apps/docs/content/docs/operate/testing.mdx"),
+    "utf8",
+  );
+  const shown = page.match(
+    /```ts title="tests\/unit\/orders\.function\.test\.ts"[^\n]*\n(.*)\n```/,
+  );
+  const template = await readFile(
+    join(templateRoot, "api/tests/unit/orders.function.test.ts"),
+    "utf8",
+  );
+  const imported = template.split("\n").find((line) => line.endsWith('from "bun:test";'));
+  expect(shown?.[1]).toBe(nodeTestSource(`${imported}\n`)?.trimEnd());
+});
+
 test("refuses test files and manifests it cannot convert", () => {
   const once = 'import { expect, test } from "bun:test";\n';
   expect(nodeTestSource(once)).toBe(`import { expect, test } ${fromVitest()};\n`);
