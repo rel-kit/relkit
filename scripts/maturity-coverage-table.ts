@@ -132,8 +132,12 @@ export const CORE_COVERAGE: Readonly<Record<string, FeatureCoverage>> = {
   },
   Testing: {
     kind: "tool",
-    // The test fakes run on relkit/providers-local, which its conformance suites cover.
-    tests: everywhere(tool("imports"), tool("test-application"), LOCAL, LOCAL_REALTIME),
+    // Fakes run on relkit/providers-local; on Node, the creation smoke runs a project's own tests.
+    tests: {
+      bun: [tool("imports"), tool("test-application"), LOCAL, LOCAL_REALTIME],
+      node22: [tool("imports"), tool("test-application"), LOCAL, LOCAL_REALTIME, NODE_CREATION],
+      node24: [tool("imports"), tool("test-application"), LOCAL, LOCAL_REALTIME, NODE_CREATION],
+    },
     paths: [
       "packages/testing/",
       ...relkit("providers-local"),

@@ -118,20 +118,39 @@ jobs:
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: ${{ matrix.node }}
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
-        with:
-          bun-version: latest
+      # No Bun: the job creates, tests, builds and serves with npm and Node only.
       - id: node
         name: Record the Node version
         run: echo "version=$(node --version)" >> "$GITHUB_OUTPUT"
       - name: Create the template with the published creator
         working-directory: ${{ runner.temp }}
-        run: bunx create-relkit@latest canary-app --template "$TEMPLATE" --no-git
+        run: >-
+          npx --yes create-relkit@latest canary-app --template "$TEMPLATE" --no-git
+          --package-manager npm
+      - id: tests
+        name: Check that the published creator writes Vitest tests for npm
+        working-directory: ${{ runner.temp }}/canary-app
+        run: |
+          if node -e 'process.exit(/^vitest run\b/.test(require("./package.json").scripts.test) ? 0 : 1)'; then
+            echo "node=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::The published creator still writes bun test for npm projects; the Node test step starts with the first release that writes Vitest."
+            echo "node=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Run the project's tests on Node, with no Bun installed
+        if: steps.tests.outputs.node == 'true'
+        working-directory: ${{ runner.temp }}/canary-app
+        run: |
+          if command -v bun > /dev/null; then
+            echo "::error::bun is on PATH; this step must run without Bun."
+            exit 1
+          fi
+          npm run test
       - id: support
         name: Check that the published CLI builds for Node
         working-directory: ${{ runner.temp }}/canary-app
         run: |
-          if bunx --no-install relkit build --help | grep -q -- "--runtime"; then
+          if npx --no relkit build --help | grep -q -- "--runtime"; then
             echo "node=true" >> "$GITHUB_OUTPUT"
           else
             echo "::notice::The published @relkit/cli has no relkit build --runtime yet; the Node canary starts with the first release that has it."
@@ -140,7 +159,7 @@ jobs:
       - name: Build the production server for Node
         if: steps.support.outputs.node == 'true'
         working-directory: ${{ runner.temp }}/canary-app
-        run: bunx --no-install relkit build --runtime node
+        run: npx --no relkit build --runtime node
       - name: Serve the build on Node until it answers
         if: steps.support.outputs.node == 'true'
         working-directory: ${{ runner.temp }}/canary-app
@@ -189,7 +208,7 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           title="Creation canary fails: $TEMPLATE template on Node $NODE_MAJOR"
-          body="Building the \`$TEMPLATE\` template from \`create-relkit@latest\` for Node and serving it on Node $NODE_VERSION failed. Run: $RUN_URL"
+          body="Creating the \`$TEMPLATE\` template with \`npx create-relkit@latest\`, running its tests, building it for Node or serving it on Node $NODE_VERSION failed. Run: $RUN_URL"
           number="$(gh issue list --state open --search "\"$title\" in:title" --json number,title \
             --jq "map(select(.title == \"$title\")) | .[0].number // empty")"
           if test -n "$number"; then

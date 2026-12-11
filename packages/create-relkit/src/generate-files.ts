@@ -6,6 +6,7 @@ import { GeneratorFileSystem } from "./generator-filesystem.js";
 import { domainError } from "./generator-errors.js";
 import type { GeneratorDomainError, GeneratorIoError } from "./generator-errors.js";
 import { runGeneratorPromise } from "./generator-runtime.js";
+import { useNodeTestRunnerEffect } from "./node-test-runner.js";
 import type { CreateOptions } from "./options.js";
 import {
   creationPackageManager,
@@ -117,10 +118,11 @@ onlyBuiltDependencies:
 /**
  * Records the selected package manager in `packageManager`. Templates pin Bun; for npm and pnpm
  * the field names the invoking manager's version, or is removed when that version is unknown.
- * pnpm projects also get the `pnpm-workspace.yaml` above.
+ * pnpm projects also get the `pnpm-workspace.yaml` above. npm and pnpm projects may run on Node
+ * with no Bun installed, so their tests move from `bun test` to Vitest (`node-test-runner.ts`).
  * @param root - Staged project root.
  * @param options - Creation options carrying `--package-manager`.
- * @returns Completion after `package.json` is rewritten.
+ * @returns Completion after `package.json`, and for npm and pnpm the test files, are rewritten.
  */
 const customizePackageManagerEffect = Effect.fn("ProjectFiles.packageManager")(function* (
   root: string,
@@ -128,6 +130,7 @@ const customizePackageManagerEffect = Effect.fn("ProjectFiles.packageManager")(f
 ) {
   const manager = creationPackageManager(options.packageManager);
   if (manager === "bun") return;
+  yield* useNodeTestRunnerEffect(root, manager);
   const fs = yield* GeneratorFileSystem;
   if (manager === "pnpm") yield* fs.write(join(root, "pnpm-workspace.yaml"), PNPM_WORKSPACE);
   const path = join(root, "package.json");

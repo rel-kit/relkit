@@ -362,7 +362,7 @@ jobs:
         with:
           name: node-creation-candidate
           path: node-smoke
-      - name: Create, add a database and the Inspector, migrate, check, start and run dev on Node, with no Bun installed
+      - name: Create, run the project's tests, add a database and the Inspector, migrate, check, start and run dev on Node, with no Bun installed
         run: node node-smoke/smoke.mjs --package-manager "${{ matrix.manager }}" --require-no-bun
 
   container:

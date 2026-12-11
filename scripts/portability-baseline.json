@@ -232,12 +232,12 @@
   },
   "packages/testing/src/http-listener.ts": {
     "bun": 2,
-    "reason": "createTestHttpListener is the real Bun socket path of the disconnect, streaming and proxy tests.",
-    "guard": "createTestHttpListener() throws when onBun is false, before Bun.serve."
+    "reason": "createTestHttpListener serves the disconnect, streaming and proxy tests on a real Bun socket when it runs on Bun.",
+    "guard": "createTestHttpListener() calls serveBun() only when onBun is true; on Node it calls serveNode() from http-listener-node.ts."
   },
   "packages/testing/src/http-listener.types.ts": {
     "bun": 1,
-    "reason": "Bun.Server types the handle createTestHttpListener returns; it is erased at run time.",
-    "guard": "Type only; the value exists only where createTestHttpListener runs, on Bun."
+    "reason": "Bun.Server types the handle createTestHttpListener returns on Bun; it is erased at run time.",
+    "guard": "Type only; on Node the handle is a node:http Server."
   }
 }

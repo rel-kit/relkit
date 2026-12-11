@@ -1,14 +1,17 @@
 /**
  * Node creation smoke, run with Node and no Bun: serves the prepared candidate from a local
  * registry, creates a project with `npx create-relkit` (npm) or `pnpm dlx create-relkit` (pnpm),
- * then exercises the commands a project uses, each as a named step: `relkit add database`,
+ * then exercises the commands a project uses, each as a named step: the project's own tests,
+ * `relkit add database`,
  * `db:generate` and `db:migrate` reading `.env`, `check`, the diagnostic for a Bun-only import,
  * `start` before a build, `dev` reading the database and stopping on SIGINT, and the Inspector.
  * The prepare step of `node-creation-smoke.ts` bundles this file to `smoke.mjs` next to the
  * registry it serves.
  *
  *   node smoke.mjs --package-manager npm|pnpm [--template minimal] [--require-no-bun] [--keep]
- *                  [--postgres <admin-url>]
+ *                  [--postgres <admin-url>] [--tests-only]
+ *
+ * `--tests-only` stops after the project's own tests, for templates the later steps do not fit.
  */
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
@@ -23,6 +26,7 @@ import {
   checkPasses,
   migrateFromDotenv,
   startWithoutBuildFails,
+  testsPass,
   type DatabaseSetup,
 } from "./node-creation-commands.js";
 import { devReadsDatabase } from "./node-creation-dev.js";
@@ -113,6 +117,12 @@ async function main(): Promise<void> {
   const runtime = `Node ${process.version}`;
   try {
     const project = await createProject(candidate, manager, env, temporary, "smoke-app", results);
+    await testsPass(project, results);
+    if (flag("tests-only")) {
+      console.log(`\nAll ${results.length} steps passed on ${runtime} with ${manager}:`);
+      console.log(summarize(results));
+      return;
+    }
     await addDatabase(candidate, project, results, SQLITE);
     await migrateFromDotenv(project, results, SQLITE);
     await checkPasses(project, results);
