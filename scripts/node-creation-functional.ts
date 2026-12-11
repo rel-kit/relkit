@@ -8,6 +8,7 @@
  */
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
+import { parseEnv as parseEnvFile } from "node:util";
 import { checkPasses, testsPass } from "./node-creation-commands.js";
 import { freePort, start, stop, waitForOk } from "./node-creation-process.js";
 import {
@@ -60,11 +61,13 @@ export class FunctionalSteps {
    * Runs one functional step and records its outcome.
    * @param name - Functional step.
    * @param body - The step; a thrown error fails it and is rethrown.
+   * @returns What the step returned.
    */
-  async run(name: FunctionalStep, body: () => Promise<unknown>): Promise<void> {
+  async run<T>(name: FunctionalStep, body: () => Promise<T>): Promise<T> {
     try {
-      await body();
+      const value = await body();
       this.outcomes.set(name, { name, outcome: "passed" });
+      return value;
     } catch (cause) {
       this.outcomes.set(name, { name, outcome: "failed" });
       throw cause;
@@ -82,6 +85,22 @@ export class FunctionalSteps {
         },
     );
   }
+}
+
+/**
+ * Creates the project as the `create` step alone, then runs the steps after it, so a later failure
+ * is recorded against its own step only.
+ * @param steps - Functional outcomes.
+ * @param create - Creates and installs the project.
+ * @param after - The steps after creation.
+ */
+export async function runFunctional<P>(
+  steps: FunctionalSteps,
+  create: () => Promise<P>,
+  after: (project: P, steps: FunctionalSteps) => Promise<void>,
+): Promise<void> {
+  const project = await steps.run("create", create);
+  await after(project, steps);
 }
 
 /**
@@ -130,18 +149,20 @@ async function serves(project: Project, results: StepResult[]): Promise<void> {
 }
 
 /**
- * Reads `KEY=value` lines with a value; comments, blank lines and empty values are skipped.
+ * Reads an env file with Node's own parser, then leaves out empty values. An empty value in
+ * `.env.example` (`REDIS_URL=`, `DATABASE_URL=`) marks a service connection the user fills in:
+ * passing it as an empty string would give `start` a connection no configured project has, while
+ * leaving it unset matches a project that has not configured that service, which the liveness
+ * check does not need.
  * @param text - Contents of an env file.
- * @returns The variables it sets.
+ * @returns The variables it sets to a value.
  */
 export function parseEnv(text: string): Record<string, string> {
-  const values: Record<string, string> = {};
-  for (const line of text.split("\n")) {
-    const match = /^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/u.exec(line);
-    const value = match?.[2]?.replace(/^(["'])(.*)\1$/u, "$2");
-    if (match?.[1] !== undefined && value !== undefined && value !== "") values[match[1]] = value;
-  }
-  return values;
+  return Object.fromEntries(
+    Object.entries(parseEnvFile(text)).filter(
+      (entry): entry is [string, string] => entry[1] !== undefined && entry[1] !== "",
+    ),
+  );
 }
 
 /**

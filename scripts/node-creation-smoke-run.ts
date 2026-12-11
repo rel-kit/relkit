@@ -9,9 +9,8 @@
  * registry it serves.
  *
  *   node smoke.mjs --package-manager npm|pnpm [--template minimal] [--require-no-bun] [--keep]
- *                  [--postgres <admin-url>] [--tests-only] [--functional --report <file>]
+ *                  [--postgres <admin-url>] [--functional --report <file>]
  *
- * `--tests-only` stops after the project's own tests, for templates the later steps do not fit.
  * `--functional` runs the steps every template supports without an outside service instead, and
  * writes which of them passed, failed or did not run to the `--report` file.
  */
@@ -32,7 +31,12 @@ import {
   type DatabaseSetup,
 } from "./node-creation-commands.js";
 import { devReadsDatabase } from "./node-creation-dev.js";
-import { FunctionalSteps, functionalSteps, writeReport } from "./node-creation-functional.js";
+import {
+  FunctionalSteps,
+  functionalSteps,
+  runFunctional,
+  writeReport,
+} from "./node-creation-functional.js";
 import { inspectorListens } from "./node-creation-inspector.js";
 import { flag, option, runCaptured } from "./node-creation-process.js";
 import { postgresLeg } from "./node-creation-postgres.js";
@@ -119,23 +123,21 @@ async function main(): Promise<void> {
   const results: StepResult[] = [];
   const runtime = `Node ${process.version}`;
   const functional = flag("functional") ? new FunctionalSteps() : undefined;
+  const reportPath = option("report");
+  if (functional !== undefined && reportPath === undefined)
+    throw new Error("--functional needs --report <file>.");
   try {
     if (functional !== undefined) {
-      await functional.run("create", () =>
-        createProject(candidate, manager, env, temporary, "smoke-app", results).then((project) =>
-          functionalSteps(project, results, functional),
-        ),
+      await runFunctional(
+        functional,
+        () => createProject(candidate, manager, env, temporary, "smoke-app", results),
+        (project) => functionalSteps(project, results, functional),
       );
       console.log(`\nSteps on ${runtime} with ${manager}:\n${summarize(results)}`);
       return;
     }
     const project = await createProject(candidate, manager, env, temporary, "smoke-app", results);
     await testsPass(project, results);
-    if (flag("tests-only")) {
-      console.log(`\nAll ${results.length} steps passed on ${runtime} with ${manager}:`);
-      console.log(summarize(results));
-      return;
-    }
     await addDatabase(candidate, project, results, SQLITE);
     await migrateFromDotenv(project, results, SQLITE);
     await checkPasses(project, results);
@@ -162,7 +164,13 @@ async function main(): Promise<void> {
     console.error(`\nSteps before the failure:\n${summarize(results)}`);
     throw cause;
   } finally {
-    if (functional !== undefined) await report(candidate, manager, functional);
+    // A failure to write the report is logged, so it never hides the smoke's own error or skips
+    // the cleanup below; the missing report then leaves this run out of the table.
+    if (functional !== undefined && reportPath !== undefined)
+      await report(candidate, manager, functional, reportPath).catch((cause: unknown) => {
+        console.error(`Writing the report failed: ${String(cause)}`);
+        process.exitCode = 1;
+      });
     await registry.close();
     if (!flag("keep")) await rm(temporary, { recursive: true, force: true });
     else console.log(`kept ${temporary}`);
@@ -174,14 +182,14 @@ async function main(): Promise<void> {
  * @param candidate - The prepared candidate.
  * @param manager - Package manager of the run.
  * @param functional - Outcomes of the functional steps.
+ * @param path - Report file.
  */
 async function report(
   candidate: Candidate,
   manager: "npm" | "pnpm",
   functional: FunctionalSteps,
+  path: string,
 ): Promise<void> {
-  const path = option("report");
-  if (path === undefined) throw new Error("--functional needs --report <file>.");
   const release = candidate.index.packages.find((entry) => entry.manifest.name === "create-relkit")
     ?.manifest.version;
   const steps = functional.list();

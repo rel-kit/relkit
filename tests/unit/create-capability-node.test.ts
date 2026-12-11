@@ -9,6 +9,7 @@ import {
   FUNCTIONAL_STEPS,
   FunctionalSteps,
   parseEnv,
+  runFunctional,
   type NodeCreationReport,
 } from "../../scripts/node-creation-functional.ts";
 import { templateDigest } from "../../scripts/release-create-evidence.ts";
@@ -129,8 +130,37 @@ test("the functional run records failed and never-reached steps", async () => {
     "not run",
   ]);
   expect(steps.list()[2]?.reason).toBe("an earlier step failed");
-  expect(parseEnv('# note\nLOG_LEVEL=info\nREDIS_URL=\nNAME="a b"\n')).toEqual({
+  // Node's parser reads quotes and comments; a connection left empty stays unset.
+  expect(parseEnv('# note\nLOG_LEVEL=info\nREDIS_URL=\nNAME="a b" # inline\n')).toEqual({
     LOG_LEVEL: "info",
     NAME: "a b",
   });
+});
+
+test("a failing typecheck is recorded against typecheck alone, never against create", async () => {
+  const steps = new FunctionalSteps();
+  const ran: string[] = [];
+  await expect(
+    runFunctional(
+      steps,
+      async () => "project",
+      async (project, after) => {
+        ran.push(project);
+        await after.run("tests", async () => {});
+        await after.run("check", async () => {});
+        await after.run("typecheck", async () => {
+          throw new Error("tsc exited with 2");
+        });
+      },
+    ),
+  ).rejects.toThrow("tsc exited with 2");
+  expect(ran).toEqual(["project"]);
+  expect(steps.list().map((step) => [step.name, step.outcome])).toEqual([
+    ["create", "passed"],
+    ["tests", "passed"],
+    ["check", "passed"],
+    ["typecheck", "failed"],
+    ["build", "not run"],
+    ["start and health", "not run"],
+  ]);
 });
