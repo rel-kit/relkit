@@ -12,20 +12,16 @@ import {
   supportedCreateTemplates,
 } from "../src/create-capabilities.js";
 import { applies, runtimeName } from "../src/create-capabilities-match.js";
-import { CREATE_TEMPLATES } from "../src/options.js";
 
-// Expectations come from the table itself: certification runs this file against the table it
-// has just rendered, which may record any template on Bun and on Node.
+// Expectations read the table's data, never `applies()`: certification runs this file against the
+// table it has just rendered, which may record any template on Bun and on Node. Versioning writes
+// every Bun entry with the same release and Bun identity, so the first one stands for them all.
 const identity = CREATE_CAPABILITY_TABLE.entries[0]!.identity;
-const recorded = [...CREATE_CAPABILITY_TABLE.entries, ...CREATE_CAPABILITY_TABLE.node];
-const tested = CREATE_TEMPLATES.filter((template) =>
-  recorded.some(
-    (entry) =>
-      entry.template === template &&
-      entry.examples &&
-      applies(entry, currentCreateCapabilityIdentity(template)),
-  ),
-);
+const bunProject = { ...identity, packageManager: "bun" } as const;
+/** Templates the table records on Bun, with examples. */
+const onBun = CREATE_CAPABILITY_TABLE.entries
+  .filter((entry) => entry.examples)
+  .map((entry) => entry.template);
 /** No release records a template without its examples, so this stays untested. */
 const untested = { template: "minimal", examples: false } as const;
 const supported = {
@@ -35,10 +31,22 @@ const supported = {
 
 describe("creation capability evidence", () => {
   it("reports the default combination as tested for the packaged release identity", () => {
-    expect(() => assertCreateCapability(supported)).not.toThrow();
+    expect(() => assertCreateCapability(supported, bunProject)).not.toThrow();
     expect(identity).toEqual(currentCreateCapabilityIdentity());
-    expect(tested).toContain("minimal");
-    expect([...supportedCreateTemplates({ examples: true })].sort()).toEqual([...tested].sort());
+    expect(onBun).toContain("minimal");
+    expect([...supportedCreateTemplates({ examples: true }, bunProject)].sort()).toEqual(
+      [...onBun].sort(),
+    );
+    // On Node, an npm project counts the templates the table records for that Node major.
+    for (const major of ["22", "24"]) {
+      const npmOnNode = { ...identity, bun: `node-${major}.1.0`, packageManager: "npm" } as const;
+      const onNode = CREATE_CAPABILITY_TABLE.node
+        .filter((entry) => entry.examples && entry.identity.node.split(".", 1)[0] === major)
+        .map((entry) => entry.template);
+      expect([...supportedCreateTemplates({ examples: true }, npmOnNode)].sort()).toEqual(
+        [...new Set(onNode)].sort(),
+      );
+    }
   });
 
   it("matches evidence by release, template and runtime major.minor", () => {
@@ -53,7 +61,7 @@ describe("creation capability evidence", () => {
     ).toBeUndefined();
     expect(checkCreateCapability(supported, { identity: { ...identity, bun: "1.4.4" } })).toEqual({
       code: "RELKIT_CREATE_UNTESTED",
-      message: expect.stringContaining("on Bun 1.4"),
+      message: expect.stringContaining("for a Bun project created on Bun 1.4"),
       docs: CREATE_UNTESTED_DOCS,
     });
     expect(
@@ -87,11 +95,11 @@ describe("creation capability evidence", () => {
       "Tested: template=minimal/examples=on",
     );
     expect(() => assertCreateCapability(supported, { ...identity, bun: "1.4.4" })).toThrow(
-      `Tested: none for RelKit ${identity.release} on Bun 1.4.`,
+      `Tested: none for RelKit ${identity.release} for a Bun project created on Bun 1.4.`,
     );
-    // On Node the refusal names Node; no release records Node 21.
+    // On Node the refusal names the project and Node; no release records Node 21.
     expect(() => assertCreateCapability(supported, { ...identity, bun: "node-21.7.0" })).toThrow(
-      `Tested: none for RelKit ${identity.release} on Node 21.7.`,
+      `Tested: none for RelKit ${identity.release} for an npm project created on Node 21.`,
     );
     expect(() => assertCreateCapability(supported, { ...identity, bun: "1.3.11" })).not.toThrow();
   });
@@ -116,10 +124,14 @@ describe("creation capability evidence", () => {
     expect(applies(CREATE_CAPABILITY_TABLE.entries[0]!, { ...identity, bun: "node-24.11.0" })).toBe(
       false,
     );
-    expect(runtimeName({ ...identity, bun: "node-24.11.0" })).toBe("Node 24.11");
+    expect(runtimeName({ ...identity, bun: "node-24.11.0" })).toBe(
+      "an npm project created on Node 24",
+    );
     expect(
       checkCreateCapability(supported, { identity: { ...identity, bun: "node-21.7.0" } })?.message,
-    ).toContain(`has not been tested with RelKit ${identity.release} on Node 21.7`);
+    ).toContain(
+      `has not been tested with RelKit ${identity.release} for an npm project created on Node 21`,
+    );
     for (const entry of CREATE_CAPABILITY_TABLE.node) {
       const major = entry.identity.node.split(".", 1)[0];
       expect(entry.identity.template).toBe(`default/v1/${entry.template}`);
@@ -130,16 +142,87 @@ describe("creation capability evidence", () => {
     }
   });
 
+  it("applies evidence only to the kind of project it measured", () => {
+    const release = "9.9.9";
+    const bunEntry = {
+      template: "minimal",
+      examples: true,
+      identity: { ...identity, release, bun: "1.3.10", template: "default/v1/minimal" },
+      templateDigest: "0".repeat(64),
+      freshEvidence: "fresh.json",
+      restartEvidence: "restart.json",
+    } as const;
+    const nodeEntry = (packageManager?: "npm" | "pnpm") =>
+      ({
+        template: "minimal",
+        examples: true,
+        identity: {
+          release,
+          node: "24.22.2",
+          template: "default/v1/minimal",
+          ...(packageManager === undefined ? {} : { packageManager }),
+        },
+        templateDigest: "0".repeat(64),
+        steps: ["create"],
+        smokeEvidence: "node.json",
+      }) as const;
+    // creator runtime, project package manager (undefined: the runtime's default), then whether
+    // Bun evidence, npm Node evidence, Node evidence recorded before the manager was, and pnpm
+    // Node evidence apply, and how a warning names the project.
+    const cases = [
+      ["1.3.11", undefined, true, false, false, false, "a Bun project created on Bun 1.3"],
+      ["1.3.11", "bun", true, false, false, false, "a Bun project created on Bun 1.3"],
+      ["1.3.11", "npm", false, false, false, false, "an npm project created on Bun 1.3"],
+      ["1.3.11", "pnpm", false, false, false, false, "a pnpm project created on Bun 1.3"],
+      ["1.4.0", "bun", false, false, false, false, "a Bun project created on Bun 1.4"],
+      ["node-24.11.0", undefined, false, true, true, false, "an npm project created on Node 24"],
+      ["node-24.11.0", "npm", false, true, true, false, "an npm project created on Node 24"],
+      ["node-24.11.0", "pnpm", false, false, false, true, "a pnpm project created on Node 24"],
+      ["node-24.11.0", "bun", false, false, false, false, "a Bun project created on Node 24"],
+      ["node-22.17.0", "npm", false, false, false, false, "an npm project created on Node 22"],
+    ] as const;
+    for (const [bun, packageManager, onBunEntry, npm, legacy, pnpm, name] of cases) {
+      const running = {
+        ...identity,
+        release,
+        bun,
+        template: "default/v1/minimal",
+        ...(packageManager === undefined ? {} : { packageManager }),
+      };
+      const label = `${bun} ${packageManager ?? "default"}`;
+      expect(applies(bunEntry, running), label).toBe(onBunEntry);
+      expect(applies(nodeEntry("npm"), running), label).toBe(npm);
+      expect(applies(nodeEntry(), running), label).toBe(legacy);
+      expect(applies(nodeEntry("pnpm"), running), label).toBe(pnpm);
+      expect(runtimeName(running), label).toBe(name);
+    }
+  });
+
+  it("checks the package manager given on the command line", () => {
+    // No release records an npm project created on Bun, so `bunx create-relkit
+    // --package-manager npm` is untested and the warning says which project.
+    expect(
+      checkCreateCapability({ ...supported, packageManager: "npm" }, { identity })?.message,
+    ).toBe(
+      `template=minimal/examples=on has not been tested with RelKit ${identity.release} for an npm project created on Bun 1.3. Creation continues; pass --strict to refuse untested combinations.`,
+    );
+    expect(checkCreateCapability({ ...supported, packageManager: "bun" }, { identity })).toBe(
+      undefined,
+    );
+    // An identity that names its manager keeps it.
+    expect(
+      checkCreateCapability(
+        { ...supported, packageManager: "npm" },
+        { identity: { ...identity, packageManager: "bun" } },
+      ),
+    ).toBeUndefined();
+    expect(supportedCreateTemplates({ examples: true, packageManager: "pnpm" }, identity)).toEqual(
+      [],
+    );
+  });
+
   it("filters partial interactive choices with the same table", () => {
     // An explicit identity is compared for each entry's own template, as the strict list is.
-    const onBun = CREATE_TEMPLATES.filter((template) =>
-      CREATE_CAPABILITY_TABLE.entries.some(
-        (entry) =>
-          entry.template === template &&
-          entry.examples &&
-          applies(entry, { ...identity, template: `default/v1/${entry.template}` }),
-      ),
-    );
     expect([...supportedCreateTemplates({ examples: true }, identity)].sort()).toEqual(
       [...onBun].sort(),
     );
@@ -150,7 +233,7 @@ describe("creation capability evidence", () => {
   });
 
   it("pins the measured source template bytes", () => {
-    for (const entry of recorded) {
+    for (const entry of [...CREATE_CAPABILITY_TABLE.entries, ...CREATE_CAPABILITY_TABLE.node]) {
       const root = join(import.meta.dirname, "../../../templates/default/v1", entry.template);
       expect(templateDigest(root), entry.template).toBe(entry.templateDigest);
     }

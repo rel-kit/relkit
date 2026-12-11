@@ -9,6 +9,7 @@ import manifest from "../package.json" with { type: "json" };
 import { CREATE_OPTION_DEFAULTS, type CreateOptions, type CreateTemplate } from "./options.js";
 import { applies, runtimeName, type RecordedCapability } from "./create-capabilities-match.js";
 import { entries, nodeEntries } from "./create-capabilities-recorded.js";
+import { creationPackageManager, type PackageManagerName } from "./package-manager.js";
 
 import type {
   CreateCapabilityTuple,
@@ -36,6 +37,10 @@ export const CREATE_CAPABILITY_TABLE = Object.freeze({
   entries,
   node: nodeEntries,
 });
+
+/** A complete creation choice, with the package manager when it was given. */
+type CheckedChoice = Pick<CreateOptions, "template" | "examples"> &
+  Readonly<{ packageManager?: PackageManagerName | undefined }>;
 
 /** Bun and Node evidence, compared alike by release and template. */
 const recorded: readonly RecordedCapability[] = [...entries, ...nodeEntries];
@@ -67,7 +72,7 @@ export function currentCreateCapabilityIdentity(
   const catalog = manifest.relkit.buildCatalog;
   return {
     release: manifest.version,
-    // Evidence is recorded per Bun line; on Node the line names Node and never matches it.
+    // Bun evidence matches the Bun line; on Node this names the Node version Node evidence matches.
     bun: process.versions.bun ?? `node-${process.versions.node}`,
     typescript: catalog.dependencies.typescript,
     packageCatalogDigest: createHash("sha256").update(JSON.stringify(catalog)).digest("hex"),
@@ -84,16 +89,16 @@ export function currentCreateCapabilityIdentity(
  * @throws CreateUntestedError when strict mode is set and the combination is untested.
  */
 export function checkCreateCapability(
-  options: Pick<CreateOptions, "template" | "examples">,
+  options: CheckedChoice,
   settings: { readonly strict?: boolean; readonly identity?: CreateCapabilityIdentity } = {},
 ): CreateCapabilityWarning | undefined {
-  const identity = settings.identity ?? currentCreateCapabilityIdentity(options.template);
+  const identity = projectIdentity(settings.identity, options.template, options.packageManager);
   if (supported(options, identity)) return undefined;
-  const runtime = runtimeName(identity);
-  const subject = `${formatTuple(options)} has not been tested with RelKit ${identity.release} on ${runtime}`;
+  const project = runtimeName(identity);
+  const subject = `${formatTuple(options)} has not been tested with RelKit ${identity.release} for ${project}`;
   if (settings.strict === true) {
     const tested =
-      testedTuples(identity).join(", ") || `none for RelKit ${identity.release} on ${runtime}`;
+      testedTuples(identity).join(", ") || `none for RelKit ${identity.release} for ${project}`;
     throw new CreateUntestedError(
       `${subject}, and --strict refuses untested combinations. Tested: ${tested}. See ${CREATE_UNTESTED_DOCS}`,
     );
@@ -112,8 +117,12 @@ export function checkCreateCapability(
  * @returns When current evidence covers the complete combination.
  */
 export function assertCreateCapability(
-  options: Pick<CreateOptions, "template" | "examples">,
-  identity: CreateCapabilityIdentity = currentCreateCapabilityIdentity(options.template),
+  options: CheckedChoice,
+  identity: CreateCapabilityIdentity = projectIdentity(
+    undefined,
+    options.template,
+    options.packageManager,
+  ),
 ): void {
   checkCreateCapability(options, { strict: true, identity });
 }
@@ -131,12 +140,10 @@ export function supportedCreateTemplates(
   return recorded
     .filter(
       (entry) =>
-        applies(
-          entry,
-          identity === undefined
-            ? currentCreateCapabilityIdentity(entry.template)
-            : { ...identity, template: templateIdentity(entry.template) },
-        ) && matchesPartial(entry, options),
+        applies(entry, {
+          ...projectIdentity(identity, entry.template, options.packageManager),
+          template: templateIdentity(entry.template),
+        }) && matchesPartial(entry, options),
     )
     .map((entry) => entry.template);
 }
@@ -148,8 +155,12 @@ export function supportedCreateTemplates(
  * @returns Whether current evidence covers this choice.
  */
 export function supported(
-  options: Pick<CreateOptions, "template" | "examples">,
-  identity: CreateCapabilityIdentity = currentCreateCapabilityIdentity(options.template),
+  options: CheckedChoice,
+  identity: CreateCapabilityIdentity = projectIdentity(
+    undefined,
+    options.template,
+    options.packageManager,
+  ),
 ): boolean {
   return recorded.some(
     (entry) =>
@@ -168,6 +179,27 @@ function testedTuples(identity: CreateCapabilityIdentity): readonly string[] {
   return recorded
     .filter((entry) => applies(entry, { ...identity, template: templateIdentity(entry.template) }))
     .map(formatTuple);
+}
+
+/**
+ * Completes an identity with the package manager of the project being created.
+ * @param identity - Explicit identity, or undefined for the running tool's.
+ * @param template - Public template choice, for the running tool's identity.
+ * @param packageManager - `--package-manager`, when given.
+ * @returns The identity, with the explicit identity's manager kept when it names one.
+ */
+function projectIdentity(
+  identity: CreateCapabilityIdentity | undefined,
+  template: CreateTemplate,
+  packageManager: PackageManagerName | undefined,
+): CreateCapabilityIdentity {
+  if (identity === undefined)
+    return {
+      ...currentCreateCapabilityIdentity(template),
+      packageManager: creationPackageManager(packageManager),
+    };
+  if (identity.packageManager !== undefined || packageManager === undefined) return identity;
+  return { ...identity, packageManager };
 }
 
 /**

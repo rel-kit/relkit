@@ -1,6 +1,7 @@
 /** Describes exact creation tuples and their recorded package, tool and template evidence identities. */
 
 import type { CreateOptions } from "./options.js";
+import type { PackageManagerName } from "./package-manager.js";
 
 /** Complete public creation combination. */
 export interface CreateCapabilityTuple {
@@ -24,6 +25,12 @@ export interface CreateCapabilityIdentity {
   readonly template: string;
   /** Prepared-input snapshot protocol version. */
   readonly snapshotProtocol: number;
+  /**
+   * Package manager of the project being created. Bun evidence applies only to a Bun project, and
+   * Node evidence only to a project of the manager it was measured with. When it is missing, a
+   * creator on Bun is taken to create a Bun project and a creator on Node an npm project.
+   */
+  readonly packageManager?: PackageManagerName;
 }
 
 /** Offered tuple backed by complete fresh and restart measurements for its template bytes. */
@@ -46,6 +53,8 @@ export interface CreateNodeCapabilityIdentity {
   readonly node: string;
   /** Exact source template directory identity. */
   readonly template: string;
+  /** Package manager the smoke created and ran the project with; missing means npm. */
+  readonly packageManager?: PackageManagerName;
 }
 
 /** Combination a functional smoke created and ran on Node with no Bun, and the steps that passed. */
@@ -66,6 +75,8 @@ export type PartialCreateCapability = Readonly<{
   template?: string;
   /** Optional example choice. */
   examples?: boolean;
+  /** Optional package manager choice; the invoking one when unset. */
+  packageManager?: PackageManagerName | undefined;
 }>;
 
 /** Coded notice that creation continues with a combination CI has not measured. */

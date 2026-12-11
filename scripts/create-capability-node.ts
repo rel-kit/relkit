@@ -55,7 +55,12 @@ export async function assembleNodeCapabilities(
       const entry: CreateNodeCapabilityEvidence = {
         template,
         examples: true,
-        identity: { release, node: outcome.report.node, template: `default/v1/${template}` },
+        identity: {
+          release,
+          node: outcome.report.node,
+          template: `default/v1/${template}`,
+          packageManager: outcome.report.manager,
+        },
         templateDigest: digest,
         steps: outcome.report.steps
           .filter((step) => step.outcome === "passed")

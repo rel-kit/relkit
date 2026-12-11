@@ -9,6 +9,7 @@ import {
   type CreateOptions,
 } from "./options.js";
 import { checkCreateCapability, supportedCreateTemplates } from "./create-capabilities.js";
+import { PACKAGE_MANAGERS, type PackageManagerName } from "./package-manager.js";
 import { createClackPromptDriver } from "./prompt-driver.js";
 import { GeneratorPrompt, generatorPromptLayer } from "./generator-prompt.js";
 import { domainTry } from "./generator-errors.js";
@@ -46,7 +47,10 @@ export const resolveCreateOptionsDetailsEffect = Effect.fn("CreateResolution.res
         prompted = true;
       }
       if (!has(output, "template")) {
-        const tested = supportedCreateTemplates({ examples: !output.includes("--no-examples") });
+        const tested = supportedCreateTemplates({
+          examples: !output.includes("--no-examples"),
+          packageManager: packageManagerChoice(output),
+        });
         const strict = output.includes("--strict");
         const templates = CREATE_TEMPLATES.filter((value) => !strict || tested.includes(value));
         if (templates.length === 0)
@@ -148,6 +152,20 @@ function positional(args: readonly string[]): string | undefined {
  */
 function has(args: readonly string[], name: string): boolean {
   return args.some((value) => value === `--${name}` || value.startsWith(`--${name}=`));
+}
+
+/**
+ * Reads a valid `--package-manager` value before the options are normalized.
+ * @param args - Literal flag and positional arguments.
+ * @returns The named package manager, or undefined when none or an invalid one is given.
+ */
+function packageManagerChoice(args: readonly string[]): PackageManagerName | undefined {
+  const index = args.findIndex(
+    (value) => value === "--package-manager" || value.startsWith("--package-manager="),
+  );
+  if (index < 0) return undefined;
+  const value = args[index]!.includes("=") ? args[index]!.split("=", 2)[1] : args[index + 1];
+  return PACKAGE_MANAGERS.find((name) => name === value);
 }
 
 /**

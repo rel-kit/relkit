@@ -90,7 +90,8 @@ test("only runs of the versioned release, Node major and template bytes that pas
   ]);
   expect(assembly.entries[0]).toMatchObject({
     examples: true,
-    identity: { release: "1.1.0", template: "default/v1/minimal" },
+    // The package manager is recorded, so the entry applies only to an npm project.
+    identity: { release: "1.1.0", template: "default/v1/minimal", packageManager: "npm" },
     smokeEvidence: "create-capabilities/1.1.0/node-22/minimal.json",
   });
   // A step that did not run is never claimed.

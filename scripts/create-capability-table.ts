@@ -236,7 +236,8 @@ async function render(): Promise<void> {
       ...assembly.entries.map((entry) => `- \`${entry.template}\`: tested`),
       ...assembly.omitted.map((item) => `- \`${item.template}\`: left out, ${item.reason}`),
       ...node.entries.map(
-        (e) => `- \`${e.template}\` on Node ${e.identity.node}: ${e.steps.join(", ")}`,
+        (e) =>
+          `- \`${e.template}\` with ${e.identity.packageManager ?? "npm"} on Node ${e.identity.node}: ${e.steps.join(", ")}`,
       ),
       ...node.omitted.map((o) => `- \`${o.template}\` on Node ${o.node}: left out, ${o.reason}`),
       "",

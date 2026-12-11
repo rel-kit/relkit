@@ -42,7 +42,7 @@ test("creation errors", () => {
   expect({
     code: created.status,
     stderr: created.stderr
-      .replace(/RelKit [\d.]+ on Bun [\d.]+/u, "<versions>")
+      .replace(/RelKit [\d.]+ for an? \w+ project created on \w+ [\d.]+/u, "<versions>")
       .replace(/Tested: [^ ]+\./u, "Tested: <combinations>.")
       .trim(),
   }).toMatchSnapshot();
