@@ -18,6 +18,14 @@ import { applies, runtimeName } from "../src/create-capabilities-match.js";
 // every Bun entry with the same release and Bun identity, so the first one stands for them all.
 const identity = CREATE_CAPABILITY_TABLE.entries[0]!.identity;
 const bunProject = { ...identity, packageManager: "bun" } as const;
+/**
+ * True on a versioned commit, where the table describes the bytes being released. With changesets
+ * pending, main has moved past the recorded release: an edited template or catalog no longer
+ * matches it, and versioning measures again and rewrites the table, so no hand re-pin is needed.
+ */
+const versioned = readdirSync(join(import.meta.dirname, "../../../.changeset")).every(
+  (name) => !name.endsWith(".md") || name === "README.md",
+);
 /** Templates the table records on Bun, with examples. */
 const onBun = CREATE_CAPABILITY_TABLE.entries
   .filter((entry) => entry.examples)
@@ -32,7 +40,6 @@ const supported = {
 describe("creation capability evidence", () => {
   it("reports the default combination as tested for the packaged release identity", () => {
     expect(() => assertCreateCapability(supported, bunProject)).not.toThrow();
-    expect(identity).toEqual(currentCreateCapabilityIdentity());
     expect(onBun).toContain("minimal");
     expect([...supportedCreateTemplates({ examples: true }, bunProject)].sort()).toEqual(
       [...onBun].sort(),
@@ -232,7 +239,11 @@ describe("creation capability evidence", () => {
     expect(supportedCreateTemplates({ examples: false }, identity)).toEqual([]);
   });
 
-  it("pins the measured source template bytes", () => {
+  it.skipIf(!versioned)("records the packaged release identity on a versioned commit", () => {
+    expect(identity).toEqual(currentCreateCapabilityIdentity());
+  });
+
+  it.skipIf(!versioned)("pins the measured source template bytes on a versioned commit", () => {
     for (const entry of [...CREATE_CAPABILITY_TABLE.entries, ...CREATE_CAPABILITY_TABLE.node]) {
       const root = join(import.meta.dirname, "../../../templates/default/v1", entry.template);
       expect(templateDigest(root), entry.template).toBe(entry.templateDigest);
