@@ -25,5 +25,17 @@ await step("Type fixtures", [
 ]);
 console.log("Type fixtures passed (public descriptor inference and boundary rejection).");
 
+// A project with Node's types and no Bun's, reading the published declarations (`tsc -b` emits them).
+await step("Node type fixtures", [
+  process.execPath,
+  "x",
+  "tsc",
+  "-p",
+  "tests/types/node/tsconfig.json",
+  "--pretty",
+  "false",
+]);
+console.log("Node type fixtures passed (types an npm or pnpm project on Node sees).");
+
 await step("Editor assertions", [process.execPath, "test", "./tests/editor"]);
 console.log("Editor assertions passed (suggestions and errors in the authoring APIs).");
