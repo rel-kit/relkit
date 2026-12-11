@@ -99,7 +99,8 @@ request. `tests/unit/docs-skill.test.ts` fails when the skill or the agent names
   without setup says so in a `Needs:` line that links the capability's setup.
 - Never invent or change a fact. Never drop a security or data-loss caveat, or a fact the tests or
   `apps/docs/evals/questions.yaml` assert. Log every other cut fact.
-- Before 1.0, a breaking change needs a changelog entry with `Before:` and `After:` code spans.
+- A breaking change of Core links its section of the migration guide from its changelog line, as
+  `WRITING.md` describes; `bun scripts/breaking-migrations.ts` checks it.
 
 ## References
 

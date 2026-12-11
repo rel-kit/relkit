@@ -46,12 +46,12 @@ are covered by the stability promise; Labs features can change in any release, c
 package or a Labs docs page.
 
 The [versioning and upgrades page](https://relkit.dev/docs/versioning) holds the stability policy,
-the 1.0 criteria and the target date. From 1.0, Core follows semantic versioning, and a deprecated
-Core API keeps working for one minor release with a `RELKIT_DEPRECATED_*` warning that names its
-replacement (use `deprecated()` from `relkit/diagnostics`). From 1.0, every breaking change ships
+the 1.0 criteria and the 1.0 release date. From 1.0, Core follows semantic versioning, and a
+deprecated Core API keeps working for one minor release with a `RELKIT_DEPRECATED_*` warning that
+names its replacement (use `deprecated()` from `relkit/diagnostics`). From 1.0, every breaking change ships
 with a `relkit migrate` rule and a changelog link to its section of a migration guide. Before 1.0, a
-breaking change that an approved change lists ships with a changelog entry that shows the old and
-the new form, and no rule or guide.
+breaking change that an approved change listed shipped with a changelog entry that showed the old
+and the new form, and no rule or guide.
 
 ## Stop-doing rules until 1.0
 
@@ -69,13 +69,12 @@ rules as the review checklist.
 
 ## Development
 
-RelKit is experimental, interfaces may change, and current consumers are the repository samples.
-Update affected samples directly within a scoped change; preserve data and applied migration
-history. The `0.9.0` release shipped with a `relkit migrate` migration and a
-[migration guide](https://relkit.dev/guides/upgrade/relkit-0-9). Later breaking changes before 1.0
-need only a changelog entry that shows the new form, and repository samples are rewritten by hand in
-the same change. Do not add legacy upgrade commands or compatibility layers merely to retain an
-experimental sample's old layout.
+RelKit is at 1.0: Core follows semantic versioning, and current consumers include the repository
+samples. Update affected samples directly within a scoped change; preserve data and applied
+migration history. A breaking change of Core waits for a major release and ships with a
+`relkit migrate` rule and its migration guide section, and repository samples are rewritten in the
+same change. Do not add legacy upgrade commands or compatibility layers merely to retain a sample's
+old layout.
 
 Pre-release and patched dependencies are listed with an owner and an exit plan in the
 [dependency policy](docs/dependencies.md).
@@ -111,6 +110,7 @@ and CI run. Rules without a check are advisory and say so.
 | Template copies of the app skill equal `.agents/skills/relkit`, the one hand-edited copy                         | `bun scripts/sync-app-skill.ts` in `bun run check`          |
 | Pre-release and patched dependencies are listed with an owner and an exit plan                                   | `bun scripts/dependency-policy.ts` in `bun run check`       |
 | `Bun.*` and `node:` code stays in runtime adapters; older call sites may only shrink                             | `bun scripts/portability.ts` in `bun run check`             |
+| Status sentences in docs pages, READMEs and skills match the released version                                    | `bun scripts/version-status.ts` in `bun run check`          |
 | Publishable changes carry a Changeset                                                                            | **Changeset coverage** job (CI)                             |
 | Pull requests pass `CI Gate` before merge                                                                        | Branch protection on `main`                                 |
 | This quickstart works from a clean checkout                                                                      | **Contributor quickstart** job (CI)                         |
