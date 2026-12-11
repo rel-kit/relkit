@@ -30,15 +30,19 @@ response and clean shutdown within the existing 30-second terminal deadline
 before updating the creation allow-list. Failed functional certification
 restores the previous allow-list and evidence and stops release PR generation.
 To repair a versioned candidate, run `bun scripts/certify-create.ts`; never copy
-an older release's reports or change their recorded version numbers.
+an older release's reports or change their recorded version numbers. On its own it
+measures only `minimal` and writes a table without the other templates; first download
+the `create-capability-table-<run>` artifact of the main CI run that verified the
+versioned commit into `test-results/creation-capability` to keep them.
 Failed reports remain at the path printed by the driver and are uploaded as
 workflow artifacts when automated versioning fails.
 The driver disposes of temporary measured projects after recording their results
 so certification does not accumulate twenty separate dependency installations.
 For a release-branch repair, dispatch the existing CI workflow on
 `changeset-release/main` with `certify_create=true`. Its optional certification
-job uploads passing candidate source and reports as a commit-specific artifact
-for review; it has read-only repository access. Regular CI checks remain required.
+job uploads the passing `minimal` reports and summary as a commit-specific artifact
+for review, not the table, which it would render without the other templates; it
+has read-only repository access. Regular CI checks remain required.
 Release readiness runs on free x64 Ubuntu with Turbo and Vitest limited to one
 worker and a 2 GiB Node heap cap. Version-2 `candidate-readiness` reports retain
 the strict one-second performance verdict in `summary` and record functional
