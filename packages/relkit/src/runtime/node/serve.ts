@@ -32,23 +32,26 @@ function withDeclaredBody(request: Request): Request {
   }
 }
 
-/** A `node:http` server answering through RelKit's Node adapter, and its WebSocket upgrades. */
+/**
+ * A `node:http` server answering through RelKit's Node adapter, and the WebSocket connections
+ * it upgraded, which `node:http` no longer tracks. Typed structurally so no `ws` type is exported.
+ * @internal
+ */
 export interface NodeAdapterServer {
   /** HTTP/1 server, not yet listening. */
   readonly server: Server;
-  /** Upgraded WebSocket connections; `node:http` no longer tracks them once upgraded. */
-  readonly sockets: WebSocketServer;
+  /** Upgraded WebSocket connections, which a forced stop terminates. */
+  readonly sockets: { readonly clients: ReadonlySet<{ terminate(): void }> };
 }
 
 /**
  * Builds the `node:http` server the Node listener serves on: Hono's Node server with `ws`
- * upgrades, bodiless requests kept bodiless, lingering close and client-error answers. The
- * `@relkit/testing` HTTP listener serves through it too, so tests use production's adapter.
+ * upgrades, bodiless requests kept bodiless, lingering close and client-error answers.
  * @param fetch - Handler answering each request.
  * @param hostname - Host used for a request that names none.
- * @returns The server, before it listens, and its WebSocket server.
+ * @returns The server, before it listens, and its `ws` server.
  */
-export function createNodeAdapterServer(fetch: RuntimeFetch, hostname?: string): NodeAdapterServer {
+function nodeAdapterServer(fetch: RuntimeFetch, hostname?: string) {
   const sockets = new WebSocketServer({ noServer: true });
   const server = createAdaptorServer({
     fetch: (request, bindings) =>
@@ -70,13 +73,25 @@ export function createNodeAdapterServer(fetch: RuntimeFetch, hostname?: string):
 }
 
 /**
+ * The Node listener's server for `@relkit/testing`'s HTTP listener, so tests answer through
+ * production's adapter. Not part of RelKit's supported API.
+ * @param fetch - Handler answering each request.
+ * @param hostname - Host used for a request that names none.
+ * @returns The server, before it listens, and its upgraded WebSocket connections.
+ * @internal
+ */
+export function createNodeAdapterServer(fetch: RuntimeFetch, hostname?: string): NodeAdapterServer {
+  return nodeAdapterServer(fetch, hostname);
+}
+
+/**
  * Starts a Node listener.
  * @param options - Address, port and fetch handler; Node does not cap body size at the listener,
  * so RelKit's body-limit middleware alone enforces `maxBodyBytes`.
  * @returns The bound server once it listens.
  */
 export async function serve(options: RuntimeServeOptions): Promise<RuntimeServer> {
-  const { server, sockets } = createNodeAdapterServer(options.fetch, options.hostname);
+  const { server, sockets } = nodeAdapterServer(options.fetch, options.hostname);
   await new Promise<void>((resolve, reject) => {
     server.once("error", reject);
     server.listen(options.port, options.hostname, () => {

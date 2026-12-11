@@ -6,7 +6,7 @@
  * destroys what is left and fails, as the Bun listener does.
  */
 import type { Server, ServerResponse } from "node:http";
-import { createNodeAdapterServer } from "relkit/runtime/node";
+import { createNodeAdapterServer, type NodeAdapterServer } from "relkit/runtime/node";
 
 /** Fetch-style handler the listener calls for every request. */
 export type NodeFetchHandler = (request: Request) => Response | Promise<Response>;
@@ -25,11 +25,6 @@ export interface NodeListener {
   readonly server: Server;
   /** Stops the server within `timeoutMs`, or forces it closed and rejects. */
   readonly stop: (timeoutMs: number) => Promise<void>;
-}
-
-/** Upgraded WebSocket connections, which the deadline terminates. */
-interface Terminable {
-  readonly clients: ReadonlySet<{ terminate(): void }>;
 }
 
 /**
@@ -84,7 +79,7 @@ export async function serveNode(
  */
 function stopNode(
   server: Server,
-  sockets: Terminable,
+  sockets: NodeAdapterServer["sockets"],
   inFlight: ReadonlySet<ServerResponse>,
   timeoutMs: number,
 ): Promise<void> {
