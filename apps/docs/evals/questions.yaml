@@ -156,6 +156,7 @@ questions:
       - Use invokeFunction for input and output validation, declared errors, nested invocation, and handler behavior
       - Use createTestApplication for discovered routes, mapped input, function invocation, and provider wiring
       - the generated test script runs bun test
+      - An npm or pnpm project runs vitest run on Node, no Bun needed
 
   # Configuration
   - id: config-application

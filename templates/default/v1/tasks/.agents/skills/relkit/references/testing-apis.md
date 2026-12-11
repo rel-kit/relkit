@@ -32,8 +32,16 @@ test("createOrder invokes pricing", async () => {
 });
 ```
 
+**Bun**
+
 ```sh title="Terminal — my-app"
 bun test tests/unit/orders.function.test.ts
+```
+
+**npm or pnpm**
+
+```sh title="Terminal — my-app"
+npx vitest run tests/unit/orders.function.test.ts
 ```
 
 ### Test the application boundary

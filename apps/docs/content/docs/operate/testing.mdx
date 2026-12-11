@@ -17,7 +17,8 @@ The `minimal` template has `@relkit/testing`. Other apps:
 
 <include>/_snippets/generated/installations/testing.mdx</include>
 
-The generated test script runs `bun test`, also in an app that runs on Node.
+The generated test script runs `bun test` in a Bun project. An npm or pnpm project runs `vitest run`
+on Node, no Bun needed: its tests import `test` and `expect` from `vitest` instead of `bun:test`.
 
 ## Test one function
 
@@ -31,9 +32,22 @@ Use `invokeFunction` for input and output validation, declared errors, nested in
   /_snippets/source/templates/default/v1/api/tests/unit/orders.function.test.ts
 </include>
 
+<Tabs>
+<Tab title="Bun">
+
 ```sh title="Terminal — my-app"
 bun test tests/unit/orders.function.test.ts
 ```
+
+</Tab>
+<Tab title="npm or pnpm">
+
+```sh title="Terminal — my-app"
+npx vitest run tests/unit/orders.function.test.ts
+```
+
+</Tab>
+</Tabs>
 
 ## Test the application boundary
 
@@ -68,9 +82,22 @@ Every capability and profile the graph needs gets a replacement: `createTestCach
 
 Start the built server ([Run your app on Node](/docs/operate/node)), then:
 
+<Tabs>
+<Tab title="Bun">
+
 ```sh title="Terminal — application root"
 RELKIT_TEST_SERVER_URL=http://127.0.0.1:3000 bun test tests/integration
 ```
+
+</Tab>
+<Tab title="npm or pnpm">
+
+```sh title="Terminal — application root"
+RELKIT_TEST_SERVER_URL=http://127.0.0.1:3000 npx vitest run tests/integration
+```
+
+</Tab>
+</Tabs>
 
 `testApp.http` now calls that server. This proves middleware, origin, cookies and transport.
 
