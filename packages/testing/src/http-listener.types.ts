@@ -13,12 +13,22 @@ export interface TestHttpListenerOptions {
   readonly closeTimeoutMs?: number;
 }
 
+/**
+ * The server behind a listener: `Bun.Server<undefined>` when Bun's types are loaded, as in a Bun
+ * project, and a `node:http` `Server` otherwise, as in an npm or pnpm project on Node. The check
+ * reads the ambient `Bun` global, the way `@types/node` types its own conditional globals, so a Bun
+ * project keeps the exact type it had.
+ */
+type TestHttpNativeServer = typeof globalThis extends { Bun: unknown }
+  ? Bun.Server<undefined>
+  : Server;
+
 /** Owned real server handle and native request/release boundary. */
 export interface TestHttpListener {
   readonly purpose: RealListenerPurpose;
   readonly url: URL;
-  /** The Bun server on Bun, the `node:http` server on Node. */
-  readonly server: Bun.Server<undefined> | Server;
+  /** `Bun.Server<undefined>` where Bun's types are loaded, `node:http`'s `Server` where they are not. */
+  readonly server: TestHttpNativeServer;
   readonly request: TestHttpRequest;
   readonly close: () => Promise<void>;
 }

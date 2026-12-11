@@ -237,7 +237,7 @@
   },
   "packages/testing/src/http-listener.types.ts": {
     "bun": 1,
-    "reason": "Bun.Server types the handle createTestHttpListener returns on Bun; it is erased at run time.",
-    "guard": "Type only; on Node the handle is a node:http Server."
+    "reason": "Bun.Server types the handle createTestHttpListener returns where Bun's types are loaded; it is erased at run time.",
+    "guard": "Type only; TestHttpNativeServer picks Bun.Server only when the ambient Bun global exists, and node:http's Server otherwise."
   }
 }

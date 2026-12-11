@@ -122,7 +122,10 @@ describe("createTestHttpListener on Node", () => {
     finish!();
     expect(await (await pending).text()).toBe("late");
     await expect(closing).resolves.toBeUndefined();
-    expect((listener.server as Server).listening).toBe(false);
+    // The workspace compiles with Bun's types, so the declared type is Bun's; narrow at run time.
+    const server: object = listener.server;
+    expect(server).toBeInstanceOf(Server);
+    expect(server instanceof Server ? server.listening : undefined).toBe(false);
   });
 
   it("forces the close and fails past its deadline", async () => {

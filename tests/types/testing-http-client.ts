@@ -57,3 +57,11 @@ const listener = await app.http.listen();
 const listened = await listener.request<Greeting>("/hello");
 const listenedMessage: string = (await listened.json()).message;
 void listenedMessage;
+
+// With Bun's types loaded, the listener's server is Bun's own, used with no narrowing.
+const bunServer: Bun.Server<undefined> = listener.server;
+const stopped: Promise<void> = listener.server.stop(true);
+const listenerPort: number | undefined = listener.server.port;
+void [bunServer, stopped, listenerPort];
+// @ts-expect-error node:http's `listening` is not a member of Bun's server
+void listener.server.listening;

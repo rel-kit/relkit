@@ -48,7 +48,10 @@ export async function createTestHttpListener(
     closing = native.stop(closeTimeoutMs);
     return closing;
   };
-  return Object.freeze({ purpose, url: native.url, server: native.server, request, close });
+  // The declared type follows the caller's ambient types: Bun's server where Bun's types are
+  // loaded, which is where this process runs Bun, and node:http's where they are not.
+  const server = native.server as TestHttpListener["server"];
+  return Object.freeze({ purpose, url: native.url, server, request, close });
 }
 
 /**

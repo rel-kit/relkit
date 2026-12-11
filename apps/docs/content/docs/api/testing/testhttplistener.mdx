@@ -18,14 +18,14 @@ Import from `@relkit/testing`. The [subpath index](/docs/api/testing) lists the 
 export interface TestHttpListener {
   readonly purpose: RealListenerPurpose;
   readonly url: URL;
-  /** The Bun server on Bun, the `node:http` server on Node. */
-  readonly server: Bun.Server<undefined> | Server;
+  /** `Bun.Server<undefined>` where Bun's types are loaded, `node:http`'s `Server` where they are not. */
+  readonly server: TestHttpNativeServer;
   readonly request: TestHttpRequest;
   readonly close: () => Promise<void>;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/http-listener.types.ts#L17)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/http-listener.types.ts#L27)
 
 ## Example
 
