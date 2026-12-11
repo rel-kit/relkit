@@ -4,6 +4,7 @@ import { rm } from "node:fs/promises";
 import { ownedNativePromise } from "@relkit/cli/tooling";
 import { createPackedProject, type preparePackedFixture } from "./packed-fixture.js";
 import { ReadinessBenchmark } from "./benchmark.service.js";
+import { shareServices } from "./compose-services.js";
 import { benchmarkReportEffect } from "./benchmark-report.js";
 import { packedProbeContract } from "./packed-probe-contract.js";
 import type { StartRequest } from "./benchmark.types.js";
@@ -70,7 +71,7 @@ export const measurePackedSet = Effect.fn("ReadinessBenchmark.measurePackedSet")
     (run) =>
       Effect.gen(function* () {
         let projectRoot = fixture.projectRoot;
-        if (set === "fresh" && run !== 1)
+        if (set === "fresh" && run !== 1) {
           projectRoot = yield* createPackedProject(
             fixture.temporary,
             fixture.registry,
@@ -78,6 +79,12 @@ export const measurePackedSet = Effect.fn("ReadinessBenchmark.measurePackedSet")
             fixture.examples,
             fixture.template,
           );
+          // The services run once, for the fixture; each fresh project uses them too.
+          const fresh = projectRoot;
+          yield* ownedNativePromise("benchmark.shareServices", () =>
+            shareServices(fixture.projectRoot, fresh),
+          );
+        }
         const attempt = yield* benchmarkReportEffect(
           benchmark,
           yield* packedStartRequest(projectRoot, backendPort, inspectorPort),

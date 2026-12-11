@@ -16,7 +16,11 @@ import {
   type CreateCapabilityEvidence,
   type CreateTemplate,
 } from "create-relkit";
-import { templateDigest, validateCreationReport } from "./release-create-evidence.js";
+import {
+  failureReason,
+  templateDigest,
+  validateCreationReport,
+} from "./release-create-evidence.js";
 import { pullTemplateImages } from "./local-images.js";
 
 /** One template's measurement outcome, written next to its reports. */
@@ -82,11 +86,7 @@ export async function measureTemplate(
     }
     result = { template, status: "tested", entry };
   } catch (error) {
-    result = {
-      template,
-      status: "untested",
-      reason: error instanceof Error ? error.message.split("\n", 1)[0]! : String(error),
-    };
+    result = { template, status: "untested", reason: failureReason(error) };
   }
   await writeFile(join(directory, "result.json"), JSON.stringify(result, null, 2) + "\n");
   return result;
@@ -171,7 +171,9 @@ async function main(): Promise<void> {
     if (template === undefined)
       throw new Error(`--template must be one of: ${CREATE_TEMPLATES.join("|")}`);
     const result = await measureTemplate(template, resultsDirectory);
-    console.log(`${template}: ${result.status === "tested" ? "tested" : result.reason}`);
+    if (result.status === "tested") console.log(`${template}: tested`);
+    // An annotation, so a template left out is visible on a job that still passes.
+    else console.log(`::warning title=${template} is untested::${result.reason}`);
     return;
   }
   if (mode === "merge") {

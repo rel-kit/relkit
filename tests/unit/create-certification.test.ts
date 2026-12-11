@@ -4,7 +4,11 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { certifyCreation } from "../../scripts/certify-create.ts";
-import { templateDigest, validateCreationReport } from "../../scripts/release-create-evidence.ts";
+import {
+  failureReason,
+  templateDigest,
+  validateCreationReport,
+} from "../../scripts/release-create-evidence.ts";
 import { entry, report } from "../fixtures/create-certification.ts";
 
 const root = resolve(import.meta.dir, "../..");
@@ -49,6 +53,31 @@ test("certification requires all original packed attempts and exact identities",
   const restart = report("restart");
   restart.preparationAttempt.sample.durationMs = 1_000;
   expect(() => validateCreationReport(restart, entry, "restart")).toThrow();
+});
+
+test("a rejected report's reason names the failed check and the values compared", () => {
+  const reason = (value: unknown) => {
+    try {
+      validateCreationReport(value, entry, "fresh");
+    } catch (error) {
+      return failureReason(error);
+    }
+    return "accepted";
+  };
+  // The CI failure of agent, fullstack and tasks: fresh projects after the first exited early.
+  const exited = report("fresh", true);
+  exited.readiness!.passed = false;
+  exited.attempts[1]!.sample.outcome = "child-exited";
+  exited.attempts[1]!.sample.exitCode = 1;
+  expect(reason(exited)).toBe(
+    "fresh readiness verdict (run 2: child-exited, exit code 1): expected true, got false",
+  );
+  const stale = report("fresh", true);
+  stale.fixture.version = "0.0.0";
+  expect(reason(stale)).toMatch(
+    /^check at release-create-evidence\.ts:\d+: expected "9\.9\.9", got "0\.0\.0"$/u,
+  );
+  expect(failureReason(new Error("docker pull failed (1)\nmore"))).toBe("docker pull failed (1)");
 });
 
 for (const failure of ["none", "performance", "measurement", "report", "final-check"] as const) {
