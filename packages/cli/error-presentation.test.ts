@@ -33,6 +33,9 @@ test("creation errors", () => {
       destination,
       "--template",
       "agent",
+      // No release records a template without its examples, so this stays untested whatever
+      // templates the table records.
+      "--no-examples",
       "--no-install",
       "--no-git",
       "--strict",

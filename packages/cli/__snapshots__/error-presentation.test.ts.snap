@@ -21,7 +21,7 @@ exports[`check errors 2`] = `
 exports[`creation errors 1`] = `
 {
   "code": 2,
-  "stderr": "RELKIT_CREATE_UNTESTED: template=agent/examples=on has not been tested with <versions>, and --strict refuses untested combinations. Tested: <combinations>. See https://relkit.dev/docs/errors/relkit-create-untested
+  "stderr": "RELKIT_CREATE_UNTESTED: template=agent/examples=off has not been tested with <versions>, and --strict refuses untested combinations. Tested: <combinations>. See https://relkit.dev/docs/errors/relkit-create-untested
   next: Pick a tested combination listed in the message, or continue without \`--strict\` and run the new project's \`check\` and \`dev\` scripts; most untested combinations work. If something fails, use the Bun version in the generated \`package.json\` \`packageManager\` field and report the warning line on the RelKit issue tracker.",
 }
 `;
