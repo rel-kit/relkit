@@ -160,6 +160,7 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
       "/docs/build/pdfs/fonts-and-images",
       "/docs/build/pdfs/blocks",
       "/docs/build/pdfs/preview",
+      "/docs/api/pdfs",
     ],
   ),
   labs(
@@ -213,8 +214,16 @@ export const LABS_SOURCES_BY_FEATURE: Readonly<Record<string, readonly string[]>
     "packages/testing/src/application-emails.ts",
     "packages/testing/src/emails-conformance.ts",
     "packages/testing/src/emails-conformance.types.ts",
+    "packages/cli/src/cli-help-add-templates.ts",
+    "packages/create-relkit/src/add-types.ts",
+    "packages/relkit/src/inspector-api/template-authority.ts",
   ],
-  PDFs: ["packages/relkit/src/graph/template-nodes.types.ts"],
+  PDFs: [
+    "packages/relkit/src/graph/template-nodes.types.ts",
+    "packages/cli/src/cli-help-add-templates.ts",
+    "packages/create-relkit/src/add-types.ts",
+    "packages/relkit/src/inspector-api/template-authority.ts",
+  ],
 };
 
 /**

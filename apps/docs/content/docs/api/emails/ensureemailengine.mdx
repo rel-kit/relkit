@@ -18,11 +18,12 @@ Import from `relkit/emails/runtime`. The [subpath index](/docs/api/emails) lists
 declare const ensureEmailEngine: () => Promise<EmailEngine>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/emails/engine.ts#L62)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/emails/engine.ts#L63)
 
 ## Throws
 
-EmailEngineMissingError naming each package that does not load.
+EmailEngineMissingError naming each package that does not resolve; the package's own
+error when an installed package fails to load.
 
 ## Example
 

@@ -35,6 +35,8 @@ export default ${artifact.binding};
  * @param artifact - Its id, binding and path.
  * @param template - The template name to set, when it differs from the file name.
  * @returns The source of `pdfs/<name>.pdf.ts`.
+ * @remarks The field is `text`, not `body`: the Inspector redacts content-named keys such as
+ * `body` from graph responses, which would drop the field from the preview form.
  */
 export function pdfDescriptorSource(artifact: DomainArtifact, template?: string): string {
   return `import { definePdf } from "relkit/pdfs";
@@ -42,12 +44,12 @@ import { s } from "relkit/schema";
 
 const ${artifact.binding} = definePdf({
   id: "${artifact.id}",
-  input: s.object({ title: s.string(), body: s.string() }),
+  input: s.object({ title: s.string(), text: s.string() }),
   size: "a4",
   filename: ({ title }) => \`\${title.toLowerCase().replaceAll(" ", "-")}.pdf\`,
   // Named inputs for the Inspector and for \`relkit check\`; the first one loads by default.
   examples: {
-    first: { title: "Hello", body: "The first page." },
+    first: { title: "Hello", text: "The first page." },
   },${templateLine(template)}
 });
 
@@ -91,7 +93,7 @@ export default function ${component(artifact)}(props: TemplateProps<"${artifact.
   return (
     <main tw="p-10 text-zinc-900">
       <h1 tw="text-2xl font-semibold">{props.title}</h1>
-      <p tw="mt-4">{props.body}</p>
+      <p tw="mt-4">{props.text}</p>
     </main>
   );
 }

@@ -120,6 +120,8 @@ function generatedInvoke() {
     const runtimeOwner = { track: (task) => task };
     const targetFor = () => undefined, createDependencySources = () => ({});
     const recordObservedEdge = () => undefined;
+    // The database source runs beside the invocation source; this host has no database service.
+    const withDatabaseSessions = (_request, run) => run();
     ${SERVER_INVOCATION_SOURCE}
     return invokeHttp;
   `,

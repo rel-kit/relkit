@@ -139,7 +139,7 @@ const verifyRevokedChannel = Effect.fn("GeneratedProtection.revoke")(function* (
   });
   yield* scaffoldNative("protection.signout.body", () => response.arrayBuffer());
   expect(response.status).toBe(200);
-  // The subscription itself is refused: the old identity never opens a stream.
+  // The stream itself is refused: the old identity never opens one.
   const client = yield* protectionClient(host, owner);
   yield* scaffoldNative("protection.stream.revoked", async () => {
     await expect(

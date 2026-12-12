@@ -279,6 +279,7 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_INSPECTOR_ACTIONS_UNAVAILABLE`](/docs/errors/relkit-inspector-actions-unavailable)                               | Inspector actions are not available                                  |
 | [`RELKIT_INSPECTOR_API_VERSION_UNSUPPORTED`](/docs/errors/relkit-inspector-api-version-unsupported)                       | Inspector API version not supported                                  |
 | [`RELKIT_INSPECTOR_APPROVAL_STATE_INELIGIBLE`](/docs/errors/relkit-inspector-approval-state-ineligible)                   | Approval is no longer pending                                        |
+| [`RELKIT_INSPECTOR_EMAIL_SEND_UNCONFIRMED`](/docs/errors/relkit-inspector-email-send-unconfirmed)                         | Test email was not confirmed                                         |
 | [`RELKIT_INSPECTOR_ENVIRONMENT_MISMATCH`](/docs/errors/relkit-inspector-environment-mismatch)                             | Inspector is pointed at another environment                          |
 | [`RELKIT_INSPECTOR_GENERATION_NOT_ACTIVE`](/docs/errors/relkit-inspector-generation-not-active)                           | App changed since the Inspector loaded                               |
 | [`RELKIT_INSPECTOR_GRAPH_UNAVAILABLE`](/docs/errors/relkit-inspector-graph-unavailable)                                   | App graph is not available                                           |
@@ -428,6 +429,12 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_OBSERVABILITY_UNAVAILABLE`](/docs/errors/relkit-observability-unavailable)                                       | Observability data is not available                                  |
 | [`RELKIT_OUTPUT_VALIDATION`](/docs/errors/relkit-output-validation)                                                       | Output is invalid                                                    |
 | [`RELKIT_PATH_INVALID`](/docs/errors/relkit-path-invalid)                                                                 | Route or middleware path is invalid                                  |
+| [`RELKIT_PDF_BLOCK_REGISTRY_UNREACHABLE`](/docs/errors/relkit-pdf-block-registry-unreachable)                             | The pdfcn block could not be read                                    |
+| [`RELKIT_PDF_CHARACTER_UNCOVERED`](/docs/errors/relkit-pdf-character-uncovered)                                           | A PDF has characters no font draws                                   |
+| [`RELKIT_PDF_ENGINE_MISSING`](/docs/errors/relkit-pdf-engine-missing)                                                     | The PDF engine is missing or not the supported version               |
+| [`RELKIT_PDF_ENGINE_NOT_LOADED`](/docs/errors/relkit-pdf-engine-not-loaded)                                               | A PDF component rendered outside RelKit                              |
+| [`RELKIT_PDF_FONT_MISSING`](/docs/errors/relkit-pdf-font-missing)                                                         | A PDF names a font family no file provides                           |
+| [`RELKIT_PDF_IMAGE_UNAVAILABLE`](/docs/errors/relkit-pdf-image-unavailable)                                               | A PDF draws an image RelKit cannot read                              |
 | [`RELKIT_PDF_TEMPLATE_MISSING`](/docs/errors/relkit-pdf-template-missing)                                                 | A PDF has no template file                                           |
 | [`RELKIT_PENDING_CAPACITY`](/docs/errors/relkit-pending-capacity)                                                         | Too many pending job submissions                                     |
 | [`RELKIT_PENDING_RECOVERY_UNAVAILABLE`](/docs/errors/relkit-pending-recovery-unavailable)                                 | Pending job cannot be retried                                        |

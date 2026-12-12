@@ -1,6 +1,6 @@
 /** Keeps every scaffold command reachable through authored instructions and generated command options. */
 import { expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { getCliHelpModel } from "@relkit/cli/help";
 import { guideRelations } from "../scripts/guide-catalog.js";
@@ -33,7 +33,12 @@ test("every add command has a guide and complete CLI reference without inline op
       destination,
       `${command.name}: link to its Learn or Modules creation page`,
     ).toBeDefined();
-    const page = readFileSync(resolve(content, `${destination!.slice(1)}.mdx`), "utf8");
+    // A group's overview is its folder's index page, such as /docs/build/emails.
+    const leaf = resolve(content, `${destination!.slice(1)}.mdx`);
+    const page = readFileSync(
+      existsSync(leaf) ? leaf : resolve(content, destination!.slice(1), "index.mdx"),
+      "utf8",
+    );
     const example = [...page.matchAll(/<include\b[^>]*\bsource="([^"]+)"/g)].find((match) => {
       if (command.name === "job") return match[1]!.includes("/jobs/");
       if (command.name === "transform") return match[1]!.includes("/transforms/");

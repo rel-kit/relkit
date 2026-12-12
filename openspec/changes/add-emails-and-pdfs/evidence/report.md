@@ -298,3 +298,37 @@ id `010001a26a579e20-2c75c494-9693-4fe3-88ee-575bdc5ee8c0-000000`. Credentials w
 - Bun 1.3.10 cannot import `react-dom/server` from react-dom 19.3.1 under `NODE_ENV=production`
   ("Expected CommonJS module to have a function wrapper"); 19.2.x loads. The smoke pins React
   19.2.4 until Bun fixes it; RelKit now surfaces that error instead of "not installed".
+
+## 9.7: one project from a packed build (2026-12-12)
+
+The checkout was packed with `preparePackedFixture` (`scripts/dev-readiness/packed-fixture.ts`),
+`api` template, with `@relkit/resend` and `@relkit/inspector`, and served from its local registry.
+In the created project, from the installed CLI:
+
+- `relkit add email welcome --service hello --provider resend`, `relkit add pdf invoice --service hello`
+  and `relkit add inspector` passed, then `relkit check` (only `RELKIT_EMAIL_LOCAL_OUTBOX` as
+  information) and the typecheck.
+- A `sendWelcome` function renders `context.pdfs.invoice` and sends `context.emails.welcome` with the
+  PDF in `attachments`, behind `POST /welcome`; a `renderCheck` function renders both without sending,
+  behind `GET /render-check`.
+- `relkit dev` (`PORT=3400`): `POST /welcome` returned `outbox_…`; `.relkit/state/emails/outbox.json`
+  holds `hello.welcome`, status `sent`, subject `Hello, Ada`, one attachment `welcome-pack.pdf`,
+  `application/pdf`, 8370 bytes, starting `%PDF-`.
+- `relkit inspector --port 3215`: the Emails page renders `hello.welcome` (`Hello, Ada`, 1.2 KB of
+  HTML) and its Outbox tab lists the send; the PDFs page renders `hello.invoice` (one A4 page, 7.9 KB).
+- `relkit build`, then `relkit start` with `PORT=3400` and a dummy `RESEND_API_KEY`:
+  `GET /render-check` returned subject `Hello, Ada`, 1180 bytes of HTML, `welcome-pack.pdf`, `%PDF-`,
+  8370 bytes. `/_relkit/v1/emails`, `/pdfs` and `/functions` answer 404 on the public port.
+
+The run found two defects, fixed in this change:
+
+- The Inspector's Emails and PDFs pages said "The emails API is unavailable": `requiresDeferredTransport`
+  (`packages/relkit/src/runtime-hono/prepared-app.ts`) loads the inspection transport only for listed
+  collections, and `emails` and `pdfs` were missing, so the requests reached the application's 404.
+  The development front's block (`packages/cli/src/supervisor/proxy-inspection.ts`) gained the same two.
+  `packages/relkit/tests/runtime-hono/prepared-app.test.ts` covers both paths.
+- The PDF preview failed with `RELKIT_INSPECTOR_ACTION_FAILED`: graph responses redact content-named
+  keys such as `body`, so the scaffolded PDF's `body` field vanished from the form and its input failed
+  validation. `relkit add pdf` now scaffolds `text`. The project above was edited the same way by hand,
+  since it was packed before the rename. Any email or PDF whose input has a field named `body`,
+  `content`, `result` or another redacted key still loses it in the Inspector; that is left open.

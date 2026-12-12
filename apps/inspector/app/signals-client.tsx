@@ -170,7 +170,7 @@ export function SignalsClient() {
           history.nextCursor !== undefined && go({ filters, limit, cursor: history.nextCursor })
         }
       />
-      <RuntimeStatus telemetryOnly />
+      <RuntimeStatus />
     </div>
   );
 }
