@@ -8,7 +8,8 @@
  *   git diff ... | bun scripts/ci-scope.ts --base   only the jobs every pull request runs (ci-local.ts)
  *
  * With `CI_LANE=fast` (a pull request without the `ci:full` label) a pull request runs its fast lane
- * (`fastLane`); the run on main after the merge still runs every job.
+ * (`fastLane`); the run on main after the merge still runs every job. With `EVENT=push` the run on
+ * main leaves out the benchmark and the quickstart (`mainPush`), which the nightly and manual runs keep.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -140,6 +141,16 @@ export function fastLane(scope: CiScope, paths: readonly string[]): CiScope {
   return { ...base, groups };
 }
 
+/**
+ * The run of a push to main: every job but the development-loop benchmark and the contributor
+ * quickstart, the two longest. Release reads neither: it needs a passing main run, and the reference
+ * benchmark comes from a manual run (RELEASE_CHECKLIST.md). The nightly and manual runs keep both.
+ * @param scope - Selection. @returns The selection without them.
+ */
+export function mainPush(scope: CiScope): CiScope {
+  return { ...scope, benchmark: false, quickstart: false };
+}
+
 /** @param scope - Selection. @returns Its workflow output lines. */
 export function outputLines(scope: CiScope): readonly string[] {
   return [
@@ -173,7 +184,9 @@ if (import.meta.main) {
   const scope =
     pull !== undefined && process.env.CI_LANE === "fast"
       ? fastLane(selected, pull.paths)
-      : selected;
+      : pull === undefined && process.env.EVENT === "push"
+        ? mainPush(selected)
+        : selected;
   const printed = process.argv.includes("--base") ? baseScope(scope) : scope;
   console.log(outputLines(printed).join("\n"));
 }

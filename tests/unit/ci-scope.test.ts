@@ -2,7 +2,14 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { baseScope, ciScope, fastLane, outputLines, type CiScope } from "../../scripts/ci-scope.ts";
+import {
+  baseScope,
+  ciScope,
+  fastLane,
+  mainPush,
+  outputLines,
+  type CiScope,
+} from "../../scripts/ci-scope.ts";
 import { CI_GROUPS, CI_GROUPS_BY_PATH, NOT_MEASURED_PATHS } from "../../scripts/ci-scope-table.ts";
 import { suiteNames } from "../../scripts/maturity-workflows.ts";
 import { RELEASE_BRANCH } from "../../scripts/release-pr-scope.ts";
@@ -388,4 +395,13 @@ test("the fast lane of a pull request keeps the base jobs and its own database j
   };
   const versionOnly = ciScope(root, release);
   expect(fastLane(versionOnly, release.paths)).toEqual(versionOnly);
+});
+
+test("a push to main runs every job but the benchmark and the quickstart", () => {
+  const main = mainPush(ciScope(root, undefined));
+  expect(main).toMatchObject({ full: true, benchmark: false, quickstart: false });
+  expect(groups(main)).toEqual([...CI_GROUPS]);
+  expect(main.core).toBe(true);
+  // Every job on the workflow's own nightly and manual runs.
+  expect(read(".github/workflows/checks.yml")).toContain("schedule:");
 });

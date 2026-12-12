@@ -92,7 +92,8 @@ A pull request runs a fast lane in about five minutes: the static checks, the ty
 focused tests, plus the workflow checks or a database job when it changes their paths. A change to
 root Markdown files, `docs/` or `openspec/` alone leaves out the workspace type-check and the
 focused tests. Add the `ci:full` label to run every job your paths can affect. `main` runs every
-job after the merge.
+job after the merge but the development-loop benchmark and the contributor quickstart, which run
+nightly.
 `scripts/ci-scope-table.ts` maps paths to jobs, and the `ci:full` run follows it; a path in no row
 selects every job. Add a row only when nothing a left-out job runs reads the path, and a job only
 with its condition on the scope.

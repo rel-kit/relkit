@@ -7,6 +7,9 @@ on:
     types: [opened, synchronize, reopened, labeled]
   push:
     branches: [main]
+  # Every job, the benchmark and the quickstart included, which a push to main leaves out.
+  schedule:
+    - cron: "41 1 * * *"
   workflow_dispatch:
     inputs:
       certify_create:
