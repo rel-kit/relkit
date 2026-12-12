@@ -77,7 +77,10 @@ export const runBundleProcess = Effect.fn("Project.bundleProcess")(function* (
       `--target=${runtime}`,
       "--format=esm",
       ...externals.map((name) => `--external=${name}`),
-      ...(development ? ["--sourcemap=inline"] : ["--minify", "--sourcemap=none"]),
+      // `--production` minifies and compiles JSX (email and PDF templates) for React's production
+      // runtime; `--minify` alone emits `jsxDEV`, which `react/jsx-dev-runtime` leaves undefined when
+      // the server runs with NODE_ENV=production. `--env=disable` keeps NODE_ENV read at run time.
+      ...(development ? ["--sourcemap=inline"] : ["--production", "--sourcemap=none"]),
       "--env=disable",
       ...(inventory === undefined ? [] : [`--metafile=${join(directory, inventory)}`]),
       ...(inventory === undefined

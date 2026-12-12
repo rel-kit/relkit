@@ -55,7 +55,8 @@ const ENGINE_PACKAGES = ["react", "react-dom", "react-email"] as const;
 /**
  * Loads the engine at server start, so a missing package fails startup rather than the first send.
  * @returns The engine.
- * @throws EmailEngineMissingError naming each package that does not load.
+ * @throws EmailEngineMissingError naming each package that does not resolve; the package's own
+ *   error when an installed package fails to load.
  * @example await ensureEmailEngine();
  * @experimental Emails are Labs and can change in any release.
  */
@@ -66,7 +67,25 @@ export async function ensureEmailEngine(): Promise<EmailEngine> {
     import("react-dom/server"),
     import("react-email"),
   ]);
-  const missing = ENGINE_PACKAGES.filter((_, index) => results[index]?.status === "rejected");
-  if (missing.length > 0) throw new EmailEngineMissingError(missing);
+  const failures = results.flatMap((result, index) =>
+    result.status === "rejected" ? [{ name: ENGINE_PACKAGES[index]!, cause: result.reason }] : [],
+  );
+  // An installed package that fails to load is not missing: surface its own error.
+  const broken = failures.find((failure) => !notFound(failure.cause));
+  if (broken !== undefined) throw broken.cause;
+  if (failures.length > 0)
+    throw new EmailEngineMissingError(failures.map((failure) => failure.name));
   return loadEmailEngine();
+}
+
+/** Whether an import failed because the package does not resolve, on Bun and on Node. */
+function notFound(error: unknown, depth = 0): boolean {
+  const { code, message, cause } = (error ?? {}) as {
+    code?: unknown;
+    message?: unknown;
+    cause?: unknown;
+  };
+  if (code === "ERR_MODULE_NOT_FOUND" || code === "MODULE_NOT_FOUND") return true;
+  if (typeof message === "string" && /Cannot find (module|package)/.test(message)) return true;
+  return cause !== undefined && depth < 3 && notFound(cause, depth + 1);
 }

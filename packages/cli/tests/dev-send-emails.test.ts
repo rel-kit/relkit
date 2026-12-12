@@ -132,6 +132,8 @@ async function dev(options: {
     if (build.exitCode !== 0) throw new Error(build.stderr.toString());
     // The built server must render without the source tree.
     await rename(join(root, "src"), join(root, "src.moved"));
+    // A deployed server runs in production, where React's JSX dev runtime exports no jsxDEV.
+    env.NODE_ENV = "production";
   }
   const child = Bun.spawn(
     [
