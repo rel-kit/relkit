@@ -27,6 +27,7 @@ export const SKILL_USES: Readonly<Record<string, SkillUse>> = {
   "relkit-deploy": { path: "packages/cli/src/commands/docker.ts" },
   "relkit-docs": { path: "apps/docs" },
   streamdown: { dependency: "streamdown" },
+  traits: { dependency: "traits" },
   turborepo: { dependency: "turbo" },
   "typescript-async-patterns": { dependency: "typescript" },
   "typescript-pro": { dependency: "typescript" },
