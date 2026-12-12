@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+## 1.1.0 (2026-12-12)
+
+### New
+
+- a project created with `--package-manager npm` or `pnpm` runs its tests with Vitest on Node, so `npm run test` works with no Bun installed. Its test scripts run `vitest run`, its test files import from `vitest` instead of `bun:test`, `@types/node` and `vitest` replace `@types/bun`, a `vitest.config.ts` resolves the `@app/*` alias, and npm projects pin `vitest` in `overrides`, without which npm 10 (Node 22's) fails to install. Bun projects keep `bun test`.
+- `createTestHttpListener` and `testApp.http.listen()` work on Node, on a `node:http` server, with the same handle and close behaviour as on Bun. The type of the handle's `server` is unchanged for Bun projects, `Bun.Server<undefined>`; in a project without Bun's types, such as an npm or pnpm project on Node, it is the `node:http` `Server`.
+- creating any template on Bun, not only `minimal`, and on Node 22 or 24 no longer prints `RELKIT_CREATE_UNTESTED` once CI tested that template for the release; `CREATE_CAPABILITY_TABLE.node` lists the Node results.
+
+### Fixed
+
+- `RELKIT_CREATE_UNTESTED` counts a combination as tested only for the kind of project CI measured, a Bun project created on Bun or an npm project created on Node, so `bunx create-relkit --package-manager npm`, `npx create-relkit --package-manager bun` and pnpm projects now warn, and the message names the project, for example "for an npm project created on Bun 1.3".
+- `supportedCreateTemplates(options, identity)` compares each recorded template under its own template identity, so an explicit identity lists every tested template instead of only the one it names.
+- the `RELKIT_CREATE_UNTESTED` page says what CI tests on Bun and on Node before each release, and what counts as tested.
+- the app skill's upgrade steps describe the 1.0 versioning rule.
+- `CREATE_UNTESTED_DOCS` and the `RELKIT_CREATE_UNTESTED` warning link to `https://relkit.dev/docs/errors/relkit-create-untested`, the page's own address, instead of an old address that redirects there.
+
 ## 1.0.0 (2026-12-10)
 
 RelKit 1.0.0 is the first stable release. From here Core follows semantic versioning: a breaking change of Core waits for a major release; a deprecated Core API keeps working for one minor release and warns with a coded `RELKIT_DEPRECATED_*` warning; and every breaking change ships with a `relkit migrate` rule and a section of a migration guide. Labs features, marked `@experimental`, can still change in any release. [Core and Labs](https://relkit.dev/docs/maturity) lists which is which, and [Versioning and upgrades](https://relkit.dev/docs/versioning) holds the policy and the 1.0 criteria as they were measured.

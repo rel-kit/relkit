@@ -223,7 +223,7 @@
     },
     "integrations/packages/ai-sdk": {
       "name": "@relkit/ai-sdk",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "dependencies": {
         "relkit": "workspace:*",
       },
@@ -238,7 +238,7 @@
     },
     "integrations/packages/inngest": {
       "name": "@relkit/inngest",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "dependencies": {
         "relkit": "workspace:*",
       },
@@ -254,7 +254,7 @@
     },
     "integrations/packages/langchain": {
       "name": "@relkit/langchain",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "dependencies": {
         "@cfworker/json-schema": "4.1.1",
         "effect": "catalog:",
@@ -301,7 +301,7 @@
     },
     "integrations/packages/mongodb": {
       "name": "@relkit/mongodb",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "dependencies": {
         "@mikro-orm/core": "catalog:",
         "@mikro-orm/migrations-mongodb": "catalog:",
@@ -315,7 +315,7 @@
     },
     "integrations/packages/mysql": {
       "name": "@relkit/mysql",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "dependencies": {
         "@mikro-orm/core": "catalog:",
         "@mikro-orm/mysql": "catalog:",
@@ -328,14 +328,14 @@
     },
     "integrations/packages/otlp": {
       "name": "@relkit/otlp",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "dependencies": {
         "relkit": "workspace:*",
       },
     },
     "integrations/packages/postgres": {
       "name": "@relkit/postgres",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "dependencies": {
         "@effect/sql-pg": "catalog:",
         "@mikro-orm/core": "catalog:",
@@ -350,7 +350,7 @@
     },
     "integrations/packages/redis": {
       "name": "@relkit/redis",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "dependencies": {
         "ioredis": "5.11.1",
         "relkit": "workspace:*",
@@ -361,7 +361,7 @@
     },
     "integrations/packages/s3": {
       "name": "@relkit/s3",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "dependencies": {
         "relkit": "workspace:*",
       },
@@ -371,7 +371,7 @@
     },
     "integrations/packages/sentry": {
       "name": "@relkit/sentry",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "dependencies": {
         "relkit": "workspace:*",
       },
@@ -390,7 +390,7 @@
     },
     "integrations/packages/trigger": {
       "name": "@relkit/trigger",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "dependencies": {
         "relkit": "workspace:*",
       },
@@ -406,7 +406,7 @@
     },
     "packages/better-auth": {
       "name": "@relkit/better-auth",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "dependencies": {
         "@relkit/client": "workspace:*",
         "effect": "catalog:",
@@ -430,7 +430,7 @@
     },
     "packages/cli": {
       "name": "@relkit/cli",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "bin": {
         "relkit": "./dist/bin.js",
       },
@@ -462,7 +462,7 @@
     },
     "packages/client": {
       "name": "@relkit/client",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "dependencies": {
         "@opentelemetry/api": "1.9.1",
         "@orpc/client": "catalog:",
@@ -492,7 +492,7 @@
     },
     "packages/create-relkit": {
       "name": "create-relkit",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "bin": {
         "create-relkit": "./dist/bin.js",
       },
@@ -508,7 +508,7 @@
     },
     "packages/inspector": {
       "name": "@relkit/inspector",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "bin": {
         "relkit-inspector": "./dist/bin.js",
       },
@@ -532,7 +532,7 @@
     },
     "packages/relkit": {
       "name": "relkit",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "bin": {
         "relkit": "./dist/launcher/bin.js",
       },
@@ -596,7 +596,7 @@
     },
     "packages/testing": {
       "name": "@relkit/testing",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "dependencies": {
         "@electric-sql/pglite": "0.6.0",
         "@electric-sql/pglite-pgvector": "0.1.1",

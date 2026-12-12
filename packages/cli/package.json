@@ -1,6 +1,6 @@
 {
   "name": "@relkit/cli",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "The RelKit CLI: compiler, development server, client generator, build and inspection.",
   "license": "MIT",
   "repository": {

@@ -1,6 +1,6 @@
 {
   "name": "@relkit/better-auth",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Better Auth integration for RelKit routes.",
   "license": "MIT",
   "repository": {

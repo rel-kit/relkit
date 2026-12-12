@@ -98,7 +98,7 @@ Or install the tool globally. Bun's global bin must be on `PATH`:
 Install the standalone tool with Bun 1.3.10 or newer. Tool installation does not enable application inspection.
 
 ```sh
-bun add --global @relkit/inspector@1.0.0
+bun add --global @relkit/inspector@1.1.0
 ```
 
 ### Enable the application bridge
