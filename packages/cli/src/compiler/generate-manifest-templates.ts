@@ -29,8 +29,18 @@ export function templateLoaders(
         .filter((descriptor) => descriptor.kind === kind)
         .map((descriptor) => [
           descriptor.id,
-          `() => import(${JSON.stringify(importPath(descriptorTemplate(descriptor).path))})`,
+          `() => import(${codeStringLiteral(importPath(descriptorTemplate(descriptor).path))})`,
         ]),
     );
   return { emails: loaders("email"), pdfs: loaders("pdf") };
+}
+
+/** Encodes a JavaScript string literal without leaving HTML script delimiters intact. */
+function codeStringLiteral(value: string): string {
+  return JSON.stringify(value)
+    .replaceAll("<", "\\u003C")
+    .replaceAll(">", "\\u003E")
+    .replaceAll("/", "\\u002F")
+    .replaceAll("\u2028", "\\u2028")
+    .replaceAll("\u2029", "\\u2029");
 }

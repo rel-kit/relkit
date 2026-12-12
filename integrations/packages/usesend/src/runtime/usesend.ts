@@ -41,7 +41,7 @@ export function createUsesendProvider(options: UsesendProviderOptions): EmailPro
   if (typeof options.apiKey !== "string" || options.apiKey.trim() === "")
     throw new TypeError("useSend apiKey is empty");
   const client: JsonClient = {
-    baseUrl: `${(options.url ?? "https://app.usesend.com").replace(/\/+$/, "")}/api/v1`,
+    baseUrl: `${withoutTrailingSlashes(options.url ?? "https://app.usesend.com")}/api/v1`,
     headers: { authorization: `Bearer ${options.apiKey}` },
     fetch: options.fetch ?? globalThis.fetch,
   };
@@ -129,4 +129,11 @@ function body(message: EmailMessage<never>): Record<string, unknown> {
       ? {}
       : { scheduledAt: message.scheduledAt.toISOString() }),
   };
+}
+
+/** Drops trailing slashes with a loop: a regular expression here is slow on many slashes. */
+function withoutTrailingSlashes(value: string): string {
+  let end = value.length;
+  while (end > 0 && value[end - 1] === "/") end -= 1;
+  return value.slice(0, end);
 }

@@ -34,7 +34,7 @@ export function createSesProvider(options: SesProviderOptions): EmailProvider<Se
     secretAccessKey === ""
   )
     throw new TypeError("SES credentials are empty");
-  const url = `${(options.endpoint ?? `https://email.${options.region}.amazonaws.com`).replace(/\/+$/u, "")}/v2/email/outbound-emails`;
+  const url = `${withoutTrailingSlashes(options.endpoint ?? `https://email.${options.region}.amazonaws.com`)}/v2/email/outbound-emails`;
   const fetcher = options.fetch ?? globalThis.fetch;
   return {
     send: async (message, context) => {
@@ -147,4 +147,11 @@ async function read(response: Response): Promise<Record<string, unknown>> {
   } catch {
     return { message: raw.slice(0, 200) };
   }
+}
+
+/** Drops trailing slashes with a loop: a regular expression here is slow on many slashes. */
+function withoutTrailingSlashes(value: string): string {
+  let end = value.length;
+  while (end > 0 && value[end - 1] === "/") end -= 1;
+  return value.slice(0, end);
 }

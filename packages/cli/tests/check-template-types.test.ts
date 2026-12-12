@@ -170,7 +170,8 @@ test("check loads no template, and the manifest imports each one lazily", async 
   expect(result.ok, JSON.stringify(result.diagnostics)).toBe(true);
   const manifest = await read(root, `${GENERATED}/runtime.manifest.ts`);
   expect(manifest).toContain(
-    'templates: { emails: { "hello.receipt": () => import("../../src/templates/emails/order-receipt.tsx") }, pdfs: { "hello.invoice": () => import("../../src/templates/pdfs/invoice.tsx") } },',
+    // Each path is a code literal with "/" escaped, as the build writes every generated string.
+    'templates: { emails: { "hello.receipt": () => import("..\\u002F..\\u002Fsrc\\u002Ftemplates\\u002Femails\\u002Forder-receipt.tsx") }, pdfs: { "hello.invoice": () => import("..\\u002F..\\u002Fsrc\\u002Ftemplates\\u002Fpdfs\\u002Finvoice.tsx") } },',
   );
 });
 
