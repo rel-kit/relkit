@@ -14,6 +14,7 @@ import type { EmailBehaviorValue } from "relkit/emails/provider";
 
 const email = defineProviderCapability("email");
 const integration = defineIntegrationReference("resend");
+// #region variables
 const connectionContract = defineConnectionContract({
   apiKey: { sensitive: true, authoredValue: "fallback" },
   from: { required: false },
@@ -28,6 +29,7 @@ const optionKeys = new Set(["apiKey", "from", "timeout"]);
 export const resendVariables = {
   apiKey: { name: "RESEND_API_KEY", type: "secret-string" },
 } as const;
+// #endregion variables
 
 /**
  * What Resend does beyond `send`, as its pages state them (design D24).

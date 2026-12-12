@@ -8,6 +8,7 @@
   "/docs/api/integrations/trigger",
   "/docs/api/integrations/usesend",
   "/docs/build/emails",
+  "/docs/integrations/author-an-email-adapter",
   "/docs/integrations/inngest",
   "/docs/integrations/otlp",
   "/docs/integrations/resend",

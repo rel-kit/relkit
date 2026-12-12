@@ -164,7 +164,11 @@ export const sidebarSections: readonly SidebarSectionSpec[] = [
           ...overviews(operateCliGroup),
           ...operate("inspector", "mcp", "verify-config-change"),
           "/docs/integrations",
-          ...integration(["author-a-provider", "author-an-agent-adapter"]),
+          ...integration([
+            "author-a-provider",
+            "author-an-agent-adapter",
+            "author-an-email-adapter",
+          ]),
           ...operate("troubleshooting"),
         ],
       },

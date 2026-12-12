@@ -9,14 +9,14 @@ workspace. Provider and library facts read from documentation are in
 
 ### Library versions
 
-| Package | Version | Notes |
-| --- | --- | --- |
-| `react-email` | 6.11.20 | Peers: `react` and `react-dom` `^18.0 \|\| ^19.0 \|\| ^19.0.0-rc`. Depends on `@react-email/render` `>=2.3.2` (2.3.2 resolved). |
-| `@react-email/render` | 2.3.2 | Peers: `react` and `react-dom`. Exports `render`, `toPlainText`, `pretty`. Imports `react-dom/server` at run time. |
-| `takumi-pdf` | 0.22.2 (published 2026-12-12) | Peer: `react` `^18.0.0 \|\| ^19.0.0`. Depends on `@takumi-rs/helpers` 2.23.2. Licence MIT or Apache-2.0. The design read 0.18.2; four more minors have shipped since. |
-| `react`, `react-dom` | 19.3.1 (scratch), 19.2.8 (fullstack template) | Both accepted by both engines. |
-| `@types/react` | 19.3.3 (scratch), 19.2.18 (fullstack template) | |
-| `typescript` | 5.9.3 (generated projects), 7.0.2 (workspace) | |
+| Package               | Version                                        | Notes                                                                                                                                                                 |
+| --------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `react-email`         | 6.11.20                                        | Peers: `react` and `react-dom` `^18.0 \|\| ^19.0 \|\| ^19.0.0-rc`. Depends on `@react-email/render` `>=2.3.2` (2.3.2 resolved).                                       |
+| `@react-email/render` | 2.3.2                                          | Peers: `react` and `react-dom`. Exports `render`, `toPlainText`, `pretty`. Imports `react-dom/server` at run time.                                                    |
+| `takumi-pdf`          | 0.22.2 (published 2026-12-12)                  | Peer: `react` `^18.0.0 \|\| ^19.0.0`. Depends on `@takumi-rs/helpers` 2.23.2. Licence MIT or Apache-2.0. The design read 0.18.2; four more minors have shipped since. |
+| `react`, `react-dom`  | 19.3.1 (scratch), 19.2.8 (fullstack template)  | Both accepted by both engines.                                                                                                                                        |
+| `@types/react`        | 19.3.3 (scratch), 19.2.18 (fullstack template) |                                                                                                                                                                       |
+| `typescript`          | 5.9.3 (generated projects), 7.0.2 (workspace)  |                                                                                                                                                                       |
 
 `react-dom` is required: `react-email` declares it as a peer and `@react-email/render` loads
 `react-dom/server`. Task 4.1 adds it as an optional peer of `relkit`.
@@ -31,11 +31,11 @@ One React Email template (`Html`, `Head`, `Preview`, `Tailwind`, `Body`, `Contai
 `Button`) and one Takumi document (60 lines, `tw` prop, A4, a `footer` with `PageNumber` and `TotalPages`,
 Inter 400 and 700 passed through `fonts`). The PDF was opened with pdf.js.
 
-| Runtime | Email | Text part | PDF |
-| --- | --- | --- | --- |
-| Bun 1.3.10 | 2938 bytes, starts with `<!DOCTYPE` | `toPlainText` gives "THANKS, ADA …" | 14296 bytes, `%PDF-1.7`, 3 pages, 595 × 842 pt, footers "Page 1 of 3" to "Page 3 of 3" |
-| Node 22.23.2 | same bytes | same | same bytes |
-| Node 24.22.2 | same bytes | same | same bytes |
+| Runtime      | Email                               | Text part                           | PDF                                                                                    |
+| ------------ | ----------------------------------- | ----------------------------------- | -------------------------------------------------------------------------------------- |
+| Bun 1.3.10   | 2938 bytes, starts with `<!DOCTYPE` | `toPlainText` gives "THANKS, ADA …" | 14296 bytes, `%PDF-1.7`, 3 pages, 595 × 842 pt, footers "Page 1 of 3" to "Page 3 of 3" |
+| Node 22.23.2 | same bytes                          | same                                | same bytes                                                                             |
+| Node 24.22.2 | same bytes                          | same                                | same bytes                                                                             |
 
 Warm timings in that run: email 60 to 85 ms, PDF 93 to 108 ms. Node ran the output of `tsc` (TypeScript 5.9.3,
 `"jsx": "react-jsx"`).
@@ -50,12 +50,12 @@ A project created with `create-relkit@1.0.0 --template api`, with the two templa
 `src/templates` root does not exist before task 3.6, and `relkit check` reports `RELKIT_DOMAIN_BOUNDARY` for
 it today) and a function that renders both.
 
-| Where | Result |
-| --- | --- |
-| `relkit dev` on Bun | Passes. Email 2938 bytes; PDF 3 pages, A4, "Page 1 of 3" to "Page 3 of 3". A font read with `new URL(…, import.meta.url)` from the source tree loads. |
-| `relkit build` on Bun (`bun build --target=bun`) | **Fails**: `RELKIT_BUILD_FAILED: error: cannot write multiple output files without an output directory`. Takumi's `bun` entry imports the `.wasm` file, `bun build` emits it as a second file, and `relkit build` passes `--outfile`. |
-| `relkit build --runtime node` on Node (esbuild) | Builds, then **the server exits at start**: `ENOENT … .relkit/build/pkg/takumi_pdf_wasm_bg.wasm`. Takumi's `node` entry reads the WASM with `new URL("../pkg/…", import.meta.url)`, which no longer points at the package once bundled. The import runs at module load, so the whole server fails, not only the route. |
-| `relkit docker` image | Not built. The image runs the output of `relkit build`, which fails on Bun and does not start on Node, so no render can happen in it. The owner moved the image check to task 6.9 on 2026-12-12. |
+| Where                                            | Result                                                                                                                                                                                                                                                                                                                 |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `relkit dev` on Bun                              | Passes. Email 2938 bytes; PDF 3 pages, A4, "Page 1 of 3" to "Page 3 of 3". A font read with `new URL(…, import.meta.url)` from the source tree loads.                                                                                                                                                                  |
+| `relkit build` on Bun (`bun build --target=bun`) | **Fails**: `RELKIT_BUILD_FAILED: error: cannot write multiple output files without an output directory`. Takumi's `bun` entry imports the `.wasm` file, `bun build` emits it as a second file, and `relkit build` passes `--outfile`.                                                                                  |
+| `relkit build --runtime node` on Node (esbuild)  | Builds, then **the server exits at start**: `ENOENT … .relkit/build/pkg/takumi_pdf_wasm_bg.wasm`. Takumi's `node` entry reads the WASM with `new URL("../pkg/…", import.meta.url)`, which no longer points at the package once bundled. The import runs at module load, so the whole server fails, not only the route. |
+| `relkit docker` image                            | Not built. The image runs the output of `relkit build`, which fails on Bun and does not start on Node, so no render can happen in it. The owner moved the image check to task 6.9 on 2026-12-12.                                                                                                                       |
 
 The same failures were reproduced outside RelKit with the bundler options `relkit build` uses: `bun build
 --target=bun` fails to write, `bun build --target=node` and esbuild (`platform: "node"`, no conditions)
@@ -80,7 +80,7 @@ Under the generated project's settings (`strict`, `noUncheckedIndexedAccess`, `e
 `"jsx": "react-jsx"`:
 
 - A template that uses `tw` and imports nothing from Takumi fails: `Property 'tw' does not exist on type
-  'DetailedHTMLProps<HTMLAttributes<HTMLElement>, HTMLElement>'`.
+'DetailedHTMLProps<HTMLAttributes<HTMLElement>, HTMLElement>'`.
 - The prop type-checks as soon as `takumi-pdf/primitives` is in the program: its declaration file augments
   `react`'s `DOMAttributes` with `tw?: string`. A value import, a type-only import
   (`import type {} from "takumi-pdf/primitives"`) and a re-export through a stand-in for `relkit/pdfs` all
@@ -101,14 +101,14 @@ and `Relkit.Emails` mapping `"orders.receipt"` through `typeof import("…").def
 `TemplateProps<"orders.receipt">` and imports nothing from the service; and a `template-checks.ts` with one
 `satisfies TemplateFor<"orders.receipt">`.
 
-| Case | `tsc --noEmit` (5.9.3) |
-| --- | --- |
-| As written | No error; no circular type. |
-| Template reads a prop the input lacks | One error on the template: `Property 'orderNumber' does not exist on type '{ name: string; orderId: string; totalCents: number; }'`. |
-| Template requires a field the input lacks | One error in `template-checks.ts`, naming `coupon`. |
-| Template name typo in the descriptor | One error on `template`. |
-| Id the registry lacks, first version of `TemplateProps` | Five errors: one on the id, then one per prop the template reads (the props become `never`) and one in `template-checks.ts`. |
-| Same, with `TemplateProps` guarded | One error, on the id: `Type '"orders.reciept"' does not satisfy the constraint '"orders.receipt"'`. |
+| Case                                                    | `tsc --noEmit` (5.9.3)                                                                                                               |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| As written                                              | No error; no circular type.                                                                                                          |
+| Template reads a prop the input lacks                   | One error on the template: `Property 'orderNumber' does not exist on type '{ name: string; orderId: string; totalCents: number; }'`. |
+| Template requires a field the input lacks               | One error in `template-checks.ts`, naming `coupon`.                                                                                  |
+| Template name typo in the descriptor                    | One error on `template`.                                                                                                             |
+| Id the registry lacks, first version of `TemplateProps` | Five errors: one on the id, then one per prop the template reads (the props become `never`) and one in `template-checks.ts`.         |
+| Same, with `TemplateProps` guarded                      | One error, on the id: `Type '"orders.reciept"' does not satisfy the constraint '"orders.receipt"'`.                                  |
 
 The guard that gives one error: `[Id] extends [keyof Relkit.Emails] ? InputOf<Relkit.Emails[Id]> : any`.
 Task 2.1 writes `TemplateProps` that way.
@@ -132,7 +132,7 @@ The pdfcn repository is `shadcn-labs/pdfcn`, MIT
   `components.json` aliases said, rewrote `@/` to the project's `@app/`, and added `@takumi-rs/helpers` to
   `package.json` (no copied file imports it). In a RelKit project those folders would sit beside
   `src/services`, and in the flat layout `src/lib` and `src/components` would read as services. So `relkit
-  add pdf-block` cannot run the shadcn CLI as is: it has to fetch the registry items itself (the item and its
+add pdf-block` cannot run the shadcn CLI as is: it has to fetch the registry items itself (the item and its
   `registryDependencies`, which are plain JSON) and write every file under `src/templates/pdfs/blocks/`,
   rewriting the imports.
 - **A fixed revision.** The site serves only the latest. The built registry JSON is committed under
@@ -179,33 +179,34 @@ transactional: ses() } })`; the selection rule in types; and a client type per e
 - **The messages.** Each missing operation or option is one error, on its name. The form decides what `tsc`
   prints:
 
-| Form | Missing operation (`viaSes.cancel("id")`) | Missing option (`scheduledAt: new Date()`) |
-| --- | --- | --- |
-| Generic alias of an object with the sentence as its key | `Type 'Unsupported<"transactional", "ses", "cancel">' has no call signatures.` (the alias name, not the sentence) | `Property '"providers.transactional (ses) does not support scheduledAt"' is missing in type 'Date' …` |
-| Template-literal string type | `Type 'String' has no call signatures.` (unreadable) | `Type 'Date' is not assignable to type '"providers.transactional (ses) does not support scheduledAt"'.` |
-| Object written inline at the member, string literal for options (chosen) | `Type '{ readonly "providers.transactional (ses) does not support cancel": never; }' has no call signatures.` | `Type 'Date' is not assignable to type '"providers.transactional (ses) does not support scheduledAt"'.` |
+| Form                                                                     | Missing operation (`viaSes.cancel("id")`)                                                                         | Missing option (`scheduledAt: new Date()`)                                                              |
+| ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Generic alias of an object with the sentence as its key                  | `Type 'Unsupported<"transactional", "ses", "cancel">' has no call signatures.` (the alias name, not the sentence) | `Property '"providers.transactional (ses) does not support scheduledAt"' is missing in type 'Date' …`   |
+| Template-literal string type                                             | `Type 'String' has no call signatures.` (unreadable)                                                              | `Type 'Date' is not assignable to type '"providers.transactional (ses) does not support scheduledAt"'.` |
+| Object written inline at the member, string literal for options (chosen) | `Type '{ readonly "providers.transactional (ses) does not support cancel": never; }' has no call signatures.`     | `Type 'Date' is not assignable to type '"providers.transactional (ses) does not support scheduledAt"'.` |
 
-  The chosen form also gives `Type '"k"' is not assignable to type '"providers.transactional (ses) does not
+The chosen form also gives `Type '"k"' is not assignable to type '"providers.transactional (ses) does not
   support idempotencyKey"'` and, for `provider` on an adapter with no extras, `… '"providers.email (resend)
   does not support provider options"'`. TypeScript 7.0.2 prints the same four lines. Each names the entry,
-  the adapter and the capability, so the member stays on the client typed as a message (D21), written
-  inline and not through a generic alias.
+the adapter and the capability, so the member stays on the client typed as a message (D21), written
+inline and not through a generic alias.
+
 - At run time, relkit 1.0.0's `defineApp` refuses the entry: `providers.email is a email connection; email
-  connections go in providers.` Task 2.3 adds `email` to the capability table.
+connections go in providers.` Task 2.3 adds `email` to the capability table.
 
 ### 1.12 Fonts and images
 
-| Case | Takumi 0.22.2 |
-| --- | --- |
-| No `fonts` | Renders. The WASM carries Geist (Latin, variable weight; OFL 1.1 per Takumi's `takumi-cli/assets/Geist-OFL.txt`), and the PDF embeds `Geist-Regular`. Not stated in the README, which says only that Takumi reads no system font. |
-| `font-bold` or `font-mono` with no fonts | Renders with Geist. |
-| Greek or Cyrillic with no fonts, or a CJK glyph with Inter Latin | **Fails** (the default `uncoveredText: "error"`): `No font the text can use draws 日 (U+65E5), 本 (U+672C). Check each font's unicodeRange and the font-family stack, or register a font that draws them.` |
-| Same with `uncoveredText: "placeholder"` | Renders glyph 0. `"blank"` draws nothing. |
-| `fontFamily: "Roboto"` not registered | Renders with a registered font and reports nothing. |
-| `tw="font-[Inter]"` | Uses the registered family. |
-| Image passed through `images: [{ src, data }]` | Drawn. |
-| Image as a `data:` URL | Drawn. |
-| Image with a file path or a remote URL, no bytes passed | **Dropped silently**: no fetch, no error. |
+| Case                                                             | Takumi 0.22.2                                                                                                                                                                                                                     |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| No `fonts`                                                       | Renders. The WASM carries Geist (Latin, variable weight; OFL 1.1 per Takumi's `takumi-cli/assets/Geist-OFL.txt`), and the PDF embeds `Geist-Regular`. Not stated in the README, which says only that Takumi reads no system font. |
+| `font-bold` or `font-mono` with no fonts                         | Renders with Geist.                                                                                                                                                                                                               |
+| Greek or Cyrillic with no fonts, or a CJK glyph with Inter Latin | **Fails** (the default `uncoveredText: "error"`): `No font the text can use draws 日 (U+65E5), 本 (U+672C). Check each font's unicodeRange and the font-family stack, or register a font that draws them.`                        |
+| Same with `uncoveredText: "placeholder"`                         | Renders glyph 0. `"blank"` draws nothing.                                                                                                                                                                                         |
+| `fontFamily: "Roboto"` not registered                            | Renders with a registered font and reports nothing.                                                                                                                                                                               |
+| `tw="font-[Inter]"`                                              | Uses the registered family.                                                                                                                                                                                                       |
+| Image passed through `images: [{ src, data }]`                   | Drawn.                                                                                                                                                                                                                            |
+| Image as a `data:` URL                                           | Drawn.                                                                                                                                                                                                                            |
+| Image with a file path or a remote URL, no bytes passed          | **Dropped silently**: no fetch, no error.                                                                                                                                                                                         |
 
 Fonts in builds: under `relkit dev` a font read with `new URL(…, import.meta.url)` loads; after bundling
 that URL points at `.relkit/build/server/`, so fonts need the same treatment as the WASM (copied by `relkit
@@ -234,7 +235,7 @@ left `react`, `react-dom` and `@types/react` unchanged. One email and one PDF te
 - `web/tsconfig.json` inherits `files` from the root file. `tsc -p web/tsconfig.json --showConfig` lists
   `../.relkit/generated/route-module-checks.ts`, `../.relkit/generated/context-registry.d.ts` and
   `../.relkit/generated/template-checks.ts`, so the web type-check reads both templates, with `"jsx":
-  "preserve"` and the DOM library.
+"preserve"` and the DOM library.
 - `bun run typecheck` (`tsc --noEmit && tsc --noEmit -p web/tsconfig.json`) passes. No `files` edit for the
   web configuration is needed, and 7.3 gets none.
 - Both engines accept the template's `react` 19.2.8.
@@ -266,3 +267,34 @@ pdfcn revision would need its blocks checked against the pin in each release tha
 7. The footer of D14 loses its spaces under `display: flex` (1.1).
 8. `react-email` 6 needs `react-dom` and is a heavy install (1.1).
 9. The provider facts of D24, corrected from `provider-research.md` (1.10).
+
+## 5.4: one send to the SES mailbox simulator (2026-12-12)
+
+Approved by the owner on 2026-12-12. One email went out through `createSesProvider` of `@relkit/ses`,
+with the adapter's own Signature Version 4 signing and no AWS SDK, from an SES account in the sandbox
+(production access off, 200 emails a day, one a second) in `us-east-1`, sent from a verified domain
+identity to `success@simulator.amazonses.com`.
+
+The message carried a reply address, a custom header, a tag, a text attachment and a subject outside 7-bit
+ASCII (sent as an RFC 2047 word). SES API v2 accepted it with HTTP 200 in 797 ms and returned the message
+id `010001a26a579e20-2c75c494-9693-4fe3-88ee-575bdc5ee8c0-000000`. Credentials were passed as the three
+`SES_*` variables, read from the local AWS profile for this one run; the adapter read no credential chain.
+
+## 5.1, 5.7, 5.8: starter pack-and-smoke and docs (2026-12-12)
+
+- `bun scripts/pack-and-smoke-email-provider-starter.ts` passes: the starter, copied outside the
+  repository with the packed `relkit` and `@relkit/testing`, installs, runs the email conformance
+  suite, typechecks and packs; the packed adapter is installed in a generated `api` app, which
+  passes `relkit check`, its typecheck and `relkit build`, and the built server started with
+  `NODE_ENV=production` sends through it (`starter_1`).
+- `bun run test:docs` passes (43 of 43 tasks).
+- The smoke found two defects, fixed in this change:
+  - `relkit build` bundled templates with `--minify` only, which compiles JSX to `jsxDEV`; under
+    `NODE_ENV=production` React's dev runtime exports no `jsxDEV`, so every send failed with a 500. The production bundle now uses `--production`. `packages/cli/tests/dev-send-emails.test.ts`
+    runs the built server in production and failed before the fix.
+  - `ensureEmailEngine` reported any load failure of `react`, `react-dom` or `react-email` as
+    "not installed". It now rethrows the package's own error and reports only unresolved packages
+    as missing (`packages/relkit/tests/emails/engine-broken.test.ts`).
+- Bun 1.3.10 cannot import `react-dom/server` from react-dom 19.3.1 under `NODE_ENV=production`
+  ("Expected CommonJS module to have a function wrapper"); 19.2.x loads. The smoke pins React
+  19.2.4 until Bun fixes it; RelKit now surfaces that error instead of "not installed".

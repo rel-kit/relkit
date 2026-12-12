@@ -20,6 +20,7 @@ export const integrationsGuideGroup = group("docs/integrations", "Integrations",
   "ses",
   "author-a-provider",
   "author-an-agent-adapter",
+  "author-an-email-adapter",
 ]);
 
 const packages = [
@@ -110,4 +111,14 @@ export const integrationsGuideRelations = [
   page("resend", ["integrations/resend", "emails"], ["apps/docs/examples/emails/config.ts"]),
   page("usesend", ["integrations/usesend", "emails"], ["apps/docs/examples/emails/usesend.ts"]),
   page("ses", ["integrations/ses", "emails"], ["apps/docs/examples/emails/ses.ts"]),
+  page(
+    "author-an-email-adapter",
+    ["emails", "testing"],
+    [
+      "templates/email-provider-starter/src/index.ts",
+      "templates/email-provider-starter/tests/conformance.test.ts",
+      "integrations/packages/resend/src/resend.ts",
+      "packages/testing/src/emails-conformance.ts",
+    ],
+  ),
 ] as const;

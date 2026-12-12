@@ -205,3 +205,4 @@ content/docs/integrations/resend.mdx,/docs/integrations/resend,Resend,Integratio
 content/docs/integrations/usesend.mdx,/docs/integrations/usesend,useSend,Integrations,53,overview,overview,keep,Integrations,/docs/integrations/usesend,,,Added with bun run docs:new.,,
 content/docs/integrations/ses.mdx,/docs/integrations/ses,Amazon SES,Integrations,55,overview,overview,keep,Integrations,/docs/integrations/ses,,,Added with bun run docs:new.,,
 content/docs/build/emails/index.mdx,/docs/build/emails,Emails,Build,75,overview,overview,keep,Build,/docs/build/emails,,,Added with bun run docs:new.,,
+content/docs/integrations/author-an-email-adapter.mdx,/docs/integrations/author-an-email-adapter,Author an email adapter,Integrations,152,how-to,how-to,keep,Integrations,/docs/integrations/author-an-email-adapter,,,Added with bun run docs:new.,,

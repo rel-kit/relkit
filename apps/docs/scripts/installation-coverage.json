@@ -296,5 +296,6 @@
     "/_snippets/generated/installations/usesend.mdx"
   ],
   "docs/integrations/ses": ["update", "installation", "/_snippets/generated/installations/ses.mdx"],
-  "docs/build/emails/index": ["update", "concept", ""]
+  "docs/build/emails/index": ["update", "concept", ""],
+  "docs/integrations/author-an-email-adapter": ["update", "concept", ""]
 }

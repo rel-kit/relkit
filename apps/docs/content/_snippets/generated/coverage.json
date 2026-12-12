@@ -1180,6 +1180,16 @@
       "examples": ["apps/docs/examples/emails/ses.ts"]
     },
     {
+      "path": "docs/integrations/author-an-email-adapter",
+      "api": ["emails", "testing"],
+      "examples": [
+        "templates/email-provider-starter/src/index.ts",
+        "templates/email-provider-starter/tests/conformance.test.ts",
+        "integrations/packages/resend/src/resend.ts",
+        "packages/testing/src/emails-conformance.ts"
+      ]
+    },
+    {
       "path": "docs/build/services/context-values",
       "api": ["app", "config"],
       "examples": ["apps/docs/examples/public-api/context.ts"]
