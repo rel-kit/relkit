@@ -7,6 +7,8 @@ import type { AgentNode } from "./agent-node.types.js";
 import type { HookNode, JobNode, TaskNode } from "./task-nodes.types.js";
 import type { GRAPH_NODE_KINDS } from "./model.js";
 import type { TriggerNode } from "./trigger-nodes.types.js";
+import type { EmailNode, PdfNode } from "./template-nodes.types.js";
+export type { EmailNode, PdfNode, TemplateExample } from "./template-nodes.types.js";
 export type {
   FunctionHookNode,
   HookNode,
@@ -118,7 +120,9 @@ export type GraphNode =
   | ProviderBindingNode
   | ServiceNode
   | MiddlewareNode
-  | HookNode;
+  | HookNode
+  | EmailNode
+  | PdfNode;
 /** Primary role for function target edges.
  * @example function inspect(value: TargetFunctionRole): void { console.log(value); }
  */

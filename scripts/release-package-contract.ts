@@ -7,6 +7,7 @@ import {
   appSubpaths,
   integrationSubpaths,
   mergedAreas,
+  relkitAreaLeaves,
   relkitAreas,
   relkitFacadeSubpaths,
 } from "./release-package-contract-tables.js";
@@ -70,6 +71,8 @@ function relkitExports(): ReleaseExports {
     entries.push([key, key === "." ? rootExport : inArea(value, "app")]);
   for (const [subpath, file] of Object.entries(relkitFacadeSubpaths))
     entries.push([`./${subpath}`, inArea(leaf(file), "app")]);
+  for (const [subpath, file] of Object.entries(relkitAreaLeaves))
+    entries.push([`./${subpath}`, leaf(file)]);
   return Object.fromEntries(entries);
 }
 

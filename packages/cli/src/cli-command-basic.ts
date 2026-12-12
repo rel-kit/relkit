@@ -111,6 +111,7 @@ function projectCommand(
               verbose: booleanFlag(path, "verbose"),
               noColor: booleanFlag(path, "no-color"),
               prepare: booleanFlag(path, "prepare"),
+              sendEmails: booleanFlag(path, "send-emails"),
             }
           : {}),
       },
@@ -130,6 +131,7 @@ function projectCommand(
             ...("verbose" in value ? booleanArgs("verbose", value.verbose) : []),
             ...("noColor" in value ? booleanArgs("no-color", value.noColor) : []),
             ...("prepare" in value ? booleanArgs("prepare", value.prepare) : []),
+            ...("sendEmails" in value ? booleanArgs("send-emails", value.sendEmails) : []),
           ]),
         ),
     ),

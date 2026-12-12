@@ -1,3 +1,6 @@
+import type { EmailDescriptorAny } from "../emails/define-email.types.js";
+import type { EmailClients } from "../emails/typed-client.types.js";
+import type { PdfDescriptorAny } from "../pdfs/define-pdf.types.js";
 import type {
   PublicClock as SharedPublicClock,
   PublicLogger as SharedPublicLogger,
@@ -50,6 +53,10 @@ export interface FunctionDependencies {
   readonly cache?: Readonly<Record<string, CacheRefAny>>;
   /** Agents the handler runs: `await context.agents.<name>(input)`. */
   readonly agents?: Readonly<Record<string, AgentRefAny>>;
+  /** Emails the handler sends (Labs). */
+  readonly emails?: Readonly<Record<string, EmailDescriptorAny>>;
+  /** PDFs the handler renders (Labs). */
+  readonly pdfs?: Readonly<Record<string, PdfDescriptorAny>>;
 }
 
 /** Source category of a function invocation.
@@ -137,6 +144,8 @@ export interface FunctionContextBase<D extends FunctionDependencies = {}> {
   readonly buckets: BucketClients<D["buckets"]>;
   readonly cache: CacheClients<D["cache"]>;
   readonly agents: AgentClients<D["agents"]>;
+  /** Emails the handler sends (Labs). */
+  readonly emails: EmailClients<D["emails"]>;
   readonly database: RegisteredContext<"database", Readonly<Record<string, never>>>;
   readonly auth: RegisteredContext<"auth", AuthContext>;
   readonly constants: RegisteredContext<"constants", Readonly<Record<string, never>>>;

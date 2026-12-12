@@ -43,6 +43,7 @@ function createDependencySources(providerRegistry) {
     jobs: Object.fromEntries((plan.jobs ?? []).map((node) => [node.jobId ?? node.id, jobTriggerSource(node)])),
     tasks: Object.fromEntries(Object.entries(runtimeManifest.tasks ?? {})),
     events: Object.fromEntries((plan.events ?? []).map((node) => [node.id, heldPublish(provider(providerRegistry, "event", node.profile), node.id)])),
+    emails: emailSources(providerRegistry),
   };
 }
 

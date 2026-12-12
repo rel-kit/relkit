@@ -196,6 +196,18 @@
       "types": "./dist/app/effect.d.ts",
       "import": "./dist/app/effect.js"
     },
+    "./emails": {
+      "types": "./dist/app/emails.d.ts",
+      "import": "./dist/app/emails.js"
+    },
+    "./emails/provider": {
+      "types": "./dist/emails/provider.d.ts",
+      "import": "./dist/emails/provider.js"
+    },
+    "./emails/runtime": {
+      "types": "./dist/emails/runtime.d.ts",
+      "import": "./dist/emails/runtime.js"
+    },
     "./events": {
       "types": "./dist/app/events.d.ts",
       "import": "./dist/app/events.js"
@@ -283,6 +295,10 @@
     "./openapi": {
       "types": "./dist/openapi/index.d.ts",
       "import": "./dist/openapi/index.js"
+    },
+    "./pdfs": {
+      "types": "./dist/app/pdfs.d.ts",
+      "import": "./dist/app/pdfs.js"
     },
     "./provider": {
       "types": "./dist/provider/index.d.ts",
@@ -402,7 +418,11 @@
     "test": "vitest run --config vitest.config.ts"
   },
   "relkit": {
-    "maturity": "core"
+    "maturity": "core",
+    "labs": [
+      "emails",
+      "pdfs"
+    ]
   },
   "peerDependencies": {
     "@ag-ui/core": "0.0.59",
@@ -411,6 +431,9 @@
     "@scalar/hono-api-reference": "0.12.9",
     "@valibot/to-json-schema": ">=1.3.0 <2",
     "arktype": ">=2.1.0 <3",
+    "react": "^18.0.0 || ^19.0.0",
+    "react-dom": "^18.0.0 || ^19.0.0",
+    "react-email": "^6.11.20",
     "valibot": ">=1.0.0 <2",
     "zod": ">=4.2.0 <5"
   },
@@ -424,38 +447,52 @@
     "@langchain/langgraph-checkpoint-sqlite": "1.0.4",
     "@modelcontextprotocol/client": "2.3.0",
     "@orpc/client": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
     "@types/semver": "7.8.0",
     "@types/ws": "8.18.1",
     "@vitest/coverage-v8": "catalog:",
     "deepagents": "catalog:",
     "langchain": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "react-email": "6.11.20",
     "relkit-typescript": "workspace:*",
     "typescript": "catalog:workspace",
     "vitest": "catalog:"
   },
   "peerDependenciesMeta": {
-    "@valibot/to-json-schema": {
-      "optional": true
-    },
-    "arktype": {
-      "optional": true
-    },
-    "valibot": {
-      "optional": true
-    },
-    "zod": {
-      "optional": true
-    },
-    "@relkit/langchain": {
-      "optional": true
-    },
     "@ag-ui/core": {
       "optional": true
     },
     "@modelcontextprotocol/server": {
       "optional": true
     },
+    "@relkit/langchain": {
+      "optional": true
+    },
     "@scalar/hono-api-reference": {
+      "optional": true
+    },
+    "@valibot/to-json-schema": {
+      "optional": true
+    },
+    "arktype": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    },
+    "react-email": {
+      "optional": true
+    },
+    "valibot": {
+      "optional": true
+    },
+    "zod": {
       "optional": true
     }
   }

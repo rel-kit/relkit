@@ -9,4 +9,5 @@ export const APP_PROVIDER_CAPABILITIES = [
   "model",
   "realtime",
   "agent-state",
+  "email",
 ] as const;

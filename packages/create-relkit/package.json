@@ -216,6 +216,9 @@
       "@relkit/better-auth": "1.1.0",
       "@relkit/redis": "1.1.0",
       "@relkit/s3": "1.1.0",
+      "@relkit/resend": "1.1.0",
+      "@relkit/usesend": "1.1.0",
+      "@relkit/ses": "1.1.0",
       "@relkit/inspector": "1.1.0"
     },
     "integrations": [
@@ -265,6 +268,11 @@
         "maturity": "core"
       },
       {
+        "id": "resend",
+        "package": "@relkit/resend",
+        "maturity": "labs"
+      },
+      {
         "id": "s3",
         "package": "@relkit/s3",
         "maturity": "core"
@@ -275,8 +283,18 @@
         "maturity": "labs"
       },
       {
+        "id": "ses",
+        "package": "@relkit/ses",
+        "maturity": "labs"
+      },
+      {
         "id": "trigger",
         "package": "@relkit/trigger",
+        "maturity": "labs"
+      },
+      {
+        "id": "usesend",
+        "package": "@relkit/usesend",
         "maturity": "labs"
       }
     ]

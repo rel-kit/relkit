@@ -183,6 +183,7 @@ function selectDefaults(
     "model",
     "realtime",
     "agent-state",
+    "email",
   ]) {
     const selected = pick(named(capability, APP_ENTRY_STORES));
     if (selected !== undefined) result[capability] = selected;

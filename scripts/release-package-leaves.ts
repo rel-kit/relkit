@@ -126,6 +126,7 @@ export const packageLeafExports: Readonly<Record<string, ReleaseExports>> = {
     "./conformance": esm("conformance"),
     "./cache-conformance": esm("cache-conformance"),
     "./buckets-conformance": esm("buckets-conformance"),
+    "./emails-conformance": esm("emails-conformance"),
     "./realtime-conformance": esm("realtime-conformance"),
     "./events-conformance": esm("events-conformance"),
     "./jobs-conformance": esm("jobs-conformance"),

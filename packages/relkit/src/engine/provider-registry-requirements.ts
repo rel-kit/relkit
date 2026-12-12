@@ -18,7 +18,7 @@ export function collectRequirements(graph: ApplicationGraph): ProviderRequiremen
     const consumer = nodes.get(edge.from);
     const binding = nodes.get(edge.to);
     const expected = isProviderNode(binding)
-      ? expectedProviders(consumer).find(
+      ? [...expectedProviders(consumer), ...emailProvider(consumer, binding)].find(
           (item) => item.capability === binding.capability && item.profile === binding.profile,
         )
       : undefined;
@@ -51,6 +51,23 @@ export function collectRequirements(graph: ApplicationGraph): ProviderRequiremen
   return [...required.values()].sort((left, right) =>
     left.bindingId.localeCompare(right.bindingId),
   );
+}
+
+/** The entry an email sends through, which the compiler selected. An email with no entry sends
+ * to the local outbox, so emails are not among the consumers that must have a binding.
+ * @returns The binding's capability and profile when the email may use it.
+ * @param consumer - The graph node at the start of the edge.
+ * @param binding - The provider binding at its end.
+ */
+function emailProvider(
+  consumer: GraphNode | undefined,
+  binding: ProviderBindingNode,
+): readonly { readonly capability: string; readonly profile: string }[] {
+  if (consumer?.kind !== "email" || binding.capability !== "email") return [];
+  const named = (consumer as { readonly profile?: unknown }).profile;
+  return named === undefined || named === binding.profile
+    ? [{ capability: "email", profile: binding.profile }]
+    : [];
 }
 
 /** Create the internal capability/profile lookup key.

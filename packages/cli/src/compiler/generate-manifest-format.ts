@@ -11,6 +11,7 @@ import {
 } from "relkit/contracts";
 import type { ManifestGenerationInput } from "./generate-manifest.js";
 import type { ImportBinding } from "./generate-manifest-utils.js";
+import { templateLoaders } from "./generate-manifest-templates.js";
 
 /**
  * Renders deterministic imports, identity bindings, and executable manifest registries.
@@ -33,6 +34,7 @@ import type { ImportBinding } from "./generate-manifest-utils.js";
  * @param jobs - Job bindings participating in generation.
  * @param identityBindings - Source identity rebinding statements.
  * @param databaseMigrations - Each database service's listed migrations, when it has any.
+ * @remarks Each email and PDF gets a loader that imports its template on first use.
  * @returns Deterministic executable manifest TypeScript source.
  */
 export function renderManifest(
@@ -63,6 +65,7 @@ export function renderManifest(
     )
     .join("\n");
   const generatedImports = frameworkImports(identityBindings, functions, targets);
+  const templates = templateLoaders(input.descriptors, (module) => importPath(module, input));
   return [
     [generatedImports, imports].filter(Boolean).join("\n"),
     ...(generatedImports !== "" || imports !== "" ? [""] : []),
@@ -96,6 +99,11 @@ export function renderManifest(
     ...(databaseMigrations.size === 0
       ? []
       : [`  databaseMigrations: ${renderMap(databaseMigrations)},`]),
+    ...(templates.emails.size + templates.pdfs.size === 0
+      ? []
+      : [
+          `  templates: { emails: ${renderMap(templates.emails)}, pdfs: ${renderMap(templates.pdfs)} },`,
+        ]),
     "} as const;",
     "",
   ].join("\n");

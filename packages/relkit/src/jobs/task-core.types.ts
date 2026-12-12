@@ -1,3 +1,6 @@
+import type { EmailDescriptorAny } from "../emails/define-email.types.js";
+import type { EmailClients } from "../emails/typed-client.types.js";
+import type { PdfDescriptorAny } from "../pdfs/define-pdf.types.js";
 import type { JobRefAny, TaskRefAny } from "../contracts/jobs.js";
 import type {
   AgentClients,
@@ -89,6 +92,10 @@ export interface TaskDependencies {
   readonly agents?: Readonly<Record<string, AgentRefAny>>;
   readonly buckets?: Readonly<Record<string, BucketRefAny>>;
   readonly cache?: Readonly<Record<string, CacheRefAny>>;
+  /** Emails the task sends (Labs). */
+  readonly emails?: Readonly<Record<string, EmailDescriptorAny>>;
+  /** PDFs the task renders (Labs). */
+  readonly pdfs?: Readonly<Record<string, PdfDescriptorAny>>;
 }
 
 /** Stable run identity and attempt metadata available to a task. */
@@ -124,6 +131,8 @@ export interface TaskContextBase<Dependencies extends TaskDependencies = {}> {
   readonly buckets: BucketClients<Dependencies["buckets"]>;
   readonly cache: CacheClients<Dependencies["cache"]>;
   readonly events: EventClients<Dependencies["events"]>;
+  /** Emails the task sends (Labs). */
+  readonly emails: EmailClients<Dependencies["emails"]>;
   readonly database: RegisteredContext<"database", Readonly<Record<string, never>>>;
   readonly auth: RegisteredContext<"auth", TaskAuthContext>;
   readonly constants: RegisteredContext<"constants", Readonly<Record<string, never>>>;

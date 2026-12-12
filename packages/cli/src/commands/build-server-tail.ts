@@ -9,6 +9,7 @@ import { SERVER_DATABASE_SOURCE } from "./build-server-database.js";
 import { SERVER_REGISTRATION_SOURCE } from "./build-server-registration.js";
 import { SERVER_NATIVE_WORKER_SOURCE } from "./build-server-native-worker.js";
 import { SERVER_RUNTIME_SOURCE } from "./build-server-runtime.js";
+import { SERVER_EMAILS_SOURCE } from "./build-server-emails.js";
 import { serverShutdownSource } from "./build-server-shutdown.js";
 import type { ServerSourceEmission } from "./build-server.types.js";
 
@@ -26,6 +27,7 @@ ${SERVER_REGISTRATION_SOURCE}
 ${agentSource.registration}
 ${SERVER_NATIVE_WORKER_SOURCE}
 ${SERVER_RUNTIME_SOURCE}
+${SERVER_EMAILS_SOURCE}
 ${serverShutdownSource(agentSource.release)}
 } catch (error) {
   await runtimeOwner.shutdown(async () => {});

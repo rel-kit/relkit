@@ -39,7 +39,8 @@ const values = environmentResolution.values;
 // missing one stops the providers and database services before they open anything.
 const storeValues = Object.fromEntries(Object.entries(sourceValues).filter((entry) => typeof entry[1] === "string" && entry[1].trim() !== ""));
 const storeError = storeEnvironmentError({
-  graph,
+  // Emails in the local outbox need no entry's variables.
+  graph: emailRegistryGraph(graph),
   application,
   values: storeValues,
   databaseServices: databaseNodes.filter((node) => node.capability.opensFrom === "database").map((node) => ({ id: node.id, ...(typeof node.capability.connection === "string" ? { connection: node.capability.connection } : {}) })),

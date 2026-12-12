@@ -40,7 +40,9 @@ export type DescriptorKind =
   | "agent"
   | "channel"
   | "constants"
-  | "prompt";
+  | "prompt"
+  | "email"
+  | "pdf";
 
 /** A typed reference to a descriptor identified by an explicit stable ID. */
 export interface Ref<Kind extends DescriptorKind, Id extends string = string> {

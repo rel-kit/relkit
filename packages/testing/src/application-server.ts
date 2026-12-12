@@ -14,7 +14,7 @@ import type {
 } from "./http.types.js";
 
 /** Members that only exist for an application running in the test process. */
-const IN_PROCESS_MEMBERS = ["runtime", "clock", "fakes", "observability"] as const;
+const IN_PROCESS_MEMBERS = ["runtime", "clock", "fakes", "emails", "observability"] as const;
 
 /** Environment variable that selects a running server for `createTestApplication`. */
 export const TEST_SERVER_URL_VARIABLE = "RELKIT_TEST_SERVER_URL";

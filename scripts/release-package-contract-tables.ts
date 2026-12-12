@@ -20,6 +20,8 @@ export const appSubpaths = [
   "tools",
   "buckets",
   "services",
+  "emails",
+  "pdfs",
 ] as const;
 
 /**
@@ -27,6 +29,12 @@ export const appSubpaths = [
  * surface, and `relkit/effect` holds the Effect forms.
  */
 export const relkitFacadeSubpaths = { app: "index", effect: "effect" } as const;
+
+/** Single leaves `relkit` publishes from an area without that area's root: subpath to `dist` file. */
+export const relkitAreaLeaves = {
+  "emails/provider": "emails/provider",
+  "emails/runtime": "emails/runtime",
+} as const;
 
 /** Former packages merged into `relkit`; each keeps its exports under `relkit/<area>`. */
 export const relkitAreas = [
@@ -70,6 +78,9 @@ export const integrationSubpaths: Readonly<Record<string, readonly string[]>> = 
   "@relkit/otlp": ["runtime"],
   "@relkit/redis": ["runtime"],
   "@relkit/s3": ["runtime"],
+  "@relkit/resend": ["runtime"],
+  "@relkit/usesend": ["runtime"],
+  "@relkit/ses": ["runtime"],
   "@relkit/sentry": ["runtime"],
   "@relkit/inngest": ["runtime", "deployment"],
   "@relkit/trigger": ["runtime", "deployment"],
