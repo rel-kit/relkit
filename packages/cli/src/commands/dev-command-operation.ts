@@ -11,6 +11,8 @@ import { parseProjectArgs } from "./project-args.js";
 import { telemetryConfigurationFromGraphEffect } from "./dev-telemetry-config.js";
 import { checkInitialDevProjectEffect } from "./dev-initial-check.js";
 import { runDevCommandSession } from "./dev-command-session.js";
+import { emailEntryKeys } from "./email-outbox-note.js";
+import { SEND_EMAILS_VARIABLE } from "./build-server-emails.js";
 
 /**
  * Composes retention, compiler/local services, generated stage, stable session and watcher.
@@ -47,6 +49,16 @@ export const devCommandOperationEffect = Effect.fn("Dev.command")(
           formatDevDiagnostics(projectRoot, checked.diagnostics, terminal.color),
         ),
       );
+    if (options.sendEmails === true && emailEntryKeys(checked.outputs.graph).length === 0)
+      return yield* Effect.fail(
+        fail(
+          "RELKIT_DEV_SEND_EMAILS_NO_ENTRY",
+          "relkit dev --send-emails needs an email entry in providers, such as providers: { email: resend() }.",
+        ),
+      );
+    // The server reads it: every email goes to the local outbox unless the flag is given.
+    if (options.sendEmails === true) process.env[SEND_EMAILS_VARIABLE] = "1";
+    else delete process.env[SEND_EMAILS_VARIABLE];
     const configuration = yield* Ref.make(
       yield* telemetryConfigurationFromGraphEffect(checked.outputs.graph),
     );

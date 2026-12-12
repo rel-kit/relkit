@@ -44,7 +44,10 @@ export function squashAuthCause<E>(cause: Cause.Cause<E>): unknown {
     reason._tag === "Fail"
       ? reason.error
       : reason._tag === "Die"
-        ? reason.defect
+        ? // Effect elects a typed failure to a defect once a cleanup defect joins it.
+          reason.defect instanceof AuthFailure
+          ? reason.defect.cause
+          : reason.defect
         : new Error("Authentication work interrupted"),
   );
   return new AggregateError(errors, "Authentication work and cleanup failed", {

@@ -1049,6 +1049,16 @@
       "examples": ["examples/commerce/src/services/orders/channels/order-updates.channel.ts"]
     },
     {
+      "path": "docs/build/emails/index",
+      "api": ["emails", "functions", "config"],
+      "examples": [
+        "apps/docs/examples/emails/welcome.email.ts",
+        "apps/docs/examples/emails/welcome.tsx",
+        "apps/docs/examples/emails/sign-up.function.ts",
+        "apps/docs/examples/emails/config.ts"
+      ]
+    },
+    {
       "path": "docs/integrations/index",
       "api": [
         "integrations/redis",
@@ -1061,7 +1071,10 @@
         "integrations/inngest",
         "integrations/trigger",
         "integrations/sentry",
-        "integrations/otlp"
+        "integrations/otlp",
+        "integrations/resend",
+        "integrations/usesend",
+        "integrations/ses"
       ],
       "examples": ["apps/docs/examples/landing/catalog.ts"]
     },
@@ -1150,6 +1163,21 @@
       "path": "docs/integrations/author-an-agent-adapter",
       "api": ["agent-adapters", "testing"],
       "examples": ["packages/testing/src/agents-conformance.ts"]
+    },
+    {
+      "path": "docs/integrations/resend",
+      "api": ["integrations/resend", "emails"],
+      "examples": ["apps/docs/examples/emails/config.ts"]
+    },
+    {
+      "path": "docs/integrations/usesend",
+      "api": ["integrations/usesend", "emails"],
+      "examples": ["apps/docs/examples/emails/usesend.ts"]
+    },
+    {
+      "path": "docs/integrations/ses",
+      "api": ["integrations/ses", "emails"],
+      "examples": ["apps/docs/examples/emails/ses.ts"]
     },
     {
       "path": "docs/build/services/context-values",

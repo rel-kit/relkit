@@ -23,7 +23,7 @@ function createFakeState(stateRoot: string, options: TestFakesOptions = {}): Tes
   if (stateRoot.length === 0) throw new TypeError("Test fake state root must not be empty");
   const providers = copyTestProviderReplacements(options.providers);
   const clients = Object.fromEntries(
-    ["jobs", "events", "buckets", "cache", "agents"].map((category) => [
+    ["jobs", "events", "buckets", "cache", "agents", "emails"].map((category) => [
       category,
       Object.create(null) as Record<string, unknown>,
     ]),

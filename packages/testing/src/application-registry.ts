@@ -51,7 +51,19 @@ export async function loadTestApplicationArtifacts(
     }),
     runtimeIntegrationModules:
       (runtimeIntegrationModules as readonly LoadedRuntimeIntegrationModule[] | undefined) ?? [],
+    emailTemplates: emailTemplates(manifest.runtimeManifest),
   };
+}
+
+/**
+ * Reads the email template loaders the runtime manifest carries when the application has an email.
+ * @param manifest - The generated runtime manifest.
+ * @returns The loaders by descriptor id, or none.
+ */
+function emailTemplates(manifest: unknown): Readonly<Record<string, unknown>> {
+  const templates = (manifest as { templates?: { emails?: unknown } } | undefined)?.templates;
+  const emails = templates?.emails;
+  return emails !== null && typeof emails === "object" ? (emails as Record<string, unknown>) : {};
 }
 
 /**

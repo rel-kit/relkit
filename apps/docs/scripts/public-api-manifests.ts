@@ -37,6 +37,9 @@ const INTERNAL_RELKIT_AREAS = new Set([
   "runtime-hono",
 ]);
 
+/** Labs areas that export their descriptor before their runtime exists; documented once it does. */
+const UNBUILT_LABS_AREAS = new Set(["pdfs"]);
+
 /** Reference page owner of one export: each `relkit` area is documented on its own page.
  * @param name - Package name. @param subpath - Export map key.
  * @returns `relkit/<area>` for a `relkit` subpath, otherwise the package name. */
@@ -72,6 +75,7 @@ export function publicManifests(root: string): PublicImport[] {
         ) ||
         firstPartyExports.has(manifest.name + (subpath === "." ? "" : subpath.slice(1))) ||
         (manifest.name === "relkit" && INTERNAL_RELKIT_AREAS.has(subpath.split("/")[1] ?? "")) ||
+        (manifest.name === "relkit" && UNBUILT_LABS_AREAS.has(subpath.split("/")[1] ?? "")) ||
         (manifest.name !== "@relkit/inspector" &&
           MERGED_AREAS[manifest.name]?.includes(subpath.split("/")[1] ?? "") === true),
       symbols: [],

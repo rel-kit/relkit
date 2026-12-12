@@ -284,5 +284,17 @@
   "docs/learn/project-structure": ["update", "concept", ""],
   "guides/upgrade/relkit-1-0": ["update", "concept", ""],
   "guides/upgrade/relkit-0-14": ["update", "concept", ""],
-  "docs/concepts/generated-files": ["update", "concept", ""]
+  "docs/concepts/generated-files": ["update", "concept", ""],
+  "docs/integrations/resend": [
+    "update",
+    "installation",
+    "/_snippets/generated/installations/resend.mdx"
+  ],
+  "docs/integrations/usesend": [
+    "update",
+    "installation",
+    "/_snippets/generated/installations/usesend.mdx"
+  ],
+  "docs/integrations/ses": ["update", "installation", "/_snippets/generated/installations/ses.mdx"],
+  "docs/build/emails/index": ["update", "concept", ""]
 }

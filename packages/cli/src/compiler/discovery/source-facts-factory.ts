@@ -35,6 +35,8 @@ const FACTORIES: Readonly<Record<string, FactoryDefinition>> = Object.freeze({
   defineMiddleware: { kind: "middleware", idOptional: true },
   defineService: { kind: "service", idOptional: true },
   defineTransform: { kind: "transform", idOptional: true },
+  defineEmail: { kind: "email", idOptional: false },
+  definePdf: { kind: "pdf", idOptional: false },
 });
 
 /**

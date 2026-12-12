@@ -12,6 +12,8 @@ import { entryVariablesSource, type EntryVariables } from "./entry-variables.js"
  * @param unsupportedTaskOptions - Task limits the selected jobs backends do not enforce.
  * @param jobRoutingNote - The line naming the job service that takes jobs from Postgres, if any.
  * @param variables - The variables each entry reads, reported once providers start.
+ * @param emailOutboxNote - The line saying development stores emails in the local outbox, if the
+ *   application defines an email; printed only in development.
  * @returns Source that starts the providers and logs one warning per unenforced task limit once
  *   the jobs workers have started.
  */
@@ -19,17 +21,23 @@ export function serverProviderSource(
   unsupportedTaskOptions: readonly UnsupportedTaskOption[] = [],
   jobRoutingNote?: string,
   variables: readonly EntryVariables[] = [],
+  emailOutboxNote?: string,
 ): string {
   return `${entryVariablesSource(variables)}const unsupportedTaskOptions = ${JSON.stringify(unsupportedTaskOptions)};
 const jobRoutingNote = ${JSON.stringify(jobRoutingNote ?? null)};
+const emailOutboxNote = ${JSON.stringify(emailOutboxNote ?? null)};
 function reportUnsupportedTaskOptions() {
   reportEntryVariables();
+  if (emailOutboxNote !== null && environment === "development") writeRuntimeLog(telemetry.collect({ version: 2, signal: "log", timestamp: new Date().toISOString(), level: "info", component: "runtime.emails", message: emailOutboxNote, fields: { code: "RELKIT_EMAIL_LOCAL_OUTBOX" }, generationId, graphHash, source: "system" }));
   if (jobRoutingNote !== null) writeRuntimeLog(telemetry.collect({ version: 2, signal: "log", timestamp: new Date().toISOString(), level: "info", component: "runtime.jobs", message: jobRoutingNote, fields: { code: "RELKIT_JOBS_SERVICE_SELECTED" }, generationId, graphHash, source: "job" }));
   for (const entry of unsupportedTaskOptions) writeRuntimeLog(telemetry.collect({ version: 2, signal: "log", timestamp: new Date().toISOString(), level: "warn", component: "runtime.jobs", message: entry.message, fields: { code: "RELKIT_JOB_TASK_OPTION_UNSUPPORTED", task: entry.taskId, option: entry.option, backend: entry.backend, profile: entry.profile }, generationId, graphHash, source: "job" }));
 }
 const providerStartup = runtimeOwner.resource("provider", (signal) => environmentResolution.error === undefined && storeError === undefined
-  ? createProviderRegistry({ generationId, graph, runtimeIntegrationModules, bindingValues: storeValues, signal })
+  ? createProviderRegistry({ generationId, graph: emailRegistryGraph(graph), runtimeIntegrationModules, bindingValues: storeValues, signal })
   : Promise.reject(environmentResolution.error ?? storeError), (value) => value.dispose(), async (value) => {
+  // A missing email engine fails startup, not the first send.
+  if (ensureEmailEngine !== undefined) await ensureEmailEngine();
+  resolveEmailEntries(value);
   if ((plan.channels ?? []).length > 0) setActiveRealtimeDispatcher(createProviderRealtimeDispatcher({ applicationId: graph.appId, environment, generationId, publicFingerprint, provider: (profile) => provider(value, "realtime", profile) }));
   // An embedded handle starts no event consumers or job workers.
   if (relkitMode.embedded !== true) await materializeEvents({ plan, providerRegistry: value, engine: { invoke: invokeHttp } });

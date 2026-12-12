@@ -44,7 +44,8 @@ it.effect("retains both primary auth rejection and finalizer defect at the Promi
     expect(rejection.errors).toEqual([primary, cleanup]);
     expect(Cause.isCause(rejection.cause)).toBe(true);
     if (!Cause.isCause(rejection.cause)) throw new Error("Expected preserved Effect cause");
-    expect(Cause.hasFails(rejection.cause)).toBe(true);
+    // Effect elects the typed failure to a defect once the cleanup defect joins it.
+    expect(Cause.hasFails(rejection.cause)).toBe(false);
     expect(Cause.hasDies(rejection.cause)).toBe(true);
   }).pipe(Effect.scoped),
 );
@@ -79,7 +80,7 @@ it.effect("preserves interruption together with primary failure and cleanup defe
       ),
     ).toBe(true);
     if (!Cause.isCause(rejection.cause)) throw new Error("Expected preserved Effect cause");
-    expect(Cause.hasFails(rejection.cause)).toBe(true);
+    expect(Cause.hasFails(rejection.cause)).toBe(false);
     expect(Cause.hasDies(rejection.cause)).toBe(true);
     expect(Cause.hasInterrupts(rejection.cause)).toBe(true);
   }).pipe(Effect.scoped),

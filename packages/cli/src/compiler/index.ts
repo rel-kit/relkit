@@ -30,6 +30,11 @@ export { TypecheckInputs, typecheckInputsLayer } from "./typecheck-inputs.servic
 export { TypecheckInputError } from "./typecheck-inputs-error.js";
 export type { TypecheckInputOperations, TypecheckInputWitness } from "./typecheck-inputs.types.js";
 export * from "./route-module-checks.js";
+export * from "./template-checks.js";
+export * from "./template-files.js";
+export * from "./template-tsconfig.js";
+export { descriptorTemplate, templatePath, TEMPLATE_FOLDERS } from "./normalize-graph-templates.js";
+export type { DescriptorTemplate } from "./normalize-graph-templates.js";
 export * from "./route-file.js";
 export * from "./runtime-integration-plan.js";
 export * from "./runtime-integration-imports.js";

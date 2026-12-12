@@ -1,10 +1,18 @@
 [
+  "/docs/api/emails",
   "/docs/api/integrations/inngest",
   "/docs/api/integrations/otlp",
+  "/docs/api/integrations/resend",
   "/docs/api/integrations/sentry",
+  "/docs/api/integrations/ses",
   "/docs/api/integrations/trigger",
+  "/docs/api/integrations/usesend",
+  "/docs/build/emails",
   "/docs/integrations/inngest",
   "/docs/integrations/otlp",
+  "/docs/integrations/resend",
   "/docs/integrations/sentry",
-  "/docs/integrations/trigger"
+  "/docs/integrations/ses",
+  "/docs/integrations/trigger",
+  "/docs/integrations/usesend"
 ]

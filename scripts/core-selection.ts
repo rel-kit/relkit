@@ -16,6 +16,16 @@ import { runsFile, suiteLines, suiteNames } from "./maturity-workflows.js";
 /** Suites outside the Core table that a change below their path runs. */
 const OTHER_SUITES: readonly (readonly [string, string])[] = [
   ["integrations/packages/sentry/", "sentry-conformance"],
+  ["packages/relkit/src/emails/", "emails"],
+  ["packages/relkit/tests/emails/", "emails"],
+  ["packages/relkit/src/engine/email-", "emails"],
+  ["packages/relkit/src/pdfs/", "emails"],
+  ["packages/testing/src/application-emails", "emails"],
+  ["packages/testing/src/emails-", "emails"],
+  ["packages/testing/tests/emails/", "emails"],
+  ["integrations/packages/resend/", "emails"],
+  ["integrations/packages/usesend/", "emails"],
+  ["integrations/packages/ses/", "emails"],
 ];
 const CORE_APP_TESTS = /^tests\/core-app\/tests\/([\w-]+)\.test\.ts$/u;
 
@@ -40,7 +50,12 @@ const below = (path: string, prefixes: readonly string[]): boolean =>
  */
 export function isCorePath(path: string): boolean {
   return (
-    below(path, SHARED_PATHS) || Object.values(ROWS).some((feature) => below(path, feature.paths))
+    below(path, SHARED_PATHS) ||
+    Object.values(ROWS).some((feature) => below(path, feature.paths)) ||
+    below(
+      path,
+      OTHER_SUITES.map(([prefix]) => prefix),
+    )
   );
 }
 

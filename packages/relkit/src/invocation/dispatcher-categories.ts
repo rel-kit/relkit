@@ -9,4 +9,5 @@ export const MANAGED_DEPENDENCY_CATEGORIES = [
   "buckets",
   "cache",
   "agents",
+  "emails",
 ] as const;

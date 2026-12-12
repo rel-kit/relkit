@@ -33,10 +33,13 @@ type ApplicationDescriptor<
     readonly check?: AppCheckConfig;
     /** Type only: the entry names per kind of feature, for the generated registry. */
     readonly "~connections"?: ConnectionNamesOf<Entries>;
+    /** Type only: the entries as authored, so the generated registry can read what each entry's
+     * adapter declares, such as the capabilities of an email adapter. It has no value at run time. */
+    readonly "~entries"?: Entries;
   };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/define-app.types.ts#L122)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/define-app.types.ts#L124)
 
 ## Example
 

@@ -157,7 +157,8 @@ function operationOutcome<A, E>(exit: Exit.Exit<A, E>): ExecutionOutcome {
  * @param cause - Failed operation cause.
  * @returns Bounded error tag, safe operation label, native code and HTTP status when present.
  * @remarks Mixed causes are classified as defects, so the first defect is named in
- * preference to a typed failure. Codes must be constant-case (`ENOENT`,
+ * preference to a typed failure. Effect elects typed failures to defects once a defect
+ * joins them, so a failure whose finalizer dies is named by the failure itself. Codes must be constant-case (`ENOENT`,
  * `RELKIT_TIMEOUT`) or errno integers, which excludes IDs and token-shaped values.
  */
 function causeSummary(cause: Cause.Cause<unknown>): Record<string, string | number> {

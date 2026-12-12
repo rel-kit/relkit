@@ -99,6 +99,7 @@ export type ConnectionNamesOf<Entries extends AppEntries> = {
   readonly job: NamesFor<Entries["providers"], "job"> | NamesFor<Entries["database"], "job">;
   readonly model: NamesFor<Entries["providers"], "model">;
   readonly database: NamesFor<Entries["database"], "database">;
+  readonly email: NamesFor<Entries["providers"], "email">;
 };
 
 /** The entry names of an application per kind of feature, from the type of its descriptor. The

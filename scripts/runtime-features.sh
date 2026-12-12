@@ -111,6 +111,13 @@ case "$suite" in
     strip_types integrations/packages/mongodb/tests/conformance/replica-conformance.ts
     if test "$runtime" = bun; then bun test tests/integration/database-replicas.test.ts; fi
     ;;
+  emails)
+    vitest --config packages/relkit/tests/emails/vitest.config.ts
+    if test "$runtime" = bun; then
+      bun test packages/testing/tests/emails integrations/packages/resend/tests \
+        integrations/packages/usesend/tests integrations/packages/ses/tests
+    fi
+    ;;
   agent-conformance)
     strip_types integrations/packages/langchain/tests/conformance/agent-conformance.ts
     strip_types integrations/packages/ai-sdk/tests/conformance/agent-conformance.ts

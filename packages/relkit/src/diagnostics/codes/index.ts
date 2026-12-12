@@ -12,12 +12,14 @@ import { handleCodes } from "./handle.js";
 import { compilerCodes } from "./compiler.js";
 import { databaseCodes } from "./database.js";
 import { durableBackendCodes } from "./durable-backend.js";
+import { emailCodes } from "./emails.js";
 import { inspectorCodes } from "./inspector.js";
 import { jobsCodes } from "./jobs.js";
 import { launcherCodes } from "./launcher.js";
 import { mcpCodes } from "./mcp.js";
 import { migrateCodes } from "./migrate.js";
 import { runtimeCodes } from "./runtime.js";
+import { templateCodes } from "./templates.js";
 
 export type { DiagnosticCodeEntry } from "./codes.types.js";
 export type { DeprecatedCode } from "./deprecated.js";
@@ -44,6 +46,8 @@ export const DIAGNOSTIC_CODES: readonly DiagnosticCodeEntry[] = Object.freeze(
     ...inspectorCodes,
     ...mcpCodes,
     ...migrateCodes,
+    ...templateCodes,
+    ...emailCodes,
     ...agentAdapterCodes,
     ...deprecatedCodes,
   ].sort((left, right) => left.code.localeCompare(right.code)),
@@ -73,6 +77,7 @@ export const RELKIT_NON_CODE_NAMES: ReadonlySet<string> = new Set([
   "RELKIT_OBSERVABILITY_ROOT",
   "RELKIT_PROVIDER_READY_DELAY_MS",
   "RELKIT_PUBLIC_ROOT",
+  "RELKIT_SEND_EMAILS",
   "RELKIT_SOURCE_TOKEN",
   "RELKIT_TELEMETRY_FLUSH_TIMEOUT_MS",
   "RELKIT_TELEMETRY_TOKEN",

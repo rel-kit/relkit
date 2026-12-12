@@ -136,6 +136,20 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
   core("Entity hooks and audit trail", [], ["/docs/build/database/hooks-and-audit"]),
   core("Docker image of relkit docker", ["@relkit/cli"], ["/docs/operate/deploy-docker"]),
   labs(
+    "Emails and PDFs",
+    ["relkit/emails", "relkit/pdfs", "@relkit/resend", "@relkit/usesend", "@relkit/ses"],
+    [
+      "/docs/build/emails",
+      "/docs/integrations/resend",
+      "/docs/integrations/usesend",
+      "/docs/integrations/ses",
+      "/docs/api/emails",
+      "/docs/api/integrations/resend",
+      "/docs/api/integrations/usesend",
+      "/docs/api/integrations/ses",
+    ],
+  ),
+  labs(
     "Inngest job adapter",
     ["@relkit/inngest"],
     ["/docs/integrations/inngest", "/docs/api/integrations/inngest"],
@@ -163,7 +177,16 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
  * so moving a feature to Core fails the check until its tags go, in the same change. Option and
  * context types shared with Core carry the tag on their Labs members only.
  */
-export const LABS_SOURCES_BY_FEATURE: Readonly<Record<string, readonly string[]>> = {};
+export const LABS_SOURCES_BY_FEATURE: Readonly<Record<string, readonly string[]>> = {
+  "Emails and PDFs": [
+    "packages/relkit/src/graph/template-nodes.types.ts",
+    "packages/relkit/src/providers-local/emails/outbox.ts",
+    "packages/relkit/src/providers-local/emails/outbox.types.ts",
+    "packages/testing/src/application-emails.ts",
+    "packages/testing/src/emails-conformance.ts",
+    "packages/testing/src/emails-conformance.types.ts",
+  ],
+};
 
 /**
  * The Labs sources inside Core packages for a maturity table.

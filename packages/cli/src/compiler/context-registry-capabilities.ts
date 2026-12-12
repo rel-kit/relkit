@@ -33,6 +33,22 @@ export function hasCapability(
 }
 
 /**
+ * Tells whether the application declares a `providers` entry that serves email.
+ * @param entry - Extracted application descriptor.
+ * @returns True when its normalized metadata holds an email entry.
+ */
+export function hasEmailEntry(entry: ExtractedDescriptor): boolean {
+  const metadata = entry.descriptor.metadata;
+  const email = isRecord(metadata) ? metadata.email : undefined;
+  return (
+    isRecord(email) &&
+    email.kind === "normalized-provider-profiles" &&
+    isRecord(email.profiles) &&
+    Object.keys(email.profiles).length > 0
+  );
+}
+
+/**
  * Recognizes nonnull nonarray objects for metadata inspection.
  * @param value - Declared metadata inspected without coercion.
  * @returns True for a nonnull, nonarray metadata object.

@@ -20,7 +20,7 @@ export function environmentMetadata(value: unknown): JsonValue {
  * @returns Provider capability names paired with their declared profile maps.
  */
 export function providerMaps(value: Record<string, unknown>): [string, unknown][] {
-  return ["bucket", "cache", "job", "event", "model", "realtime", "agent-state"].flatMap(
+  return ["bucket", "cache", "job", "event", "model", "realtime", "agent-state", "email"].flatMap(
     (capability) => {
       const normalized = value[capability];
       if (

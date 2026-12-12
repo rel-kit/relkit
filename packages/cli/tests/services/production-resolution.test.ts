@@ -49,6 +49,9 @@ it.effect("ordinary and prepared builds resolve modules from the consuming proje
                     expect(input.args).toContain("--external=relkit/runtime-hono/mcp");
                     expect(input.args).toContain("--external=relkit/runtime-hono/ag-ui");
                     expect(input.args).toContain("--external=relkit/runtime-hono/scalar");
+                    // The email engine is an optional peer, loaded at runtime only by an app with an email.
+                    for (const name of ["react", "react/*", "react-dom/*", "react-email"])
+                      expect(input.args).toContain(`--external=${name}`);
                     return { exitCode: 0, stdout: "", stderr: "" };
                   }),
               }),

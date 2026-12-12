@@ -30,6 +30,10 @@ import { emitCheckResultEffect } from "./check-result.js";
 import { conventionDescriptor, evaluatorWarningDiagnostics } from "./check-support.js";
 import { taskOptionDiagnostics } from "./task-option-warnings.js";
 import { jobRoutingDiagnostics } from "./job-routing-note.js";
+import { emailOutboxDiagnostics } from "./email-outbox-note.js";
+import { emailEngineDiagnostics } from "./check-email-engine.js";
+import { templateDiagnostics, withTemplateSources } from "./check-templates.js";
+import { templateTypeDiagnostics, writeTemplateChecksEffect } from "./check-template-checks.js";
 import type { evaluateCheckSources } from "./check-evaluation.js";
 import type { CheckOptions, PendingCheck } from "./check.types.js";
 import type { CompilerRun } from "../compiler/typescript-compiler.js";
@@ -73,13 +77,17 @@ const normalizeCheckEvaluation = Effect.fn("Project.checkNormalization")(functio
         ).pipe(Effect.flatMap((options) => compiler.integrationPackages(options)))
       : declaredIntegrations;
   const appId = yield* packageApplicationIdEffect(projectRoot);
+  // Template files are checked against the boundary of src/templates, never evaluated.
+  const sources = yield* cliTry("project.templateSources", () =>
+    withTemplateSources(projectRoot, discoverySources),
+  );
   const normalization = yield* cliTry("project.normalize", () =>
     normalizeCompilation({
       evaluator,
       // The descriptors were just extracted from this evaluation; normalization reuses them.
       extracted,
       projectRoot,
-      sources: discoverySources,
+      sources,
       appId,
       mode: options.mode ?? "development",
       runtimeIntegrationPackages,
@@ -91,8 +99,9 @@ const normalizeCheckEvaluation = Effect.fn("Project.checkNormalization")(functio
     [
       writeEventRegistryEffect(extracted, projectRoot, config.generatedDirectory),
       writeContextRegistryEffect(extracted, projectRoot, config.generatedDirectory, identities),
+      writeTemplateChecksEffect(normalization.descriptors, projectRoot, config.generatedDirectory),
     ],
-    { concurrency: 2 },
+    { concurrency: 3 },
   );
   options.onWatchIndex?.(normalization.watch);
   return { normalization, extracted };
@@ -121,6 +130,9 @@ export const finishCheckEvaluation = Effect.fn("Project.finishCheck")(function* 
     ...evaluatorWarningDiagnostics(input.evaluator.warnings),
     ...taskOptionDiagnostics(normalization.outputs.graph),
     ...jobRoutingDiagnostics(normalization.outputs.graph),
+    ...emailOutboxDiagnostics(normalization.outputs.graph, options.mode),
+    ...emailEngineDiagnostics(projectRoot, normalization.outputs.graph),
+    ...templateDiagnostics(projectRoot, normalization.descriptors, input.config.generatedDirectory),
     ...extracted.flatMap((entry) =>
       checkConventions({
         descriptor: conventionDescriptor(entry.descriptor.kind, entry.descriptor.id),
@@ -184,7 +196,10 @@ const publishCheck = Effect.fn("Project.publishCheck")(function* (
   check: Omit<PendingCheck, "plan">,
   typeDiagnostics: readonly Diagnostic[],
 ) {
-  const diagnostics = sortDiagnostics([...typeDiagnostics, ...check.diagnostics]);
+  const diagnostics = sortDiagnostics([
+    ...templateTypeDiagnostics(typeDiagnostics, check.projectRoot),
+    ...check.diagnostics,
+  ]);
   return yield* emitCheckResultEffect(
     check.projectRoot,
     check.outputDirectory,

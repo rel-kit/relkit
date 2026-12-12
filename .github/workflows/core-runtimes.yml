@@ -117,6 +117,11 @@ jobs:
         env:
           RUNTIME: ${{ matrix.runtime.kind }}
         run: scripts/runtime-features.sh local-conformance
+      - name: Email client, outbox and adapters on this runtime
+        if: contains(fromJSON(inputs.suites), 'emails')
+        env:
+          RUNTIME: ${{ matrix.runtime.kind }}
+        run: scripts/runtime-features.sh emails
       - name: Postgres runtime conformance on this runtime
         if: contains(fromJSON(inputs.suites), 'postgres-conformance')
         env:

@@ -21,6 +21,8 @@ export function schemaEntries(descriptor: NormalizedDescriptor): readonly Schema
         cache: ["key", "value"],
         agent: ["input", "output"],
         error: ["data"],
+        email: ["input"],
+        pdf: ["input"],
       } as Readonly<Record<string, readonly string[]>>
     )[descriptor.kind] ?? [];
   if (descriptor.kind === "job" && isRecord(value.task)) return [];

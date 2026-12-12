@@ -89,6 +89,8 @@ export const invokeEffect = Effect.fn("Engine.invocation.invoke")(function* <
     );
   }
   const controller = new AbortController();
+  // Effect returns a source with a pending pull without awaiting it; the consumer joins it here.
+  let sourceReturn: Promise<IteratorResult<unknown>> | undefined;
   let openFailed = false;
   let suspended = false;
   let claimed = false;
@@ -126,16 +128,19 @@ export const invokeEffect = Effect.fn("Engine.invocation.invoke")(function* <
          * @param value - Optional return value supplied by the consumer.
          * @returns The source's return result, or completion when opening already failed.
          */
-        async return(value?: unknown) {
+        return(value?: unknown) {
           if (owner) controller.abort();
-          try {
-            return (await iterator.return?.(value)) ?? { done: true, value };
-          } catch (cause) {
-            // Failed opening has no iterator to release. Its failure was already
-            // delivered by next; replaying it from cleanup would add a false defect.
-            if (owner && openFailed) return { done: true, value };
-            throw cause;
-          }
+          sourceReturn = (async () => {
+            try {
+              return (await iterator.return?.(value)) ?? { done: true, value };
+            } catch (cause) {
+              // Failed opening has no iterator to release. Its failure was already
+              // delivered by next; replaying it from cleanup would add a false defect.
+              if (owner && openFailed) return { done: true, value };
+              throw cause;
+            }
+          })();
+          return sourceReturn;
         },
       };
     },
@@ -171,9 +176,11 @@ export const invokeEffect = Effect.fn("Engine.invocation.invoke")(function* <
          * @param value - Optional native return value.
          * @returns Completion after the consumer's resources have settled.
          */
-        return(value?: unknown) {
+        async return(value?: unknown) {
           if (owner) controller.abort();
-          return iterator.return?.(value) ?? Promise.resolve({ done: true, value });
+          const result = await (iterator.return?.(value) ?? { done: true, value });
+          if (owner) await sourceReturn;
+          return result;
         },
         /** Stop owned native work before closing the Effect iterator with a failure.
          * @param error - Original consumer failure and cancellation reason.

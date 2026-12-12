@@ -18,6 +18,8 @@ const dependencyEdges: Readonly<Record<string, string>> = {
   buckets: "uses-bucket",
   cache: "uses-cache",
   agents: "invokes-agent",
+  emails: "uses-email",
+  pdfs: "uses-pdf",
 };
 
 /**
@@ -221,6 +223,7 @@ export function providerCapabilities(
       job: "job",
       event: "event",
       "event-trigger": "event",
+      email: "email",
     } as Record<string, string>
   )[kind];
   return capability === undefined ? [] : [[capability, requestedProviderProfile(kind, value)]];
