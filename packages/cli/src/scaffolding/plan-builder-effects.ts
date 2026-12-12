@@ -11,6 +11,7 @@ import type {
 } from "./project-discovery-types.js";
 import type { ScaffoldDependencyName } from "create-relkit/scaffold-catalog";
 import type { PlanBuilderState, PlannedArtifactInput } from "./plan-builder.types.js";
+import type { EnginePackage } from "./template-engines.js";
 
 import { planBuilderFiles } from "./plan-builder-files.js";
 /** Private Ref-backed Effect implementation inherited by the public compatibility owner. */
@@ -36,6 +37,8 @@ export class PlanBuilderEffects {
       nextSteps: new Set(),
       artifacts: [],
       profiles: [],
+      engines: new Map(),
+      notes: new Set(),
     });
     this.#files = planBuilderFiles(this.#state, discovery);
   }
@@ -139,6 +142,29 @@ export class PlanBuilderEffects {
         scripts: new Map(state.scripts).set(name, command),
       })),
     (effect) => observeExecution("generator", "planning.script", effect),
+  );
+  /**
+   * Records an engine package, which the manifest gains only when it does not declare it yet.
+   * @param engine - The package, its version and its section.
+   * @returns Completion after the package is recorded.
+   */
+  readonly engineEffect = Effect.fn("PlanBuilder.engine")(
+    (engine: EnginePackage) =>
+      Ref.update(this.#state, (state) => ({
+        ...state,
+        engines: new Map(state.engines).set(engine.name, engine),
+      })),
+    (effect) => observeExecution("generator", "planning.engine", effect),
+  );
+  /**
+   * Records a line the result states, such as which email entry is used.
+   * @param line - The line.
+   * @returns Completion after the line is recorded once.
+   */
+  readonly noteEffect = Effect.fn("PlanBuilder.note")(
+    (line: string) =>
+      Ref.update(this.#state, (state) => ({ ...state, notes: new Set(state.notes).add(line) })),
+    (effect) => observeExecution("generator", "planning.note", effect),
   );
   /**
    * Records a bounded warning by its stable code.

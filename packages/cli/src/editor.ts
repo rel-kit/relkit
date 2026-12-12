@@ -1,5 +1,6 @@
 import type ts from "./typescript-parser.js";
 import { routeSourceFindings, routeModuleFindings } from "./compiler/editor.js";
+import { templateDefinition, templateNameFixes, type TemplateFiles } from "./editor-templates.js";
 import type { EditorModules } from "./editor.types.js";
 
 const ROUTE_DIAGNOSTIC = 99001;
@@ -58,7 +59,59 @@ export default function initialize(modules: EditorModules): ts.server.PluginModu
           })),
         ];
       };
+      const files = templateFiles(typescript, info);
+      /** Follows a template name or a `TemplateProps` id before the host's own definitions.
+       * @param file - Source file requested by the editor.
+       * @param position - The caret.
+       * @returns The template or descriptor, else the host's definitions.
+       */
+      proxy.getDefinitionAndBoundSpan = (file, position) => {
+        const program = service.getProgram();
+        const found =
+          program === undefined
+            ? undefined
+            : templateDefinition(typescript, program, file, position, files);
+        return found ?? service.getDefinitionAndBoundSpan(file, position);
+      };
+      /** Adds a fix per registered template to the host's fixes for an unknown name.
+       * @returns The host's fixes followed by the template fixes.
+       */
+      proxy.getCodeFixesAtPosition = (file, start, end, codes, format, preferences) => {
+        const fixes = service.getCodeFixesAtPosition(file, start, end, codes, format, preferences);
+        const program = service.getProgram();
+        if (program === undefined) return fixes;
+        return [...fixes, ...templateNameFixes(typescript, program, file, start, files)];
+      };
       return proxy;
+    },
+  };
+}
+
+/** Reads the project's template files through the host, at the project's root.
+ * @param typescript - The editor's TypeScript.
+ * @param info - Host language service and plugin context.
+ * @returns The root and file readers the template hooks use.
+ */
+function templateFiles(typescript: typeof ts, info: ts.server.PluginCreateInfo): TemplateFiles {
+  const host = info.languageServiceHost as ts.LanguageServiceHost | undefined;
+  const root = (host?.getCurrentDirectory() ?? typescript.sys.getCurrentDirectory()).replace(
+    /\\/g,
+    "/",
+  );
+  const fileExists = (path: string) => (host?.fileExists ?? typescript.sys.fileExists)(path);
+  const readDirectory = host?.readDirectory?.bind(host) ?? typescript.sys.readDirectory;
+  return {
+    root,
+    fileExists,
+    templateNames: (kind) => {
+      const folder = `${root}/src/templates/${kind === "email" ? "emails" : "pdfs"}`;
+      return readDirectory(folder, [".tsx"], undefined, undefined, 1)
+        .map((path) => path.replace(/\\/g, "/"))
+        .filter(
+          (path) => path.slice(0, path.lastIndexOf("/")) === folder && !path.endsWith(".d.tsx"),
+        )
+        .map((path) => path.slice(folder.length + 1, -".tsx".length))
+        .sort();
     },
   };
 }

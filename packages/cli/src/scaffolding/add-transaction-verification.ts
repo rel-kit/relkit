@@ -71,6 +71,7 @@ export function scaffoldTransactionResult(
     ),
     installedPackages: Object.freeze(plan.request.install ? packages : []),
     warnings: plan.warnings,
+    ...(plan.notes === undefined ? {} : { notes: plan.notes }),
     verification,
     nextSteps: Object.freeze([
       ...plan.nextSteps,

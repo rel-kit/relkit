@@ -1,4 +1,5 @@
 import { argument, command, option, title } from "./cli-help-builders.js";
+import { templateCommands } from "./cli-help-add-templates.js";
 
 const projectRoot = option("project-root", "string", "Application directory (defaults to cwd)");
 const common = [
@@ -224,5 +225,6 @@ export const addHelp = command("add", "Add a compile-ready artifact", "relkit ad
     command("inspector", "Enable the inspector bridge and its local UI", "relkit add inspector", {
       options: [projectRoot, option("no-install", "boolean", "Do not install @relkit/inspector")],
     }),
+    ...templateCommands(common),
   ],
 });

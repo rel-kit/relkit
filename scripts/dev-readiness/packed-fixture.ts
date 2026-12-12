@@ -24,6 +24,7 @@ import { packBaselineArtifacts } from "./packed-artifacts.js";
  * @param examples - Generated route policy; absence uses protected live graph proof.
  * @param artifactDirectory - Optional previously packed release closure, reused without rebuilding.
  * @param template - Public starter template to create.
+ * @param extraRoots - Workspace packages packed in addition to the creation closure.
  * @returns The outside-workspace fixture and registry identity in the caller Scope.
  * @remarks Packing utilities lack cancellation; the adapter joins their physical
  * settlement on interruption rather than detaching writes or children.
@@ -33,6 +34,7 @@ export const preparePackedFixture = Effect.fn("ReadinessBenchmark.preparePacked"
   examples: "examples" | "no-examples" = "examples",
   artifactDirectory?: string,
   template = "minimal",
+  extraRoots: readonly string[] = [],
 ) {
   const temporary = yield* ownedNativePromise("benchmark.temporary", () =>
     mkdtemp(join(tmpdir(), "relkit-readiness-")),
@@ -42,7 +44,7 @@ export const preparePackedFixture = Effect.fn("ReadinessBenchmark.preparePacked"
   );
   let tarballs: Map<string, string>;
   if (artifactDirectory === undefined)
-    tarballs = yield* packBaselineArtifacts(temporary, manifests);
+    tarballs = yield* packBaselineArtifacts(temporary, manifests, extraRoots);
   else
     tarballs = yield* ownedNativePromise("benchmark.loadArtifacts", () =>
       loadReleaseTarballs(resolve(artifactDirectory)),

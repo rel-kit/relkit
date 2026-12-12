@@ -3,6 +3,7 @@
 import type { ScaffoldFileOperation, ScaffoldWarning } from "create-relkit/add-types";
 import type { DiscoveredArtifact, DiscoveredProfile } from "./project-discovery-types.js";
 import type { ScaffoldDependencyName } from "create-relkit/scaffold-catalog";
+import type { EnginePackage } from "./template-engines.js";
 
 /** One request's authoritative immutable planning state, held only in its owning Ref. */
 export interface PlanBuilderState {
@@ -13,6 +14,10 @@ export interface PlanBuilderState {
   readonly nextSteps: ReadonlySet<string>;
   readonly artifacts: readonly DiscoveredArtifact[];
   readonly profiles: readonly DiscoveredProfile[];
+  /** Engine packages; one the project already declares keeps its version. */
+  readonly engines: ReadonlyMap<string, EnginePackage>;
+  /** Lines the result states beside its changes. */
+  readonly notes: ReadonlySet<string>;
 }
 
 /** Artifact identity added to the current request's discovery view. */

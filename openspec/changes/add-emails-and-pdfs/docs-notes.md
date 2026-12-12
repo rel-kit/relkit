@@ -109,6 +109,49 @@ those pages exist; take `pdfs` out of that set then, and add `relkit/pdfs/runtim
 - CI: the `pdfs` suite of `scripts/runtime-features.sh` runs on Bun, Node 22 and Node 24, and
   `tests/container/pdf-image.test.ts` renders in the Bun and Node images.
 
+## From phase 7 (CLI and editor)
+
+For 9.x, the add commands and the editor. `apps/docs/content/docs/api/cli.mdx` and
+`api/cli/add.mdx` are regenerated; the prose pages are not.
+
+- `relkit add email <name> [--service] [--template <name> | --share-template] [--provider resend|usesend|ses]`
+  writes `emails/<name>.email.ts` (schema `{ name, url }`, one example, `id` set) in the service and
+  `src/templates/emails/<name>.tsx` typed by `TemplateProps<"<id>">`. The first email adds
+  `EMAIL_FROM=hello@example.com` to `.env.example`.
+- `relkit add pdf <name> [--service] [--template <name> | --share-template]` does the same with `size: "a4"`,
+  a `filename` function and `src/templates/pdfs/<name>.tsx` with a `Footer`.
+- A taken template name stops the command with `RELKIT_ADD_COLLISION`: pass `--share-template` to
+  render with that file, or `--template <name>` for a new one. Interactive runs ask. A flat-layout
+  `src/templates/service.ts` stops it with `RELKIT_TEMPLATES_FOLDER_TAKEN`.
+- The first email installs `react`, `react-dom`, `react-email` and `@types/react`; the first PDF
+  installs `react`, `takumi-pdf` at the pin and `@types/react`. Packages already there keep their
+  version; a `react` outside `^18.0.0 || ^19.0.0` stops the command naming both versions. The same
+  add makes the three `tsconfig.json` edits (jsx, `src/templates/**/*.tsx`, `template-checks.ts`),
+  keeping comments. A failed install or check rolls back everything.
+- `--provider` adds `providers.email`, its package and its variables when the app has no email
+  entry; with one, nothing changes and the result names the entry used; without the flag the
+  result says emails stay in the local outbox. An unknown value (`mailgun`) fails before any write,
+  lists `resend, usesend, ses` and links the author-an-email-adapter guide. Results now print a
+  "Notes" section for these lines.
+- `relkit add pdf-block <name> [--overwrite]` copies `@pdfcn/takumi/<name>` and the items it needs,
+  read at the pdfcn commit recorded with the `takumi-pdf` pin, into `src/templates/pdfs/blocks/`,
+  rewriting imports to relative `.js` paths. It lists the files before writing, refuses to replace
+  existing ones without `--overwrite` (interactive runs ask), and installs `qrcode` and
+  `@types/qrcode` for blocks that list it. The files are the developer's. Placement also: names
+  `sans-serif`/`serif`/`monospace` instead of Helvetica/Times-Roman/Courier (they render with Inter
+  until the app adds fonts), replaces pdfcn's `/favicon.png` sample logo with a blank `data:` image,
+  and starts each file with `// @ts-nocheck` because pdfcn does not compile under
+  `exactOptionalPropertyTypes` and `noUncheckedIndexedAccess`. Offered blocks: the 20 takumi
+  `registry:block` items (invoice-minimal, invoice-classic, …, work-order).
+- New code `RELKIT_PDF_BLOCK_REGISTRY_UNREACHABLE` (catalog entry added in `codes/cli.ts`; its error
+  page is generated once `generate` runs past the missing `RELKIT_INSPECTOR_EMAIL_SEND_UNCONFIRMED`
+  entry from phase 8).
+- Editor plugin (`@relkit/cli/editor`): go-to-definition from `template: "<name>"`, and from the
+  `id` of a descriptor without `template`, to the template file; from the id in
+  `TemplateProps<"<id>">` to the descriptor's `id`; a quick fix per registered template for an
+  unknown `template` name, closest first. Diagnostics are unchanged; `tsc` reports the errors
+  without it.
+
 ## Phase 8 (Inspector)
 
 - Inspector API reference (`docs/api/inspector-protocol.mdx`) is regenerated with nine new rows:
