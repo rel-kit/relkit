@@ -4,7 +4,7 @@
  * startup on a missing variable, or before start with no email entry.
  */
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { cp, mkdir, mkdtemp, realpath, rm, symlink, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, realpath, rename, rm, symlink, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 
 const repository = resolve(import.meta.dir, "../../..");
@@ -130,6 +130,8 @@ async function dev(options: {
   if (options.command === "start") {
     const build = Bun.spawnSync(["bun", bin, "build", "--project-root", root], { cwd: root, env });
     if (build.exitCode !== 0) throw new Error(build.stderr.toString());
+    // The built server must render without the source tree.
+    await rename(join(root, "src"), join(root, "src.moved"));
   }
   const child = Bun.spawn(
     [
@@ -168,6 +170,7 @@ async function dev(options: {
   }
   child.kill("SIGTERM");
   const exitCode = await child.exited;
+  if (options.command === "start") await rename(join(root, "src.moved"), join(root, "src"));
   return { answer, output, exitCode };
 }
 
@@ -228,7 +231,7 @@ test("with the flag missing SES keys fail startup, naming each one and the entry
   expect(run.output).not.toContain("169.254");
 }, 90_000);
 
-test("under relkit start the built server renders the template and sends through the entry", async () => {
+test("under relkit start the built server renders the template without the source tree and sends", async () => {
   const run = await dev({ command: "start", flag: false, key: "us_prod", entry: true });
   expect(run.answer, run.output).toBe("us_1");
   expect(requests).toEqual([{ authorization: "Bearer us_prod", path: "/api/v1/emails" }]);
