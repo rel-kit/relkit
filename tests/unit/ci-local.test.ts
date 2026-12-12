@@ -1,8 +1,11 @@
 /** Covers what the local CI run changes in the workflow. */
 import { expect, test } from "bun:test";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { localCheckouts, localJobs, selectJobs } from "../../scripts/ci-local.js";
+import { lockCiLocal } from "../../scripts/ci-local-lock.js";
 
 const root = resolve(import.meta.dir, "../..");
 const source = await readFile(join(root, ".github/workflows/checks.yml"), "utf8");
@@ -40,5 +43,22 @@ test("matrix legs run one at a time, and the jobs left to GitHub are skipped", a
     expect(local.jobs[job]!.if).toContain("false && ");
     for (const { strategy } of Object.values(local.jobs))
       if (strategy !== undefined) expect(strategy["max-parallel"]).toBe(1);
+  }
+});
+
+test("a second local run waits for the first and takes a lock its owner left behind", () => {
+  const directory = mkdtempSync(join(tmpdir(), "relkit-ci-lock-"));
+  const path = join(directory, "a.lock");
+  try {
+    const release = lockCiLocal(path);
+    expect(typeof release).toBe("function");
+    expect(lockCiLocal(path)).toBe(process.pid);
+    (release as () => void)();
+    writeFileSync(path, "999999999");
+    const again = lockCiLocal(path);
+    expect(typeof again).toBe("function");
+    (again as () => void)();
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
   }
 });

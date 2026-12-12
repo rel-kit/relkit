@@ -18,6 +18,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { LEFT_OUT } from "./ci-local-left-out.js";
+import { lockCiLocal } from "./ci-local-lock.js";
 
 const WORKFLOW = ".github/workflows/checks.yml";
 const IMAGE = "ghcr.io/catthehacker/ubuntu:act-24.04";
@@ -173,6 +174,9 @@ async function main(args: readonly string[]): Promise<number> {
     return list.exited;
   }
   output(["docker", "info"], root);
+  const release = lockCiLocal(join(CACHE, "relkit-ci-local.lock"));
+  if (typeof release === "number")
+    return (console.error(`Local CI run ${release} is using act; run this after it ends.`), 1);
   const dirty = output(["git", "status", "--porcelain", "--untracked-files=no"], root);
   if (dirty !== "") console.warn("Uncommitted changes are not part of this run.");
   const named = args.filter((arg) => !arg.startsWith("--"));
@@ -238,6 +242,7 @@ async function main(args: readonly string[]): Promise<number> {
     return failed.length === 0 ? 0 : 1;
   } finally {
     await rm(work, { recursive: true, force: true });
+    release();
   }
 }
 
