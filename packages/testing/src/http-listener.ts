@@ -17,13 +17,14 @@ import type {
 } from "./http.js";
 import { onBun } from "./application-source-files.js";
 import { toRequestInit } from "./http-request-init.js";
+import { serveNode, type NodeFetchHandler } from "./http-listener-node.js";
 
 /**
- * Starts the real-socket path reserved for disconnect, streaming, and proxy tests.
+ * Starts the real-socket path reserved for disconnect, streaming, and proxy tests: Bun's server on
+ * Bun, `node:http` on Node, with the same handle and close behaviour.
  * @param app - Native in-memory application request/fetch boundary.
  * @param options - Explicit configuration and native dependencies for this test owner.
  * @returns A native listener handle whose idempotent close releases the server.
- * @throws Error on Node, where the listener is not available.
  */
 export async function createTestHttpListener(
   app: TestHttpApplication,
@@ -32,28 +33,45 @@ export async function createTestHttpListener(
   const purpose = options.purpose ?? "disconnect";
   const closeTimeoutMs = options.closeTimeoutMs ?? 1_000;
   validateTimeout(closeTimeoutMs);
-  if (!onBun)
-    throw new Error("createTestHttpListener needs Bun; request the application in memory.");
-  const server = Bun.serve({
-    hostname: options.hostname ?? "127.0.0.1",
-    port: options.port ?? 0,
-    ...(options.idleTimeout === undefined ? {} : { idleTimeout: options.idleTimeout }),
-    fetch: (request) => dispatchFetch(app, request),
-  });
+  const fetch = (request: Request) => dispatchFetch(app, request);
+  const native = onBun ? serveBun(fetch, options) : await serveNode(fetch, options);
   let closing: Promise<void> | undefined;
   const request: TestHttpRequest = async <Body, Json>(
     input: TestHttpInput,
     init?: TestHttpRequestInit<Json>,
   ) =>
     (await globalThis.fetch(
-      makeRequest(input, toRequestInit(init), server.url),
+      makeRequest(input, toRequestInit(init), native.url),
     )) as TestHttpResponse<Body>;
   const close = (): Promise<void> => {
     if (closing !== undefined) return closing;
-    closing = stopServer(server, closeTimeoutMs);
+    closing = native.stop(closeTimeoutMs);
     return closing;
   };
-  return Object.freeze({ purpose, url: server.url, server, request, close });
+  // The declared type follows the caller's ambient types: Bun's server where Bun's types are
+  // loaded, which is where this process runs Bun, and node:http's where they are not.
+  const server = native.server as TestHttpListener["server"];
+  return Object.freeze({ purpose, url: native.url, server, request, close });
+}
+
+/**
+ * Starts the Bun listener.
+ * @param fetch - Handler answering each request.
+ * @param options - Hostname, port and idle timeout.
+ * @returns The server, its URL and its stop function.
+ */
+function serveBun(fetch: NodeFetchHandler, options: TestHttpListenerOptions) {
+  const server = Bun.serve({
+    hostname: options.hostname ?? "127.0.0.1",
+    port: options.port ?? 0,
+    ...(options.idleTimeout === undefined ? {} : { idleTimeout: options.idleTimeout }),
+    fetch,
+  });
+  return {
+    url: server.url,
+    server,
+    stop: (timeoutMs: number) => stopServer(server, timeoutMs),
+  };
 }
 
 /** @inheritDoc createTestHttpListener */

@@ -19,8 +19,8 @@ Create, develop and build on Bun or Node LTS. Pick the server's runtime when you
 | Tier 1 | Bun `>=1.3.10`, Node 22 (`>=22.17.0`) and 24 | Production server: HTTP, WebSockets, static files; Redis, Sentry, SQLite clients |
 | Labs   | Anything else                                | No test covers it.                                                               |
 
-Each package's `engines` field lists its runtimes. `@relkit/testing` runs under `bun test`, so the
-`test` script needs Bun.
+Each package's `engines` field lists its runtimes. `@relkit/testing` runs on both: a Bun project
+tests with `bun test`, an npm or pnpm project with Vitest on Node.
 
 ## Integrations on Node [#integrations-on-node]
 

@@ -7,11 +7,13 @@
 import { createHash } from "node:crypto";
 import manifest from "../package.json" with { type: "json" };
 import { CREATE_OPTION_DEFAULTS, type CreateOptions, type CreateTemplate } from "./options.js";
+import { applies, runtimeName, type RecordedCapability } from "./create-capabilities-match.js";
+import { entries, nodeEntries } from "./create-capabilities-recorded.js";
+import { creationPackageManager, type PackageManagerName } from "./package-manager.js";
 
 import type {
   CreateCapabilityTuple,
   CreateCapabilityIdentity,
-  CreateCapabilityEvidence,
   CreateCapabilityWarning,
   PartialCreateCapability,
 } from "./create-capabilities.types.js";
@@ -20,36 +22,24 @@ export type {
   CreateCapabilityIdentity,
   CreateCapabilityEvidence,
   CreateCapabilityWarning,
+  CreateNodeCapabilityEvidence,
+  CreateNodeCapabilityIdentity,
 } from "./create-capabilities.types.js";
 
 /** Stable code for a combination without current CI evidence. */
 export const CREATE_UNTESTED_CODE = "RELKIT_CREATE_UNTESTED" as const;
 /** Docs page for {@link CREATE_UNTESTED_CODE}. */
 export const CREATE_UNTESTED_DOCS =
-  "https://relkit.dev/docs/modules/cli/relkit-create-untested" as const;
-
-const entries: readonly CreateCapabilityEvidence[] = Object.freeze([
-  Object.freeze({
-    template: "minimal",
-    examples: true,
-    identity: Object.freeze({
-      release: "1.0.0",
-      bun: "1.3.10",
-      typescript: "5.9.3",
-      packageCatalogDigest: "ccab3d3c37e78d90c6e2c6be823cb58b92e06e5455df7c593bc35660ffc32d6c",
-      template: "default/v1/minimal",
-      snapshotProtocol: 1,
-    }),
-    templateDigest: "0c6cab456695a96228e83ee53d328fa35a5068e5e0339374a4ecc56c56fca80f",
-    freshEvidence: "create-capabilities/1.0.0/fresh.json",
-    restartEvidence: "create-capabilities/1.0.0/restart.json",
-  }),
-]);
+  "https://relkit.dev/docs/errors/relkit-create-untested" as const;
 
 export const CREATE_CAPABILITY_TABLE = Object.freeze({
   version: 1,
   entries,
+  node: nodeEntries,
 });
+
+/** Bun and Node evidence, compared alike by release and template. */
+const recorded: readonly RecordedCapability[] = [...entries, ...nodeEntries];
 
 /** Strict-mode refusal of a combination without current CI evidence. */
 export class CreateUntestedError extends Error {
@@ -78,7 +68,7 @@ export function currentCreateCapabilityIdentity(
   const catalog = manifest.relkit.buildCatalog;
   return {
     release: manifest.version,
-    // Evidence is recorded per Bun line; on Node the line names Node and never matches it.
+    // Bun evidence matches the Bun line; on Node this names the Node version Node evidence matches.
     bun: process.versions.bun ?? `node-${process.versions.node}`,
     typescript: catalog.dependencies.typescript,
     packageCatalogDigest: createHash("sha256").update(JSON.stringify(catalog)).digest("hex"),
@@ -95,14 +85,16 @@ export function currentCreateCapabilityIdentity(
  * @throws CreateUntestedError when strict mode is set and the combination is untested.
  */
 export function checkCreateCapability(
-  options: Pick<CreateOptions, "template" | "examples">,
+  options: Pick<CreateOptions, "template" | "examples" | "packageManager">,
   settings: { readonly strict?: boolean; readonly identity?: CreateCapabilityIdentity } = {},
 ): CreateCapabilityWarning | undefined {
-  const identity = settings.identity ?? currentCreateCapabilityIdentity(options.template);
+  const identity = projectIdentity(settings.identity, options.template, options.packageManager);
   if (supported(options, identity)) return undefined;
-  const subject = `${formatTuple(options)} has not been tested with RelKit ${identity.release} on ${identity.bun.startsWith("node-") ? `Node ${runtimeLine(identity.bun.slice(5))}` : `Bun ${runtimeLine(identity.bun)}`}`;
+  const project = runtimeName(identity);
+  const subject = `${formatTuple(options)} has not been tested with RelKit ${identity.release} for ${project}`;
   if (settings.strict === true) {
-    const tested = testedTuples(identity).join(", ") || "none for this RelKit and Bun version";
+    const tested =
+      testedTuples(identity).join(", ") || `none for RelKit ${identity.release} for ${project}`;
     throw new CreateUntestedError(
       `${subject}, and --strict refuses untested combinations. Tested: ${tested}. See ${CREATE_UNTESTED_DOCS}`,
     );
@@ -121,8 +113,12 @@ export function checkCreateCapability(
  * @returns When current evidence covers the complete combination.
  */
 export function assertCreateCapability(
-  options: Pick<CreateOptions, "template" | "examples">,
-  identity: CreateCapabilityIdentity = currentCreateCapabilityIdentity(options.template),
+  options: Pick<CreateOptions, "template" | "examples" | "packageManager">,
+  identity: CreateCapabilityIdentity = projectIdentity(
+    undefined,
+    options.template,
+    options.packageManager,
+  ),
 ): void {
   checkCreateCapability(options, { strict: true, identity });
 }
@@ -130,18 +126,20 @@ export function assertCreateCapability(
 /**
  * Lists templates with current evidence for the choices resolved so far.
  * @param options - Choices resolved so far by the native prompt flow.
- * @param identity - Executing tool identity; defaults to each entry's own template identity.
+ * @param identity - Executing tool identity, compared for each entry's own template; defaults to the running tool's.
  * @returns Templates that creation reports as tested.
  */
 export function supportedCreateTemplates(
   options: PartialCreateCapability,
   identity?: CreateCapabilityIdentity,
 ): readonly CreateTemplate[] {
-  return CREATE_CAPABILITY_TABLE.entries
+  return recorded
     .filter(
       (entry) =>
-        current(entry.identity, identity ?? currentCreateCapabilityIdentity(entry.template)) &&
-        matchesPartial(entry, options),
+        applies(entry, {
+          ...projectIdentity(identity, entry.template, options.packageManager),
+          template: templateIdentity(entry.template),
+        }) && matchesPartial(entry, options),
     )
     .map((entry) => entry.template);
 }
@@ -153,12 +151,16 @@ export function supportedCreateTemplates(
  * @returns Whether current evidence covers this choice.
  */
 export function supported(
-  options: Pick<CreateOptions, "template" | "examples">,
-  identity: CreateCapabilityIdentity = currentCreateCapabilityIdentity(options.template),
+  options: Pick<CreateOptions, "template" | "examples" | "packageManager">,
+  identity: CreateCapabilityIdentity = projectIdentity(
+    undefined,
+    options.template,
+    options.packageManager,
+  ),
 ): boolean {
-  return CREATE_CAPABILITY_TABLE.entries.some(
+  return recorded.some(
     (entry) =>
-      current(entry.identity, identity) &&
+      applies(entry, identity) &&
       entry.template === options.template &&
       entry.examples === options.examples,
   );
@@ -170,34 +172,30 @@ export function supported(
  * @returns Deterministic native option descriptions.
  */
 function testedTuples(identity: CreateCapabilityIdentity): readonly string[] {
-  return CREATE_CAPABILITY_TABLE.entries
-    .filter((entry) =>
-      current(entry.identity, { ...identity, template: templateIdentity(entry.template) }),
-    )
+  return recorded
+    .filter((entry) => applies(entry, { ...identity, template: templateIdentity(entry.template) }))
     .map(formatTuple);
 }
 
 /**
- * Compares release and template identity plus the runtime's major and minor version.
- * @param left - Recorded evidence identity.
- * @param right - Current executing identity.
- * @returns Whether the evidence applies to the running tool.
+ * Completes an identity with the package manager of the project being created.
+ * @param identity - Explicit identity, or undefined for the running tool's.
+ * @param template - Public template choice, for the running tool's identity.
+ * @param packageManager - `--package-manager`, when given.
+ * @returns The identity, with the explicit identity's manager kept when it names one.
  */
-function current(left: CreateCapabilityIdentity, right: CreateCapabilityIdentity): boolean {
-  return (
-    left.release === right.release &&
-    left.template === right.template &&
-    runtimeLine(left.bun) === runtimeLine(right.bun)
-  );
-}
-
-/**
- * Drops the patch and any pre-release suffix from a runtime version.
- * @param version - Semantic runtime version.
- * @returns The major.minor release line.
- */
-function runtimeLine(version: string): string {
-  return version.split(".", 2).join(".");
+function projectIdentity(
+  identity: CreateCapabilityIdentity | undefined,
+  template: CreateTemplate,
+  packageManager: PackageManagerName | undefined,
+): CreateCapabilityIdentity {
+  if (identity === undefined)
+    return {
+      ...currentCreateCapabilityIdentity(template),
+      packageManager: creationPackageManager(packageManager),
+    };
+  if (identity.packageManager !== undefined || packageManager === undefined) return identity;
+  return { ...identity, packageManager };
 }
 
 /**

@@ -5,7 +5,7 @@
 import { createAdaptorServer, type WebSocketServerLike } from "@hono/node-server";
 import type { Server } from "node:http";
 import { WebSocketServer } from "ws";
-import type { RuntimeServeOptions, RuntimeServer } from "../runtime-adapter.types.js";
+import type { RuntimeFetch, RuntimeServeOptions, RuntimeServer } from "../runtime-adapter.types.js";
 import { answerClientErrors } from "./client-error.js";
 import { isClosing, lingerOnClose } from "./lingering-close.js";
 
@@ -33,12 +33,25 @@ function withDeclaredBody(request: Request): Request {
 }
 
 /**
- * Starts a Node listener.
- * @param options - Address, port and fetch handler; Node does not cap body size at the listener,
- * so RelKit's body-limit middleware alone enforces `maxBodyBytes`.
- * @returns The bound server once it listens.
+ * A `node:http` server answering through RelKit's Node adapter, and the WebSocket connections
+ * it upgraded, which `node:http` no longer tracks. Typed structurally so no `ws` type is exported.
+ * @internal
  */
-export async function serve(options: RuntimeServeOptions): Promise<RuntimeServer> {
+export interface NodeAdapterServer {
+  /** HTTP/1 server, not yet listening. */
+  readonly server: Server;
+  /** Upgraded WebSocket connections, which a forced stop terminates. */
+  readonly sockets: { readonly clients: ReadonlySet<{ terminate(): void }> };
+}
+
+/**
+ * Builds the `node:http` server the Node listener serves on: Hono's Node server with `ws`
+ * upgrades, bodiless requests kept bodiless, lingering close and client-error answers.
+ * @param fetch - Handler answering each request.
+ * @param hostname - Host used for a request that names none.
+ * @returns The server, before it listens, and its `ws` server.
+ */
+function nodeAdapterServer(fetch: RuntimeFetch, hostname?: string) {
   const sockets = new WebSocketServer({ noServer: true });
   const server = createAdaptorServer({
     fetch: (request, bindings) =>
@@ -47,15 +60,38 @@ export async function serve(options: RuntimeServeOptions): Promise<RuntimeServer
         (bindings as { readonly incoming?: { readonly socket?: unknown } }).incoming?.socket,
       )
         ? new Response(null, { status: 503, headers: { connection: "close" } })
-        : options.fetch(withDeclaredBody(request), bindings),
-    hostname: options.hostname,
-    port: options.port,
+        : fetch(withDeclaredBody(request), bindings),
+    ...(hostname === undefined ? {} : { hostname }),
     // `ws` types `options.noServer` as optional; the server is created with it set.
     websocket: { server: sockets as unknown as WebSocketServerLike },
   });
   // Hono's Node server is an HTTP/1 `node:http` server here: no TLS or HTTP/2 option is passed.
-  lingerOnClose(server as Server);
-  answerClientErrors(server as Server);
+  const http = server as Server;
+  lingerOnClose(http);
+  answerClientErrors(http);
+  return { server: http, sockets };
+}
+
+/**
+ * The Node listener's server for `@relkit/testing`'s HTTP listener, so tests answer through
+ * production's adapter. Not part of RelKit's supported API.
+ * @param fetch - Handler answering each request.
+ * @param hostname - Host used for a request that names none.
+ * @returns The server, before it listens, and its upgraded WebSocket connections.
+ * @internal
+ */
+export function createNodeAdapterServer(fetch: RuntimeFetch, hostname?: string): NodeAdapterServer {
+  return nodeAdapterServer(fetch, hostname);
+}
+
+/**
+ * Starts a Node listener.
+ * @param options - Address, port and fetch handler; Node does not cap body size at the listener,
+ * so RelKit's body-limit middleware alone enforces `maxBodyBytes`.
+ * @returns The bound server once it listens.
+ */
+export async function serve(options: RuntimeServeOptions): Promise<RuntimeServer> {
+  const { server, sockets } = nodeAdapterServer(options.fetch, options.hostname);
   await new Promise<void>((resolve, reject) => {
     server.once("error", reject);
     server.listen(options.port, options.hostname, () => {
@@ -70,7 +106,7 @@ export async function serve(options: RuntimeServeOptions): Promise<RuntimeServer
       new Promise<void>((resolve) => {
         if (force === true) {
           for (const client of sockets.clients) client.terminate();
-          if ("closeAllConnections" in server) server.closeAllConnections();
+          server.closeAllConnections();
         }
         server.close(() => resolve());
       }),

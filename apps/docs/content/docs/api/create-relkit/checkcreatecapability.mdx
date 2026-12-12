@@ -16,7 +16,7 @@ Import from `@relkit/cli/scaffolding`, `create-relkit`. The [subpath index](/doc
 
 ```ts
 declare const checkCreateCapability: (
-  options: Pick<CreateOptions, "template" | "examples">,
+  options: Pick<CreateOptions, "template" | "examples" | "packageManager">,
   settings?: {
     readonly strict?: boolean;
     readonly identity?: CreateCapabilityIdentity;
@@ -24,7 +24,7 @@ declare const checkCreateCapability: (
 ) => CreateCapabilityWarning | undefined;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-capabilities.ts#L97)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-capabilities.ts#L87)
 
 ## Throws
 

@@ -223,6 +223,8 @@ test("only a version-only release pull request skips the slow measurements", asy
     "dev-loop-benchmark",
     "creation-capability",
     "creation-capability-table",
+    "node-creation-capability-pack",
+    "node-creation-capability",
     "pnpm-image",
   ];
   for (const [name, job] of Object.entries<{ if?: string }>(readiness.jobs)) {
@@ -232,4 +234,97 @@ test("only a version-only release pull request skips the slow measurements", asy
     else if (name === "version" || name === "pack") expect(job.if).toBeUndefined();
     else expect(job.if).toBe("${{ !inputs.packaging_only }}");
   }
+});
+
+test("creation is measured on the versioned candidate, and versioning reads those measurements", async () => {
+  const root = resolve(import.meta.dir, "../..");
+  const [release, readiness] = await Promise.all(
+    ["ci.yml", "release-readiness.yml"].map(async (name) =>
+      Bun.YAML.parse(await readFile(resolve(root, ".github/workflows", name), "utf8")),
+    ),
+  );
+  for (const name of [
+    "creation-capability",
+    "creation-capability-table",
+    "node-creation-capability-pack",
+  ]) {
+    const job = readiness.jobs[name];
+    expect([job.needs].flat()).toContain("version");
+    const steps = JSON.stringify(job.steps);
+    // The patch applies before installing and building, like the rehearsed packaging.
+    expect(steps.indexOf("release-candidate.patch")).toBeGreaterThan(-1);
+    expect(steps.indexOf("release-candidate.patch")).toBeLessThan(steps.indexOf("ci-install"));
+  }
+  expect(JSON.stringify(readiness.jobs["creation-capability-table"].steps)).toContain(
+    "create-capability-table.ts render",
+  );
+  // Node runs report where the table job's download pattern finds them, and never block.
+  const node = readiness.jobs["node-creation-capability"];
+  expect(node["continue-on-error"]).toBe(true);
+  // creation-matrices.test.ts compares this matrix with NODE_MAJORS and CREATE_TEMPLATES.
+  expect(JSON.stringify(node.steps)).toContain("--functional");
+  expect(readiness.jobs["creation-capability-table"].needs).toContain("node-creation-capability");
+  expect(JSON.stringify(readiness.jobs["node-creation-capability-pack"].steps)).toContain(
+    "create-capability-node.ts digests",
+  );
+  const version = release.jobs.version;
+  expect(version.permissions.actions).toBe("read");
+  const download = version.steps.find((step: { uses?: string }) =>
+    step.uses?.startsWith("actions/download-artifact"),
+  );
+  // A main run always measures creation, so a missing table fails versioning.
+  expect(download["continue-on-error"]).toBeUndefined();
+  expect(download.with).toEqual({
+    name: "create-capability-table-${{ needs.select-release-mode.outputs.ci_run_id }}",
+    "run-id": "${{ needs.select-release-mode.outputs.ci_run_id }}",
+    "github-token": "${{ github.token }}",
+    path: "test-results/creation-capability",
+  });
+  const changesets = version.steps.findIndex((step: { uses?: string }) =>
+    step.uses?.startsWith("changesets/action/version"),
+  );
+  expect(version.steps.indexOf(download)).toBeLessThan(changesets);
+  // Versioning warns for every template left out only when it expected the measurements.
+  expect(version.steps[changesets].env.RELKIT_CREATE_MEASUREMENTS).toBe("expected");
+});
+
+test("a rerun of failed jobs finds every artifact its run made, and keeps what passed", async () => {
+  const root = resolve(import.meta.dir, "../..");
+  const readiness = Bun.YAML.parse(
+    await readFile(resolve(root, ".github/workflows/release-readiness.yml"), "utf8"),
+  ) as {
+    jobs: Record<
+      string,
+      { steps: { uses?: string; if?: string; with?: Record<string, unknown> }[] }
+    >;
+  };
+  const chain = [
+    "version",
+    "creation-capability",
+    "node-creation-capability-pack",
+    "node-creation-capability",
+    "creation-capability-table",
+    "release-evidence",
+  ];
+  const uploaded = new Set<string>();
+  for (const name of chain)
+    for (const step of readiness.jobs[name]!.steps) {
+      const artifact = step.with?.name ?? step.with?.pattern;
+      if (typeof artifact !== "string") continue;
+      // A job run again in attempt 2 looks for the names attempt 1 uploaded.
+      expect(artifact).not.toContain("run_attempt");
+      if (step.uses?.startsWith("actions/upload-artifact")) {
+        expect(artifact).toEndWith("-${{ github.run_id }}");
+        // A rerun of the same job replaces its own upload instead of failing on the name.
+        expect(step.with?.overwrite).toBe(true);
+        uploaded.add(artifact);
+      }
+    }
+  expect(uploaded).toContain("create-capability-table-${{ github.run_id }}");
+  // The table is uploaded only when merge and render pass, so no attempt replaces a good table
+  // with a broken one; the run fails then, and Release reads only successful runs.
+  const table = readiness.jobs["creation-capability-table"]!.steps.find(
+    (step) => step.with?.name === "create-capability-table-${{ github.run_id }}",
+  );
+  expect(table?.if).toBeUndefined();
 });

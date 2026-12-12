@@ -47,7 +47,7 @@ my-app/
 | `src/platform/`                          | The environment contract (`env.ts`) and config pieces `relkit.config.ts` imports.                         |
 | `relkit.config.ts`                       | `defineApp`: env, server, providers.                                                                      |
 | `tests/unit/`, `tests/integration/`      | Function tests and HTTP tests. `bun run test` runs both.                                                  |
-| `.relkit/generated`                      | Graph and manifest outputs. Do not edit.                                                                  |
+| `.relkit/generated`                      | Graph and manifest outputs. Do not edit. [What is in it](/docs/concepts/generated-files).                 |
 | `.relkit/build`                          | The server build from `bun run build`. `bun run start` runs it.                                           |
 | `.relkit/state`, `.relkit/observability` | Local runtime data, such as SQLite files. Git ignores them.                                               |
 

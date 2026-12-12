@@ -283,5 +283,6 @@
   ],
   "docs/learn/project-structure": ["update", "concept", ""],
   "guides/upgrade/relkit-1-0": ["update", "concept", ""],
-  "guides/upgrade/relkit-0-14": ["update", "concept", ""]
+  "guides/upgrade/relkit-0-14": ["update", "concept", ""],
+  "docs/concepts/generated-files": ["update", "concept", ""]
 }

@@ -1,6 +1,7 @@
 /** Describes exact creation tuples and their recorded package, tool and template evidence identities. */
 
 import type { CreateOptions } from "./options.js";
+import type { PackageManagerName } from "./package-manager.js";
 
 /** Complete public creation combination. */
 export interface CreateCapabilityTuple {
@@ -24,6 +25,12 @@ export interface CreateCapabilityIdentity {
   readonly template: string;
   /** Prepared-input snapshot protocol version. */
   readonly snapshotProtocol: number;
+  /**
+   * Package manager of the project being created. Bun evidence applies only to a Bun project, and
+   * Node evidence only to a project of the manager it was measured with. When it is missing, a
+   * creator on Bun is taken to create a Bun project and a creator on Node an npm project.
+   */
+  readonly packageManager?: PackageManagerName;
 }
 
 /** Offered tuple backed by complete fresh and restart measurements for its template bytes. */
@@ -38,12 +45,38 @@ export interface CreateCapabilityEvidence extends CreateCapabilityTuple {
   readonly restartEvidence: string;
 }
 
+/** Release, template and Node version of a functional creation smoke on Node. */
+export interface CreateNodeCapabilityIdentity {
+  /** Exact first-party release version. */
+  readonly release: string;
+  /** Exact Node version the smoke ran on; creation matches its major version. */
+  readonly node: string;
+  /** Exact source template directory identity. */
+  readonly template: string;
+  /** Package manager the smoke created and ran the project with; missing means npm. */
+  readonly packageManager?: PackageManagerName;
+}
+
+/** Combination a functional smoke created and ran on Node with no Bun, and the steps that passed. */
+export interface CreateNodeCapabilityEvidence extends CreateCapabilityTuple {
+  /** Release, template and Node version the smoke ran. */
+  readonly identity: CreateNodeCapabilityIdentity;
+  /** SHA-256 over ordered template paths and their complete bytes. */
+  readonly templateDigest: string;
+  /** Smoke steps that passed, in order; a step that did not run is not listed. */
+  readonly steps: readonly string[];
+  /** Smoke report, relative to the release's evidence reports. */
+  readonly smokeEvidence: string;
+}
+
 /** Unresolved interactive choices used only to filter certified complete tuples. */
 export type PartialCreateCapability = Readonly<{
   /** Optional starter choice. */
   template?: string;
   /** Optional example choice. */
   examples?: boolean;
+  /** Optional package manager choice; the invoking one when unset. */
+  packageManager?: PackageManagerName | undefined;
 }>;
 
 /** Coded notice that creation continues with a combination CI has not measured. */

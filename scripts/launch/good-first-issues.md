@@ -108,7 +108,7 @@ The templates' `tsconfig.json` lists `.relkit/generated/route-module-checks.ts` 
 
 - Add the event registry to the `files` list of the templates that can define events, or document why
   `relkit add events` should add it instead.
-- Template files are pinned by digest: re-pin it in `packages/create-relkit/src/create-capabilities.ts`
+- Template files are pinned by digest: re-pin it in `packages/create-relkit/src/create-capabilities-recorded.ts`
   (see the commit "re-pin the minimal template digest" for the pattern).
 
 **Done when** a project created from the template and given an event function passes `bun run typecheck`.

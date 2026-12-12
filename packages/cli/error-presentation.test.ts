@@ -33,6 +33,9 @@ test("creation errors", () => {
       destination,
       "--template",
       "agent",
+      // No release records a template without its examples, so this stays untested whatever
+      // templates the table records.
+      "--no-examples",
       "--no-install",
       "--no-git",
       "--strict",
@@ -42,8 +45,8 @@ test("creation errors", () => {
   expect({
     code: created.status,
     stderr: created.stderr
-      .replace(/RelKit [\d.]+ on Bun [\d.]+/u, "<versions>")
-      .replace(/Tested: [^ ]+\./u, "Tested: <combinations>.")
+      .replace(/RelKit [\d.]+ for an? \w+ project created on \w+ [\d.]+/u, "<versions>")
+      .replace(/Tested: .+?\. See /u, "Tested: <combinations>. See ")
       .trim(),
   }).toMatchSnapshot();
   expect(existsSync(join(destination, "package.json"))).toBe(false);

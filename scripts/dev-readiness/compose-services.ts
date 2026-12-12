@@ -68,6 +68,22 @@ export async function startCompose(projectRoot: string): Promise<() => Promise<v
 }
 
 /**
+ * Points another project created from the same template at services {@link startCompose} started
+ * for `from`, by copying the `.env.local` it rewrote to their free ports. Without this a fresh
+ * project keeps the template's fixed ports, where nothing listens on a clean host.
+ * @param from - Project whose services are running.
+ * @param to - Newly created project of the same template.
+ * @returns Completion; a no-op when `from` started no services.
+ */
+export async function shareServices(from: string, to: string): Promise<void> {
+  const started = await readFile(join(from, "compose.override.yaml"), "utf8").catch(
+    () => undefined,
+  );
+  if (started === undefined) return;
+  await writeFile(join(to, ".env.local"), await readFile(join(from, ".env.local"), "utf8"));
+}
+
+/**
  * Reads the loopback ports a `compose.yaml` publishes, by service.
  * @param text - The file's text.
  * @returns Each `127.0.0.1:<host>:<container>` mapping with its service name.

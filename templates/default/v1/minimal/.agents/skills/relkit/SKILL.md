@@ -138,7 +138,8 @@ Auth needs a database service; add one first when the app has none. Read
    one version, so change `relkit`, `create-relkit` and every `@relkit/*` dependency together.
 2. Open [Upgrade guides](https://relkit.dev/guides/upgrade) and work one release at a time,
    starting with the release after the installed one. Apply each Before and After change by hand.
-   Before 1.0 a breaking change has no deprecation window and no migration rule, except the 0.9
+   From 1.0, a breaking change of Core comes only in a major release, with a `relkit migrate`
+   rule. Releases before 1.0 had no deprecation window and no migration rule, except the 0.9
    guide, where `relkit migrate` rewrites most changes. Read
    [Versioning and upgrades](https://relkit.dev/docs/versioning) for the policy.
 3. Reinstall with the project's package manager, then run `bun run check`, `bun run typecheck`,

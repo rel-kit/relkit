@@ -2,10 +2,13 @@
 name: Release
 
 on:
-  # A merge starts Release at once: the merged pull request's CI already tested the same Git tree.
+  # A merge starts Release at once. Publishing a merged release pull request can go ahead then:
+  # that pull request's CI already tested the same Git tree. Versioning does nothing yet.
   push:
     branches: [main]
-  # Fallback for a commit without such a run, for example a merge from a fork.
+  # The main CI run of the commit. Versioning waits for it, because it measured creation of every
+  # template on the bytes being versioned (select-release.ts); publishing uses it when the commit
+  # has no pull request run, for example a merge from a fork.
   # Only successful same-repository runs on main pass select-release-mode.
   workflow_run: # zizmor: ignore[dangerous-triggers]
     workflows: [CI]
@@ -93,6 +96,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
+      # Reads the creation measurements of the CI run that verified this commit.
+      actions: read
       contents: read
     steps:
       - name: Require the release GitHub App
@@ -130,6 +135,16 @@ jobs:
         with:
           bun-version: "1.3.10"
       - run: bun install --frozen-lockfile
+      - name: Download the creation measurements of the main run that verified this commit
+        # Versioning adds every template they measured on the same versioned bytes. A main run
+        # always measures creation (select-release.ts), so a missing table fails versioning.
+        if: steps.current.outputs.ready == 'true'
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: create-capability-table-${{ needs.select-release-mode.outputs.ci_run_id }}
+          run-id: ${{ needs.select-release-mode.outputs.ci_run_id }}
+          github-token: ${{ github.token }}
+          path: test-results/creation-capability
       - id: release-app
         if: steps.current.outputs.ready == 'true'
         uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3
@@ -142,6 +157,9 @@ jobs:
         if: steps.current.outputs.ready == 'true'
         timeout-minutes: 20
         uses: changesets/action/version@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+        env:
+          # Versioning warns for each template the verifying run's measurements leave out.
+          RELKIT_CREATE_MEASUREMENTS: expected
         with:
           github-token: ${{ steps.release-app.outputs.token }}
           script: bun run version:packages

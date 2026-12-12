@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import { join, relative } from "node:path";
-import type { CreateCapabilityEvidence } from "create-relkit";
+import type { CreateCapabilityEvidence, CreateNodeCapabilityEvidence } from "create-relkit";
 
 /** Hashes the complete ordered template, including versioned dependency declarations. */
 export async function templateDigest(root: string): Promise<string> {
@@ -30,23 +30,39 @@ export async function templateDigest(root: string): Promise<string> {
   return hash.digest("hex");
 }
 
-/** Replaces only the owned allow-list; generated candidate bytes are rolled back on failure. */
-export function renderCapabilitySource(source: string, entry: CreateCapabilityEvidence): string {
-  const pattern =
-    /const entries: readonly CreateCapabilityEvidence\[\] = Object\.freeze\(\[[\s\S]*?\n\]\);/;
-  assert.ok(pattern.test(source), "Cannot locate the creation capability allow-list");
-  const literal = JSON.stringify(
-    { ...entry, identity: "__RELKIT_CREATE_IDENTITY__" },
-    null,
-    2,
-  ).replace(
-    JSON.stringify("__RELKIT_CREATE_IDENTITY__"),
-    `Object.freeze(${JSON.stringify(entry.identity, null, 2)})`,
-  );
-  return source.replace(
-    pattern,
-    `const entries: readonly CreateCapabilityEvidence[] = Object.freeze([\n  Object.freeze(${literal}),\n]);`,
-  );
+/**
+ * Replaces only the owned allow-lists; generated candidate bytes are rolled back on failure.
+ * @param source - Current `create-capabilities-recorded.ts`.
+ * @param entries - Every Bun entry the table records, in order.
+ * @param nodeEntries - Every Node entry the table records, in order.
+ * @returns The source with the new allow-lists, before formatting.
+ */
+export function renderCapabilitySource(
+  source: string,
+  entries: readonly CreateCapabilityEvidence[],
+  nodeEntries: readonly CreateNodeCapabilityEvidence[] = [],
+): string {
+  return [
+    ["entries", "CreateCapabilityEvidence", entries],
+    ["nodeEntries", "CreateNodeCapabilityEvidence", nodeEntries],
+  ].reduce((text, [name, type, list]) => {
+    const pattern = new RegExp(
+      `export const ${name as string}: readonly ${type as string}\\[\\] = Object\\.freeze\\(\\[(?:\\]|[\\s\\S]*?\\n\\])\\);`,
+    );
+    assert.ok(pattern.test(text), `Cannot locate the creation capability list ${name as string}`);
+    const literals = (list as readonly { readonly identity: unknown }[]).map((entry) =>
+      JSON.stringify({ ...entry, identity: "__RELKIT_CREATE_IDENTITY__" }, null, 2).replace(
+        JSON.stringify("__RELKIT_CREATE_IDENTITY__"),
+        `Object.freeze(${JSON.stringify(entry.identity, null, 2)})`,
+      ),
+    );
+    const body = literals.map((literal) => `  Object.freeze(${literal}),\n`).join("");
+    return text.replace(
+      pattern,
+      () =>
+        `export const ${name as string}: readonly ${type as string}[] = Object.freeze([\n${body}]);`,
+    );
+  }, source);
 }
 
 function record(value: unknown): Record<string, unknown> {
@@ -95,8 +111,8 @@ export function validateCreationReport(
     assert.equal(admission.runs, 20);
     assert.equal(report.expectedRuns, 20);
   }
-  assert.equal(admission.passed, true);
-  assert.equal(admission.preparationPassed, true);
+  assert.equal(admission.passed, true, `${set} readiness verdict (${firstFailure(report)})`);
+  assert.equal(admission.preparationPassed, true, `${set} preparation verdict`);
   assert.ok(Array.isArray(report.attempts));
   assert.equal(report.attempts.length, 20);
   for (const [index, value] of report.attempts.entries()) {
@@ -114,6 +130,38 @@ export function validateCreationReport(
     preparationPassed && report.attempts.every((value) => belowTarget(record(value).sample)),
     "Performance verdict must preserve every slow sample",
   );
+}
+
+/**
+ * Names the first attempt that did not answer in time, so a failed verdict says why.
+ * @param report - Parsed readiness report.
+ * @returns The run, its outcome and exit code, or that every attempt answered.
+ */
+function firstFailure(report: Record<string, unknown>): string {
+  const attempts = Array.isArray(report.attempts) ? report.attempts.map(record) : [];
+  const failed = attempts.find((attempt) => {
+    const sample = record(attempt.sample ?? {});
+    return sample.outcome !== "response" || sample.exitCode !== undefined;
+  });
+  if (failed === undefined) return "every attempt answered";
+  const sample = record(failed.sample ?? {});
+  const exit = sample.exitCode === undefined ? "" : `, exit code ${String(sample.exitCode)}`;
+  return `run ${String(failed.run)}: ${String(sample.outcome)}${exit}`;
+}
+
+/**
+ * Turns a failed validation into one line that names what failed and the values compared.
+ * @param error - What measurement or validation threw.
+ * @returns The assertion's own message with its expected and actual values, or the error's first line.
+ */
+export function failureReason(error: unknown): string {
+  if (!(error instanceof Error)) return String(error);
+  const line = error.message.split("\n", 1)[0]!;
+  if (!(error instanceof assert.AssertionError)) return line;
+  // A bare assertion names no field; its line in this file does.
+  const at = /release-create-evidence\.ts:\d+/u.exec(error.stack ?? "")?.[0] ?? "a check";
+  const subject = error.generatedMessage ? `check at ${at}` : line;
+  return `${subject}: expected ${JSON.stringify(error.expected)}, got ${JSON.stringify(error.actual)}`;
 }
 
 function belowTarget<Value>(value: Value): boolean {

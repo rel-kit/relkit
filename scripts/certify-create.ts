@@ -9,6 +9,13 @@ import {
   validateCreationReport,
 } from "./release-create-evidence.js";
 import { CREATION_SUMMARIES, EVIDENCE_REPORTS, creationSummary } from "./release-evidence.js";
+import {
+  assembleCapabilities,
+  leftOutNotices,
+  type CapabilityAssembly,
+} from "./create-capability-assembly.js";
+import { assembleNodeCapabilities } from "./create-capability-node.js";
+import { NO_NODE_RUNS } from "./create-capability-node-summary.js";
 import type { CreateCapabilityEvidence } from "create-relkit";
 
 type Run = (args: string[]) => Promise<void>;
@@ -18,14 +25,17 @@ type Run = (args: string[]) => Promise<void>;
  * Full reports go to the ignored `test-results/evidence` directory for CI to upload.
  * A provisional identity is needed to exercise the packed public creation gate;
  * every failed measurement or validation restores the original owned bytes.
+ * Other templates come from `assembly`: their checked reports are retained beside the default
+ * template's, and a template it left out is named in the summary, never failing certification.
  */
 export async function certifyCreation(
   root: string,
   entry: CreateCapabilityEvidence,
   run: Run,
   policy: "readiness" | "performance" = "readiness",
+  assembly: CapabilityAssembly = { entries: [entry], accepted: [], omitted: [] },
 ): Promise<void> {
-  const sourcePath = join(root, "packages/create-relkit/src/create-capabilities.ts");
+  const sourcePath = join(root, "packages/create-relkit/src/create-capabilities-recorded.ts");
   const source = await readFile(sourcePath, "utf8");
   const temporary = await mkdtemp(
     join(process.env.RUNNER_TEMP ?? tmpdir(), "relkit-create-certification-"),
@@ -46,7 +56,9 @@ export async function certifyCreation(
   let passed = false;
   try {
     const config = await resolveConfig(sourcePath);
-    const candidate = await format(renderCapabilitySource(source, entry), {
+    const node = assembly.node ?? NO_NODE_RUNS;
+    const rendered = renderCapabilitySource(source, assembly.entries, node.entries);
+    const candidate = await format(rendered, {
       ...config,
       parser: "typescript",
     });
@@ -84,12 +96,38 @@ export async function certifyCreation(
       reports[set] = parsed;
       await retain(join(root, EVIDENCE_REPORTS, entry[`${set}Evidence`]), report);
     }
+    for (const item of assembly.accepted) {
+      await retain(join(root, EVIDENCE_REPORTS, item.entry.freshEvidence), item.fresh);
+      await retain(join(root, EVIDENCE_REPORTS, item.entry.restartEvidence), item.restart);
+    }
+    for (const item of node.accepted)
+      await retain(join(root, EVIDENCE_REPORTS, item.entry.smokeEvidence), item.report);
+    const leftOut = [
+      ...assembly.omitted,
+      ...node.omitted.map((item) => ({
+        ...item,
+        template: `${item.template} on Node ${item.node}`,
+      })),
+    ];
+    const notices = leftOutNotices(leftOut, process.env.RELKIT_CREATE_MEASUREMENTS === "expected");
+    for (const message of notices.warnings)
+      console.warn(process.env.GITHUB_ACTIONS === "true" ? `::warning::${message}` : message);
+    if (notices.log !== undefined) console.log(notices.log);
     const summary = creationSummary(
       entry.identity.release,
       { fresh: reports.fresh, restart: reports.restart },
       process.env.GITHUB_ACTIONS === "true"
         ? undefined
         : "a local run's `test-results/evidence` only; `bun scripts/certify-create.ts` measures them again",
+      {
+        accepted: assembly.accepted.map((item) => ({
+          template: item.entry.template,
+          fresh: JSON.parse(item.fresh),
+          restart: JSON.parse(item.restart),
+        })),
+        omitted: assembly.omitted,
+        node,
+      },
     );
     await retain(
       join(root, CREATION_SUMMARIES, `${entry.identity.release}.md`),
@@ -105,11 +143,12 @@ export async function certifyCreation(
       "packages/create-relkit/vitest.config.ts",
       "packages/create-relkit/tests/create-capabilities.effect.test.ts",
     ]);
-    assert.equal(
-      await templateDigest(join(root, "templates/default/v1/minimal")),
-      entry.templateDigest,
-      "Template bytes changed during certification",
-    );
+    for (const recorded of [...assembly.entries, ...node.entries])
+      assert.equal(
+        await templateDigest(join(root, "templates/default/v1", recorded.template)),
+        recorded.templateDigest,
+        `Template bytes of ${recorded.template} changed during certification`,
+      );
     passed = true;
   } finally {
     if (!passed)
@@ -150,13 +189,11 @@ async function main(): Promise<void> {
   await run(["x", "turbo", "run", "build", "--filter=create-relkit..."]);
   const { CREATE_CAPABILITY_TABLE, currentCreateCapabilityIdentity } =
     await import("create-relkit");
-  const [previous] = CREATE_CAPABILITY_TABLE.entries;
-  assert.equal(
-    CREATE_CAPABILITY_TABLE.entries.length,
-    1,
-    "Update the certification driver for additional supported tuples",
+  // Versioning measures the default template itself; it blocks the release when it fails.
+  const previous = CREATE_CAPABILITY_TABLE.entries.find(
+    (item) => item.template === "minimal" && item.examples,
   );
-  assert.ok(previous?.template === "minimal" && previous.examples);
+  assert.ok(previous, "The creation table has no entry for the default minimal template");
   const identity = currentCreateCapabilityIdentity();
   const entry: CreateCapabilityEvidence = {
     ...previous,
@@ -165,11 +202,18 @@ async function main(): Promise<void> {
     freshEvidence: `create-capabilities/${identity.release}/fresh.json`,
     restartEvidence: `create-capabilities/${identity.release}/restart.json`,
   };
+  // The measurement jobs' results, when the workflow downloaded them; see create-capability-table.ts.
+  const results = join(root, "test-results", "creation-capability");
+  const assembly = {
+    ...(await assembleCapabilities(root, entry, results, currentCreateCapabilityIdentity)),
+    node: await assembleNodeCapabilities(root, results, identity.release),
+  };
   await certifyCreation(
     root,
     entry,
     run,
     process.argv.includes("--performance") ? "performance" : "readiness",
+    assembly,
   );
 }
 

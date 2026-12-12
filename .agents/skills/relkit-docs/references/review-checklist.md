@@ -24,7 +24,7 @@ not apply says why. A check that could not run says which one and why; never tic
 - [ ] Changed or dropped headings keep their old anchor with the `[#anchor]` form, on the heading that now holds the content.
 - [ ] Pages are placed in their sidebar group through the catalogs (and `sidebar-catalog.ts` for
       groups that list pages by hand).
-- [ ] A breaking change before 1.0 has a changelog entry with `Before:` and `After:` code spans.
+- [ ] A breaking change of Core has a changelog line that links its section of the migration guide.
 - [ ] New pages come from `bun run docs:new`, and no `TODO` title, description or template comment is left.
 - [ ] A change to `WRITING.md`, `apps/docs/CONTRIBUTING.md`, a template or the pipeline updates the `relkit-docs` skill in the same pull request.
 - [ ] A structural change (new page, navigation, `apps/docs/redirects.json`, `apps/docs/scripts`) has a maintainer's approval.

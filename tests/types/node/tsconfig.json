@@ -1,0 +1,12 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "composite": false,
+    "declaration": false,
+    "declarationMap": false,
+    "noEmit": true,
+    "paths": { "@relkit/testing": ["../../../packages/testing/dist/index.d.ts"] },
+    "types": ["node"]
+  },
+  "include": ["./*.ts"]
+}

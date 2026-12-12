@@ -8,7 +8,7 @@ export async function case8Policy() {
     throw new Error("Unexpected setup question.");
   };
   const resolved = await resolveCreateOptionsDetails(
-    ["sample-app", "--template=agent", "--directory=apps/sample", "--no-git"],
+    ["sample-app", "--template=agent", "--no-examples", "--directory=apps/sample", "--no-git"],
     {
       interactive: true,
       promptDriver: {
@@ -23,6 +23,7 @@ export async function case8Policy() {
     },
   );
   expect(resolved.options.template).toBe("agent");
+  // No release records a template without its examples, so this stays untested.
   expect(resolved.warnings).toMatchObject([{ code: "RELKIT_CREATE_UNTESTED" }]);
   // Creation asks no jobs question: a job service is added later with relkit add.
   expect(questions).toEqual([]);

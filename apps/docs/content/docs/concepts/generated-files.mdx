@@ -1,0 +1,162 @@
+---
+title: What RelKit generates
+description: The files RelKit writes from your source, where they live, which ones Git keeps, and the commands that print and check them.
+type: concept
+related:
+  - /docs/api/cli/graph
+  - /docs/api/cli/check
+sidebar:
+  label: Generated files
+  icon: file-cog
+---
+
+RelKit reads your descriptors and writes plain files under `.relkit`. You can open every one.
+
+| Step   | Command                                       | Reads                        | Writes                               |
+| ------ | --------------------------------------------- | ---------------------------- | ------------------------------------ |
+| Check  | `relkit check`, `relkit dev --prepare`        | `relkit.config.ts`, `src/**` | `.relkit/generated`                  |
+| Dev    | `relkit dev`                                  | `relkit.config.ts`, `src/**` | `.relkit/generated`                  |
+| Build  | `relkit build`                                | `relkit.config.ts`, `src/**` | `.relkit/generated`, `.relkit/build` |
+| Run    | `relkit start`                                | `.relkit/build`              | `.relkit/state`, with local stores   |
+| Review | [`relkit inspector`](/docs/operate/inspector) | The app's bridge             | `.relkit/observability`              |
+
+## What is in each folder [#folders]
+
+| Folder                  | Holds                                                                           | Git                         |
+| ----------------------- | ------------------------------------------------------------------------------- | --------------------------- |
+| `.relkit/generated`     | The graph, the runtime manifest, OpenAPI, the typed client and type registries. | Ignored, except three files |
+| `.relkit/build`         | The server `relkit start` runs: `server/index.js`, `manifest.json`, the graph.  | Ignored                     |
+| `.relkit/state`         | Local store data: SQLite, cache, buckets, jobs, events. Dev and start write it. | Ignored                     |
+| `.relkit/observability` | Inspector history, `observability.duckdb`.                                      | Ignored                     |
+
+The generated `.gitignore` keeps `route-module-checks.ts`, `context-registry.d.ts` and
+`event-registry.d.ts` from `.relkit/generated`. `tsc` reads them; commit them. Route files
+added later need a `relkit check` to show up in `route-module-checks.ts`.
+
+Main files in `.relkit/generated`:
+
+| File                       | What it is                                                             |
+| -------------------------- | ---------------------------------------------------------------------- |
+| `application.graph.json`   | Every node with its source file and line, and the edges between them.  |
+| `runtime.manifest.ts`      | Imports your modules and maps each graph ID to its code.               |
+| `runtime-activation.json`  | Hashes of the graph, manifest, integrations plan and schema libraries. |
+| `openapi.json`             | The OpenAPI document of your routes.                                   |
+| `client.ts`, `contract.ts` | The [typed client](/docs/build/client).                                |
+| `diagnostics.json`         | Findings of the last check. `[]` when clean.                           |
+
+## From source to graph [#source-to-graph]
+
+The `minimal` template has one function and one route.
+
+<include
+  source="templates/default/v1/minimal/src/services/hello/functions/hello.function.ts"
+  lang="ts"
+  meta='title="src/services/hello/functions/hello.function.ts"'
+>
+  /_snippets/source/templates/default/v1/minimal/src/services/hello/functions/hello.function.ts
+</include>
+
+<include
+  source="templates/default/v1/minimal/src/routes/hello/route.ts"
+  lang="ts"
+  meta='title="src/routes/hello/route.ts"'
+>
+  /_snippets/source/templates/default/v1/minimal/src/routes/hello/route.ts
+</include>
+
+`relkit check` turns them into nodes and edges. Trimmed:
+
+```json title=".relkit/generated/application.graph.json"
+{
+  "edges": [
+    { "from": "hello", "kind": "exposes-function", "member": "hello", "to": "hello.greet" },
+    { "from": "route.get.hello", "kind": "targets-function", "to": "hello.greet" }
+  ],
+  "nodes": [
+    {
+      "id": "hello.greet",
+      "kind": "function",
+      "input": { "properties": { "name": { "default": "world", "minLength": 1 } } },
+      "source": { "file": "src/services/hello/functions/hello.function.ts", "line": 5 }
+    },
+    { "id": "hello", "kind": "service", "functions": [{ "functionId": "hello.greet" }] },
+    {
+      "id": "route.get.hello",
+      "kind": "trigger",
+      "config": { "method": "GET", "path": "/hello" },
+      "targetFunctionId": "hello.greet",
+      "source": { "file": "src/routes/hello/route.ts", "line": 5 }
+    }
+  ]
+}
+```
+
+The manifest binds the same IDs to your code. Trimmed:
+
+```ts illustrative="true" title=".relkit/generated/runtime.manifest.ts"
+import * as __relkit_module_1 from "../../src/routes/hello/route.ts";
+import * as __relkit_module_2 from "../../src/services/hello/functions/hello.function.ts";
+
+export const manifestGraphHash = "sha256:8101ba84…" as const;
+export const runtimeManifest = {
+  functions: { "hello.greet": __relkit_module_2["default"].handler },
+  routes: { "route.get.hello": __relkit_module_1["GET"] },
+  // …
+} as const;
+```
+
+## Look at it yourself [#inspect]
+
+| Command                                      | Shows                                                                 |
+| -------------------------------------------- | --------------------------------------------------------------------- |
+| `relkit graph print`                         | The graph as canonical JSON. The template runs it as `bun run graph`. |
+| `relkit graph check`                         | Whether the graph is valid, and its hash.                             |
+| `relkit graph check <graph> --hash <sha256>` | Fails when the graph's hash differs.                                  |
+| `relkit graph diff <before> <after>`         | What changed between two graphs, and how risky it is.                 |
+| `relkit check --json --include-outputs`      | Every generated file with its path, hash, size and text.              |
+
+Without a path, `relkit graph` reads `.relkit/generated/application.graph.json`.
+
+```sh
+relkit graph check
+```
+
+```text title="Output"
+Graph is valid. Hash: sha256:8101ba840f5bbb774bd25f91bdbe927b0fb7df110fc38786d97677c8a0bceaf7
+```
+
+Add `.max(40)` to `name`, run `relkit check`, then compare the last build with the new graph:
+
+```sh
+relkit graph diff .relkit/build/application.graph.json .relkit/generated/application.graph.json
+```
+
+```text title="Output"
+Before: sha256:8101ba840f5bbb774bd25f91bdbe927b0fb7df110fc38786d97677c8a0bceaf7
+After: sha256:b32b34259ae012c7027ca4f93cbfbf9479c94a9f99250d076744df79b4f21e96
+Highest classification: potentially-breaking
+potentially-breaking: function/error hello.greet (changed)
+```
+
+## When source and output disagree [#out-of-sync]
+
+Never edit `.relkit` to fix one. Run `relkit check` to rewrite `.relkit/generated`, and
+`relkit build` to rewrite both folders.
+
+| You see                                                                               | Cause                                          | Fix                                |
+| ------------------------------------------------------------------------------------- | ---------------------------------------------- | ---------------------------------- |
+| `relkit start` serves the old code                                                    | `start` runs the last build.                   | `relkit build`                     |
+| [`RELKIT_START_BUILD_MISSING`](/docs/errors/relkit-start-build-missing)               | No build in `.relkit/build`.                   | `relkit build`                     |
+| `relkit start` stops: `Built graph and manifest hashes do not match.`                 | A file in `.relkit/build` was changed by hand. | `relkit build`                     |
+| [`RELKIT_GRAPH_NOT_FOUND`](/docs/errors/relkit-graph-not-found), naming a check error | The check failed before it wrote a graph.      | Fix the error, then `relkit check` |
+| [`RELKIT_GRAPH_HASH_MISMATCH`](/docs/errors/relkit-graph-hash-mismatch)               | The graph changed since you took the hash.     | `relkit check`, or update the hash |
+
+## Good to know
+
+- Deleting a folder under `.relkit/state` deletes that local data. Stop the app first.
+- A failed check keeps the last good graph and writes its errors to `diagnostics.json`. Read
+  that file, not the old graph.
+- `relkit build` copies the graph into `.relkit/build` unchanged. Its hash is in
+  `.relkit/build/manifest.json` as `graphHash`.
+
+<include>/_snippets/generated/related/docs-concepts-generated-files.mdx</include>

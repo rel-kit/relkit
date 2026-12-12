@@ -14,6 +14,8 @@ import { nodeModules } from "./modules.js";
 import { nodeProcesses } from "./processes.js";
 import { serve } from "./serve.js";
 
+export { createNodeAdapterServer, type NodeAdapterServer } from "./serve.js";
+
 /** Hono WebSocket upgrade helper for the Node listener; the socket is `ws`'s WebSocket. */
 export const upgradeWebSocket: UpgradeWebSocket = nodeUpgradeWebSocket as UpgradeWebSocket;
 

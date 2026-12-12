@@ -99,6 +99,20 @@ export async function migrateFromDotenv(
 }
 
 /**
+ * Runs the created project's own tests with its `test` script: Vitest on Node, with no Bun on the
+ * PATH (the run checked that up front).
+ * @param project - The project.
+ * @param results - Step collector.
+ */
+export async function testsPass(project: Project, results: StepResult[]): Promise<void> {
+  await step(results, "the project's tests pass on Node", async () => {
+    const test = commands(project).script("test");
+    const finished = await mustSucceed(project, test);
+    expectOutput(test, finished, /Tests\s+\d+ passed/, "Vitest did not report passing tests");
+  });
+}
+
+/**
  * Runs `check`, which loads the scaffolded database service on Node.
  * @param project - The project.
  * @param results - Step collector.

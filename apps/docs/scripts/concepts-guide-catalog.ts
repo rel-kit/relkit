@@ -12,6 +12,7 @@ export const conceptsGuideGroup = group("docs/concepts", "Concepts", [
   "environment",
   "services-and-domains",
   "providers-integrations-adapters",
+  "generated-files",
 ]);
 
 export const conceptsGuideRelations = [
@@ -52,4 +53,12 @@ export const conceptsGuideRelations = [
     ],
   ),
   relation("docs/concepts/providers-integrations-adapters", ["provider"], []),
+  relation(
+    "docs/concepts/generated-files",
+    ["app", "cli-api"],
+    [
+      "templates/default/v1/minimal/src/services/hello/functions/hello.function.ts",
+      "templates/default/v1/minimal/src/routes/hello/route.ts",
+    ],
+  ),
 ];
