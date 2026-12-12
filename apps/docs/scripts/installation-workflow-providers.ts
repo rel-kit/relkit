@@ -64,7 +64,7 @@ export const providersWorkflow = Effect.fn("DocsInstallation.providers")(functio
     { concurrency: 1 },
   );
   yield* Effect.forEach(
-    ["postgres", "redis", "s3", "otlp", "sentry", "scalar"] as const,
+    ["postgres", "redis", "s3", "otlp", "sentry", "scalar", "resend"] as const,
     (name) => installWorkflowGuide(context, app, name),
     { concurrency: 1 },
   );
