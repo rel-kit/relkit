@@ -108,3 +108,30 @@ those pages exist; take `pdfs` out of that set then, and add `relkit/pdfs/runtim
   `RELKIT_PDF_FONT_MISSING`, `RELKIT_PDF_CHARACTER_UNCOVERED` and `RELKIT_PDF_IMAGE_UNAVAILABLE`.
 - CI: the `pdfs` suite of `scripts/runtime-features.sh` runs on Bun, Node 22 and Node 24, and
   `tests/container/pdf-image.test.ts` renders in the Bun and Node images.
+
+## Phase 8 (Inspector)
+
+- Inspector API reference (`docs/api/inspector-protocol.mdx`) is regenerated with nine new rows:
+  `POST /actions/emails/:id/render`, `POST /actions/emails/:id/send`, `POST /actions/pdfs/:id/render`,
+  `GET /emails`, `GET /emails/:id`, `GET /pdfs`, `GET /pdfs/:id`,
+  `GET /runtime/emails/:id/destination` and `GET /runtime/emails/outbox`.
+- New code `RELKIT_INSPECTOR_EMAIL_SEND_UNCONFIRMED` (428): `email.send` without `confirmed: true`.
+  Its catalog entry is in `codes/inspector.ts`; its error page and errors index row appear once
+  `bun --cwd apps/docs run generate` runs.
+- Action bodies: `email.send` takes `to` (one address) and `confirmed: true`; `pdf.render` takes an
+  optional `size` (`a4` or `letter`) for a preview at another page size, and `download: true` to get
+  the bytes of a PDF above `maxPreviewBytes`. Email and PDF previews larger than `maxPreviewBytes`
+  (default 1 MiB) return their size without their content.
+- Inspector guide pages: Emails and PDFs under Runtime. The email page has an example picker, the
+  input form, a sandboxed preview (HTML, Plain text, Source), a Light/Dark toggle that pins the
+  email's `prefers-color-scheme` queries, a colour inversion emulation with the Gmail and Outlook
+  limit, widths 375, 600 and Full plus a drag handle, Send test (entry when its variables are set,
+  the local outbox otherwise, named in the dialog) and the Outbox tab. The PDF page has page count,
+  file size, A4/Letter presets (another size is labelled as a preview the app does not produce),
+  Theme (sets the input's `theme` field when it has one), Fit to width and Download. Saving a
+  template renders an open preview again on the next generation.
+- A test send through an entry is also kept in the local outbox, marked with the entry's key and
+  as a test. An application started with `relkit start` has no outbox; the tab says why.
+- Runtime manifest: `templates` gains `emails` and `pdfs` descriptor maps (apps with emails or
+  PDFs), so the commerce example's generated `runtime.manifest.ts` changes on its next
+  `relkit dev --prepare`/build. `relkit/engine` exports `missingEntryVariables(input, entry)`.

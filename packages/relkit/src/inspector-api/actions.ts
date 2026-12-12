@@ -21,6 +21,7 @@ export type {
   InspectorActionEndpointOptions,
   InspectorActionRequest,
 } from "./actions.types.js";
+export type * from "./template-actions.types.js";
 export { createInspectorEventActions } from "./event-actions.js";
 import { API_BASE_PATH } from "relkit/contracts";
 import { errorResponse, json, negotiate } from "./router-utils.js";
@@ -46,6 +47,9 @@ export const INSPECTOR_ACTION_PATHS = Object.freeze([
   `${API_BASE_PATH}/actions/jobs/:id/trigger`,
   `${API_BASE_PATH}/actions/events/:id/publish`,
   `${API_BASE_PATH}/actions/events/:id/replay`,
+  `${API_BASE_PATH}/actions/emails/:id/render`,
+  `${API_BASE_PATH}/actions/emails/:id/send`,
+  `${API_BASE_PATH}/actions/pdfs/:id/render`,
 ] as const);
 
 /**
@@ -81,6 +85,9 @@ export function installInspectorActionEndpoints(
   bind(INSPECTOR_ACTION_PATHS[8], "job.trigger");
   bind(INSPECTOR_ACTION_PATHS[9], "event.publish");
   bind(INSPECTOR_ACTION_PATHS[10], "event.replay");
+  bind(INSPECTOR_ACTION_PATHS[11], "email.render");
+  bind(INSPECTOR_ACTION_PATHS[12], "email.send");
+  bind(INSPECTOR_ACTION_PATHS[13], "pdf.render");
 }
 
 /**

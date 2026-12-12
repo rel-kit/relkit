@@ -66,18 +66,42 @@ export function PdfPreview({ value }: { readonly value: InspectorBucketPreview }
         </a>
       )}
       {valid && url !== undefined ? (
-        <object
-          className="min-h-[60vh] w-full rounded-md border border-border"
-          data={url}
-          type="application/pdf"
-          aria-label={`Preview of ${value.key}`}
-        >
-          <p className="m-0 p-3 text-xs text-muted-foreground">
-            This browser cannot show the PDF inline. Download it to open it.
-          </p>
-        </object>
+        <PdfObject url={url} label={`Preview of ${value.key}`} />
       ) : null}
     </div>
+  );
+}
+
+/**
+ * The `<object>` blob viewer of a PDF, shared by bucket objects and the PDF page.
+ * @param url - Object URL of the document.
+ * @param label - Accessible name of the viewer.
+ * @param fit - Opens the document fitted to the viewer's width.
+ */
+export function PdfObject({
+  url,
+  label,
+  fit = false,
+  className,
+}: {
+  readonly url: string;
+  readonly label: string;
+  readonly fit?: boolean;
+  readonly className?: string;
+}) {
+  const data = fit ? `${url}#view=FitH` : url;
+  return (
+    <object
+      key={data}
+      className={className ?? "min-h-[60vh] w-full rounded-md border border-border"}
+      data={data}
+      type="application/pdf"
+      aria-label={label}
+    >
+      <p className="m-0 p-3 text-xs text-muted-foreground">
+        This browser cannot show the PDF inline. Download it to open it.
+      </p>
+    </object>
   );
 }
 
@@ -120,10 +144,13 @@ function label(name: string): string {
 }
 
 /** An object URL for base64 content, released when the content changes or the view closes. */
-function useObjectUrl(base64: string, type: string): string | undefined {
+export function useObjectUrl(base64: string, type: string): string | undefined {
   const [url, setUrl] = useState<string>();
   useEffect(() => {
-    if (base64 === "") return;
+    if (base64 === "") {
+      setUrl(undefined);
+      return;
+    }
     let created: string | undefined;
     try {
       const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));

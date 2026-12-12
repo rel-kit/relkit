@@ -21,6 +21,8 @@ export { streamResponse } from "./observability-stream.js";
 export { installJobsAdministrationEndpoints } from "./jobs-administration.js";
 export { InspectorEndpointError, negotiateHeaders } from "./router-utils.js";
 export * from "./actions.js";
+export * from "./template-authority.js";
+export { NO_OUTBOX_REASON, TEMPLATE_READ_PATHS } from "./template-routes.js";
 export * from "./protocol-reference.js";
 export * from "./resource-explorer.js";
 export * from "./jobs/types.js";

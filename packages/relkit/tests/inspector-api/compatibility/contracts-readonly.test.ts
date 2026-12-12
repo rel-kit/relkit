@@ -29,6 +29,8 @@ const graphIds: Record<string, string> = {
   errors: "orders.invalid",
   services: "orders",
   providers: "provider.buckets.default",
+  emails: "orders.receipt",
+  pdfs: "orders.invoice",
 };
 
 describe("inspector read-only contract matrix", () => {
@@ -60,6 +62,20 @@ describe("inspector read-only contract matrix", () => {
       await json(app, API_BASE_PATH + "/runtime/" + collection);
       await json(app, API_BASE_PATH + "/runtime/" + collection + "/" + graphIds[collection]);
     }
+    // The Emails and PDFs pages read each descriptor's service, files, schema and examples in order.
+    expect(await json(app, API_BASE_PATH + "/emails/orders.receipt")).toMatchObject({
+      descriptor: {
+        kind: "email",
+        domainId: "orders",
+        source: { file: "src/services/orders/emails/order-receipt.email.ts" },
+        template: "src/templates/emails/order-receipt.tsx",
+        input: { type: "object" },
+        examples: [{ name: "paid" }, { name: "refunded" }],
+      },
+    });
+    expect(await json(app, API_BASE_PATH + "/pdfs")).toMatchObject({
+      items: [{ id: "orders.invoice", size: "a4", template: "src/templates/pdfs/invoice.tsx" }],
+    });
     expect(await json(app, API_BASE_PATH + "/services/orders")).toMatchObject({
       descriptor: {
         kind: "service",

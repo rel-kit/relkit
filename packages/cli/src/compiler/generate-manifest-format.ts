@@ -34,6 +34,7 @@ import { templateLoaders } from "./generate-manifest-templates.js";
  * @param jobs - Job bindings participating in generation.
  * @param identityBindings - Source identity rebinding statements.
  * @param databaseMigrations - Each database service's listed migrations, when it has any.
+ * @param templateDescriptors - Email and PDF descriptor expressions by id.
  * @remarks Each email and PDF gets a loader that imports its template on first use.
  * @returns Deterministic executable manifest TypeScript source.
  */
@@ -57,6 +58,10 @@ export function renderManifest(
   jobs: ReadonlyMap<string, string> = new Map(),
   identityBindings: readonly string[] = [],
   databaseMigrations: ReadonlyMap<string, string> = new Map(),
+  templateDescriptors: {
+    readonly emails: ReadonlyMap<string, string>;
+    readonly pdfs: ReadonlyMap<string, string>;
+  } = { emails: new Map(), pdfs: new Map() },
 ): string {
   const imports = [...bindings.values()]
     .map(
@@ -103,6 +108,8 @@ export function renderManifest(
       ? []
       : [
           `  templates: { emails: ${renderMap(templates.emails)}, pdfs: ${renderMap(templates.pdfs)} },`,
+          `  emails: ${renderMap(templateDescriptors.emails)},`,
+          `  pdfs: ${renderMap(templateDescriptors.pdfs)},`,
         ]),
     "} as const;",
     "",

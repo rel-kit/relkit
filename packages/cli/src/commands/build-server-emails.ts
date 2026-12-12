@@ -25,9 +25,52 @@ export function graphHasEmails(graph: ApplicationGraph): boolean {
  */
 export function serverEmailsImport(graph: ApplicationGraph): string {
   return graphHasEmails(graph)
-    ? `import { createEmailBindings, ensureEmailEngine } from "relkit/emails/runtime";`
+    ? `import { createEmailBindings, createLocalEmailOutbox, ensureEmailEngine } from "relkit/emails/runtime";
+import { missingEntryVariables } from "relkit/engine";`
     : "const createEmailBindings = undefined;\nconst ensureEmailEngine = undefined;";
 }
+
+/**
+ * The Inspector's side of the emails: bindings through each email's entry for a test send, and the
+ * local outbox of `relkit dev`. In the outbox the provider registry builds no email entry, so the
+ * first test through an entry builds a registry of the email entries alone.
+ */
+const INSPECTOR_EMAILS_SOURCE = `var emailEntryServer;
+var emailEntryRegistry;
+var inspectorOutbox;
+function emailEntryProvider(entry) {
+  const current = async () => {
+    emailEntryRegistry ??= createProviderRegistry({ generationId, graph: { ...graph, edges: graph.edges.filter((edge) => edge.kind === "uses-provider-profile" && graph.nodes.some((node) => node.kind === "email" && node.id === edge.from)) }, runtimeIntegrationModules, bindingValues: storeValues }).catch((error) => {
+      emailEntryRegistry = undefined;
+      throw error;
+    });
+    return provider(await emailEntryRegistry, "email", entry);
+  };
+  return { send: async (message, context) => (await current()).send(message, context) };
+}
+async function inspectorEmailBindings() {
+  return emailSources(await providerStartup);
+}
+async function inspectorEntryBindings() {
+  if (!emailsUseOutbox()) return inspectorEmailBindings();
+  emailEntryServer ??= createEmailBindings({
+    graph,
+    templates: runtimeManifest.templates?.emails ?? {},
+    resolveProvider: emailEntryProvider,
+    useOutbox: false,
+    ...(typeof process.env.EMAIL_FROM === "string" ? { emailFrom: process.env.EMAIL_FROM } : {}),
+  });
+  return emailEntryServer.bindings;
+}
+function inspectorEmailOutbox() {
+  if (environment !== "development") return undefined;
+  inspectorOutbox ??= createLocalEmailOutbox({ root: process.cwd() + "/.relkit/state/emails" });
+  return inspectorOutbox;
+}
+function inspectorMissingVariables(entry) {
+  return missingEntryVariables({ graph, application, values: storeValues, databaseServices: [], development: true }, entry);
+}
+`;
 
 /** Builds the bindings once, on the first invocation that needs dependency sources. */
 export const SERVER_EMAILS_SOURCE = `
@@ -63,4 +106,4 @@ function emailSources(providerRegistry) {
   });
   return emailServer.bindings;
 }
-`;
+${INSPECTOR_EMAILS_SOURCE}`;

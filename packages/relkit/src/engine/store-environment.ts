@@ -55,6 +55,28 @@ export function storeEnvironmentError(
 }
 
 /**
+ * Names the required variables of one `providers` entry that are not set, such as the
+ * `RESEND_API_KEY` of an email entry, so the Inspector can say where a test send goes.
+ * @param input - Graph, application and variables; database services are not read.
+ * @param entry - The entry's key in `providers`, such as `email`.
+ * @returns The unset names, or none when the entry can start or no feature uses it.
+ * @example const missing = missingEntryVariables({ graph, application, values, databaseServices: [], development: true }, "email");
+ */
+export function missingEntryVariables(
+  input: StoreEnvironmentInput,
+  entry: string,
+): readonly string[] {
+  const connection = storeConnections({ ...input, databaseServices: [] }).find(
+    (candidate) => candidate.entry === `providers.${entry}`,
+  );
+  if (connection === undefined) return [];
+  return Object.entries(connection.refs)
+    .filter(([field]) => connection.required[field] === true)
+    .filter(([, ref]) => !isSet(input.values, ref.name, ref.fallback))
+    .map(([, ref]) => ref.name);
+}
+
+/**
  * Lists the connections to check: each provider binding a feature uses, and each `database` entry a
  * database service opens from, under the `defineApp` key the developer wrote.
  * @param input - Graph, application and database services.

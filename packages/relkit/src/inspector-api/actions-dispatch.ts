@@ -9,6 +9,7 @@ import { InspectorActionError } from "./actions-errors.js";
 import { ACTION_REDACTION, projectAdmin, projectApproval } from "./actions-projection.js";
 import { assertActionState, assertProtocol, bounded, reason } from "./actions-utils.js";
 import { START_ACTIONS, dispatchStartActionEffect } from "./actions-dispatch-start.js";
+import { TEMPLATE_ACTIONS, dispatchTemplateActionEffect } from "./template-actions.js";
 import type {
   InspectorActionRequest,
   InspectorActionServices,
@@ -23,6 +24,7 @@ import type {
  * @param request - Parsed action identity, target and input fields validated before dispatch.
  * @param generation - Authorized active generation supplying declaration metadata and native authorities.
  * @param actions - Native active-generation administration authorities.
+ * @param maxPreviewBytes - Largest email or PDF preview returned with its content.
  * @returns A lazy observed Effect containing a redacted public result preserving native action failure behavior.
  */
 export const dispatchInspectorActionEffect = Effect.fn("Inspector.dispatchInspectorAction")(
@@ -30,7 +32,10 @@ export const dispatchInspectorActionEffect = Effect.fn("Inspector.dispatchInspec
     request: InspectorActionRequest,
     generation: ResolvedActiveGeneration,
     actions: InspectorActionServices,
+    maxPreviewBytes = 1_048_576,
   ) {
+    if (TEMPLATE_ACTIONS.has(request.action))
+      return yield* dispatchTemplateActionEffect(request, actions, maxPreviewBytes);
     if (request.action === "function.invoke") {
       const service = actions.functions;
       const invoke = service?.invoke ?? actions.invokeFunction;

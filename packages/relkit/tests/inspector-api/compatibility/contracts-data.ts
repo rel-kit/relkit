@@ -119,6 +119,28 @@ export const graph = {
       ownership: "external",
     },
     {
+      kind: "email",
+      id: "orders.receipt",
+      domainId: "orders",
+      source: source("src/services/orders/emails/order-receipt.email.ts"),
+      input: { type: "object", properties: { orderId: { type: "string" } } },
+      examples: [
+        { name: "paid", input: { orderId: "ord_1" } },
+        { name: "refunded", input: { orderId: "ord_2" } },
+      ],
+      template: "src/templates/emails/order-receipt.tsx",
+    },
+    {
+      kind: "pdf",
+      id: "orders.invoice",
+      domainId: "orders",
+      source: source("src/services/orders/pdfs/invoice.pdf.ts"),
+      input: { type: "object", properties: { orderId: { type: "string" } } },
+      examples: [{ name: "paid", input: { orderId: "ord_1" } }],
+      template: "src/templates/pdfs/invoice.tsx",
+      size: "a4",
+    },
+    {
       kind: "service",
       id: "orders",
       domainId: "orders",

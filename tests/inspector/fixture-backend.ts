@@ -21,6 +21,7 @@ import {
 import { createAgentApplicationFixture } from "./fixture-agent-runtime.ts";
 import { installApplicationFixture } from "./fixture-application.ts";
 import { failureFixtures } from "./fixture-failures.ts";
+import { createTemplateFixture, templateNodes } from "./fixture-templates.ts";
 import { historyCounts, requestsPage, seedHistoryRequests } from "./fixture-history.ts";
 
 export const FIXTURE_GRAPH_HASH = "sha256:commerce-inspector-fixture-v1";
@@ -69,6 +70,7 @@ const graph = {
   contractVersion: 5,
   appId: "commerce-api",
   nodes: [
+    ...templateNodes,
     {
       kind: "env",
       id: "PORT",
@@ -507,8 +509,12 @@ export function createInspectorFixture(): InspectorFixture {
   ];
   let releasePaused: (() => void) | undefined;
   const agentApplication = createAgentApplicationFixture();
+  const templates = createTemplateFixture();
+  let generationId: string = FIXTURE_GENERATION_ID;
   const stream = createObservabilityStream({ maxEvents: 100 });
   const actionServices: InspectorActionServices = {
+    emails: templates.emails,
+    pdfs: templates.pdfs,
     functions: {
       exists: async (id) => id === FIXTURE_IDS.function || id === "orders.get",
       invoke: async ({ functionId, traceId }) => {
@@ -636,6 +642,16 @@ export function createInspectorFixture(): InspectorFixture {
     stream,
   });
   installApplicationFixture(app, stream, FIXTURE_GENERATION_ID);
+  // A saved template is a development reload: a new generation the open previews render on.
+  // Generation IDs stay unique across resets, as a stream replays earlier changes.
+  let saves = 0;
+  templates.install(app, () => {
+    generationId = `${FIXTURE_GENERATION_ID}-templates-${++saves}`;
+    stream.publish({
+      type: "generation.changed",
+      data: { state: "connected", sessionId: "fixture-session", generationId },
+    });
+  });
   app.post("/orders", async (context) => {
     const body = await context.req.json<Record<string, unknown>>();
     const id = `request-live-${String(++requestSequence).padStart(4, "0")}`;
@@ -814,11 +830,13 @@ export function createInspectorFixture(): InspectorFixture {
     logs = [...initialLogs];
     traces = [...initialTraces];
     agentApplication.reset();
+    templates.reset();
+    generationId = FIXTURE_GENERATION_ID;
   }
 
   function makeGeneration(): InspectorActiveGeneration {
     return {
-      generationId: FIXTURE_GENERATION_ID,
+      generationId,
       graphHash: FIXTURE_GRAPH_HASH,
       graph,
       diagnostics: [],

@@ -15,6 +15,8 @@ export interface InspectorActionResult {
 export interface InspectorActionExecutionOptions {
   readonly mode: InspectorMode;
   readonly getGeneration: () => Promise<ResolvedActiveGeneration | undefined>;
+  /** Largest email or PDF preview returned with its content. */
+  readonly maxPreviewBytes?: number;
   /** Lazy router-owned resolution avoids reentering a compatibility runtime. */
   readonly generationEffect?: Effect.Effect<
     ResolvedActiveGeneration | undefined,
