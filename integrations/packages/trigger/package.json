@@ -1,6 +1,6 @@
 {
   "name": "@relkit/trigger",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Trigger.dev jobs integration for RelKit.",
   "license": "MIT",
   "repository": {
