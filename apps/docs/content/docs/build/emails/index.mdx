@@ -1,0 +1,75 @@
+---
+title: Emails
+description: Send an email from a function, rendered from a React Email template, through Resend, useSend or Amazon SES.
+type: overview
+labs: true
+related:
+  - /docs/api/emails
+  - /docs/integrations/resend
+sidebar:
+  icon: mail
+---
+
+Send an email from a function. A React Email template renders it; an email entry delivers it.
+
+<include
+  source="apps/docs/examples/emails/welcome.email.ts"
+  lang="ts"
+  meta='title="src/services/accounts/emails/welcome.email.ts"'
+>
+  /_snippets/source/apps/docs/examples/emails/welcome.email.ts
+</include>
+
+The template has the email's file name, under `src/templates/emails`. It gets the input as props.
+
+<include
+  source="apps/docs/examples/emails/welcome.tsx"
+  lang="tsx"
+  meta='title="src/templates/emails/welcome.tsx"'
+>
+  /_snippets/source/apps/docs/examples/emails/welcome.tsx
+</include>
+
+A function lists the email in `dependencies` and calls `send`:
+
+<include
+  source="apps/docs/examples/emails/sign-up.function.ts"
+  lang="ts"
+  meta='title="src/services/accounts/functions/sign-up.function.ts"'
+>
+  /_snippets/source/apps/docs/examples/emails/sign-up.function.ts
+</include>
+
+## Set up [#pre-setup]
+
+<include>/_snippets/generated/installations/resend.mdx</include>
+
+Add one email entry to `providers`:
+
+<include source="apps/docs/examples/emails/config.ts" lang="ts" meta='title="relkit.config.ts"'>
+  /_snippets/source/apps/docs/examples/emails/config.ts
+</include>
+
+Run `bun run dev` and call the function. The email lands in the local outbox and nothing is sent.
+Run `bun run dev --send-emails` to send through the entry.
+
+## What you can do
+
+| Adapter    | Schedule | Update, cancel | Status | Idempotency key | Batch               | Page                                  |
+| ---------- | -------- | -------------- | ------ | --------------- | ------------------- | ------------------------------------- |
+| Resend     | Yes      | Yes            | Yes    | Yes             | 100, no attachments | [Resend](/docs/integrations/resend)   |
+| useSend    | Yes      | Yes            | Yes    | Yes             | 100                 | [useSend](/docs/integrations/usesend) |
+| Amazon SES | No       | No             | No     | No              | No                  | [Amazon SES](/docs/integrations/ses)  |
+
+An operation the entry's adapter lacks is a type error on `context.emails.<name>`.
+
+## Good to know [#limits]
+
+- Emails are Labs: the API can change in any release.
+- `relkit dev` never sends without `--send-emails`. `relkit start` always sends, and needs the
+  entry's variables.
+- The sender is the email's `from`, else the entry's `from`. With neither, sending fails with
+  [`RELKIT_EMAIL_SENDER_MISSING`](/docs/errors/relkit-email-sender-missing).
+- Reference: [Emails API](/docs/api/emails).
+
+<include>/_snippets/generated/related/docs-build-emails-index.mdx</include>

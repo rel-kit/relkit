@@ -26,7 +26,9 @@ export function createEmailDependencyClient(
   const declaration = options.dependencies?.emails?.[name] as EmailDescriptorAny | undefined;
   if (declaration === undefined || !isBinding(source)) {
     const missing = () => Promise.reject(new DependencyNotConfiguredError("emails", name));
-    return Object.freeze(Object.fromEntries(OPERATIONS.map((operation) => [operation, missing]))) as unknown as EmailClientAny;
+    return Object.freeze(
+      Object.fromEntries(OPERATIONS.map((operation) => [operation, missing])),
+    ) as unknown as EmailClientAny;
   }
   return createEmailClient(declaration, source, {
     ...(options.bridge === undefined ? {} : { bridge: options.bridge }),

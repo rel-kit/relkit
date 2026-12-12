@@ -227,3 +227,9 @@ test("with the flag missing SES keys fail startup, naming each one and the entry
   );
   expect(run.output).not.toContain("169.254");
 }, 90_000);
+
+test("under relkit start the built server renders the template and sends through the entry", async () => {
+  const run = await dev({ command: "start", flag: false, key: "us_prod", entry: true });
+  expect(run.answer, run.output).toBe("us_1");
+  expect(requests).toEqual([{ authorization: "Bearer us_prod", path: "/api/v1/emails" }]);
+}, 180_000);

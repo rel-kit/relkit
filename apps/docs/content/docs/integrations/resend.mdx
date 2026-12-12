@@ -1,0 +1,49 @@
+---
+title: Resend
+description: Send the application's emails through Resend with @relkit/resend.
+type: overview
+labs: true
+related:
+  - /docs/api/integrations/resend
+  - /docs/build/emails
+sidebar:
+  icon: mail
+---
+
+Deliver [emails](/docs/build/emails) through Resend's API.
+
+<include>/_snippets/generated/installations/resend.mdx</include>
+
+## Configure [#configure]
+
+<include source="apps/docs/examples/emails/config.ts" lang="ts" meta='title="relkit.config.ts"'>
+  /_snippets/source/apps/docs/examples/emails/config.ts
+</include>
+
+<TypeTable
+  type={{
+    apiKey: {
+      type: "binding",
+      description: "The API key, from `env.secret(...)`. Reads `RESEND_API_KEY` when left out.",
+    },
+    from: { type: "string", description: "The sender of every email that names none." },
+    timeout: {
+      type: "number",
+      default: "30000",
+      description: "Milliseconds each Resend call may take.",
+    },
+  }}
+/>
+
+Run `bun run start`. A missing key stops the start with
+[`RELKIT_PROVIDER_ENV_MISSING`](/docs/errors/relkit-provider-env-missing) and names it.
+
+## Good to know [#limits]
+
+- Keep the key out of `defineEnv`; `apiKey` takes a secret binding only.
+- Schedule, update, cancel, status and idempotency keys work. A batch holds up to 100 emails, without
+  attachments.
+- `relkit dev` keeps emails in the local outbox unless you pass `--send-emails`.
+- Reference: [Resend API](/docs/api/integrations/resend).
+
+<include>/_snippets/generated/related/docs-integrations-resend.mdx</include>

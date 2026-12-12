@@ -31,7 +31,9 @@ export function bindTestEmails(
   if (artifacts === undefined) return NONE;
   const server = createEmailBindings({
     graph: artifacts.graph as Parameters<typeof createEmailBindings>[0]["graph"],
-    templates: (artifacts.emailTemplates ?? {}) as Parameters<typeof createEmailBindings>[0]["templates"],
+    templates: (artifacts.emailTemplates ?? {}) as Parameters<
+      typeof createEmailBindings
+    >[0]["templates"],
     resolveProvider: () => {
       throw new Error("A test application sends every email to the outbox.");
     },

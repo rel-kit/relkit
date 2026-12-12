@@ -24,6 +24,7 @@ relkit dev
 | ---------------- | ------------------------------------------------- | ---------------------------------------------------------------------------- |
 | --project-root   | string                                            | Application directory (defaults to cwd)                                      |
 | --prepare        | boolean                                           | Check the project and exit without starting a server                         |
+| --send-emails    | boolean                                           | Send emails through the email entry in providers instead of the local outbox |
 | --port           | integer                                           | Application port                                                             |
 | --inspector-port | integer                                           | Retired; configure inspector.connection.port, or run relkit inspector --port |
 | --log-level      | all, trace, debug, info, warn, error, fatal, none | Minimum terminal severity (default: info)                                    |
@@ -42,6 +43,12 @@ Serve the application on port 4100.
 
 ```sh
 relkit dev --port 4100
+```
+
+Send emails for real through the email entry.
+
+```sh
+relkit dev --send-emails
 ```
 
 Run another application in the repository and show debug events.

@@ -26,6 +26,10 @@ const integrationAreas: ReadonlyMap<string, ReadonlySet<string>> = new Map([
   ["@relkit/mongodb", new Set(["database"])],
   ["@relkit/langchain", new Set(["functions", "invocation", "schema", "tools"])],
   ["@relkit/ai-sdk", new Set(["schema", "tools"])],
+  // The email adapters implement the provider contract of `relkit/emails/provider`.
+  ["@relkit/resend", new Set(["emails"])],
+  ["@relkit/usesend", new Set(["emails"])],
+  ["@relkit/ses", new Set(["emails"])],
 ]);
 
 /** The email engine's packages, which only `relkit/emails` loads (lazily) and `relkit/pdfs` may

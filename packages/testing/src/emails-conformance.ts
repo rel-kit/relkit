@@ -69,9 +69,15 @@ export const EMAILS_CONFORMANCE_CASES = Object.freeze([
  * @example
  * ```ts
  * import { assertConformance, runConformance } from "@relkit/testing/conformance";
- * import { createEmailsConformanceHarness } from "@relkit/testing/emails-conformance";
- * declare const options: import("@relkit/testing/emails-conformance").EmailsConformanceOptions;
- * assertConformance(await runConformance(createEmailsConformanceHarness(options)));
+ * import {
+ *   createEmailsConformanceHarness,
+ *   type EmailsConformanceOptions,
+ * } from "@relkit/testing/emails-conformance";
+ *
+ * // An adapter's test calls this with its provider and its stub.
+ * export async function checkAdapter(options: EmailsConformanceOptions) {
+ *   assertConformance(await runConformance(createEmailsConformanceHarness(options)));
+ * }
  * ```
  * @experimental Emails are Labs and can change in any release.
  */

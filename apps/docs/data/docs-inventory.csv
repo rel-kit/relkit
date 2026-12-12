@@ -201,3 +201,7 @@ content/guides/upgrade/relkit-1-0.mdx,/guides/upgrade/relkit-1-0,Upgrade to RelK
 content/guides/upgrade/relkit-0-14.mdx,/guides/upgrade/relkit-0-14,Upgrade to RelKit 0.14,Guides,80,upgrade,upgrade,keep,Guides,/guides/upgrade/relkit-0-14,,,Added with bun run docs:new.,,
 content/docs/build/database/query-builder.mdx,/docs/build/database/query-builder,Join and group with the query builder,Build,70,how-to,how-to,keep,Build,/docs/build/database/query-builder,,,Added for RelKit 1.0 (release-1-0 task 4.2).,,
 content/docs/concepts/generated-files.mdx,/docs/concepts/generated-files,What RelKit generates,Concepts,162,concept,concept,keep,Concepts,/docs/concepts/generated-files,,,Added with bun run docs:new.,,
+content/docs/integrations/resend.mdx,/docs/integrations/resend,Resend,Integrations,49,overview,overview,keep,Integrations,/docs/integrations/resend,,,Added with bun run docs:new.,,
+content/docs/integrations/usesend.mdx,/docs/integrations/usesend,useSend,Integrations,53,overview,overview,keep,Integrations,/docs/integrations/usesend,,,Added with bun run docs:new.,,
+content/docs/integrations/ses.mdx,/docs/integrations/ses,Amazon SES,Integrations,55,overview,overview,keep,Integrations,/docs/integrations/ses,,,Added with bun run docs:new.,,
+content/docs/build/emails/index.mdx,/docs/build/emails,Emails,Build,75,overview,overview,keep,Build,/docs/build/emails,,,Added with bun run docs:new.,,

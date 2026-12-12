@@ -9,6 +9,7 @@
 import type { InferInput, StandardSchemaV1 } from "../schema/index.js";
 import type { EmailSendBase, RenderedEmail } from "./client.types.js";
 import type { EmailBatchResult, EmailStatus } from "./provider.types.js";
+import type {} from "./email-entries.types.js";
 
 type Entries = Relkit.EmailEntries;
 type EntryKey = Extract<keyof Entries, string>;

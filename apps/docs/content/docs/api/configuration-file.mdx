@@ -26,7 +26,7 @@ A key that is not listed here fails with `Unknown defineApp option`.
 | `database`    | `Record<string, entry>`         | No       | —       | Databases by name: `postgres()` also runs jobs, schedules and durable events. The entry `default` reads `DATABASE_URL`; another key reads `<KEY>_DATABASE_URL`, then `DATABASE_URL`. The key is the name RelKit stores jobs and events under. |
 | `cache`       | `Record<string, entry>`         | No       | —       | `redis()` entries by name: caches, realtime channels and agent state. The entry `default` reads `REDIS_URL`; another key reads `<KEY>_REDIS_URL`, then `REDIS_URL`.                                                                           |
 | `storage`     | `Record<string, entry>`         | No       | —       | Object storage by name, for buckets. The entry `default` reads `S3_*`; another key reads `<KEY>_S3_*`, then `S3_*`.                                                                                                                           |
-| `providers`   | `Record<string, entry>`         | No       | —       | Job services, such as `inngest()`, and models, such as `langchainModel()`, by name. They read their own variable names, with no key prefix.                                                                                                   |
+| `providers`   | `Record<string, entry>`         | No       | —       | Job services, such as `inngest()`, models, such as `langchainModel()`, and email services, such as `resend()`, by name. They read their own variable names, with no key prefix.                                                               |
 | `telemetry`   | `AppTelemetryConfig<Exporters>` | No       | —       | Redaction, local retention, sampling and exporters of telemetry.                                                                                                                                                                              |
 | `server`      | `ServerConfig`                  | No       | —       | The HTTP server: port, body limit, API reference, MCP and startup hook.                                                                                                                                                                       |
 | `inspector`   | `true \| InspectorConfig`       | No       | —       | The development Inspector's bridge; off unless `enabled` is `true`. `true` equals `{ enabled: true }`.                                                                                                                                        |
@@ -103,16 +103,17 @@ Opt-in rules of `relkit check`.
 
 These keys fail with a message that names their replacement.
 
-| Key           | Use instead                                                                          |
-| ------------- | ------------------------------------------------------------------------------------ |
-| `bucket`      | Buckets use `storage`.                                                               |
-| `jobs`        | Jobs use a Postgres `database` entry or a job service in `providers`.                |
-| `event`       | Events use a Postgres `database` entry.                                              |
-| `realtime`    | Channels use `cache`.                                                                |
-| `agent-state` | Agent state uses `cache`.                                                            |
-| `model`       | Models are entries of `providers`.                                                   |
-| `defaults`    | A feature uses the entry `default`, or the only one; name another with `connection`. |
-| `deployment`  | No deploy targets are left; `relkit docker` writes the image files.                  |
+| Key           | Use instead                                                                                     |
+| ------------- | ----------------------------------------------------------------------------------------------- |
+| `bucket`      | Buckets use `storage`.                                                                          |
+| `jobs`        | Jobs use a Postgres `database` entry or a job service in `providers`.                           |
+| `event`       | Events use a Postgres `database` entry.                                                         |
+| `realtime`    | Channels use `cache`.                                                                           |
+| `agent-state` | Agent state uses `cache`.                                                                       |
+| `model`       | Models are entries of `providers`.                                                              |
+| `email`       | Not a key: email services are entries of `providers`, such as `providers: { email: resend() }`. |
+| `defaults`    | A feature uses the entry `default`, or the only one; name another with `connection`.            |
+| `deployment`  | No deploy targets are left; `relkit docker` writes the image files.                             |
 
 ## Environment variables
 

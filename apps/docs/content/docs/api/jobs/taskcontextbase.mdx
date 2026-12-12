@@ -32,6 +32,8 @@ export interface TaskContextBase<Dependencies extends TaskDependencies = {}> {
   readonly buckets: BucketClients<Dependencies["buckets"]>;
   readonly cache: CacheClients<Dependencies["cache"]>;
   readonly events: EventClients<Dependencies["events"]>;
+  /** Emails the task sends (Labs). */
+  readonly emails: EmailClients<Dependencies["emails"]>;
   readonly database: RegisteredContext<"database", Readonly<Record<string, never>>>;
   readonly auth: RegisteredContext<"auth", TaskAuthContext>;
   readonly constants: RegisteredContext<"constants", Readonly<Record<string, never>>>;
@@ -40,4 +42,4 @@ export interface TaskContextBase<Dependencies extends TaskDependencies = {}> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/task-core.types.ts#L110)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/task-core.types.ts#L117)

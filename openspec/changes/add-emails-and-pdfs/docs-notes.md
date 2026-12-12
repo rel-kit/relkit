@@ -65,3 +65,14 @@ recorded here instead of edited.
   `SES_ACCESS_KEY_ID`, `SES_SECRET_ACCESS_KEY`; no AWS credential chain; `provider: { configurationSet }`
   per send; declares nothing beyond `send` (no schedule, batch, get, update or cancel); sandbox limits.
 - CI: the `emails` suite of `scripts/runtime-features.sh` runs on Bun, Node 22 and Node 24.
+
+## Pulled forward from 9.2 to pass CI (2026-12-12)
+
+CI's docs build needs an authored page with tested examples for every public package. Short pages
+now exist, each with `labs: true`: `docs/build/emails` (send, outbox, `--send-emails`, the adapter
+capability table) and `docs/integrations/resend`, `usesend` and `ses`. Their examples are in
+`apps/docs/examples/emails`. The sidebar has a new "Emails" group under "Digging deeper", after
+Realtime. `relkit/pdfs` is kept out of the API reference (`UNBUILT_LABS_AREAS` in
+`apps/docs/scripts/public-api-manifests.ts`) until section 6 builds its render; remove it from
+that set with the PDF pages. Task 9.2 still owns the full pages: scheduling, batch, status,
+`provider` options, failures and retries, testing, PDFs and the Inspector pages.

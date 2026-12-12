@@ -1,0 +1,55 @@
+---
+title: Amazon SES
+description: Send the application's emails through Amazon SES with @relkit/ses.
+type: overview
+labs: true
+related:
+  - /docs/api/integrations/ses
+  - /docs/build/emails
+sidebar:
+  icon: mail
+---
+
+Deliver [emails](/docs/build/emails) through Amazon SES in one AWS region.
+
+<include>/_snippets/generated/installations/ses.mdx</include>
+
+## Configure [#configure]
+
+<include source="apps/docs/examples/emails/ses.ts" lang="ts" meta='title="relkit.config.ts"'>
+  /_snippets/source/apps/docs/examples/emails/ses.ts
+</include>
+
+<TypeTable
+  type={{
+    region: {
+      type: "string | binding",
+      description: "The AWS region, such as `eu-west-1`. Reads `SES_REGION` when left out.",
+    },
+    credentials: {
+      type: "{ accessKeyId, secretAccessKey, sessionToken? }",
+      description:
+        "Secret bindings. Read `SES_ACCESS_KEY_ID` and `SES_SECRET_ACCESS_KEY` when left out.",
+    },
+    from: { type: "string", description: "The sender of every email that names none." },
+    configurationSet: { type: "string", description: "The configuration set of every send." },
+    timeout: {
+      type: "number",
+      default: "30000",
+      description: "Milliseconds each SES call may take.",
+    },
+  }}
+/>
+
+Run `bun run start`. A missing variable stops the start with
+[`RELKIT_PROVIDER_ENV_MISSING`](/docs/errors/relkit-provider-env-missing) and names it.
+
+## Good to know [#limits]
+
+- Keep the keys out of `defineEnv`; `credentials` takes secret bindings only.
+- SES sends only: no scheduling, update, cancel, status, idempotency key or batch.
+- New SES accounts are in the sandbox and send only to verified addresses.
+- `relkit dev` keeps emails in the local outbox unless you pass `--send-emails`.
+- Reference: [Amazon SES API](/docs/api/integrations/ses).
+
+<include>/_snippets/generated/related/docs-integrations-ses.mdx</include>

@@ -25,7 +25,11 @@ export interface TaskDependencies {
   readonly agents?: Readonly<Record<string, AgentRefAny>>;
   readonly buckets?: Readonly<Record<string, BucketRefAny>>;
   readonly cache?: Readonly<Record<string, CacheRefAny>>;
+  /** Emails the task sends (Labs). */
+  readonly emails?: Readonly<Record<string, EmailDescriptorAny>>;
+  /** PDFs the task renders (Labs). */
+  readonly pdfs?: Readonly<Record<string, PdfDescriptorAny>>;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/task-core.types.ts#L82)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/task-core.types.ts#L85)

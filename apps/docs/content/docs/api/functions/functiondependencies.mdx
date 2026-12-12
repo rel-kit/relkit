@@ -34,10 +34,14 @@ export interface FunctionDependencies {
   readonly cache?: Readonly<Record<string, CacheRefAny>>;
   /** Agents the handler runs: `await context.agents.<name>(input)`. */
   readonly agents?: Readonly<Record<string, AgentRefAny>>;
+  /** Emails the handler sends (Labs). */
+  readonly emails?: Readonly<Record<string, EmailDescriptorAny>>;
+  /** PDFs the handler renders (Labs). */
+  readonly pdfs?: Readonly<Record<string, PdfDescriptorAny>>;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/functions/function-context.types.ts#L34)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/functions/function-context.types.ts#L37)
 
 ## Example
 

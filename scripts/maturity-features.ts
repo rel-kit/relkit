@@ -138,7 +138,16 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
   labs(
     "Emails and PDFs",
     ["relkit/emails", "relkit/pdfs", "@relkit/resend", "@relkit/usesend", "@relkit/ses"],
-    [],
+    [
+      "/docs/build/emails",
+      "/docs/integrations/resend",
+      "/docs/integrations/usesend",
+      "/docs/integrations/ses",
+      "/docs/api/emails",
+      "/docs/api/integrations/resend",
+      "/docs/api/integrations/usesend",
+      "/docs/api/integrations/ses",
+    ],
   ),
   labs(
     "Inngest job adapter",

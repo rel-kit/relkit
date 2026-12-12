@@ -73,6 +73,7 @@ export const apiPackageDefinitions = [
   ),
   apiPackage("client", "Client", "@relkit/client", "packages/client", "core"),
   apiPackage("realtime", "Realtime", "relkit/realtime", "packages/relkit/src/realtime", "core"),
+  apiPackage("emails", "Emails", "relkit/emails", "packages/relkit/src/emails", "core"),
   apiPackage("testing", "Testing", "@relkit/testing", "packages/testing", "core"),
   apiPackage(
     "inspector",
@@ -96,6 +97,27 @@ export const apiPackageDefinitions = [
     "integrations",
   ),
   apiPackage("integrations/s3", "S3", "@relkit/s3", "integrations/packages/s3", "integrations"),
+  apiPackage(
+    "integrations/resend",
+    "Resend",
+    "@relkit/resend",
+    "integrations/packages/resend",
+    "integrations",
+  ),
+  apiPackage(
+    "integrations/usesend",
+    "useSend",
+    "@relkit/usesend",
+    "integrations/packages/usesend",
+    "integrations",
+  ),
+  apiPackage(
+    "integrations/ses",
+    "Amazon SES",
+    "@relkit/ses",
+    "integrations/packages/ses",
+    "integrations",
+  ),
   apiPackage(
     "integrations/sentry",
     "Sentry",

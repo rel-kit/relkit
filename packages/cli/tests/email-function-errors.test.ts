@@ -51,7 +51,9 @@ export default hello;
     nodes: { id: string; kind: string }[];
     edges: { kind?: string; relationship?: string; from: string; to: string }[];
   };
-  const edges = graph.edges.map((edge) => `${edge.kind ?? edge.relationship} ${edge.from} ${edge.to}`);
+  const edges = graph.edges.map(
+    (edge) => `${edge.kind ?? edge.relationship} ${edge.from} ${edge.to}`,
+  );
   expect(edges).toContain("declares-error hello.say-hello emails.send-failed");
   expect(edges).toContain("declares-error hello.say-hello emails.operation-failed");
   expect(edges).toContain("uses-email hello.say-hello hello.welcome");

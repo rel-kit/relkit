@@ -45,6 +45,10 @@ export const runBundleProcess = Effect.fn("Project.bundleProcess")(function* (
     ...external,
     ...HTTP_TRANSPORT_REQUIREMENTS.map((entry) => entry.package),
     "@relkit/langchain",
+    // The email engine: optional peers that only an application with an email installs and loads.
+    "react",
+    "react-dom",
+    "react-email",
   ]);
   const optionalLeaves = [
     "relkit/runtime-hono/mcp",

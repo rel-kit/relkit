@@ -19,6 +19,7 @@ const OTHER_SUITES: readonly (readonly [string, string])[] = [
   ["packages/relkit/src/emails/", "emails"],
   ["packages/relkit/tests/emails/", "emails"],
   ["packages/relkit/src/engine/email-", "emails"],
+  ["packages/relkit/src/pdfs/", "emails"],
   ["packages/testing/src/application-emails", "emails"],
   ["packages/testing/src/emails-", "emails"],
   ["packages/testing/tests/emails/", "emails"],
@@ -49,7 +50,12 @@ const below = (path: string, prefixes: readonly string[]): boolean =>
  */
 export function isCorePath(path: string): boolean {
   return (
-    below(path, SHARED_PATHS) || Object.values(ROWS).some((feature) => below(path, feature.paths))
+    below(path, SHARED_PATHS) ||
+    Object.values(ROWS).some((feature) => below(path, feature.paths)) ||
+    below(
+      path,
+      OTHER_SUITES.map(([prefix]) => prefix),
+    )
   );
 }
 
