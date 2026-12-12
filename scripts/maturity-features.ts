@@ -143,6 +143,7 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
       "/docs/integrations/resend",
       "/docs/integrations/usesend",
       "/docs/integrations/ses",
+      "/docs/integrations/author-an-email-adapter",
       "/docs/api/emails",
       "/docs/api/integrations/resend",
       "/docs/api/integrations/usesend",
