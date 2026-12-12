@@ -7,8 +7,10 @@ name: CodeQL
 on:
   push:
     branches: [main]
+  # Not a required check, so a path filter leaves nothing pending.
   pull_request:
     branches: [main]
+    paths-ignore: ["**/*.md", "**/*.mdx", "docs/**", "openspec/**", "plans/**", ".changeset/**"]
   schedule:
     - cron: "17 4 * * 2"
 

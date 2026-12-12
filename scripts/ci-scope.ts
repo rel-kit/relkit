@@ -6,6 +6,9 @@
  *   git diff --name-only --no-renames "$BASE_SHA" "$HEAD_SHA" | bun scripts/ci-scope.ts
  *   bun scripts/ci-scope.ts --all
  *   git diff ... | bun scripts/ci-scope.ts --base   only the jobs every pull request runs (ci-local.ts)
+ *
+ * With `CI_LANE=fast` (a pull request without the `ci:full` label) a pull request runs its fast lane
+ * (`fastLane`); the run on main after the merge still runs every job.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -13,6 +16,7 @@ import {
   CI_GROUPS,
   CI_GROUPS_BY_PATH,
   CREATION_PATHS,
+  DOCUMENT_PATHS,
   NOT_MEASURED_PATHS,
   QUICKSTART_PATHS,
   WORKFLOW_PATHS,
@@ -40,6 +44,8 @@ export interface CiScope {
   readonly quickstart: boolean;
   /** actionlint and zizmor. */
   readonly workflows: boolean;
+  /** A path outside DOCUMENT_PATHS changed: the type-checks and the focused tests run. */
+  readonly code: boolean;
 }
 
 /** What a pull request run knows; undefined for every other run. */
@@ -88,6 +94,10 @@ export function ciScope(root: string, pull: PullRequest | undefined): CiScope {
     creation: pull !== undefined && paths.some((path) => CREATION_PATHS.test(path)),
     workflows:
       pull === undefined || paths.length === 0 || paths.some((path) => WORKFLOW_PATHS.test(path)),
+    code:
+      pull === undefined ||
+      paths.length === 0 ||
+      paths.some((path) => !DOCUMENT_PATHS.some((pattern) => pattern.test(path))),
     quickstart:
       pull === undefined ||
       paths.length === 0 ||
@@ -108,6 +118,28 @@ export function baseScope(scope: CiScope): CiScope {
   };
 }
 
+/** Database jobs a change below `integrations/packages/<group>/` keeps in the fast lane. */
+const DATABASE_GROUPS = ["postgres", "mysql", "mongodb"] as const;
+
+/**
+ * The fast lane of a pull request: the jobs every pull request runs, the workflow checks, and the
+ * database job of a changed database package. The heavy jobs (Core runtimes, creation, packaging,
+ * docs installations, quickstart, benchmark) run on main after the merge, nightly, and on a pull
+ * request labelled `ci:full`. The version-only release pull request keeps its selection, because
+ * publishing reads its tested tree.
+ * @param scope - Selection. @param paths - Changed paths. @returns The fast selection.
+ */
+export function fastLane(scope: CiScope, paths: readonly string[]): CiScope {
+  if (scope.versionOnly) return scope;
+  const base = baseScope(scope);
+  const groups: Record<CiGroup, boolean> = { ...base.groups };
+  for (const group of DATABASE_GROUPS)
+    groups[group] =
+      scope.groups[group] &&
+      paths.some((path) => path.startsWith(`integrations/packages/${group}/`));
+  return { ...base, groups };
+}
+
 /** @param scope - Selection. @returns Its workflow output lines. */
 export function outputLines(scope: CiScope): readonly string[] {
   return [
@@ -122,6 +154,7 @@ export function outputLines(scope: CiScope): readonly string[] {
     `creation=${scope.creation}`,
     `quickstart=${scope.quickstart}`,
     `workflows=${scope.workflows}`,
+    `code=${scope.code}`,
   ];
 }
 
@@ -136,7 +169,11 @@ if (import.meta.main) {
         headRepository: process.env.HEAD_REPOSITORY ?? "",
         repository: process.env.GITHUB_REPOSITORY ?? "",
       };
-  const scope = ciScope(join(import.meta.dir, ".."), pull);
+  const selected = ciScope(join(import.meta.dir, ".."), pull);
+  const scope =
+    pull !== undefined && process.env.CI_LANE === "fast"
+      ? fastLane(selected, pull.paths)
+      : selected;
   const printed = process.argv.includes("--base") ? baseScope(scope) : scope;
   console.log(outputLines(printed).join("\n"));
 }

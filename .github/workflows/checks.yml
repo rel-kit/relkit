@@ -1,7 +1,10 @@
 name: CI
 
 on:
+  # A pull request runs its fast lane (scripts/ci-scope.ts); the `ci:full` label runs what its paths
+  # need, and adding the label starts that run. Main runs every job after the merge.
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
   push:
     branches: [main]
   workflow_dispatch:
@@ -192,6 +195,7 @@ jobs:
       core_tests: ${{ steps.select.outputs.core_tests }}
       creation: ${{ steps.select.outputs.creation }}
       quickstart: ${{ steps.select.outputs.quickstart }}
+      code: ${{ steps.select.outputs.code }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -209,6 +213,9 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
           HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+          CI_LANE: >-
+            ${{ github.event_name == 'pull_request' &&
+            !contains(github.event.pull_request.labels.*.name, 'ci:full') && 'fast' || 'paths' }}
         run: |
           if test "$EVENT" = pull_request; then
             git diff --name-only --no-renames "$BASE_SHA" "$HEAD_SHA" > "$RUNNER_TEMP/changed-paths"
@@ -266,6 +273,8 @@ jobs:
 
   types-and-tests:
     name: Types and focused tests
+    # A change to documents alone runs only the unit tests, several of which read the root guides.
+    needs: scope
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -295,12 +304,14 @@ jobs:
             --filter=@relkit/trigger \
             --filter=@relkit/inngest \
             --output-logs=errors-only
+      - name: Run the unit tests
+        run: bun run test:unit
       - name: Run focused tests
+        if: needs.scope.outputs.code == 'true'
         run: |
           bun run test:types
           bun run test:certification
           bun x vitest run --maxWorkers=1 --no-file-parallelism scripts/tests/consumer-resources.test.ts
-          bun run test:unit
           bun test tests/compiler/manifest.test.ts tests/compiler/graph-construction.test.ts tests/compiler/job-names.test.ts
           bun test --timeout 60000 tests/compiler/check-diagnostics.test.ts packages/cli/tests/check-stages.test.ts
           bun run test:graph
@@ -309,6 +320,8 @@ jobs:
 
   workspace-typecheck:
     name: Workspace type-checks on TypeScript 7
+    needs: scope
+    if: needs.scope.outputs.code == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -687,6 +700,7 @@ jobs:
       CREATION: ${{ needs.scope.outputs.creation }}
       QUICKSTART: ${{ needs.scope.outputs.quickstart }}
       WORKFLOWS: ${{ needs.scope.outputs.workflows }}
+      CODE: ${{ needs.scope.outputs.code }}
       WORKFLOW_LINT_RESULT: ${{ needs.workflow-lint.result }}
       STATIC_RESULT: ${{ needs.static.result }}
       TYPES_RESULT: ${{ needs.types-and-tests.result }}
@@ -718,7 +732,7 @@ jobs:
           }
           test "$STATIC_RESULT" = success
           test "$TYPES_RESULT" = success
-          test "$WORKSPACE_TYPECHECK_RESULT" = success
+          selected "$CODE" "$WORKSPACE_TYPECHECK_RESULT"
           selected "$COMPLETE" "$TESTED_TREE_RESULT"
           selected "$FULL" "$METRICS_RESULT"
           selected "$POSTGRES" "$POSTGRES_RESULT"
