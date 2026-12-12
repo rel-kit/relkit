@@ -8,6 +8,7 @@ import {
   type ProviderRegistry,
   type ProviderReplacements,
 } from "relkit/engine";
+import { withEmailStandIns } from "./provider-replacements-email.js";
 import { PROVIDER_CAPABILITIES, type GraphNode, type ProviderBindingNode } from "relkit/graph";
 import type { DependencyCategory } from "relkit/engine";
 import type { TestApplicationArtifacts } from "./application-registry.js";
@@ -70,9 +71,12 @@ export async function activateTestProviders(
     runtimeIntegrationModules: artifacts.runtimeIntegrationModules,
     ...(bindingValues === undefined ? {} : { bindingValues }),
     replacements: runtimeReplacements(
-      fakeResources
-        ? await resourceReplacements(artifacts.graph.nodes, replacements, fakes)
-        : replacements,
+      withEmailStandIns(
+        artifacts.graph.nodes,
+        fakeResources
+          ? await resourceReplacements(artifacts.graph.nodes, replacements, fakes)
+          : replacements,
+      ),
     ),
   });
   try {

@@ -45,6 +45,7 @@ my-app/
 | `src/services/database/`                 | The database service: `service.ts`, `entities/`, `migrations/`.                                           |
 | `src/routes/<path>/route.ts`             | HTTP endpoints. Named exports per method: `GET`, `POST`.                                                  |
 | `src/platform/`                          | The environment contract (`env.ts`) and config pieces `relkit.config.ts` imports.                         |
+| `src/templates/`                         | Email and PDF templates and their shared pieces. Imports only `src/templates` and `src/platform`.         |
 | `relkit.config.ts`                       | `defineApp`: env, server, providers.                                                                      |
 | `tests/unit/`, `tests/integration/`      | Function tests and HTTP tests. `bun run test` runs both.                                                  |
 | `.relkit/generated`                      | Graph and manifest outputs. Do not edit. [What is in it](/docs/concepts/generated-files).                 |

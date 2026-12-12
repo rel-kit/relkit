@@ -12,4 +12,6 @@ export interface TestApplicationArtifacts {
   readonly runtimeIntegrationModules: readonly LoadedRuntimeIntegrationModule[];
   /** The lazy template loaders of the application's emails, by descriptor id. */
   readonly emailTemplates?: Readonly<Record<string, unknown>>;
+  /** The lazy template loaders of the application's PDFs, by descriptor id. */
+  readonly pdfTemplates?: Readonly<Record<string, unknown>>;
 }

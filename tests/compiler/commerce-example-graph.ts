@@ -31,7 +31,8 @@ export function assertCommerceApplication(graph: ApplicationGraph): void {
 /**
  * Verifies the bindings and named secret contracts remain data only. The cache, realtime,
  * agent-state and job profile names are the ones commerce had before its entries replaced
- * profiles; both bucket files now share the entry `assets`, which was one bucket already.
+ * profiles; both bucket files now share the entry `assets`, which was one bucket already. The
+ * receipt email sends through the entry `email`.
  * @param graph - Complete accepted commerce graph.
  * @returns Completion when the binding names and variables agree.
  */
@@ -45,6 +46,7 @@ export function assertCommerceProviders(graph: ApplicationGraph): void {
     "provider.bucket.receipts": "connected",
     "provider.cache.requests": "connected",
     "provider.cache.timeline": "connected",
+    "provider.email.email": "connected",
     "provider.job.default": "connected",
     "provider.realtime.default": "connected",
   });
@@ -92,6 +94,7 @@ export function assertCommerceEdges(graph: ApplicationGraph): void {
     ["orders.order-support", "provider.agent-state.agents"],
     ["orders.prices", "provider.cache.requests"],
     ["orders.rate-limits", "provider.cache.timeline"],
+    ["orders.receipt", "provider.email.email"],
     ["orders.updates", "provider.realtime.default"],
     ["receipts.objects", "provider.bucket.receipts"],
   ]);

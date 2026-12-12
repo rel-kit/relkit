@@ -43,10 +43,19 @@ Deliver [emails](/docs/build/emails) through useSend, the hosted service or your
 Run `bun run start`. A missing key stops the start with
 [`RELKIT_PROVIDER_ENV_MISSING`](/docs/errors/relkit-provider-env-missing) and names it.
 
+## What it supports [#capabilities]
+
+| `schedule` | `update` | `cancel` | `status` | `idempotencyKey` | `sendBatch`                             | `provider` |
+| ---------- | -------- | -------- | -------- | ---------------- | --------------------------------------- | ---------- |
+| Yes        | Yes      | Yes      | Yes      | Yes              | 100, with attachments and `scheduledAt` | No         |
+
+More: [Emails](/docs/build/emails#what-you-can-do).
+
 ## Good to know [#limits]
 
 - Keep the key out of `defineEnv`; `apiKey` takes a secret binding only.
-- Schedule, update, cancel, status and idempotency keys work. A batch holds up to 100 emails.
+- useSend has no tags field: the adapter drops `tags`. Attachments go without their content type.
+- `update` and `cancel` work only while the email is still scheduled.
 - `relkit dev` keeps emails in the local outbox unless you pass `--send-emails`.
 - Reference: [useSend API](/docs/api/integrations/usesend).
 

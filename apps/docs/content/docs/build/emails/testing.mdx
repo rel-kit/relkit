@@ -1,0 +1,56 @@
+---
+title: Test emails
+description: Read the emails a test application sent with app.emails.sent(), with no provider and no network.
+type: how-to
+labs: true
+related:
+  - /docs/operate/testing
+  - /docs/api/testing
+sidebar:
+  icon: flask-conical
+---
+
+Read every email a test sent. No provider, no network, no keys.
+
+Needs: `@relkit/testing` and a test application from
+[Test a RelKit app](/docs/operate/testing).
+
+```ts illustrative="true" title="tests/receipt.test.ts"
+const sent = await application.emails.sent();
+expect(sent).toHaveLength(1);
+const [receipt] = sent;
+expect(receipt).toMatchObject({
+  id: receiptId,
+  email: "orders.receipt",
+  from: "Acme Shop <shop@acme.dev>",
+  to: ["ada@example.com"],
+  subject: "Your receipt for order ord_1042",
+  status: "sent",
+});
+```
+
+The full test is `examples/commerce/tests/receipt.test.ts`. It also opens the attached invoice.
+
+| Field                     | Holds                                           |
+| ------------------------- | ----------------------------------------------- |
+| `id`                      | What `send` returned.                           |
+| `email`                   | The descriptor's id.                            |
+| `entry`                   | The entry the outbox stood in for, or `null`.   |
+| `from`, `to`, `cc`, `bcc` | Sender and recipients, as lists.                |
+| `subject`, `html`, `text` | The rendered email.                             |
+| `attachments`             | `{ filename, contentType, size, base64 }` each. |
+| `status`                  | `sent`, `scheduled` or `canceled`.              |
+| `scheduledAt`, `provider` | When the send carried them.                     |
+| `senderNotSet`            | `true` when no sender resolved.                 |
+
+In send order. Empty when nothing was sent.
+
+## Good to know
+
+- Tests always use the local outbox, whatever entry the app has. A test reaches a provider only if
+  it replaces the provider itself.
+- A scheduled then cancelled email is one entry with `status: "canceled"`.
+- Adapter authors: run the email conformance suite from `@relkit/testing/emails-conformance`.
+  [Author an email adapter](/docs/integrations/author-an-email-adapter#run-the-conformance-suite).
+
+<include>/_snippets/generated/related/docs-build-emails-testing.mdx</include>

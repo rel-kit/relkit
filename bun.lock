@@ -163,6 +163,7 @@
         "@relkit/langchain": "workspace:*",
         "@relkit/otlp": "workspace:*",
         "@relkit/redis": "workspace:*",
+        "@relkit/resend": "workspace:*",
         "@relkit/s3": "workspace:*",
         "@relkit/sentry": "workspace:*",
         "@scalar/hono-api-reference": "0.12.9",
@@ -170,13 +171,18 @@
         "deepagents": "catalog:",
         "langchain": "catalog:",
         "langsmith": "0.10.8",
+        "react": "catalog:",
+        "react-dom": "catalog:",
+        "react-email": "6.11.20",
         "relkit": "workspace:*",
+        "takumi-pdf": "0.22.2",
         "zod": "4.6.7",
       },
       "devDependencies": {
         "@relkit/cli": "workspace:*",
         "@relkit/testing": "workspace:*",
         "@types/bun": "catalog:",
+        "@types/react": "catalog:",
         "typescript": "catalog:workspace",
       },
     },
@@ -4846,6 +4852,8 @@
 
     "@relkit/docs/typescript": ["typescript@5.9.3", "", { "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw=="],
 
+    "@relkit/example-commerce/react-dom": ["react-dom@19.2.8", "", { "dependencies": { "scheduler": "^0.27.0" }, "peerDependencies": { "react": "^19.2.8" } }, "sha512-rVprimfGBG3DR+Tq0IQG2DT5PxKth1WIGDmj5yPmlzr4YBe7uyE+Du4oVqTDXZSHGGGXRtTJEGSSePyQCMBglQ=="],
+
     "@relkit/example-commerce-web/react-dom": ["react-dom@19.2.8", "", { "dependencies": { "scheduler": "^0.27.0" }, "peerDependencies": { "react": "^19.2.8" } }, "sha512-rVprimfGBG3DR+Tq0IQG2DT5PxKth1WIGDmj5yPmlzr4YBe7uyE+Du4oVqTDXZSHGGGXRtTJEGSSePyQCMBglQ=="],
 
     "@relkit/example-commerce-web/typescript": ["typescript@5.9.3", "", { "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw=="],
@@ -5535,6 +5543,8 @@
     "@redis/graph/@redis/client/cluster-key-slot": ["cluster-key-slot@1.1.2", "", {}, "sha512-RMr0FhtfXemyinomL4hrWcYJxmX6deFdCxpJzhDttxgO1+bcCnkk+9drydLVDmAMG7NE6aN/fl4F7ucU/90gAA=="],
 
     "@relkit/example-commerce-web/react-dom/scheduler": ["scheduler@0.27.0", "", {}, "sha512-eNv+WrVbKu1f3vbYJT/xtiF5syA5HPIMtf9IgY/nKg0sWqzAUEvqY/xm7OcZc/qafLx/iO9FgOmeSAp4v5ti/Q=="],
+
+    "@relkit/example-commerce/react-dom/scheduler": ["scheduler@0.27.0", "", {}, "sha512-eNv+WrVbKu1f3vbYJT/xtiF5syA5HPIMtf9IgY/nKg0sWqzAUEvqY/xm7OcZc/qafLx/iO9FgOmeSAp4v5ti/Q=="],
 
     "@relkit/inspector-ui/react-dom/scheduler": ["scheduler@0.27.0", "", {}, "sha512-eNv+WrVbKu1f3vbYJT/xtiF5syA5HPIMtf9IgY/nKg0sWqzAUEvqY/xm7OcZc/qafLx/iO9FgOmeSAp4v5ti/Q=="],
 

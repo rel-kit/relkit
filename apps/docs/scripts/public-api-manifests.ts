@@ -38,7 +38,7 @@ const INTERNAL_RELKIT_AREAS = new Set([
 ]);
 
 /** Labs areas that export their descriptor before their runtime exists; documented once it does. */
-const UNBUILT_LABS_AREAS = new Set(["pdfs"]);
+const UNBUILT_LABS_AREAS = new Set<string>();
 
 /** Reference page owner of one export: each `relkit` area is documented on its own page.
  * @param name - Package name. @param subpath - Export map key.

@@ -8,6 +8,7 @@ import {
   uploadGuideRelation,
 } from "./storage-guide-catalog.js";
 import { emailsGuideGroup, emailsGuideRelations } from "./emails-guide-catalog.js";
+import { pdfsGuideGroup, pdfsGuideRelations } from "./pdfs-guide-catalog.js";
 import { cachingGuideGroup, cachingGuideRelations } from "./caching-guide-catalog.js";
 import { aiGuideGroup, aiGuideRelations } from "./ai-guide-catalog.js";
 import { serviceGuideGroup, serviceGuideRelations } from "./service-guide-catalog.js";
@@ -61,6 +62,7 @@ export const guideGroups = [
   clientGuideGroup,
   realtimeGuideGroup,
   emailsGuideGroup,
+  pdfsGuideGroup,
   integrationsGuideGroup,
   operateGuideGroup,
   operateCliGroup,
@@ -171,6 +173,7 @@ const relations = [
   ...clientGuideRelations,
   ...realtimeGuideRelations,
   ...emailsGuideRelations,
+  ...pdfsGuideRelations,
   ...integrationsGuideRelations,
   ...operationsGuideRelations,
   ...operateGuideRelations,

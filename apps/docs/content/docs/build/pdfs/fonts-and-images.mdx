@@ -1,0 +1,51 @@
+---
+title: Use fonts and images in a PDF
+description: Name a font from a file under src/templates/pdfs/fonts, draw an image from the project, and ship both with relkit build and relkit docker.
+type: how-to
+labs: true
+related:
+  - /docs/build/pdfs
+  - /docs/operate/deploy-docker
+sidebar:
+  label: Fonts and images
+  icon: type
+---
+
+Add a font file and an image to the project, then name them in a template.
+
+Needs: a PDF from [PDFs](/docs/build/pdfs#pre-setup).
+
+<include
+  source="apps/docs/examples/pdfs/blocks/page-header.tsx"
+  lang="tsx"
+  meta='title="src/templates/pdfs/blocks/page-header.tsx"'
+>
+  /_snippets/source/apps/docs/examples/pdfs/blocks/page-header.tsx
+</include>
+
+| Put               | Where                       | Name it with                                           |
+| ----------------- | --------------------------- | ------------------------------------------------------ |
+| A font file       | `src/templates/pdfs/fonts/` | Its family: `style.fontFamily` or `font-[Family_Name]` |
+| An image          | Under `src/templates/pdfs/` | `<img src>`, the path from that folder                 |
+| An image as bytes | In the template             | `<img src>` with a `data:` URL                         |
+
+Fonts: `.ttf`, `.otf`, `.woff` or `.woff2`. Inter, regular and bold, ships with `relkit` and is the
+default.
+
+`relkit build` copies Inter to `.relkit/build/pdfs/fonts/` and the other files of
+`src/templates/pdfs/` to `.relkit/build/pdfs/assets/`. The `relkit docker` image renders with them,
+so one input gives the same pages everywhere.
+
+## Good to know
+
+- RelKit reads no font of the machine. A family no file has fails with
+  [`RELKIT_PDF_FONT_MISSING`](/docs/errors/relkit-pdf-font-missing) and lists the families.
+- A character no font draws fails with
+  [`RELKIT_PDF_CHARACTER_UNCOVERED`](/docs/errors/relkit-pdf-character-uncovered).
+- A remote `https://` image, a path outside `src/templates/pdfs/` or a missing file fails with
+  [`RELKIT_PDF_IMAGE_UNAVAILABLE`](/docs/errors/relkit-pdf-image-unavailable). No image is dropped
+  without a word.
+- Inter is under the SIL Open Font License 1.1.
+- The build keeps `takumi-pdf` out of the bundle and lists it at `0.22.2` in its `package.json`.
+
+<include>/_snippets/generated/related/docs-build-pdfs-fonts-and-images.mdx</include>

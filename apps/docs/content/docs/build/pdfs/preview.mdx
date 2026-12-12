@@ -1,0 +1,48 @@
+---
+title: Preview PDFs in the Inspector
+description: Render a PDF from its examples in the Inspector, try A4 and Letter pages and a dark theme, and download the file.
+type: how-to
+labs: true
+related:
+  - /docs/operate/inspector
+  - /docs/build/pdfs
+sidebar:
+  label: Preview
+  icon: eye
+---
+
+Render a PDF live from its examples, then download it.
+
+Needs: the [Inspector](/docs/operate/inspector#add-the-inspector) and `bun run dev`.
+
+<include
+  source="apps/docs/examples/pdfs/invoice.pdf.ts#descriptor"
+  lang="ts"
+  meta='title="src/services/orders/pdfs/invoice.pdf.ts"'
+>
+  /_snippets/source/apps/docs/examples/pdfs/invoice.pdf--descriptor.ts
+</include>
+
+Open **Runtime > PDFs** and pick `orders.invoice`. The form loads the first example, `twoLines`.
+
+| Part           | Does                                                                              |
+| -------------- | --------------------------------------------------------------------------------- |
+| Input          | A form from `input`, and a picker of the examples. Each edit re-renders.          |
+| Preview        | The document, its page count and its file size. Fit-to-width zoom.                |
+| Page size      | `A4` and `Letter`. One other than `size` is a preview the app does not produce.   |
+| Light and dark | Sets the `theme` field and re-renders. No `theme` field: only the viewer changes. |
+| Download       | Saves the file under the descriptor's `filename`.                                 |
+| Source         | Links to the descriptor and to the template file.                                 |
+
+Save the template: the preview renders again.
+
+## Good to know
+
+- A PDF has a fixed page. The viewer scales and the page size can change; the content does not
+  reflow like HTML.
+- `context.pdfs.<name>.render(input)` always uses the descriptor's `size`.
+- The Inspector never writes to a bucket. Store a PDF from a handler:
+  [PDFs](/docs/build/pdfs).
+- A file above the preview limit shows its size and still offers Download.
+
+<include>/_snippets/generated/related/docs-build-pdfs-preview.mdx</include>

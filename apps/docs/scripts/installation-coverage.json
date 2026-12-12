@@ -297,5 +297,17 @@
   ],
   "docs/integrations/ses": ["update", "installation", "/_snippets/generated/installations/ses.mdx"],
   "docs/build/emails/index": ["update", "concept", ""],
-  "docs/integrations/author-an-email-adapter": ["update", "concept", ""]
+  "docs/integrations/author-an-email-adapter": ["update", "concept", ""],
+  "docs/build/emails/send": ["update", "concept", ""],
+  "docs/build/emails/schedule": ["update", "concept", ""],
+  "docs/build/emails/batch": ["update", "concept", ""],
+  "docs/build/emails/failures": ["update", "concept", ""],
+  "docs/build/emails/local-outbox": ["update", "concept", ""],
+  "docs/build/emails/templates": ["update", "concept", ""],
+  "docs/build/emails/preview": ["update", "concept", ""],
+  "docs/build/emails/testing": ["update", "concept", ""],
+  "docs/build/pdfs/index": ["update", "concept", ""],
+  "docs/build/pdfs/fonts-and-images": ["update", "concept", ""],
+  "docs/build/pdfs/blocks": ["update", "concept", ""],
+  "docs/build/pdfs/preview": ["update", "concept", ""]
 }

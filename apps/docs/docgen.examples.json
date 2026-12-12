@@ -80,6 +80,7 @@
       "relkit/observability/telemetry": ["../../packages/relkit/src/observability/telemetry.ts"],
       "relkit/openapi": ["../../packages/relkit/src/openapi/index.ts"],
       "relkit/pdfs": ["../../packages/relkit/src/app/pdfs.ts"],
+      "relkit/pdfs/runtime": ["../../packages/relkit/src/pdfs/runtime.ts"],
       "relkit/provider": ["../../packages/relkit/src/provider/index.ts"],
       "relkit/providers-local": ["../../packages/relkit/src/providers-local/index.ts"],
       "relkit/host": ["../../packages/relkit/src/app/host.ts"],

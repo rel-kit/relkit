@@ -65,6 +65,26 @@ Creates `src/routes/users/[id]/details/route.ts`. `*parts` becomes `[...parts]`;
 `[[...parts]]`. Repeat `--map METHOD=member`. `--mode route` makes a raw `GET` returning
 `{ ok: true }`.
 
+## Add emails and PDFs [#add-emails-and-pdfs]
+
+```sh title="Terminal — application root"
+bun run relkit add email order-receipt --service orders --provider resend
+bun run relkit add pdf invoice --service orders
+bun run relkit add pdf-block invoice-minimal
+```
+
+| Command                | Writes                                                                        |
+| ---------------------- | ----------------------------------------------------------------------------- |
+| `add email <name>`     | `emails/<name>.email.ts` in the service, `src/templates/emails/<name>.tsx`.   |
+| `add pdf <name>`       | `pdfs/<name>.pdf.ts` in the service, `src/templates/pdfs/<name>.tsx`.         |
+| `add pdf-block <name>` | The files of `@pdfcn/takumi/<name>` under `src/templates/pdfs/blocks/`.       |
+| `--provider <name>`    | `resend`, `usesend` or `ses`: the email entry, its package and its variables. |
+
+The first email or PDF installs its engine and edits `tsconfig.json`:
+[Templates](/docs/build/emails/templates#tsconfig). The first email adds `EMAIL_FROM` to the
+environment example. No `--provider`: emails stay in the local outbox. An email entry already there
+is reused. A taken template name stops the command before any write.
+
 ## Review and apply safely [#review-and-apply-safely]
 
 One transaction: a failed install or check restores files and `bun.lock`. Other dirty files stay.

@@ -1052,11 +1052,85 @@
       "path": "docs/build/emails/index",
       "api": ["emails", "functions", "config"],
       "examples": [
-        "apps/docs/examples/emails/welcome.email.ts",
-        "apps/docs/examples/emails/welcome.tsx",
-        "apps/docs/examples/emails/sign-up.function.ts",
+        "apps/docs/examples/emails/order-receipt.email.ts",
+        "apps/docs/examples/emails/order-receipt.tsx",
+        "apps/docs/examples/emails/send-receipt.function.ts",
         "apps/docs/examples/emails/config.ts"
       ]
+    },
+    {
+      "path": "docs/build/emails/send",
+      "api": ["emails", "functions"],
+      "examples": [
+        "apps/docs/examples/emails/send-receipt.function.ts",
+        "apps/docs/examples/emails/ses-receipt.function.ts"
+      ]
+    },
+    {
+      "path": "docs/build/emails/schedule",
+      "api": ["emails", "functions"],
+      "examples": ["apps/docs/examples/emails/schedule-receipt.function.ts"]
+    },
+    {
+      "path": "docs/build/emails/batch",
+      "api": ["emails", "functions"],
+      "examples": ["apps/docs/examples/emails/send-receipts.function.ts"]
+    },
+    {
+      "path": "docs/build/emails/failures",
+      "api": ["emails", "functions"],
+      "examples": ["apps/docs/examples/emails/send-receipt.function.ts"]
+    },
+    {
+      "path": "docs/build/emails/local-outbox",
+      "api": ["emails", "config"],
+      "examples": ["apps/docs/examples/emails/config.ts"]
+    },
+    {
+      "path": "docs/build/emails/templates",
+      "api": ["emails", "pdfs"],
+      "examples": [
+        "apps/docs/examples/emails/order-receipt.tsx",
+        "apps/docs/examples/emails/components/email-layout.tsx",
+        "apps/docs/examples/emails/template-checks.ts"
+      ]
+    },
+    {
+      "path": "docs/build/emails/preview",
+      "api": ["emails"],
+      "examples": ["apps/docs/examples/emails/order-receipt.email.ts"]
+    },
+    {
+      "path": "docs/build/emails/testing",
+      "api": ["emails", "testing"],
+      "examples": ["examples/commerce/tests/receipt.test.ts"]
+    },
+    {
+      "path": "docs/build/pdfs/index",
+      "api": ["pdfs", "functions", "buckets"],
+      "examples": [
+        "apps/docs/examples/pdfs/invoice.pdf.ts",
+        "apps/docs/examples/pdfs/invoice.tsx",
+        "apps/docs/examples/pdfs/store-invoice.function.ts"
+      ]
+    },
+    {
+      "path": "docs/build/pdfs/fonts-and-images",
+      "api": ["pdfs"],
+      "examples": ["apps/docs/examples/pdfs/blocks/page-header.tsx"]
+    },
+    {
+      "path": "docs/build/pdfs/blocks",
+      "api": ["pdfs"],
+      "examples": [
+        "apps/docs/examples/pdfs/blocks/page-header.tsx",
+        "apps/docs/examples/pdfs/invoice.tsx"
+      ]
+    },
+    {
+      "path": "docs/build/pdfs/preview",
+      "api": ["pdfs"],
+      "examples": ["apps/docs/examples/pdfs/invoice.pdf.ts"]
     },
     {
       "path": "docs/integrations/index",

@@ -1,0 +1,10 @@
+const sent = await context.emails.orderReceipt.send({
+  to: input.customerEmail,
+  input: { customerName: input.customerName, orderId: input.orderId, totalCents },
+  attachments: [pdf],
+  bcc: "audit@acme.dev",
+  replyTo: "support@acme.dev",
+  headers: { "List-Unsubscribe": "<https://acme.dev/unsubscribe>" },
+  tags: { kind: "receipt" },
+  idempotencyKey: `receipt/${input.orderId}`,
+});

@@ -12,64 +12,97 @@ sidebar:
 
 Send an email from a function. A React Email template renders it; an email entry delivers it.
 
+## Scaffold an email [#scaffold-an-email]
+
+```sh title="Terminal — application root"
+bun run relkit add email order-receipt --service orders
+bun run relkit add email order-receipt --service orders --provider resend
+```
+
+Writes `src/services/orders/emails/order-receipt.email.ts` and
+`src/templates/emails/order-receipt.tsx`. `service.ts` stays as it is. Flags:
+[`relkit add email`](/docs/api/cli#relkit-add-email).
+
+The descriptor holds the input, the subject and the examples. No JSX:
+
 <include
-  source="apps/docs/examples/emails/welcome.email.ts"
+  source="apps/docs/examples/emails/order-receipt.email.ts#descriptor"
   lang="ts"
-  meta='title="src/services/accounts/emails/welcome.email.ts"'
+  meta='title="src/services/orders/emails/order-receipt.email.ts"'
 >
-  /_snippets/source/apps/docs/examples/emails/welcome.email.ts
+  /_snippets/source/apps/docs/examples/emails/order-receipt.email--descriptor.ts
 </include>
 
-The template has the email's file name, under `src/templates/emails`. It gets the input as props.
+The template has the descriptor's file name. Its props come from the email's id:
 
 <include
-  source="apps/docs/examples/emails/welcome.tsx"
+  source="apps/docs/examples/emails/order-receipt.tsx#template"
   lang="tsx"
-  meta='title="src/templates/emails/welcome.tsx"'
+  meta='title="src/templates/emails/order-receipt.tsx"'
 >
-  /_snippets/source/apps/docs/examples/emails/welcome.tsx
+  /_snippets/source/apps/docs/examples/emails/order-receipt--template.tsx
 </include>
 
-A function lists the email in `dependencies` and calls `send`:
+A function lists the email in `dependencies` and calls `context.emails.orderReceipt.send`:
 
 <include
-  source="apps/docs/examples/emails/sign-up.function.ts"
+  source="apps/docs/examples/emails/send-receipt.function.ts#dependencies"
   lang="ts"
-  meta='title="src/services/accounts/functions/sign-up.function.ts"'
+  meta='title="src/services/orders/functions/send-receipt.function.ts"'
 >
-  /_snippets/source/apps/docs/examples/emails/sign-up.function.ts
+  /_snippets/source/apps/docs/examples/emails/send-receipt.function--dependencies.ts
 </include>
 
 ## Set up [#pre-setup]
 
-<include>/_snippets/generated/installations/resend.mdx</include>
+The first `relkit add email` installs `react`, `react-dom` and `react-email`, adds `@types/react`
+and makes the [three `tsconfig.json` edits](/docs/build/emails/templates#tsconfig). `--provider`
+also adds the entry. By hand:
 
-Add one email entry to `providers`:
+<include>/_snippets/generated/installations/resend.mdx</include>
 
 <include source="apps/docs/examples/emails/config.ts" lang="ts" meta='title="relkit.config.ts"'>
   /_snippets/source/apps/docs/examples/emails/config.ts
 </include>
 
-Run `bun run dev` and call the function. The email lands in the local outbox and nothing is sent.
-Run `bun run dev --send-emails` to send through the entry.
+Run `bun run dev` and call the function. The email lands in the
+[local outbox](/docs/build/emails/local-outbox). Nothing is sent.
 
 ## What you can do
 
-| Adapter    | Schedule | Update, cancel | Status | Idempotency key | Batch               | Page                                  |
-| ---------- | -------- | -------------- | ------ | --------------- | ------------------- | ------------------------------------- |
-| Resend     | Yes      | Yes            | Yes    | Yes             | 100, no attachments | [Resend](/docs/integrations/resend)   |
-| useSend    | Yes      | Yes            | Yes    | Yes             | 100                 | [useSend](/docs/integrations/usesend) |
-| Amazon SES | No       | No             | No     | No              | No                  | [Amazon SES](/docs/integrations/ses)  |
+| Task                            | Page                                            |
+| ------------------------------- | ----------------------------------------------- |
+| Set `cc`, headers, attachments  | [Send an email](/docs/build/emails/send)        |
+| Send later, read status, cancel | [Schedule](/docs/build/emails/schedule)         |
+| Many emails in one call         | [Send a batch](/docs/build/emails/batch)        |
+| Handle a failed send            | [Failures](/docs/build/emails/failures)         |
+| Keep dev mail local             | [Local outbox](/docs/build/emails/local-outbox) |
+| Share a layout                  | [Templates](/docs/build/emails/templates)       |
+| See it in the Inspector         | [Preview](/docs/build/emails/preview)           |
+| Test it                         | [Test emails](/docs/build/emails/testing)       |
+| Attach a PDF                    | [PDFs](/docs/build/pdfs)                        |
 
-An operation the entry's adapter lacks is a type error on `context.emails.<name>`.
+Which adapter does what:
+
+| Adapter      | `schedule` | `update`, `cancel` | `status` (`get`) | `idempotencyKey` | `sendBatch`           | `provider`         | Page                                            |
+| ------------ | ---------- | ------------------ | ---------------- | ---------------- | --------------------- | ------------------ | ----------------------------------------------- |
+| Resend       | Yes        | Yes                | Yes              | Yes              | 100, no attachments   | No                 | [Resend](/docs/integrations/resend)             |
+| useSend      | Yes        | Yes                | Yes              | Yes              | 100, with attachments | No                 | [useSend](/docs/integrations/usesend)           |
+| Amazon SES   | No         | No                 | No               | No               | No                    | `configurationSet` | [Amazon SES](/docs/integrations/ses)            |
+| Local outbox | Yes        | Yes                | Yes              | Yes              | Any size              | Stored as given    | [Local outbox](/docs/build/emails/local-outbox) |
+
+An operation the entry's adapter lacks is a type error on `context.emails.<name>`. Its text names
+the entry, the adapter and what is missing.
 
 ## Good to know [#limits]
 
 - Emails are Labs: the API can change in any release.
 - `relkit dev` never sends without `--send-emails`. `relkit start` always sends, and needs the
   entry's variables.
-- The sender is the email's `from`, else the entry's `from`. With neither, sending fails with
-  [`RELKIT_EMAIL_SENDER_MISSING`](/docs/errors/relkit-email-sender-missing).
+- The sender is the call's `from`, then the email's, then the entry's, then `EMAIL_FROM`. With none,
+  sending fails with [`RELKIT_EMAIL_SENDER_MISSING`](/docs/errors/relkit-email-sender-missing).
+- Two or more email entries: name one with `connection`, else the entry keyed `default`, else the
+  only email entry.
 - Reference: [Emails API](/docs/api/emails).
 
 <include>/_snippets/generated/related/docs-build-emails-index.mdx</include>

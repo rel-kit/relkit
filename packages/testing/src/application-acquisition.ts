@@ -4,6 +4,7 @@ import { observeExecution } from "relkit/contracts/operation";
 import { createTestHttpClient, createTestObservability } from "./http.js";
 import { createTestRuntime, type TestRuntimeOptions } from "./runtime.js";
 import { bindTestEmails } from "./application-emails.js";
+import { bindTestPdfs } from "./application-pdfs.js";
 import { bindTestRealtime } from "./application-realtime.js";
 import { createApplicationRequest } from "./application-request.js";
 import { resolveRuntimeEnv, validateRuntimeTimeout } from "./runtime-options.js";
@@ -117,6 +118,7 @@ export const acquireApplication = Effect.fn("Testing.application.acquire")(
       ),
       (value, exit) => cleanup(() => value.close(), cleanupFailures, Exit.isFailure(exit)),
     );
+    bindTestPdfs(loaded.artifacts, runtime.fakes, loaded.root);
     return TestApplicationHarness.of({
       value: Object.freeze({
         runtime,

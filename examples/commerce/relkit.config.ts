@@ -5,6 +5,7 @@ import { defineApp, env as binding } from "relkit/config";
 import { inngest } from "@relkit/inngest";
 import { otlp } from "@relkit/otlp";
 import { redis } from "@relkit/redis";
+import { resend } from "@relkit/resend";
 import { s3 } from "@relkit/s3";
 import { sentry } from "@relkit/sentry";
 import { sqlite } from "relkit/database";
@@ -40,7 +41,9 @@ export default defineApp({
   // #endregion cache-profile
   // #region jobs-profile
   // The one job service runs every job; INNGEST_BASE_URL names its address.
-  providers: { default: inngest() },
+  // `relkit dev` keeps every email in the local outbox; `--send-emails` and `relkit start` send
+  // through Resend with RESEND_API_KEY.
+  providers: { default: inngest(), email: resend() },
   // #endregion jobs-profile
   // #region telemetry
   telemetry: {
