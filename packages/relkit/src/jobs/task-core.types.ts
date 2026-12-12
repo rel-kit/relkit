@@ -1,5 +1,6 @@
 import type { EmailDescriptorAny } from "../emails/define-email.types.js";
 import type { EmailClients } from "../emails/typed-client.types.js";
+import type { PdfClients } from "../pdfs/client.types.js";
 import type { PdfDescriptorAny } from "../pdfs/define-pdf.types.js";
 import type { JobRefAny, TaskRefAny } from "../contracts/jobs.js";
 import type {
@@ -133,6 +134,8 @@ export interface TaskContextBase<Dependencies extends TaskDependencies = {}> {
   readonly events: EventClients<Dependencies["events"]>;
   /** Emails the task sends (Labs). */
   readonly emails: EmailClients<Dependencies["emails"]>;
+  /** PDFs the task renders (Labs). */
+  readonly pdfs: PdfClients<Dependencies["pdfs"]>;
   readonly database: RegisteredContext<"database", Readonly<Record<string, never>>>;
   readonly auth: RegisteredContext<"auth", TaskAuthContext>;
   readonly constants: RegisteredContext<"constants", Readonly<Record<string, never>>>;

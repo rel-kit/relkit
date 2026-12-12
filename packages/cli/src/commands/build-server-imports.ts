@@ -7,6 +7,7 @@ import { RUNTIME_INTEGRATION_PLAN_FILE } from "relkit/contracts";
 import { SERVER_BOOTSTRAP_SOURCE } from "./build-server-bootstrap.js";
 import { serverEngineImports } from "./build-server-engine-imports.js";
 import { serverEmailsImport } from "./build-server-emails.js";
+import { serverPdfsImport } from "./build-server-pdfs.js";
 import type { ServerSourceEmission } from "./build-server.types.js";
 import type { RuntimeAdapterName } from "relkit/runtime";
 
@@ -46,6 +47,7 @@ import { runtimeIntegrationModules } from "./runtime-integrations.ts";
 ${jobsManifestImport}
 import { runtimeManifest } from "./runtime.manifest.ts";
 ${serverEmailsImport(input.graph)}
+${serverPdfsImport(input.graph)}
 ${SERVER_BOOTSTRAP_SOURCE}
 ${engine.stubs}
 

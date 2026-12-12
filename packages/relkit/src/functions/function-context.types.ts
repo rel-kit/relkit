@@ -1,5 +1,6 @@
 import type { EmailDescriptorAny } from "../emails/define-email.types.js";
 import type { EmailClients } from "../emails/typed-client.types.js";
+import type { PdfClients } from "../pdfs/client.types.js";
 import type { PdfDescriptorAny } from "../pdfs/define-pdf.types.js";
 import type {
   PublicClock as SharedPublicClock,
@@ -146,6 +147,8 @@ export interface FunctionContextBase<D extends FunctionDependencies = {}> {
   readonly agents: AgentClients<D["agents"]>;
   /** Emails the handler sends (Labs). */
   readonly emails: EmailClients<D["emails"]>;
+  /** PDFs the handler renders (Labs). */
+  readonly pdfs: PdfClients<D["pdfs"]>;
   readonly database: RegisteredContext<"database", Readonly<Record<string, never>>>;
   readonly auth: RegisteredContext<"auth", AuthContext>;
   readonly constants: RegisteredContext<"constants", Readonly<Record<string, never>>>;

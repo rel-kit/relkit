@@ -18,6 +18,7 @@ export const edgeKinds: Readonly<Record<DependencyCategory, GraphEdge["kind"]>> 
   cache: "uses-cache",
   agents: "invokes-agent",
   emails: "uses-email",
+  pdfs: "uses-pdf",
 };
 
 const refKinds: Readonly<Record<DependencyCategory, string>> = {
@@ -31,6 +32,7 @@ const refKinds: Readonly<Record<DependencyCategory, string>> = {
   cache: "cache",
   agents: "agent",
   emails: "email",
+  pdfs: "pdf",
 };
 
 /** Map a client family to the corresponding declared graph edge.

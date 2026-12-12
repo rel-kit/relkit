@@ -122,6 +122,11 @@ jobs:
         env:
           RUNTIME: ${{ matrix.runtime.kind }}
         run: scripts/runtime-features.sh emails
+      - name: PDF rendering on this runtime
+        if: contains(fromJSON(inputs.suites), 'pdfs')
+        env:
+          RUNTIME: ${{ matrix.runtime.kind }}
+        run: scripts/runtime-features.sh pdfs
       - name: Postgres runtime conformance on this runtime
         if: contains(fromJSON(inputs.suites), 'postgres-conformance')
         env:

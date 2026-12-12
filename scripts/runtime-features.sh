@@ -118,6 +118,9 @@ case "$suite" in
         integrations/packages/usesend/tests integrations/packages/ses/tests
     fi
     ;;
+  pdfs)
+    vitest --config packages/relkit/tests/pdfs/vitest.config.ts
+    ;;
   agent-conformance)
     strip_types integrations/packages/langchain/tests/conformance/agent-conformance.ts
     strip_types integrations/packages/ai-sdk/tests/conformance/agent-conformance.ts

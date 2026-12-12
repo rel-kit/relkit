@@ -21,6 +21,8 @@
     "tests/database/**/*.ts",
     "tests/emails/**/*.ts",
     "tests/engine/**/*.ts",
+    "tests/pdfs/**/*.ts",
+    "tests/pdfs/**/*.tsx",
     "tests/graph/**/*.ts",
     "tests/inspector-api/**/*.ts",
     "tests/provider/**/*.ts",

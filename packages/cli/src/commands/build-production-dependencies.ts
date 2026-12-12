@@ -4,6 +4,7 @@ import { IntegrationDependencyRequirements } from "relkit/contracts";
 import { DependencySource, SelectedDependencies } from "relkit/provider/dependencies";
 import { cliAdapterError } from "../cli-errors.js";
 import { HTTP_TRANSPORT_REQUIREMENTS } from "relkit/runtime-hono/prepared";
+import { PDF_ENGINE_REQUIREMENTS } from "relkit/pdfs/runtime";
 import type { ApplicationGraph } from "relkit/graph";
 import type {
   DependencySourceContract,
@@ -54,6 +55,18 @@ export const captureProductionDependencies = Effect.fn("Project.productionDepend
             requirements: HTTP_TRANSPORT_REQUIREMENTS,
           },
         ]),
+    // The PDF engine stays outside the bundle, which cannot carry its WASM, so the build installs it.
+    ...(graph.nodes.some((node) => node.kind === "pdf")
+      ? [
+          {
+            packageName: "relkit",
+            packageVersion: undefined,
+            capabilities: ["pdf"],
+            requirements: PDF_ENGINE_REQUIREMENTS,
+            includeOwner: false,
+          },
+        ]
+      : []),
   ];
   const dependencies = new Map<string, string>();
   for (const entry of selected)
@@ -80,7 +93,7 @@ const captureSelectedPackage = Effect.fn("Project.selectedProductionPackage")(fu
       "build.productionDependency",
       new Error(`Selected package ${entry.packageName} changed; run relkit build again.`),
     );
-  yield* includeProductionIdentity(dependencies, identity);
+  if (entry.includeOwner !== false) yield* includeProductionIdentity(dependencies, identity);
   const installed = yield* checker
     .check({
       projectRoot: root,

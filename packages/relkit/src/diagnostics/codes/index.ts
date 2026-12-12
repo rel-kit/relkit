@@ -13,6 +13,7 @@ import { compilerCodes } from "./compiler.js";
 import { databaseCodes } from "./database.js";
 import { durableBackendCodes } from "./durable-backend.js";
 import { emailCodes } from "./emails.js";
+import { pdfCodes } from "./pdfs.js";
 import { inspectorCodes } from "./inspector.js";
 import { jobsCodes } from "./jobs.js";
 import { launcherCodes } from "./launcher.js";
@@ -48,6 +49,7 @@ export const DIAGNOSTIC_CODES: readonly DiagnosticCodeEntry[] = Object.freeze(
     ...migrateCodes,
     ...templateCodes,
     ...emailCodes,
+    ...pdfCodes,
     ...agentAdapterCodes,
     ...deprecatedCodes,
   ].sort((left, right) => left.code.localeCompare(right.code)),

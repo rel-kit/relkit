@@ -32,6 +32,7 @@ import { taskOptionDiagnostics } from "./task-option-warnings.js";
 import { jobRoutingDiagnostics } from "./job-routing-note.js";
 import { emailOutboxDiagnostics } from "./email-outbox-note.js";
 import { emailEngineDiagnostics } from "./check-email-engine.js";
+import { pdfEngineDiagnostics } from "./check-pdf-engine.js";
 import { templateDiagnostics, withTemplateSources } from "./check-templates.js";
 import { templateTypeDiagnostics, writeTemplateChecksEffect } from "./check-template-checks.js";
 import type { evaluateCheckSources } from "./check-evaluation.js";
@@ -132,6 +133,7 @@ export const finishCheckEvaluation = Effect.fn("Project.finishCheck")(function* 
     ...jobRoutingDiagnostics(normalization.outputs.graph),
     ...emailOutboxDiagnostics(normalization.outputs.graph, options.mode),
     ...emailEngineDiagnostics(projectRoot, normalization.outputs.graph),
+    ...pdfEngineDiagnostics(projectRoot, normalization.outputs.graph),
     ...templateDiagnostics(projectRoot, normalization.descriptors, input.config.generatedDirectory),
     ...extracted.flatMap((entry) =>
       checkConventions({

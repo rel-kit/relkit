@@ -37,6 +37,8 @@ const providerStartup = runtimeOwner.resource("provider", (signal) => environmen
   : Promise.reject(environmentResolution.error ?? storeError), (value) => value.dispose(), async (value) => {
   // A missing email engine fails startup, not the first send.
   if (ensureEmailEngine !== undefined) await ensureEmailEngine();
+  // A missing or other version of the PDF engine fails startup, not the first render.
+  await ensurePdfs();
   resolveEmailEntries(value);
   if ((plan.channels ?? []).length > 0) setActiveRealtimeDispatcher(createProviderRealtimeDispatcher({ applicationId: graph.appId, environment, generationId, publicFingerprint, provider: (profile) => provider(value, "realtime", profile) }));
   // An embedded handle starts no event consumers or job workers.

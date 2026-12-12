@@ -76,3 +76,35 @@ Realtime. `relkit/pdfs` is kept out of the API reference (`UNBUILT_LABS_AREAS` i
 `apps/docs/scripts/public-api-manifests.ts`) until section 6 builds its render; remove it from
 that set with the PDF pages. Task 9.2 still owns the full pages: scheduling, batch, status,
 `provider` options, failures and retries, testing, PDFs and the Inspector pages.
+
+## Section 6: `relkit/pdfs` render (2026-12-12)
+
+For 9.2, the PDF pages. `relkit/pdfs` and `relkit/pdfs/runtime` stay in `UNBUILT_LABS_AREAS` until
+those pages exist; take `pdfs` out of that set then, and add `relkit/pdfs/runtime` to
+`apps/docs/docgen.examples.json` beside `relkit/emails/runtime`.
+
+- `context.pdfs.<name>.render(input)` under `dependencies.pdfs`: returns
+  `{ bytes, filename, contentType: "application/pdf" }`, which goes into an email's `attachments`
+  and into `context.buckets.<name>.put(pdf.filename, pdf.bytes, { contentType: pdf.contentType })`
+  as it is. Each render is a `relkit.pdf.render` span with `relkit.pdf.id` and `relkit.pdf.size`.
+- A template's optional `Footer` named export gets the same props on every page; `PageNumber` and
+  `TotalPages` from `relkit/pdfs` work inside it. Wrap footer text in one element: a flex row drops
+  the spaces between pieces.
+- `takumi-pdf` is an optional peer at exactly `0.22.2`. `relkit check`, `relkit build` and server
+  start fail with `RELKIT_PDF_ENGINE_MISSING` when a PDF exists and it is missing or another
+  version, naming both versions. An application without a PDF needs neither it nor `react-email`.
+- Fonts: Inter (OFL 1.1, regular and bold) ships with `relkit` and is the default; it is always
+  passed, so no font of the machine is read. Application fonts go under `src/templates/pdfs/fonts/`
+  (`.ttf`, `.otf`, `.woff`, `.woff2`) and are named by their family in `style.fontFamily` or a
+  `font-[Family_Name]` class. An unknown family fails with `RELKIT_PDF_FONT_MISSING` listing the
+  families; a character no font draws fails with `RELKIT_PDF_CHARACTER_UNCOVERED`.
+- Images: `<img src>` takes a path under `src/templates/pdfs/` or a `data:` URL. A remote address,
+  a path outside that folder, or a missing file fails with `RELKIT_PDF_IMAGE_UNAVAILABLE` and says
+  which.
+- `relkit build` copies Inter to `.relkit/build/pdfs/fonts/` and the non-source files of
+  `src/templates/pdfs/` to `.relkit/build/pdfs/assets/`, keeps `takumi-pdf` outside the bundle and
+  lists it at the pin in the build's `package.json`; the `relkit docker` image renders with them.
+- Error pages for `RELKIT_PDF_ENGINE_MISSING`, `RELKIT_PDF_ENGINE_NOT_LOADED`,
+  `RELKIT_PDF_FONT_MISSING`, `RELKIT_PDF_CHARACTER_UNCOVERED` and `RELKIT_PDF_IMAGE_UNAVAILABLE`.
+- CI: the `pdfs` suite of `scripts/runtime-features.sh` runs on Bun, Node 22 and Node 24, and
+  `tests/container/pdf-image.test.ts` renders in the Bun and Node images.

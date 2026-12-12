@@ -44,6 +44,7 @@ function createDependencySources(providerRegistry) {
     tasks: Object.fromEntries(Object.entries(runtimeManifest.tasks ?? {})),
     events: Object.fromEntries((plan.events ?? []).map((node) => [node.id, heldPublish(provider(providerRegistry, "event", node.profile), node.id)])),
     emails: emailSources(providerRegistry),
+    pdfs: pdfSources(),
   };
 }
 

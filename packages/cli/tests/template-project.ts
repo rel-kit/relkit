@@ -10,11 +10,11 @@ import { checkProjectEffect } from "../src/commands/check.js";
 import { projectCapabilitiesLayer } from "../src/services/project-capabilities.js";
 import { copyProject } from "../../../tests/fixtures/cli/commands-core-fixture.js";
 
-/** The email engine packages, linked from relkit's own installation. */
-const ENGINE = ["react", "react-dom", "react-email"] as const;
+/** The email and PDF engine packages, linked from relkit's own installation. */
+const ENGINE = ["react", "react-dom", "react-email", "takumi-pdf"] as const;
 
 /**
- * Links the email engine into a project, as an application that installed it has.
+ * Links the email and PDF engines into a project, as an application that installed them has.
  * @param root - Project root.
  */
 export async function linkEmailEngine(root: string): Promise<void> {

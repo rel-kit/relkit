@@ -49,6 +49,8 @@ export const runBundleProcess = Effect.fn("Project.bundleProcess")(function* (
     "react",
     "react-dom",
     "react-email",
+    // The PDF engine reads its WASM from its own folder, so it is installed, never bundled.
+    "takumi-pdf",
   ]);
   const optionalLeaves = [
     "relkit/runtime-hono/mcp",

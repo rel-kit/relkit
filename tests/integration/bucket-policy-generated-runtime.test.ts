@@ -130,6 +130,9 @@ function generatedServer(profile: string, byProfile: Readonly<Record<string, obj
     contextResolver: { resolve: async () => ({}) },
     currentExecutionContext: () => undefined,
     publicTrace: {},
+    // This application has no email and no PDF.
+    emailSources: () => ({}),
+    pdfSources: () => ({}),
   };
   const source = SERVER_RUNTIME_SOURCE.replaceAll("import.meta.url", '"file:///server/"');
   return new Function(

@@ -13,6 +13,7 @@
     "url": "https://github.com/rel-kit/relkit/issues"
   },
   "files": [
+    "assets",
     "dist",
     "docs"
   ],
@@ -300,6 +301,10 @@
       "types": "./dist/app/pdfs.d.ts",
       "import": "./dist/app/pdfs.js"
     },
+    "./pdfs/runtime": {
+      "types": "./dist/pdfs/runtime.d.ts",
+      "import": "./dist/pdfs/runtime.js"
+    },
     "./provider": {
       "types": "./dist/provider/index.d.ts",
       "import": "./dist/provider/index.js"
@@ -434,6 +439,7 @@
     "react": "^18.0.0 || ^19.0.0",
     "react-dom": "^18.0.0 || ^19.0.0",
     "react-email": "^6.11.20",
+    "takumi-pdf": "0.22.2",
     "valibot": ">=1.0.0 <2",
     "zod": ">=4.2.0 <5"
   },
@@ -454,10 +460,12 @@
     "@vitest/coverage-v8": "catalog:",
     "deepagents": "catalog:",
     "langchain": "catalog:",
+    "pdfjs-dist": "6.5.438",
     "react": "catalog:",
     "react-dom": "catalog:",
     "react-email": "6.11.20",
     "relkit-typescript": "workspace:*",
+    "takumi-pdf": "0.22.2",
     "typescript": "catalog:workspace",
     "vitest": "catalog:"
   },
@@ -487,6 +495,9 @@
       "optional": true
     },
     "react-email": {
+      "optional": true
+    },
+    "takumi-pdf": {
       "optional": true
     },
     "valibot": {
