@@ -9,7 +9,16 @@
 import type { InferInput, StandardSchemaV1 } from "../schema/index.js";
 import type { EmailSendBase, RenderedEmail } from "./client.types.js";
 import type { EmailBatchResult, EmailStatus } from "./provider.types.js";
-import type {} from "./email-entries.types.js";
+
+// The registry this file reads, declared here as well: an emitted `.d.ts` drops a type-only import
+// with no names, and the declarations merge with `email-entries.types.ts`.
+declare global {
+  namespace Relkit {
+    /** Generated: each `providers` entry that serves email.
+     * @experimental Emails are Labs and can change in any release. */
+    interface EmailEntries {}
+  }
+}
 
 type Entries = Relkit.EmailEntries;
 type EntryKey = Extract<keyof Entries, string>;
