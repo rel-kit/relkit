@@ -3,7 +3,7 @@
  * committed HEAD. It works on a clone of HEAD, so uncommitted and ignored files cannot make it pass.
  *
  *   bun scripts/ci-local.ts              the jobs every pull request runs; minutes, not an hour
- *   bun scripts/ci-local.ts --full       the jobs this pull request runs, one at a time
+ *   bun scripts/ci-local.ts --full       the jobs this pull request runs, two at a time
  *   bun scripts/ci-local.ts --all        every job, as on main, one at a time
  *   bun scripts/ci-local.ts static       the named jobs (and the jobs they need)
  *   bun scripts/ci-local.ts --list       the jobs
@@ -29,6 +29,8 @@ const JOBS = {
   all: "every job",
 } as const;
 const CACHE = join(homedir(), ".cache", "act");
+/** Docker volume that keeps Bun's package cache between jobs and runs, so an install is local. */
+const BUN_CACHE = "relkit-ci-local-bun-cache:/bun-cache";
 const root = resolve(import.meta.dir, "..");
 
 /**
@@ -207,12 +209,15 @@ async function main(args: readonly string[]): Promise<number> {
             "-P",
             `ubuntu-24.04=${IMAGE}`,
             "--pull=false",
+            // Two jobs at a time, as many as the 4-CPU Docker VM holds; every job of a run on main
+            // one at a time.
             "--concurrent-jobs",
-            mode === "base" ? "2" : "1",
+            mode === "all" ? "1" : "2",
             "--rm",
           ],
           // The container's first process reaps stopped processes, as a runner's does.
-          ...["--container-options", "--init"],
+          ...["--container-options", `--init -v ${BUN_CACHE}`],
+          ...["--env", "BUN_INSTALL_CACHE_DIR=/bun-cache"],
           ...["--env-file", empty, "--secret-file", empty, "--var-file", empty],
           ...["--artifact-server-path", join(work, "artifacts"), "--no-cache-server"],
           ...["--artifact-server-addr", "127.0.0.1", "--artifact-server-port", port],
