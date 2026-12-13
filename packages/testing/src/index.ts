@@ -19,6 +19,7 @@ export { createTestDatabase } from "./test-database.js";
 export type { TestDatabase, TestDatabaseKind, TestDatabaseOptions } from "./test-database.js";
 export { TestDatabaseUnavailableError } from "./test-database-errors.js";
 export type { TestApplication, TestApplicationOptions } from "./application.js";
+export type { TestEmails } from "./application-emails.js";
 export { createTestFakes } from "./fakes.js";
 export type { TestFailureControls, TestFakes, TestFakesOptions } from "./fakes.js";
 export type { TestProviderReplacements } from "./provider-replacements.js";

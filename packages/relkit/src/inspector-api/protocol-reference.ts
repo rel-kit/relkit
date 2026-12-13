@@ -129,6 +129,11 @@ const SUMMARIES: Readonly<Record<string, string>> = {
   "POST /actions/tools/:id/approval": "Approve or deny a pending tool call",
   "POST /actions/tools/:id/approve": "Approve a pending tool call",
   "POST /actions/tools/:id/deny": "Deny a pending tool call",
+  "POST /actions/emails/:id/render": "Render an email with an input",
+  "POST /actions/emails/:id/send": "Send a test of an email to one recipient, once confirmed",
+  "POST /actions/pdfs/:id/render": "Render a PDF with an input, at its page size or a preview size",
+  "GET /runtime/emails/outbox": "Read the emails the local outbox holds",
+  "GET /runtime/emails/:id/destination": "Read where a test send of an email goes",
 };
 
 /**

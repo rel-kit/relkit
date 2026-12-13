@@ -1,0 +1,58 @@
+---
+title: Schedule, update and cancel an email
+description: Send an email at a later time, read its delivery status, move it to a new time or cancel it before it goes out.
+type: how-to
+labs: true
+related:
+  - /docs/api/emails
+  - /docs/build/emails/send
+sidebar:
+  label: Scheduling
+  icon: calendar-clock
+---
+
+Send an email later, then read, move or cancel it by its `id`.
+
+Needs: an entry whose adapter declares `schedule`: Resend or useSend. See
+[Emails](/docs/build/emails#pre-setup).
+
+<include
+  source="apps/docs/examples/emails/schedule-receipt.function.ts#schedule"
+  lang="ts"
+  meta='title="src/services/orders/functions/schedule-receipt.function.ts"'
+>
+  /_snippets/source/apps/docs/examples/emails/schedule-receipt.function--schedule.ts
+</include>
+
+`scheduledAt` takes a `Date` or an ISO 8601 string. `send` returns the `id` at once.
+
+## Read, move or cancel [#manage]
+
+<include
+  source="apps/docs/examples/emails/schedule-receipt.function.ts#manage"
+  lang="ts"
+  meta='title="src/services/orders/functions/schedule-receipt.function.ts"'
+>
+  /_snippets/source/apps/docs/examples/emails/schedule-receipt.function--manage.ts
+</include>
+
+| Call                          | Needs    | Returns                                        |
+| ----------------------------- | -------- | ---------------------------------------------- |
+| `get(id)`                     | `status` | `{ id, status, scheduledAt?, providerStatus }` |
+| `update(id, { scheduledAt })` | `update` | `{ id }`                                       |
+| `cancel(id)`                  | `cancel` | `{ id }`                                       |
+
+`status` is one of `scheduled`, `queued`, `sent`, `delivered`, `bounced`, `complained`,
+`canceled`, `failed` or `unknown`. `providerStatus` keeps the provider's own word.
+
+## Good to know
+
+- Resend and useSend declare all three. Amazon SES declares none: each is a type error.
+- Cancel an email that already went out: `emailOperationFailed` with `operation: "cancel"`.
+  [Failures](/docs/build/emails/failures).
+- A time the provider refuses: `emailSendFailed`.
+- The local outbox stores a scheduled email as `scheduled` and never delivers it. `cancel` marks it
+  `canceled`.
+- A provider value the adapter does not know maps to `unknown`.
+
+<include>/_snippets/generated/related/docs-build-emails-schedule.mdx</include>

@@ -70,6 +70,7 @@ const root = withExamples(
         examples: [
           example("relkit dev", "Run the application and rebuild it on every save"),
           example("relkit dev --port 4100", "Serve the application on port 4100"),
+          example("relkit dev --send-emails", "Send emails for real through the email entry"),
           example(
             "relkit dev --project-root ./apps/api --log-level debug",
             "Run another application in the repository and show debug events",
@@ -78,6 +79,11 @@ const root = withExamples(
         options: [
           projectRoot,
           option("prepare", "boolean", "Check the project and exit without starting a server"),
+          option(
+            "send-emails",
+            "boolean",
+            "Send emails through the email entry in providers instead of the local outbox",
+          ),
           option("port", "integer", "Application port"),
           option(
             "inspector-port",

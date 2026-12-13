@@ -36,6 +36,8 @@ export const GRAPH_EDGE_KINDS = [
   "declares-error",
   "uses-middleware",
   "uses-hook",
+  "uses-email",
+  "uses-pdf",
 ] as const;
 /**
  * Checks whether a value names a supported declared graph edge.

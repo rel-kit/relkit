@@ -143,6 +143,8 @@ const referenceCategories: Readonly<Record<string, string>> = {
   channels: "channel",
   databases: "service",
   agents: "agent",
+  emails: "email",
+  pdfs: "pdf",
 };
 
 /**

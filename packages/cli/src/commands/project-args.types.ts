@@ -11,6 +11,8 @@ export interface ProjectArgs {
   readonly verbose?: boolean;
   readonly noColor?: boolean;
   readonly prepare?: boolean;
+  /** `relkit dev --send-emails`: send through the configured email entry, not the local outbox. */
+  readonly sendEmails?: boolean;
   /** Whether `relkit check --json` carries each generated file's text. */
   readonly includeOutputs?: boolean;
   /** Runtime `relkit build` emits the production server for. */

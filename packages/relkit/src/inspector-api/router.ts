@@ -17,6 +17,7 @@ import { type ResolvedActiveGeneration } from "./shared.js";
 import { resolveActiveGeneration, resolveActiveGenerationEffect } from "./generation.js";
 import type { Context, Hono } from "hono";
 import { installResourceExplorerEndpoints } from "./resource-routes.js";
+import { installTemplateReadEndpoints } from "./template-routes.js";
 import { installJobsEndpoints } from "./jobs/routes.js";
 import { InspectorQueries, inspectorQueriesLayer } from "./query.service.js";
 import {
@@ -154,12 +155,14 @@ export function installInspectorEndpoints(app: Hono, options: InspectorApiOption
     );
   }
   installResourceExplorerEndpoints(app, guard, options.maxPreviewBytes ?? 1_048_576, project);
+  installTemplateReadEndpoints(app, guard);
   installObservability(app, options, mode, runtime);
   installInspectorActionEndpoints(
     app,
     {
       mode,
       enabled,
+      maxPreviewBytes: options.maxPreviewBytes ?? 1_048_576,
       authorize: (request) => authorized(request, options),
       getGeneration: () => resolveActiveGeneration(options),
       generationEffect: resolveActiveGenerationEffect(options),

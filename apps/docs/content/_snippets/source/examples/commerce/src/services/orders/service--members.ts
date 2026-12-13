@@ -8,6 +8,7 @@ export default defineService({
     updateOrder,
     authorizeOrder,
     streamOrderReport,
+    sendReceipt,
   },
   tasks: { cleanupOrdersTask, exportOrdersTask },
   jobs: { cleanupOrders, exportOrders },

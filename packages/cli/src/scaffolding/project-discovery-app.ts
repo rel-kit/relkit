@@ -13,6 +13,7 @@ import ts from "../typescript-parser.js";
 import { ADD_FAILURE_CODES, AddScaffoldError } from "create-relkit/add-types";
 import type { DiscoveredProfile } from "./project-discovery-types.js";
 import { readFactoryObject, staticPropertyName } from "./source-edit.js";
+import { EMAIL_PROVIDERS } from "./email-providers.js";
 /** The entry keys of `defineApp`. */
 const STORES = ["database", "cache", "storage", "providers"] as const;
 /** Job services among the entry functions of `providers`; every other entry there is a model. */
@@ -69,7 +70,7 @@ function readProfiles(object: ts.ObjectLiteralExpression): DiscoveredProfile[] {
         expression && ts.isCallExpression(expression)
           ? (callStringOption(expression, "model") ?? callStringOption(expression, "defaultModel"))
           : undefined;
-      return capabilities(store, adapter).map((capability) => ({
+      return capabilities(store, adapter, name).map((capability) => ({
         store,
         capability,
         name,
@@ -99,16 +100,19 @@ function readProfiles(object: ts.ObjectLiteralExpression): DiscoveredProfile[] {
  * Names the feature kinds one entry serves.
  * @param store - The `defineApp` key holding the entry.
  * @param adapter - The entry function, such as `postgres` or `inngest`.
+ * @param name - The entry key: a third-party adapter under `email` serves emails.
  * @returns The kinds whose features may use the entry.
  */
 function capabilities(
   store: (typeof STORES)[number],
   adapter: string | undefined,
+  name: string,
 ): DiscoveredProfile["capability"][] {
   if (store === "database")
     return adapter === "postgres" ? ["database", "job", "event"] : ["database"];
   if (store === "cache") return ["cache"];
   if (store === "storage") return ["bucket"];
+  if (name === "email" || EMAIL_PROVIDERS.some((row) => row.factory === adapter)) return ["email"];
   return adapter !== undefined && JOB_SERVICES.has(adapter) ? ["job"] : ["model"];
 }
 

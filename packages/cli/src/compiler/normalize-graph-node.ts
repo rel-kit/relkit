@@ -15,6 +15,7 @@ import type { GraphNode, NormalizedDescriptor, NormalizationWork } from "./norma
 import { isRecord, refId } from "./normalize-utils.js";
 import { graphIdForDescriptor } from "./normalize-graph-id.js";
 import { accessMetadata } from "./normalize-graph-access.js";
+import { templateNodeData } from "./normalize-graph-templates.js";
 import {
   dependencyMetadata,
   publishedEvents,
@@ -188,6 +189,9 @@ export const graphNodeForEffect = Effect.fn("Compiler.graphNodeFor")(
           path: typeof value.path === "string" ? value.path : "",
           order: middlewareOrder.get(descriptor.id) ?? 0,
         };
+      case "email":
+      case "pdf":
+        return { ...base, kind: descriptor.kind, ...templateNodeData(descriptor, work) };
       default:
         return undefined;
     }

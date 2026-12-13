@@ -38,11 +38,12 @@ const VALUE_OPTIONS = new Set([
   "adapter",
   "database-dialect",
   "base-path",
+  "template",
 ]);
 /**
  * Add flags that do not accept a value.
  */
-const BOOLEAN_OPTIONS = new Set(["full", "internal", "no-install"]);
+const BOOLEAN_OPTIONS = new Set(["full", "internal", "no-install", "share-template", "overwrite"]);
 
 /**
  * Parsed add kind, argument values, flags, project root and explicit service selection.

@@ -1,10 +1,12 @@
 import {
+  Cause,
   Console,
   Effect,
   FileSystem,
   Layer,
   MutableRef,
   Path,
+  Queue,
   Ref,
   Result,
   Stdio,
@@ -30,6 +32,12 @@ const cliLayer = Layer.mergeAll(
     Terminal.make({
       columns: Effect.succeed(80),
       rows: Effect.succeed(24),
+      size: Effect.gen(function* () {
+        const sizes = yield* Queue.unbounded<Terminal.Size, Cause.Done>();
+        yield* Queue.offer(sizes, { columns: 80, rows: 24 });
+        yield* Queue.end(sizes);
+        return sizes;
+      }),
       readInput: Effect.die("Interactive CLI input is disabled."),
       readLine: Effect.die("Interactive CLI input is disabled."),
       display: () => Effect.void,

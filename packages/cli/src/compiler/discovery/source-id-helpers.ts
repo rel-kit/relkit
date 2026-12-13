@@ -32,6 +32,8 @@ const KIND_RULES: Readonly<Record<SourceFactoryKind, KindRule>> = {
   error: { category: "errors", suffixes: ["error"] },
   middleware: { category: "middleware", suffixes: ["middleware"] },
   transform: { category: "transforms", suffixes: ["transform"] },
+  email: { category: "emails", suffixes: ["email"] },
+  pdf: { category: "pdfs", suffixes: ["pdf"] },
 };
 
 /**

@@ -1,0 +1,48 @@
+diff --git a/dist/Core.js b/dist/Core.js
+index 207ea0c8c64cb92f5a19f8dab7ff5a418df8ce82..cc72068bf012a4a8e77107ea823146b3d64d6b34 100644
+--- a/dist/Core.js
++++ b/dist/Core.js
+@@ -57,8 +57,8 @@ const readSourceFiles = /*#__PURE__*/Effect.gen(function* () {
+   const config = yield* Configuration.Configuration;
+   const fs = yield* FileSystem.FileSystem;
+   const path = yield* Path.Path.pipe(Effect.provide(NodePath.layerPosix));
+-  const pattern = path.normalize(path.join(config.srcDir, "**", "*.ts"));
+-  const paths = yield* glob(pattern, config.exclude);
++  const pattern = path.normalize(path.join(config.srcDir, "**", "*.{ts,tsx,mts,cts}"));
++  const paths = (yield* glob(pattern, config.exclude)).sort();
+   yield* Effect.logInfo(chalk.bold(`${paths.length} module(s) found`));
+   return yield* Effect.forEach(paths, path => Effect.map(fs.readFileString(path), content => new Domain.File(path, content, false)), {
+     concurrency: "unbounded"
+@@ -390,7 +390,7 @@ const writeMarkdown = /*#__PURE__*/Effect.fnUntraced(function* (files) {
+   const config = yield* Configuration.Configuration;
+   const fileSystem = yield* FileSystem.FileSystem;
+   const path = yield* Path.Path.pipe(Effect.provide(NodePath.layerPosix));
+-  const pattern = path.normalize(path.join(config.outDir, "**/*.ts.md"));
++  const pattern = path.normalize(path.join(config.outDir, "**/*.{ts,tsx,mts,cts}.md"));
+   yield* Effect.logDebug(`Deleting ${chalk.black(pattern)}...`);
+   const paths = yield* glob(pattern);
+   yield* Effect.forEach(paths, path => fileSystem.remove(path, {
+diff --git a/src/Core.ts b/src/Core.ts
+index d466fea87f54e1ecfb68d3a2a3038562fb619d21..113ba44c88341d3bdbefc6f39aa82f10a13d14b7 100644
+--- a/src/Core.ts
++++ b/src/Core.ts
+@@ -71,8 +71,8 @@ const readSourceFiles = Effect.gen(function*() {
+   const config = yield* Configuration.Configuration
+   const fs = yield* FileSystem.FileSystem
+   const path = yield* Path.Path.pipe(Effect.provide(NodePath.layerPosix))
+-  const pattern = path.normalize(path.join(config.srcDir, "**", "*.ts"))
+-  const paths = yield* glob(pattern, config.exclude)
++  const pattern = path.normalize(path.join(config.srcDir, "**", "*.{ts,tsx,mts,cts}"))
++  const paths = (yield* glob(pattern, config.exclude)).sort()
+   yield* Effect.logInfo(chalk.bold(`${paths.length} module(s) found`))
+   return yield* Effect.forEach(paths, (path) =>
+     Effect.map(
+@@ -583,7 +583,7 @@ const writeMarkdown = Effect.fnUntraced(function*(files: ReadonlyArray<Domain.Fi
+   const config = yield* Configuration.Configuration
+   const fileSystem = yield* FileSystem.FileSystem
+   const path = yield* Path.Path.pipe(Effect.provide(NodePath.layerPosix))
+-  const pattern = path.normalize(path.join(config.outDir, "**/*.ts.md"))
++  const pattern = path.normalize(path.join(config.outDir, "**/*.{ts,tsx,mts,cts}.md"))
+   yield* Effect.logDebug(`Deleting ${chalk.black(pattern)}...`)
+   const paths = yield* glob(pattern)
+   yield* Effect.forEach(paths, (path) => fileSystem.remove(path, { recursive: true }), {

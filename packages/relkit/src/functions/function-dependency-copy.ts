@@ -15,6 +15,8 @@ const dependencyKinds: Readonly<Record<keyof FunctionDependencies, DescriptorKin
   buckets: "bucket",
   cache: "cache",
   agents: "agent",
+  emails: "email",
+  pdfs: "pdf",
 };
 
 /** Validates and freezes a dependency map through Effect.

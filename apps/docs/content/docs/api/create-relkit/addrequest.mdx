@@ -86,7 +86,22 @@ type AddRequest =
       readonly kind: "jobs" | "events";
       readonly provider: DurableProvider;
       readonly profile?: string;
-    });
+    })
+  /**
+   * An email descriptor and its template; `provider` adds the email entry when none exists.
+   * @experimental Emails are Labs and can change in any release.
+   */
+  | NamedRequest<"email", TemplateChoice & { provider?: string }>
+  /**
+   * A PDF descriptor and its template.
+   * @experimental PDFs are Labs and can change in any release.
+   */
+  | NamedRequest<"pdf", TemplateChoice>
+  /**
+   * A pdfcn block copied under `src/templates/pdfs/blocks/`; `overwrite` replaces files that exist.
+   * @experimental PDFs are Labs and can change in any release.
+   */
+  | NamedRequest<"pdf-block", { overwrite: boolean }>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/add-types.ts#L56)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/add-types.ts#L69)

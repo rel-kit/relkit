@@ -28,6 +28,8 @@ export interface TestApplication {
   readonly http: TestHttpClient;
   readonly clock: TestClock;
   readonly fakes: TestFakes;
+  /** Every email the application sent, kept in memory and never sent. */
+  readonly emails: import("./application-emails.js").TestEmails;
   readonly observability: TestObservability;
   readonly close: () => Promise<void>;
 }

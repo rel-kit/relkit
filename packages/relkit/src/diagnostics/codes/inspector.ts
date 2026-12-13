@@ -265,6 +265,13 @@ export const inspectorCodes = [
     fix: "Refresh the Inspector to see the approval's current state.",
   },
   {
+    code: "RELKIT_INSPECTOR_EMAIL_SEND_UNCONFIRMED",
+    title: "Test email was not confirmed",
+    happened:
+      "The Inspector asked to send a test email without the confirmation from its dialog, so nothing was sent or stored.",
+    fix: "Use Send test on the email's page and confirm the dialog. A direct call to the action must include `confirmed: true`.",
+  },
+  {
     code: "RELKIT_INSPECTOR_ENVIRONMENT_MISMATCH",
     title: "Inspector is pointed at another environment",
     happened:

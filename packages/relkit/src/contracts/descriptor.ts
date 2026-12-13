@@ -41,6 +41,8 @@ export const DESCRIPTOR_KINDS: readonly DescriptorKind[] = [
   "channel",
   "constants",
   "prompt",
+  "email",
+  "pdf",
 ];
 
 /**

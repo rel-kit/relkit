@@ -136,6 +136,7 @@ export const allowedKeys = new Set([
   "model",
   "realtime",
   "agent-state",
+  "email",
   "defaults",
   "telemetry",
   "server",

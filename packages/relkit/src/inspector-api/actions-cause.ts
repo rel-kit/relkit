@@ -44,8 +44,8 @@ const internalError = { status: 500, code: "internal-error" } as const;
 
 /**
  * Recognises a failed input validation without importing the engine or the event client: the
- * engine's `InvocationValidationError` of the input phase, or an event client's
- * `EventPayloadValidationError`.
+ * engine's `InvocationValidationError` of the input phase, an event client's
+ * `EventPayloadValidationError`, or the `SchemaValidationError` of an email or PDF render.
  * @param error - Candidate failure.
  * @returns Whether the application rejected the input with these issues.
  */
@@ -54,7 +54,8 @@ function isInputValidationError(
 ): error is { readonly issues: readonly unknown[] } & Error {
   if (!(error instanceof Error) || !Array.isArray((error as { issues?: unknown }).issues))
     return false;
-  if (error.name === "EventPayloadValidationError") return true;
+  if (error.name === "EventPayloadValidationError" || error.name === "SchemaValidationError")
+    return true;
   return (
     error.name === "InvocationValidationError" &&
     (error as { readonly phase?: unknown }).phase === "input"

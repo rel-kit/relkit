@@ -3,6 +3,10 @@ import type { InspectorMode, ResolvedActiveGeneration } from "./shared.js";
 import type { InspectorActionIdentity } from "./actions-schema.types.js";
 import type { Effect } from "effect";
 import type { InspectorBoundaryError } from "./native-edge.js";
+import type {
+  InspectorEmailActionService,
+  InspectorPdfActionService,
+} from "./template-actions.types.js";
 
 /** Declared Inspector action vocabulary; input data never becomes an operation label. */
 export type InspectorActionName =
@@ -15,7 +19,10 @@ export type InspectorActionName =
   | "event.retry"
   | "event.cancel"
   | "tool.approve"
-  | "tool.deny";
+  | "tool.deny"
+  | "email.render"
+  | "email.send"
+  | "pdf.render";
 
 /** Schema-derived action identity plus the native function target, input and cancellation signal. */
 export interface InspectorFunctionActionRequest extends InspectorActionIdentity {
@@ -186,6 +193,8 @@ export interface InspectorActionServices {
   readonly events?: InspectorEventActionService;
   readonly approvals?: InspectorToolApprovalService;
   readonly tools?: { readonly approvals?: InspectorToolApprovalService };
+  readonly emails?: InspectorEmailActionService;
+  readonly pdfs?: InspectorPdfActionService;
   readonly audit?: (record: InspectorAuditRecord) => MaybePromise<void>;
 }
 
@@ -195,6 +204,8 @@ export interface InspectorActionEndpointOptions {
   readonly enabled: boolean;
   readonly authorize: (request: Request) => MaybePromise<boolean>;
   readonly getGeneration: () => Promise<ResolvedActiveGeneration | undefined>;
+  /** Largest email or PDF preview returned with its content; 1 MiB when left out. */
+  readonly maxPreviewBytes?: number;
   /** Optional lazy resolution supplied by the owning router's service composition. */
   readonly generationEffect?: Effect.Effect<
     ResolvedActiveGeneration | undefined,

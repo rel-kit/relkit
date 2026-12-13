@@ -27,10 +27,19 @@ export type InspectorCollection =
   | "channels"
   | "errors"
   | "services"
-  | "providers";
+  | "providers"
+  | "emails"
+  | "pdfs";
 export type RuntimeCollection = Exclude<
   InspectorCollection,
-  "descriptors" | "routes" | "middlewares" | "services" | "providers" | "channels"
+  | "descriptors"
+  | "routes"
+  | "middlewares"
+  | "services"
+  | "providers"
+  | "channels"
+  | "emails"
+  | "pdfs"
 >;
 export type SignalCollection = "requests" | "logs" | "traces";
 export type {

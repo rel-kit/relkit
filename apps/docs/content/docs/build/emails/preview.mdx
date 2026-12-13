@@ -1,0 +1,59 @@
+---
+title: Preview emails in the Inspector
+description: Render an email from its examples in the Inspector, check it at phone and desktop widths and in dark mode, send a test and read the local outbox.
+type: how-to
+labs: true
+related:
+  - /docs/operate/inspector
+  - /docs/build/emails/local-outbox
+sidebar:
+  label: Preview
+  icon: eye
+---
+
+Render an email live from its examples, then send one test.
+
+Needs: the [Inspector](/docs/operate/inspector#add-the-inspector) and `bun run dev`.
+
+<include
+  source="apps/docs/examples/emails/order-receipt.email.ts#descriptor"
+  lang="ts"
+  meta='title="src/services/orders/emails/order-receipt.email.ts"'
+>
+  /_snippets/source/apps/docs/examples/emails/order-receipt.email--descriptor.ts
+</include>
+
+Open **Runtime > Emails** and pick `orders.receipt`. The form loads the first example, `paid`.
+
+| Part           | Does                                                                      |
+| -------------- | ------------------------------------------------------------------------- |
+| Input          | A form from `input`, and a picker of the examples. Each edit re-renders.  |
+| Preview        | Tabs for HTML, plain text and source, with the subject, sender and size.  |
+| Width          | `375`, `600` and full, plus a drag handle.                                |
+| Light and dark | Sets the frame's colour scheme and adds a colour inversion. An emulation. |
+| Source         | Links to the descriptor and to the template file.                         |
+
+Save the template: the preview renders again.
+
+## Send a test [#send-test]
+
+**Send test** takes a recipient and asks you to confirm. The dialog names where it goes: the email's
+entry when its variables are set, else the local outbox and the missing variable. Dismiss it and
+nothing is sent.
+
+## Read the outbox [#outbox]
+
+The **Outbox** tab lists each email the local outbox holds: its rendered body, its status and, when
+scheduled, its time. A test sent through an entry is listed too, marked with the entry's key.
+
+## Good to know
+
+- Dark mode is an emulation of a client that follows `prefers-color-scheme` or inverts colours.
+  Gmail and Outlook can render it differently.
+- The preview frame is sandboxed: scripts in the HTML do not run.
+- The app renders the preview, so it matches production.
+- Under `relkit start` there is no outbox; the tab says so. Send test needs the bridge, which is off
+  in production.
+- Every send is in the action history as `email.send`.
+
+<include>/_snippets/generated/related/docs-build-emails-preview.mdx</include>

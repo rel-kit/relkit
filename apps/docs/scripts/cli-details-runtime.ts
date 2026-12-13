@@ -6,7 +6,14 @@ export const cliDetailsRuntime: Readonly<Record<string, CliDetails>> = {
   dev: {
     exits: [["130", "You stopped the server with Ctrl+C; `143` after SIGTERM."]],
     json: longRunning("`relkit dev` runs until you stop it."),
-    errors: ["RELKIT_DEV_USAGE", "RELKIT_DEV_COMPILE_FAILED", "RELKIT_AUTH_ENTITIES_STALE"],
+    errors: [
+      "RELKIT_DEV_USAGE",
+      "RELKIT_DEV_COMPILE_FAILED",
+      "RELKIT_AUTH_ENTITIES_STALE",
+      "RELKIT_DEV_SEND_EMAILS_NO_ENTRY",
+      "RELKIT_EMAIL_LOCAL_OUTBOX",
+      "RELKIT_JOBS_SERVICE_SELECTED",
+    ],
   },
   // cli/src/commands/inspector.ts.
   inspector: {
@@ -35,7 +42,13 @@ export const cliDetailsRuntime: Readonly<Record<string, CliDetails>> = {
   check: {
     exits: [["1", "The check reported at least one error."]],
     json: `Prints the check result. Each generated file in \`outputs\` carries its \`path\`, a \`sha256\` hash and its size; \`content\` appears only with \`--include-outputs\`. ${diagnostic}\n\n\`\`\`ts\n{\n  ok: boolean;\n  activatable: boolean;\n  projectRoot: string;\n  generatedDirectory: string;\n  graphHash?: string;\n  diagnostics: Diagnostic[];\n  outputs: Record<string, { path?: string; sha256: string; bytes: number; content?: string }>;\n  config?: object;\n}\n\`\`\``,
-    errors: ["RELKIT_CHECK_USAGE", "RELKIT_CHECK_FAILED", "RELKIT_AUTH_ENTITIES_STALE"],
+    errors: [
+      "RELKIT_CHECK_USAGE",
+      "RELKIT_CHECK_FAILED",
+      "RELKIT_AUTH_ENTITIES_STALE",
+      "RELKIT_EMAIL_LOCAL_OUTBOX",
+      "RELKIT_JOBS_SERVICE_SELECTED",
+    ],
   },
   // cli/src/commands/build.types.ts (BuildResult).
   build: {

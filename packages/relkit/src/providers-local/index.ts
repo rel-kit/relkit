@@ -43,3 +43,17 @@ export type {
 export * from "./runtime-capabilities.js";
 export * from "./realtime/index.js";
 export * from "./agent-state/index.js";
+export {
+  createLocalEmailOutbox,
+  fileOutboxStore,
+  memoryOutboxStore,
+  OUTBOX_LIMIT,
+} from "./emails/outbox.js";
+export type {
+  LocalEmailOutbox,
+  LocalEmailOutboxOptions,
+  OutboxAttachment,
+  OutboxEmail,
+  OutboxEmailStatus,
+  OutboxStore,
+} from "./emails/outbox.js";

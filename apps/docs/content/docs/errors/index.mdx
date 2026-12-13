@@ -181,6 +181,7 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_DESCRIPTOR_IDENTITY_CONFLICT`](/docs/errors/relkit-descriptor-identity-conflict)                                 | Definition has conflicting IDs                                       |
 | [`RELKIT_DESCRIPTOR_INVALID`](/docs/errors/relkit-descriptor-invalid)                                                     | Definition is invalid                                                |
 | [`RELKIT_DEV_COMPILE_FAILED`](/docs/errors/relkit-dev-compile-failed)                                                     | Project has errors at dev startup                                    |
+| [`RELKIT_DEV_SEND_EMAILS_NO_ENTRY`](/docs/errors/relkit-dev-send-emails-no-entry)                                         | --send-emails has no email entry to send through                     |
 | [`RELKIT_DEV_USAGE`](/docs/errors/relkit-dev-usage)                                                                       | Invalid relkit dev arguments                                         |
 | [`RELKIT_DOCKER_ARGUMENT_INVALID`](/docs/errors/relkit-docker-argument-invalid)                                           | Docker setting is invalid                                            |
 | [`RELKIT_DOCKER_CANCELLED`](/docs/errors/relkit-docker-cancelled)                                                         | Docker operation was cancelled                                       |
@@ -202,6 +203,13 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_DRAIN_TOKEN_MISMATCH`](/docs/errors/relkit-drain-token-mismatch)                                                 | Reload targeted the wrong app version                                |
 | [`RELKIT_DUPLICATE_ID`](/docs/errors/relkit-duplicate-id)                                                                 | ID is used twice                                                     |
 | [`RELKIT_EARLY_TELEMETRY_OVERFLOW`](/docs/errors/relkit-early-telemetry-overflow)                                         | Some early telemetry was dropped                                     |
+| [`RELKIT_EMAIL_BATCH_REFUSED`](/docs/errors/relkit-email-batch-refused)                                                   | A batch does not fit the adapter                                     |
+| [`RELKIT_EMAIL_ENGINE_MISSING`](/docs/errors/relkit-email-engine-missing)                                                 | The email engine is not installed                                    |
+| [`RELKIT_EMAIL_ENGINE_NOT_LOADED`](/docs/errors/relkit-email-engine-not-loaded)                                           | An email component rendered outside RelKit                           |
+| [`RELKIT_EMAIL_LOCAL_OUTBOX`](/docs/errors/relkit-email-local-outbox)                                                     | Emails go to the local outbox in development                         |
+| [`RELKIT_EMAIL_OPERATION_UNSUPPORTED`](/docs/errors/relkit-email-operation-unsupported)                                   | The email adapter does not support an operation                      |
+| [`RELKIT_EMAIL_SENDER_MISSING`](/docs/errors/relkit-email-sender-missing)                                                 | An email has no sender                                               |
+| [`RELKIT_EMAIL_TEMPLATE_MISSING`](/docs/errors/relkit-email-template-missing)                                             | An email has no template file                                        |
 | [`RELKIT_ENV_FAILED`](/docs/errors/relkit-env-failed)                                                                     | relkit env could not finish                                          |
 | [`RELKIT_ENV_INVALID`](/docs/errors/relkit-env-invalid)                                                                   | Environment module has no definition                                 |
 | [`RELKIT_ENV_NOT_FOUND`](/docs/errors/relkit-env-not-found)                                                               | Environment file not found                                           |
@@ -271,6 +279,7 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_INSPECTOR_ACTIONS_UNAVAILABLE`](/docs/errors/relkit-inspector-actions-unavailable)                               | Inspector actions are not available                                  |
 | [`RELKIT_INSPECTOR_API_VERSION_UNSUPPORTED`](/docs/errors/relkit-inspector-api-version-unsupported)                       | Inspector API version not supported                                  |
 | [`RELKIT_INSPECTOR_APPROVAL_STATE_INELIGIBLE`](/docs/errors/relkit-inspector-approval-state-ineligible)                   | Approval is no longer pending                                        |
+| [`RELKIT_INSPECTOR_EMAIL_SEND_UNCONFIRMED`](/docs/errors/relkit-inspector-email-send-unconfirmed)                         | Test email was not confirmed                                         |
 | [`RELKIT_INSPECTOR_ENVIRONMENT_MISMATCH`](/docs/errors/relkit-inspector-environment-mismatch)                             | Inspector is pointed at another environment                          |
 | [`RELKIT_INSPECTOR_GENERATION_NOT_ACTIVE`](/docs/errors/relkit-inspector-generation-not-active)                           | App changed since the Inspector loaded                               |
 | [`RELKIT_INSPECTOR_GRAPH_UNAVAILABLE`](/docs/errors/relkit-inspector-graph-unavailable)                                   | App graph is not available                                           |
@@ -420,6 +429,13 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_OBSERVABILITY_UNAVAILABLE`](/docs/errors/relkit-observability-unavailable)                                       | Observability data is not available                                  |
 | [`RELKIT_OUTPUT_VALIDATION`](/docs/errors/relkit-output-validation)                                                       | Output is invalid                                                    |
 | [`RELKIT_PATH_INVALID`](/docs/errors/relkit-path-invalid)                                                                 | Route or middleware path is invalid                                  |
+| [`RELKIT_PDF_BLOCK_REGISTRY_UNREACHABLE`](/docs/errors/relkit-pdf-block-registry-unreachable)                             | The pdfcn block could not be read                                    |
+| [`RELKIT_PDF_CHARACTER_UNCOVERED`](/docs/errors/relkit-pdf-character-uncovered)                                           | A PDF has characters no font draws                                   |
+| [`RELKIT_PDF_ENGINE_MISSING`](/docs/errors/relkit-pdf-engine-missing)                                                     | The PDF engine is missing or not the supported version               |
+| [`RELKIT_PDF_ENGINE_NOT_LOADED`](/docs/errors/relkit-pdf-engine-not-loaded)                                               | A PDF component rendered outside RelKit                              |
+| [`RELKIT_PDF_FONT_MISSING`](/docs/errors/relkit-pdf-font-missing)                                                         | A PDF names a font family no file provides                           |
+| [`RELKIT_PDF_IMAGE_UNAVAILABLE`](/docs/errors/relkit-pdf-image-unavailable)                                               | A PDF draws an image RelKit cannot read                              |
+| [`RELKIT_PDF_TEMPLATE_MISSING`](/docs/errors/relkit-pdf-template-missing)                                                 | A PDF has no template file                                           |
 | [`RELKIT_PENDING_CAPACITY`](/docs/errors/relkit-pending-capacity)                                                         | Too many pending job submissions                                     |
 | [`RELKIT_PENDING_RECOVERY_UNAVAILABLE`](/docs/errors/relkit-pending-recovery-unavailable)                                 | Pending job cannot be retried                                        |
 | [`RELKIT_PENDING_REQUEST_MISMATCH`](/docs/errors/relkit-pending-request-mismatch)                                         | Operation ID reused with a different request                         |
@@ -498,6 +514,10 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_TASK_STREAM_TOO_LARGE`](/docs/errors/relkit-task-stream-too-large)                                               | Stream item is too large                                             |
 | [`RELKIT_TASK_WIRE_INVALID`](/docs/errors/relkit-task-wire-invalid)                                                       | Job data is not in a supported format                                |
 | [`RELKIT_TELEMETRY_EXPORTER_FAILED`](/docs/errors/relkit-telemetry-exporter-failed)                                       | Telemetry exporter failed                                            |
+| [`RELKIT_TEMPLATE_EXAMPLES_MISSING`](/docs/errors/relkit-template-examples-missing)                                       | An email or a PDF has no examples                                    |
+| [`RELKIT_TEMPLATE_SHARED_BY_NAME`](/docs/errors/relkit-template-shared-by-name)                                           | Two descriptors share a template by file name                        |
+| [`RELKIT_TEMPLATE_TSCONFIG`](/docs/errors/relkit-template-tsconfig)                                                       | tsconfig.json lacks the settings templates need                      |
+| [`RELKIT_TEMPLATES_FOLDER_TAKEN`](/docs/errors/relkit-templates-folder-taken)                                             | A service already uses src/templates                                 |
 | [`RELKIT_TEST_DATABASE_UNAVAILABLE`](/docs/errors/relkit-test-database-unavailable)                                       | No test database server                                              |
 | [`RELKIT_TIMEOUT`](/docs/errors/relkit-timeout)                                                                           | Operation timed out                                                  |
 | [`RELKIT_TOOL_ARGUMENT_VALIDATION`](/docs/errors/relkit-tool-argument-validation)                                         | Tool arguments are invalid                                           |

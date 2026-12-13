@@ -136,6 +136,11 @@ export const generateManifestEffect: (
       }),
     );
     const serviceExpressions = descriptorExpressionsFor(services, bindings, input);
+    // Email and PDF descriptors by id, for the Inspector's renders and test sends.
+    const templateDescriptors = {
+      emails: descriptorExpressionsFor(descriptorsOf(input.descriptors, "email"), bindings, input),
+      pdfs: descriptorExpressionsFor(descriptorsOf(input.descriptors, "pdf"), bindings, input),
+    };
     const taskExpressions = taskExpressionsFor(tasks, bindings, input);
     const jobExpressions = jobExpressionsFor(jobs, bindings, input, taskExpressions);
     const transformExpressions = transformExpressionsFor(transforms, bindings, input, diagnostics);
@@ -171,6 +176,7 @@ export const generateManifestEffect: (
         jobExpressions,
         identityBindings,
         databaseMigrationExpressions(migrationModules, bindings),
+        templateDescriptors,
       ),
       diagnostics,
       true,

@@ -117,7 +117,7 @@ export const inspectorControlsLayer = Layer.effect(
                 options.idempotency.set(key, receipt);
               }
               // The owner, not the first HTTP waiter, owns dispatch completion.
-              yield* perform(request, generation, options.mode, fingerprint).pipe(
+              yield* perform(request, generation, options, fingerprint).pipe(
                 Effect.catch((error) => rejectAction(error, request, generation, options.mode)),
                 Effect.onExit((exit) =>
                   Deferred.done(result, exit).pipe(
@@ -179,7 +179,7 @@ const rejectAction = Effect.fn("InspectorControls.reject")(function* (
  * Dispatches exactly one action and records its successful receipt.
  * @param request - Authoritative action identity and projected inputs.
  * @param generation - Active generation supplying native action authorities.
- * @param mode - Configured environment for the audit envelope.
+ * @param options - Configured environment for the audit envelope and the preview limit.
  * @param fingerprint - Identity of the validated action inputs.
  * @returns The public successful receipt or an unchanged native failure.
  */
@@ -187,15 +187,21 @@ const perform = Effect.fn("InspectorControls.dispatch")(
   function* (
     request: InspectorActionRequest,
     generation: ResolvedActiveGeneration,
-    mode: InspectorMode,
+    options: InspectorActionExecutionOptions,
     fingerprint: string,
   ) {
+    const mode = options.mode;
     const actions = generation.actions;
     if (actions === undefined)
       return yield* Effect.fail(
         new InspectorActionError("RELKIT_INSPECTOR_ACTIONS_UNAVAILABLE", 503),
       );
-    const result = yield* dispatchInspectorActionEffect(request, generation, actions);
+    const result = yield* dispatchInspectorActionEffect(
+      request,
+      generation,
+      actions,
+      options.maxPreviewBytes,
+    );
     const record = makeAudit(generation, request, mode, "applied");
     yield* writeAuditEffect(generation, record);
     return {

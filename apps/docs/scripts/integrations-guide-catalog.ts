@@ -15,8 +15,12 @@ export const integrationsGuideGroup = group("docs/integrations", "Integrations",
   "trigger",
   "sentry",
   "otlp",
+  "resend",
+  "usesend",
+  "ses",
   "author-a-provider",
   "author-an-agent-adapter",
+  "author-an-email-adapter",
 ]);
 
 const packages = [
@@ -31,6 +35,9 @@ const packages = [
   "integrations/trigger",
   "integrations/sentry",
   "integrations/otlp",
+  "integrations/resend",
+  "integrations/usesend",
+  "integrations/ses",
 ] satisfies readonly ApiPackage[];
 
 const page = (name: string, api: readonly ApiPackage[], examples: readonly string[]) =>
@@ -100,5 +107,18 @@ export const integrationsGuideRelations = [
     "author-an-agent-adapter",
     ["agent-adapters", "testing"],
     ["packages/testing/src/agents-conformance.ts"],
+  ),
+  page("resend", ["integrations/resend", "emails"], ["apps/docs/examples/emails/config.ts"]),
+  page("usesend", ["integrations/usesend", "emails"], ["apps/docs/examples/emails/usesend.ts"]),
+  page("ses", ["integrations/ses", "emails"], ["apps/docs/examples/emails/ses.ts"]),
+  page(
+    "author-an-email-adapter",
+    ["emails", "testing"],
+    [
+      "templates/email-provider-starter/src/index.ts",
+      "templates/email-provider-starter/tests/conformance.test.ts",
+      "integrations/packages/resend/src/resend.ts",
+      "packages/testing/src/emails-conformance.ts",
+    ],
   ),
 ] as const;

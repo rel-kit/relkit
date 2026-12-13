@@ -167,6 +167,7 @@ function capabilityFor(kind: string): string | undefined {
       event: "event",
       "event-trigger": "event",
       agent: "model",
+      email: "email",
     } as Record<string, string>
   )[kind];
 }

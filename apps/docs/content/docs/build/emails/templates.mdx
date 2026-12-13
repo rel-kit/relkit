@@ -1,0 +1,94 @@
+---
+title: Write email and PDF templates
+description: Where email and PDF templates live, how a descriptor finds its template by name, how templates share pieces and how tsc checks their props.
+type: how-to
+labs: true
+related:
+  - /docs/build/emails
+  - /docs/build/pdfs
+sidebar:
+  label: Templates
+  icon: layout-template
+---
+
+Every template lives in `src/templates`. A descriptor finds its template by file name.
+
+```txt title="src/templates"
+src/templates/
+├── emails/
+│   ├── order-receipt.tsx       template "order-receipt"
+│   └── components/
+│       └── email-layout.tsx    shared piece, imported
+└── pdfs/
+    ├── invoice.tsx             template "invoice"
+    ├── blocks/                 shared pieces, such as pdfcn blocks
+    └── fonts/                  font files
+```
+
+A template types its props by the descriptor's id and imports shared pieces:
+
+<include
+  source="apps/docs/examples/emails/order-receipt.tsx#template"
+  lang="tsx"
+  meta='title="src/templates/emails/order-receipt.tsx"'
+>
+  /_snippets/source/apps/docs/examples/emails/order-receipt--template.tsx
+</include>
+
+<include
+  source="apps/docs/examples/emails/components/email-layout.tsx"
+  lang="tsx"
+  meta='title="src/templates/emails/components/email-layout.tsx"'
+>
+  /_snippets/source/apps/docs/examples/emails/components/email-layout.tsx
+</include>
+
+| Rule                                            | Example                                                         |
+| ----------------------------------------------- | --------------------------------------------------------------- |
+| A file directly in the folder is a template     | `emails/order-receipt.email.ts` uses `emails/order-receipt.tsx` |
+| A file in a subfolder is a plain import         | `components/`, `blocks/`, `fonts/`                              |
+| `template` names another template of that kind  | `template: "order-receipt"`                                     |
+| Props come from the id                          | `TemplateProps<"orders.receipt">`                               |
+| Imports only `src/templates` and `src/platform` | Never a service or `src/routes`                                 |
+
+Emails and PDFs have separate folders, so an email and a PDF can share a name.
+
+## Let tsc check the props [#tsconfig]
+
+The first `relkit add email` or `relkit add pdf` makes three edits to `tsconfig.json`:
+
+```json title="tsconfig.json"
+{
+  "compilerOptions": { "jsx": "react-jsx" },
+  "include": ["src/**/*.ts", "src/templates/**/*.tsx"],
+  "files": [".relkit/generated/template-checks.ts"]
+}
+```
+
+Then `bun run typecheck` runs the generated check for each template:
+
+<include
+  source="apps/docs/examples/emails/template-checks.ts"
+  lang="ts"
+  meta='title=".relkit/generated/template-checks.ts"'
+>
+  /_snippets/source/apps/docs/examples/emails/template-checks.ts
+</include>
+
+A prop the input lacks fails there and names the template. A wrong id is one error, on the id.
+
+## Good to know
+
+- Missing settings: `relkit check` reports
+  [`RELKIT_TEMPLATE_TSCONFIG`](/docs/errors/relkit-template-tsconfig) and names each.
+- No file for the name:
+  [`RELKIT_EMAIL_TEMPLATE_MISSING`](/docs/errors/relkit-email-template-missing) or
+  [`RELKIT_PDF_TEMPLATE_MISSING`](/docs/errors/relkit-pdf-template-missing), with the expected path.
+- Two descriptors share one template by file name and none sets `template`:
+  [`RELKIT_TEMPLATE_SHARED_BY_NAME`](/docs/errors/relkit-template-shared-by-name) warns.
+- A flat-layout service named `templates` blocks the folder:
+  [`RELKIT_TEMPLATES_FOLDER_TAKEN`](/docs/errors/relkit-templates-folder-taken).
+- No examples on a descriptor: [`RELKIT_TEMPLATE_EXAMPLES_MISSING`](/docs/errors/relkit-template-examples-missing)
+  warns. The Inspector has nothing to preview.
+
+<include>/_snippets/generated/related/docs-build-emails-templates.mdx</include>

@@ -136,6 +136,49 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
   core("Entity hooks and audit trail", [], ["/docs/build/database/hooks-and-audit"]),
   core("Docker image of relkit docker", ["@relkit/cli"], ["/docs/operate/deploy-docker"]),
   labs(
+    "Emails",
+    ["relkit/emails"],
+    [
+      "/docs/build/emails",
+      "/docs/build/emails/send",
+      "/docs/build/emails/schedule",
+      "/docs/build/emails/batch",
+      "/docs/build/emails/failures",
+      "/docs/build/emails/local-outbox",
+      "/docs/build/emails/templates",
+      "/docs/build/emails/preview",
+      "/docs/build/emails/testing",
+      "/docs/integrations/author-an-email-adapter",
+      "/docs/api/emails",
+    ],
+  ),
+  labs(
+    "PDFs",
+    ["relkit/pdfs"],
+    [
+      "/docs/build/pdfs",
+      "/docs/build/pdfs/fonts-and-images",
+      "/docs/build/pdfs/blocks",
+      "/docs/build/pdfs/preview",
+      "/docs/api/pdfs",
+    ],
+  ),
+  labs(
+    "Resend email adapter",
+    ["@relkit/resend"],
+    ["/docs/integrations/resend", "/docs/api/integrations/resend"],
+  ),
+  labs(
+    "useSend email adapter",
+    ["@relkit/usesend"],
+    ["/docs/integrations/usesend", "/docs/api/integrations/usesend"],
+  ),
+  labs(
+    "Amazon SES email adapter",
+    ["@relkit/ses"],
+    ["/docs/integrations/ses", "/docs/api/integrations/ses"],
+  ),
+  labs(
     "Inngest job adapter",
     ["@relkit/inngest"],
     ["/docs/integrations/inngest", "/docs/api/integrations/inngest"],
@@ -163,7 +206,25 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
  * so moving a feature to Core fails the check until its tags go, in the same change. Option and
  * context types shared with Core carry the tag on their Labs members only.
  */
-export const LABS_SOURCES_BY_FEATURE: Readonly<Record<string, readonly string[]>> = {};
+export const LABS_SOURCES_BY_FEATURE: Readonly<Record<string, readonly string[]>> = {
+  Emails: [
+    "packages/relkit/src/graph/template-nodes.types.ts",
+    "packages/relkit/src/providers-local/emails/outbox.ts",
+    "packages/relkit/src/providers-local/emails/outbox.types.ts",
+    "packages/testing/src/application-emails.ts",
+    "packages/testing/src/emails-conformance.ts",
+    "packages/testing/src/emails-conformance.types.ts",
+    "packages/cli/src/cli-help-add-templates.ts",
+    "packages/create-relkit/src/add-types.ts",
+    "packages/relkit/src/inspector-api/template-authority.ts",
+  ],
+  PDFs: [
+    "packages/relkit/src/graph/template-nodes.types.ts",
+    "packages/cli/src/cli-help-add-templates.ts",
+    "packages/create-relkit/src/add-types.ts",
+    "packages/relkit/src/inspector-api/template-authority.ts",
+  ],
+};
 
 /**
  * The Labs sources inside Core packages for a maturity table.

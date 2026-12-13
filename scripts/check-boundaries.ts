@@ -158,6 +158,18 @@ function checkBoundaries(root: string): { files: number; roots: number; violatio
   let files = 0;
 
   for (const owner of scopes) {
+    if (
+      owner.path === "packages/relkit" &&
+      owner.declaredDependencies.has("@react-email/components")
+    )
+      violations.push({
+        file: relative(root, resolve(owner.root, "package.json")),
+        line: 1,
+        column: 1,
+        rule: "email-engine-dependency",
+        message:
+          "relkit depends on @react-email/components; it re-exports the components of react-email",
+      });
     const paths = [...new Bun.Glob("**/*.{ts,tsx,mts,cts}").scanSync({ cwd: owner.root })]
       .filter((path) => !/(^|\/)(dist|node_modules|\.turbo|\.relkit|\.blume)(\/|$)/.test(path))
       .filter((path) => owner.path !== "apps/docs" || !path.startsWith("content/_snippets/"))

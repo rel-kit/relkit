@@ -29,6 +29,8 @@ export const GRAPH_COLLECTIONS = Object.freeze([
   "errors",
   "services",
   "providers",
+  "emails",
+  "pdfs",
 ] as const);
 
 /** Selective graph availability/detail failure preserving the positional public constructor. */

@@ -1,0 +1,62 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "jsPlugins": ["./oxlint/effect.ts"],
+  "categories": {
+    "correctness": "off"
+  },
+  "rules": {
+    "no-nested-ternary": "error",
+    "no-restricted-properties": [
+      "error",
+      {
+        "object": "Date",
+        "property": "now"
+      },
+      {
+        "object": "Math",
+        "property": "random"
+      },
+      {
+        "object": "crypto",
+        "property": "randomUUID"
+      },
+      {
+        "object": "crypto",
+        "property": "getRandomValues"
+      },
+      {
+        "object": "crypto",
+        "property": "randomBytes"
+      }
+    ],
+    "effect/dispatch-unions-exhaustively": "error",
+    "effect/keep-effect-import-names": "error",
+    "effect/prefer-effect-array-helpers": "error",
+    "effect/separate-yields-from-the-return": "error",
+    "effect/use-named-combinators": "warn"
+  },
+  "ignorePatterns": [
+    "**/dist/**",
+    "**/.relkit/**",
+    "**/.next/**",
+    "repos/**",
+    "oxlint/**",
+    "openspec/**",
+    "apps/docs/.blume/**",
+    "apps/docs/content/_snippets/**"
+  ],
+  "overrides": [
+    {
+      "files": ["**/e2e/**"],
+      "rules": {
+        "no-restricted-properties": "off"
+      }
+    },
+    {
+      "files": ["**/e2e/**"],
+      "rules": {
+        "effect/prefer-effect-array-helpers": "off"
+      }
+    }
+  ]
+}

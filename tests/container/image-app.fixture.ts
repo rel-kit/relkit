@@ -27,6 +27,8 @@ const workspace = process.cwd();
 export interface ImageAppOptions {
   /** Workspace packages added as dependencies. */
   readonly packages?: readonly string[];
+  /** Registry packages added as dependencies, by name and version. */
+  readonly dependencies?: Readonly<Record<string, string>>;
   /** Directory copied over the generated app, such as a `relkit.config.ts` and its features. */
   readonly overlay?: string;
   /** `relkit.config.ts` written after the overlay. */
@@ -66,7 +68,7 @@ export async function createImageApp(
   );
   if (options.overlay !== undefined) await cp(options.overlay, root, { recursive: true });
   if (options.config !== undefined) await writeFile(join(root, "relkit.config.ts"), options.config);
-  await vendor(root, options.packages ?? []);
+  await vendor(root, options.packages ?? [], options.dependencies ?? {});
   run(
     manager === "bun"
       ? ["bun", "install"]
@@ -96,13 +98,19 @@ export async function createImageApp(
  * `vendor/`, and pins each one to its archive.
  * @param root - Application root.
  * @param added - Workspace packages added as dependencies first.
+ * @param registry - Registry packages added as dependencies at their versions.
  * @returns After `package.json` names the archives.
  */
-async function vendor(root: string, added: readonly string[]): Promise<void> {
+async function vendor(
+  root: string,
+  added: readonly string[],
+  registry: Readonly<Record<string, string>>,
+): Promise<void> {
   const packages = await workspacePackages();
   const path = join(root, "package.json");
   const manifest = JSON.parse(await readFile(path, "utf8")) as Manifest;
   for (const name of added) manifest.dependencies = { ...manifest.dependencies, [name]: "*" };
+  manifest.dependencies = { ...manifest.dependencies, ...registry };
   const pending = [
     ...Object.keys(manifest.dependencies ?? {}),
     ...Object.keys(manifest.devDependencies ?? {}),

@@ -24,6 +24,7 @@ import {
 import { buildManifest, buildProductionManifest } from "./build-manifest.js";
 import type { BuildStageCohort, BuildStageInputs } from "./build.types.js";
 import { defaultBuildRuntime } from "../runtime/index.js";
+import { stagePdfFiles } from "./build-pdf-files.js";
 
 /**
  * Writes graph, optional workers and public assets into one owned stage.
@@ -55,6 +56,8 @@ export const writeBuildAssets = Effect.fn("Project.buildAssets")(function* (
       return Effect.failCause(cause);
     }),
   );
+  if (cohort.graph.nodes.some((node) => node.kind === "pdf"))
+    yield* stagePdfFiles(input.projectRoot, input.stage);
 });
 
 /**

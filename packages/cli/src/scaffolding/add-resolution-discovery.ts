@@ -37,6 +37,8 @@ const SERVICE_KINDS = new Set<AddKind>([
   "prompt",
   "agent",
   "constants",
+  "email",
+  "pdf",
 ]);
 
 /**

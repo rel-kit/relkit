@@ -54,6 +54,9 @@ port.
 | `relkit add route [path]`          | [Routes and method mappings](https://relkit.dev/docs/build/routes/define#scaffold-a-route)       |
 | `relkit add middleware [name]`     | [HTTP middleware](https://relkit.dev/docs/build/routes/middleware#scaffold-middleware)           |
 | `relkit add transform [name]`      | [Request transforms](https://relkit.dev/docs/build/routes/requests#scaffold-a-request-transform) |
+| `relkit add email [name]`          | [Emails](https://relkit.dev/docs/build/emails#scaffold-an-email)                                 |
+| `relkit add pdf [name]`            | [PDFs](https://relkit.dev/docs/build/pdfs#scaffold-a-pdf)                                        |
+| `relkit add pdf-block [name]`      | [PDF blocks](https://relkit.dev/docs/build/pdfs/blocks#add-a-block)                              |
 | `relkit add database`              | [Database service](https://relkit.dev/docs/build/database/define#scaffold-the-database-baseline) |
 | `relkit add auth`                  | [Better Auth](https://relkit.dev/docs/build/auth/better-auth#scaffold-the-auth-baseline)         |
 | `relkit add inspector`             | [Inspector](https://relkit.dev/docs/operate/inspector#add-the-inspector)                         |

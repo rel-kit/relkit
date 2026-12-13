@@ -4,6 +4,7 @@ import { observeExecution } from "relkit/contracts/operation";
 import { Effect } from "effect";
 import { domainTry } from "create-relkit/generator-errors";
 import { mergeScaffoldManifest, scaffoldManifestDependencies } from "./plan-manifest.js";
+import { mergeEngineDependencies } from "./plan-manifest-engines.js";
 import { resolveProjectDependenciesEffect } from "./project-catalog.js";
 import type { PlanBuilderEffects } from "./plan-builder-effects.js";
 import type { PlanBuilderState } from "./plan-builder.types.js";
@@ -32,9 +33,10 @@ export const finalizeManifestEffect = Effect.fn("PlanBuilder.finalizeManifest")(
         ? { content: source, added: {} }
         : mergeScaffoldManifest(source, state.dependencies, state.scripts, resolved),
     );
-    const content = result.content;
+    const engines = yield* domainTry(() => mergeEngineDependencies(result.content, state.engines));
+    const content = engines.content;
     yield* builder.updateEffect("package.json", () => content);
-    return result.added;
+    return { ...result.added, ...engines.added };
   },
   (effect) => observeExecution("generator", "planning.finalizeManifest", effect),
 );

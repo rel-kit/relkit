@@ -48,6 +48,10 @@
       "types": "./dist/buckets-conformance.d.ts",
       "import": "./dist/buckets-conformance.js"
     },
+    "./emails-conformance": {
+      "types": "./dist/emails-conformance.d.ts",
+      "import": "./dist/emails-conformance.js"
+    },
     "./realtime-conformance": {
       "types": "./dist/realtime-conformance.d.ts",
       "import": "./dist/realtime-conformance.js"

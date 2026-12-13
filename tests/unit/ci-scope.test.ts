@@ -2,7 +2,14 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { baseScope, ciScope, outputLines, type CiScope } from "../../scripts/ci-scope.ts";
+import {
+  baseScope,
+  ciScope,
+  fastLane,
+  mainPush,
+  outputLines,
+  type CiScope,
+} from "../../scripts/ci-scope.ts";
 import { CI_GROUPS, CI_GROUPS_BY_PATH, NOT_MEASURED_PATHS } from "../../scripts/ci-scope-table.ts";
 import { suiteNames } from "../../scripts/maturity-workflows.ts";
 import { RELEASE_BRANCH } from "../../scripts/release-pr-scope.ts";
@@ -164,7 +171,10 @@ test("no file the benchmark imports is listed as unable to change it", () => {
 
 test("a quick local run keeps only the jobs that always run and the workflow checks", () => {
   const base = baseScope(scope(".github/workflows/checks.yml", "packages/cli/src/a.ts"));
-  expect(outputLines(base).filter((line) => line.endsWith("=true"))).toEqual(["workflows=true"]);
+  expect(outputLines(base).filter((line) => line.endsWith("=true"))).toEqual([
+    "workflows=true",
+    "code=true",
+  ]);
 });
 
 test("an empty diff and every run that is not a pull request select every job", () => {
@@ -262,7 +272,7 @@ test("every job always runs, or follows the scope and the gate knows it", () => 
   const outputs = outputLines(scope("AGENTS.md")).map((line) => line.split("=")[0]!);
   expect(Object.keys(jobs.scope!.outputs!).sort()).toEqual([...outputs].sort());
   // Follow the event, not the paths.
-  const always = ["static", "types-and-tests", "workspace-typecheck", "scope", "ci-gate"];
+  const always = ["static", "types-and-tests", "scope", "ci-gate"];
   const byEvent = [
     "certify-create",
     "auto-changeset",
@@ -299,7 +309,7 @@ test("the gate requires what the scope selects and refuses everything else", () 
         ...Object.fromEntries(
           env.map((name) => {
             if (!name.endsWith("_RESULT")) return [name, selected];
-            const base = /^(SCOPE|STATIC|TYPES|WORKSPACE_TYPECHECK|AUTO_CHANGESET)_/u.test(name);
+            const base = /^(SCOPE|STATIC|TYPES|AUTO_CHANGESET)_/u.test(name);
             return [name, selected === "true" || base ? "success" : "skipped"];
           }),
         ),
@@ -350,4 +360,48 @@ test("every main run measures creation on every template, which versioning reads
   });
   // A docs-only pull request leaves creation out; its merge's main run still measures it.
   expect(scope("apps/docs/content/docs/index.mdx").full).toBe(false);
+});
+
+test("a change to documents alone leaves out the type-checks", () => {
+  for (const path of [
+    "AGENTS.md",
+    "README.md",
+    "docs/testing.md",
+    "openspec/PROGRESS.md",
+    ".changeset/auto-pr-1.md",
+  ])
+    expect({ path, code: scope(path).code }).toEqual({ path, code: false });
+  for (const path of [
+    "packages/relkit/src/index.ts",
+    "apps/docs/a.mdx",
+    ".agents/skills/a/SKILL.md",
+  ])
+    expect({ path, code: scope("AGENTS.md", path).code }).toEqual({ path, code: true });
+  expect(scope().code).toBe(true);
+  expect(ciScope(root, undefined).code).toBe(true);
+});
+
+test("the fast lane of a pull request keeps the base jobs and its own database job", () => {
+  const paths = ["packages/relkit/src/index.ts", "integrations/packages/mysql/src/providers.ts"];
+  const fast = fastLane(scope(...paths), paths);
+  expect(fast).toMatchObject({ full: false, benchmark: false, complete: false, core: false });
+  expect(fast).toMatchObject({ creation: false, quickstart: false, code: true });
+  expect(groups(fast)).toEqual(["mysql"]);
+  const release = {
+    headRef: RELEASE_BRANCH,
+    headRepository: "rel-kit/relkit",
+    repository: "rel-kit/relkit",
+    paths: ["CHANGELOG.md", "packages/relkit/package.json"],
+  };
+  const versionOnly = ciScope(root, release);
+  expect(fastLane(versionOnly, release.paths)).toEqual(versionOnly);
+});
+
+test("a push to main runs every job but the benchmark and the quickstart", () => {
+  const main = mainPush(ciScope(root, undefined));
+  expect(main).toMatchObject({ full: true, benchmark: false, quickstart: false });
+  expect(groups(main)).toEqual([...CI_GROUPS]);
+  expect(main.core).toBe(true);
+  // Every job on the workflow's own nightly and manual runs.
+  expect(read(".github/workflows/checks.yml")).toContain("schedule:");
 });

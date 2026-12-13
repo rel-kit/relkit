@@ -45,6 +45,12 @@ export const runBundleProcess = Effect.fn("Project.bundleProcess")(function* (
     ...external,
     ...HTTP_TRANSPORT_REQUIREMENTS.map((entry) => entry.package),
     "@relkit/langchain",
+    // The email engine: optional peers that only an application with an email installs and loads.
+    "react",
+    "react-dom",
+    "react-email",
+    // The PDF engine reads its WASM from its own folder, so it is installed, never bundled.
+    "takumi-pdf",
   ]);
   const optionalLeaves = [
     "relkit/runtime-hono/mcp",
@@ -73,7 +79,10 @@ export const runBundleProcess = Effect.fn("Project.bundleProcess")(function* (
       `--target=${runtime}`,
       "--format=esm",
       ...externals.map((name) => `--external=${name}`),
-      ...(development ? ["--sourcemap=inline"] : ["--minify", "--sourcemap=none"]),
+      // `--production` minifies and compiles JSX (email and PDF templates) for React's production
+      // runtime; `--minify` alone emits `jsxDEV`, which `react/jsx-dev-runtime` leaves undefined when
+      // the server runs with NODE_ENV=production. `--env=disable` keeps NODE_ENV read at run time.
+      ...(development ? ["--sourcemap=inline"] : ["--production", "--sourcemap=none"]),
       "--env=disable",
       ...(inventory === undefined ? [] : [`--metafile=${join(directory, inventory)}`]),
       ...(inventory === undefined

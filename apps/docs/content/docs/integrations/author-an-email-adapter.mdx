@@ -1,0 +1,152 @@
+---
+title: Author an email adapter
+description: Write an email adapter for a provider RelKit does not ship, run the email conformance suite against it, and add it to an app.
+type: how-to
+labs: true
+prerequisites:
+  - A package named `relkit-<name>` or `@<scope>/relkit-<name>`
+related:
+  - /docs/build/emails
+  - /docs/api/testing
+sidebar:
+  label: Authoring email adapters
+  icon: mail
+---
+
+Send RelKit emails through another provider. Prove it with the suite Resend, useSend and Amazon SES
+pass. Needs: a Bun package with `relkit` at the version you test against.
+
+The contract, `relkit/emails/provider`, is Labs: it can change in any release until emails move to
+Core.
+
+## 1. Copy the template [#copy-the-template]
+
+Copy [`templates/email-provider-starter`](https://github.com/rel-kit/relkit/tree/main/templates/email-provider-starter)
+and rename it. It is a working in-memory adapter with every operation.
+
+| File                        | Role                                                                        |
+| --------------------------- | --------------------------------------------------------------------------- |
+| `src/index.ts`              | Authoring entry: `starterEmail()` returns the descriptor. Data only.        |
+| `src/runtime.ts`            | Runtime entry: the adapter, and `runtimeIntegration` that creates it.       |
+| `src/http.ts`               | JSON calls over `fetch`; an answer outside 2xx throws `EmailProviderError`. |
+| `package.json`              | Both entries under `relkit.integration`, found without running them.        |
+| `tests/conformance.test.ts` | The email conformance suite, one test per case.                             |
+
+Check: `bun install && bun test` passes before you change anything.
+
+## 2. Map each option of send [#map-send]
+
+RelKit validates the input, renders HTML and text, picks the sender and maps failures. The adapter
+gets a finished `EmailMessage` and makes the provider's calls.
+
+| Operation   | Required | Capability | Does                                                    |
+| ----------- | -------- | ---------- | ------------------------------------------------------- |
+| `send`      | yes      |            | Sends one message. Returns `{ id }`.                    |
+| `sendBatch` | no       | `batch`    | One call, one result per item in order.                 |
+| `get`       | no       | `status`   | Returns `{ id, status, scheduledAt?, providerStatus }`. |
+| `update`    | no       | `update`   | Moves a scheduled email to a new `scheduledAt`.         |
+| `cancel`    | no       | `cancel`   | Stops a scheduled email.                                |
+
+Map `from`, `to`, `cc`, `bcc`, `replyTo`, `subject`, `html`, `text`, `headers`, `tags`,
+`attachments`, `idempotencyKey` and `scheduledAt` to the provider's fields. A field the provider has
+no place for is dropped; list it in the suite's `drops`.
+
+- `id` is yours. Opaque, and enough for your own `get`, `update` and `cancel`.
+- A provider error throws `EmailProviderError` with the HTTP status. A dropped connection throws
+  `fetch`'s own error.
+- Honour `context.signal`. A call it aborts must reject.
+- `get` maps the provider's word to one of `scheduled`, `queued`, `sent`, `delivered`, `bounced`,
+  `complained`, `canceled`, `failed` or `unknown`, and keeps the word in `providerStatus`.
+
+Check: a stub test per field, against a local HTTP server.
+
+## 3. Give every variable an option [#variables]
+
+Each variable the adapter reads needs an option that takes an environment binding. Without one, two
+entries of the adapter read the same variable, so an app cannot declare both. Resend's:
+
+<include
+  source="integrations/packages/resend/src/resend.ts#variables"
+  lang="ts"
+  meta='title="src/resend.ts"'
+>
+  /_snippets/source/integrations/packages/resend/src/resend--variables.ts
+</include>
+
+A secret option takes `env.secret(...)` only, so no key lands in the graph.
+
+Check: `providers: { email: myAdapter(), news: myAdapter({ apiKey: env.secret("NEWS_KEY") }) }`
+starts, and each entry authenticates with its own key.
+
+## 4. Declare capabilities [#capabilities]
+
+<include
+  source="templates/email-provider-starter/src/index.ts#capabilities"
+  lang="ts"
+  meta='title="src/index.ts"'
+>
+  /_snippets/source/templates/email-provider-starter/src/index--capabilities.ts
+</include>
+
+Declare only what the provider's API does. The client of each email is typed by it: a missing
+operation is a type error that names the entry, the adapter and the capability.
+
+| Capability    | Switches on                                                                 |
+| ------------- | --------------------------------------------------------------------------- |
+| `schedule`    | `scheduledAt` on `send`                                                     |
+| `update`      | `update(id, { scheduledAt })`                                               |
+| `cancel`      | `cancel(id)`                                                                |
+| `status`      | `get(id)`                                                                   |
+| `idempotency` | `idempotencyKey` on `send`                                                  |
+| `batch`       | `sendBatch`, with `max` and whether items take attachments or `scheduledAt` |
+
+Options only your provider has go in one type, passed as `provider: { ... }` on `send`:
+
+<include
+  source="templates/email-provider-starter/src/index.ts#extras"
+  lang="ts"
+  meta='title="src/index.ts"'
+>
+  /_snippets/source/templates/email-provider-starter/src/index--extras.ts
+</include>
+
+## 5. Run the conformance suite [#run-the-conformance-suite]
+
+<include
+  source="templates/email-provider-starter/tests/conformance.test.ts#harness"
+  lang="ts"
+  meta='title="tests/conformance.test.ts"'
+>
+  /_snippets/source/templates/email-provider-starter/tests/conformance.test--harness.ts
+</include>
+
+Each case passes, fails or is not applicable. A capability you do not declare is not applicable; a
+declared operation you did not implement, or the reverse, fails.
+
+Check: `bun test`, then `bun run build` and `bun pm pack`.
+
+## 6. Add it to an app [#add-to-an-app]
+
+```ts illustrative="true" title="relkit.config.ts"
+import { defineApp, defineEnv } from "relkit/config";
+import { myEmail } from "relkit-my-email";
+
+export default defineApp({
+  env: defineEnv({}),
+  providers: { email: myEmail() },
+});
+```
+
+`relkit dev` sends to the local outbox. `relkit dev --send-emails` and `relkit start` send through
+the adapter.
+
+## Good to know
+
+- A first-party adapter also needs a row in the CLI's table of email providers, its page under
+  `docs/integrations` with a capability table, a Labs row in the maturity table, and a changeset.
+- Prepared providers (Postmark, SendGrid, Mailgun, Brevo) have a sheet with every name and field
+  fixed: [`docs/specs/email-adapters`](https://github.com/rel-kit/relkit/tree/main/docs/specs/email-adapters).
+- No provider SDK. Call the API with `fetch`.
+- Store or service instead: [Author a provider](/docs/integrations/author-a-provider).
+
+<include>/_snippets/generated/related/docs-integrations-author-an-email-adapter.mdx</include>

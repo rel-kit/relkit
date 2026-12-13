@@ -84,7 +84,7 @@ async function assertReleaseMetadata(fixture: string) {
   const cli = JSON.parse(await readFile(join(fixture, "packages/cli/package.json"), "utf8"));
   expect(cli.files).toEqual(["dist", "editor"]);
   const wrapper = JSON.parse(await readFile(join(fixture, "packages/relkit/package.json"), "utf8"));
-  expect(wrapper.files).toEqual(["dist", "docs"]);
+  expect(wrapper.files).toEqual(["assets", "dist", "docs"]);
   expect(wrapper.dependencies["create-relkit"]).toBeUndefined();
   expect(wrapper.dependencies["@relkit/cli"]).toBeUndefined();
   const generator = JSON.parse(

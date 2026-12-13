@@ -102,6 +102,8 @@ export function dependencyKind(category: string): string {
         buckets: "bucket",
         cache: "cache",
         agents: "agent",
+        emails: "email",
+        pdfs: "pdf",
       } as Record<string, string>
     )[category] ?? "unknown"
   );

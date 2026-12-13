@@ -26,6 +26,18 @@ const integrationAreas: ReadonlyMap<string, ReadonlySet<string>> = new Map([
   ["@relkit/mongodb", new Set(["database"])],
   ["@relkit/langchain", new Set(["functions", "invocation", "schema", "tools"])],
   ["@relkit/ai-sdk", new Set(["schema", "tools"])],
+  // The email adapters implement the provider contract of `relkit/emails/provider`.
+  ["@relkit/resend", new Set(["emails"])],
+  ["@relkit/usesend", new Set(["emails"])],
+  ["@relkit/ses", new Set(["emails"])],
+]);
+
+/** The email engine's packages, which only `relkit/emails` loads (lazily) and `relkit/pdfs` may
+ * share React with. Importing `relkit/functions` or `relkit/config` loads none of them. */
+const emailEnginePackages: ReadonlyMap<string, ReadonlySet<string>> = new Map([
+  ["react", new Set(["relkit/emails", "relkit/pdfs"])],
+  ["react-dom", new Set(["relkit/emails"])],
+  ["react-email", new Set(["relkit/emails"])],
 ]);
 
 /**
@@ -43,6 +55,15 @@ export function areaViolation(
   dependency: string,
 ): { rule: string; message: string } | undefined {
   if (!file.includes("/src/")) return undefined;
+  if (owner.startsWith("relkit") && ownerPath === "packages/relkit") {
+    const engine = dependency.startsWith("@react-email/") ? "@react-email" : dependency;
+    const allowed = emailEnginePackages.get(engine);
+    if (engine === "@react-email" || (allowed !== undefined && !allowed.has(owner)))
+      return {
+        rule: "email-engine-import",
+        message: `${owner} imports the email engine package "${dependency}"; only relkit/emails loads it`,
+      };
+  }
   if (owner === "relkit/engine" && dependency === "relkit/providers-local")
     return {
       rule: "engine-local-provider-import",

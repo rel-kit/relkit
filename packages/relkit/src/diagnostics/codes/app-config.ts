@@ -13,8 +13,8 @@ export const appConfigCodes = [
     code: "RELKIT_APP_STORE_REQUIRED",
     title: "A feature needs a store the application does not declare",
     happened:
-      "A feature uses a store that no `defineApp` entry provides: a cache, channel or agent state needs `cache`, a bucket needs `storage`, a durable event function or a job needs a Postgres `database` (a job may use a job service in `providers` instead), a database service without `client` needs `database`, and an agent without its own model needs a model in `providers`. No local provider stands in for a missing store, so `relkit dev` and `relkit build` stop too. An event with no durable function and an ephemeral event function need no store.",
-    fix: 'Add the entry the message names, such as `cache: { default: redis() }` or `database: { default: postgres() }`. For an event function that may lose deliveries, `delivery: "ephemeral"` needs no store.',
+      "A feature uses a store that no `defineApp` entry provides: a cache, channel or agent state needs `cache`, a bucket needs `storage`, a durable event function or a job needs a Postgres `database` (a job may use a job service in `providers` instead), a database service without `client` needs `database`, and an agent without its own model needs a model in `providers`. No local provider stands in for a missing store, so `relkit dev` and `relkit build` stop too. An event with no durable function and an ephemeral event function need no store. An email needs an email entry in `providers` only in the production check: `relkit dev` and tests store emails in the local outbox.",
+    fix: 'Add the entry the message names, such as `cache: { default: redis() }` or `database: { default: postgres() }`. For an event function that may lose deliveries, `delivery: "ephemeral"` needs no store. For an email, add an email entry such as `providers: { email: resend() }`.',
   },
   {
     code: "RELKIT_JOBS_SERVICE_SELECTED",
@@ -22,6 +22,13 @@ export const appConfigCodes = [
     happened:
       "A job service in `providers`, such as `inngest()`, takes every job that names no connection, and the application also has a Postgres `database` entry. Those jobs and their schedules run on the job service; runs already stored in Postgres stay there. `relkit check` and startup print this as information, not as a warning.",
     fix: 'Nothing, if the job service should run them. A job that must stay on the database names it, such as `connection: "default"`.',
+  },
+  {
+    code: "RELKIT_EMAIL_LOCAL_OUTBOX",
+    title: "Emails go to the local outbox in development",
+    happened:
+      "The application defines an email. `relkit dev` stores every email in the local outbox and sends none, with or without an email entry in `providers`. `relkit check` and startup in development print this as information, not as a warning, and name the entry `--send-emails` would use.",
+    fix: "Nothing, if development should not send. To send for real, add an email entry such as `providers: { email: resend() }` and run `relkit dev --send-emails`.",
   },
   {
     code: "RELKIT_PROVIDER_ENV_MISSING",

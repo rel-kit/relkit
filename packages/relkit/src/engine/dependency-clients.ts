@@ -21,6 +21,8 @@ import {
   dependencyIdFromClient,
   edgeKinds,
 } from "./dependency-identity.js";
+import { createEmailDependencyClient } from "./email-dependency.js";
+import { createPdfDependencyClient } from "./pdf-dependency.js";
 import { createEventDependencyClient } from "./event-client.js";
 import { createJobDependencyClient } from "./job-client.js";
 import { createTaskDependencyClient } from "./task-client.js";
@@ -96,6 +98,10 @@ export function createClient(
         ...(options.onOperation === undefined ? {} : { onOperation: options.onOperation }),
       });
     }
+    case "emails":
+      return createEmailDependencyClient(name, source, options);
+    case "pdfs":
+      return createPdfDependencyClient(name, source, options);
     case "cache":
       return createCacheDependencyClient(
         name,

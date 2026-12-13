@@ -72,6 +72,8 @@
       "relkit/diagnostics/codes": ["../../packages/relkit/src/diagnostics/codes/index.ts"],
       "relkit/engine": ["../../packages/relkit/src/engine/index.ts"],
       "relkit/engine/server-runtime": ["../../packages/relkit/src/engine/server-runtime.ts"],
+      "relkit/emails": ["../../packages/relkit/src/app/emails.ts"],
+      "relkit/emails/provider": ["../../packages/relkit/src/emails/provider.ts"],
       "relkit/events": ["../../packages/relkit/src/app/events.ts"],
       "relkit/events/effect": ["../../packages/relkit/src/events/effect.ts"],
       "relkit/functions": ["../../packages/relkit/src/app/functions.ts"],
@@ -104,6 +106,7 @@
       ],
       "relkit/observability/telemetry": ["../../packages/relkit/src/observability/telemetry.ts"],
       "relkit/openapi": ["../../packages/relkit/src/openapi/index.ts"],
+      "relkit/pdfs": ["../../packages/relkit/src/app/pdfs.ts"],
       "relkit/provider": ["../../packages/relkit/src/provider/index.ts"],
       "relkit/provider/dependencies": [
         "../../packages/relkit/src/provider/dependency-preflight.service.ts"
@@ -165,6 +168,7 @@
       "@relkit/s3": ["../../integrations/packages/s3/src/index.ts"],
       "@orpc/contract": ["../../packages/client/node_modules/@orpc/contract/dist/index.d.ts"],
       "effect": ["../../packages/relkit/node_modules/effect/dist/index.d.ts"],
+      "zod": ["../../packages/relkit/node_modules/zod"],
       "better-auth": ["../../packages/better-auth/node_modules/better-auth/dist/index.d.mts"]
     },
     "types": ["bun"]

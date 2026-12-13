@@ -10,6 +10,11 @@ import ts from "../typescript-parser.js";
 import { SourceResolution } from "./source-resolution.service.js";
 import { sourceModuleReferences } from "./source-module-references.js";
 import { allowedSourceDependency } from "./normalize-boundary-policy.js";
+import {
+  allowedTemplateDependency,
+  isTemplateSource,
+  templateBoundarySuggestion,
+} from "./normalize-boundary-templates.js";
 import type { NormalizedDescriptor, NormalizationWork } from "./normalize-types.js";
 import type { SourceModuleReference } from "./source-resolution.types.js";
 import { observeCompiler } from "./observability.js";
@@ -30,7 +35,8 @@ export const validateBoundarySourceEffect = Effect.fn("Compiler.validateBoundary
     services: ReadonlyMap<string, NormalizedDescriptor>,
   ) {
     const from = applicationSourceLayer(layout, source.fileName);
-    if (from.kind === "tooling" || from.kind === "unowned") return;
+    const template = isTemplateSource(from, source.fileName);
+    if (!template && (from.kind === "tooling" || from.kind === "unowned")) return;
     const resolver = yield* SourceResolution;
     for (const reference of sourceModuleReferences(source)) {
       if (reference.specifier === undefined) {
@@ -45,9 +51,13 @@ export const validateBoundarySourceEffect = Effect.fn("Compiler.validateBoundary
         continue;
       }
       const target = applicationSourceLayer(layout, resolved.file);
-      if (!allowedSourceDependency(from, target, resolved.file)) {
-        const suggestion =
-          target.kind === "service"
+      const allowed = template
+        ? allowedTemplateDependency(target, resolved.file)
+        : allowedSourceDependency(from, target, resolved.file);
+      if (!allowed) {
+        const suggestion = template
+          ? templateBoundarySuggestion(work.descriptors, resolved.file)
+          : target.kind === "service"
             ? `Use ${target.service.boundary}.`
             : "Move application support to Platform or the owning service.";
         boundaryFailure(work, source, reference, resolved.file, suggestion);

@@ -41,6 +41,8 @@ const rules: Readonly<Record<DescriptorKind, KindRule>> = {
   channel: { directory: "channels", suffix: ".channel.ts" },
   constants: { directory: "constants", suffix: ".constants.ts" },
   prompt: { directory: "prompts", suffix: ".prompt.ts" },
+  email: { directory: "emails", suffix: ".email.ts" },
+  pdf: { directory: "pdfs", suffix: ".pdf.ts" },
 };
 
 /**

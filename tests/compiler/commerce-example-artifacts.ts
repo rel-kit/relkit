@@ -44,6 +44,7 @@ function assertRuntimeIntegrations(run: FixtureCompilation): void {
     ["agent-state", "redis-agent-state", "@relkit/redis"],
     ["bucket", "s3", "@relkit/s3"],
     ["cache", "redis", "@relkit/redis"],
+    ["email", "resend", "@relkit/resend"],
     ["job", "inngest", "@relkit/inngest"],
     ["realtime", "redis-realtime", "@relkit/redis"],
     ["telemetry", "otlp", "@relkit/otlp"],

@@ -28,6 +28,8 @@ A running `relkit dev` session writes a private descriptor to `.relkit/connectio
 | GET    | `/_relkit/bridge/v1/handshake`                    | protocol 1 | Bridge      | [1]            | Prove the session's project, session and generation identity                 |
 | GET    | `/_relkit/bridge/v1/records`                      | protocol 1 | Bridge      | [1]            | Read buffered logs, requests and spans after a cursor (`?after=`)            |
 | GET    | `/_relkit/v1`                                     | v1         | Application | [2]            | List the API's capabilities and endpoint paths                               |
+| POST   | `/_relkit/v1/actions/emails/:id/render`           | v1         | Application | [2]            | Render an email with an input                                                |
+| POST   | `/_relkit/v1/actions/emails/:id/send`             | v1         | Application | [2]            | Send a test of an email to one recipient, once confirmed                     |
 | POST   | `/_relkit/v1/actions/events/:id/cancel`           | v1         | Application | [2]            | Cancel a pending event delivery                                              |
 | POST   | `/_relkit/v1/actions/events/:id/publish`          | v1         | Application | [2]            | Publish an event with a payload                                              |
 | POST   | `/_relkit/v1/actions/events/:id/replay`           | v1         | Application | [2]            | Deliver a recorded publication to its consumers again                        |
@@ -36,6 +38,7 @@ A running `relkit dev` session writes a private descriptor to `.relkit/connectio
 | POST   | `/_relkit/v1/actions/jobs/:id/cancel`             | v1         | Application | [2]            | Cancel a job instance                                                        |
 | POST   | `/_relkit/v1/actions/jobs/:id/retry`              | v1         | Application | [2]            | Retry a dead-lettered job instance                                           |
 | POST   | `/_relkit/v1/actions/jobs/:id/trigger`            | v1         | Application | [2]            | Start a run of a job with an input                                           |
+| POST   | `/_relkit/v1/actions/pdfs/:id/render`             | v1         | Application | [2]            | Render a PDF with an input, at its page size or a preview size               |
 | POST   | `/_relkit/v1/actions/tools/:id/approval`          | v1         | Application | [2]            | Approve or deny a pending tool call                                          |
 | POST   | `/_relkit/v1/actions/tools/:id/approve`           | v1         | Application | [2]            | Approve a pending tool call                                                  |
 | POST   | `/_relkit/v1/actions/tools/:id/deny`              | v1         | Application | [2]            | Deny a pending tool call                                                     |
@@ -51,6 +54,8 @@ A running `relkit dev` session writes a private descriptor to `.relkit/connectio
 | GET    | `/_relkit/v1/descriptors`                         | v1         | Application | [2]            | List descriptors                                                             |
 | GET    | `/_relkit/v1/descriptors/:id`                     | v1         | Application | [2]            | Read one of descriptors by `:id`                                             |
 | GET    | `/_relkit/v1/diagnostics`                         | v1         | Application | [2]            | Read the active generation's diagnostics                                     |
+| GET    | `/_relkit/v1/emails`                              | v1         | Application | [2]            | List emails                                                                  |
+| GET    | `/_relkit/v1/emails/:id`                          | v1         | Application | [2]            | Read one of emails by `:id`                                                  |
 | GET    | `/_relkit/v1/env`                                 | v1         | Application | [2]            | Read environment variable declarations and their status, without values      |
 | GET    | `/_relkit/v1/errors`                              | v1         | Application | [2]            | List errors                                                                  |
 | GET    | `/_relkit/v1/errors/:id`                          | v1         | Application | [2]            | Read one of errors by `:id`                                                  |
@@ -85,6 +90,8 @@ A running `relkit dev` session writes a private descriptor to `.relkit/connectio
 | GET    | `/_relkit/v1/logs/:cursor`                        | v1         | Inspector   | [3]            | Read one of logs by `:cursor`                                                |
 | GET    | `/_relkit/v1/middlewares`                         | v1         | Application | [2]            | List middlewares                                                             |
 | GET    | `/_relkit/v1/middlewares/:id`                     | v1         | Application | [2]            | Read one of middlewares by `:id`                                             |
+| GET    | `/_relkit/v1/pdfs`                                | v1         | Application | [2]            | List pdfs                                                                    |
+| GET    | `/_relkit/v1/pdfs/:id`                            | v1         | Application | [2]            | Read one of pdfs by `:id`                                                    |
 | GET    | `/_relkit/v1/providers`                           | v1         | Application | [2]            | List providers                                                               |
 | GET    | `/_relkit/v1/providers/:id`                       | v1         | Application | [2]            | Read one of providers by `:id`                                               |
 | GET    | `/_relkit/v1/requests`                            | v1         | Inspector   | [3]            | List requests                                                                |
@@ -103,6 +110,8 @@ A running `relkit dev` session writes a private descriptor to `.relkit/connectio
 | GET    | `/_relkit/v1/runtime/cache/:id`                   | v1         | Application | [2]            | Read one of runtime cache by `:id`                                           |
 | GET    | `/_relkit/v1/runtime/cache/:id/keys`              | v1         | Application | [2]            | Read one of runtime cache keys by `:id`                                      |
 | GET    | `/_relkit/v1/runtime/cache/:id/keys/value`        | v1         | Application | [2]            | Read one of runtime cache keys value by `:id`                                |
+| GET    | `/_relkit/v1/runtime/emails/:id/destination`      | v1         | Application | [2]            | Read where a test send of an email goes                                      |
+| GET    | `/_relkit/v1/runtime/emails/outbox`               | v1         | Application | [2]            | Read the emails the local outbox holds                                       |
 | GET    | `/_relkit/v1/runtime/events`                      | v1         | Application | [2]            | List runtime events                                                          |
 | GET    | `/_relkit/v1/runtime/events/:id`                  | v1         | Application | [2]            | Read one of runtime events by `:id`                                          |
 | GET    | `/_relkit/v1/runtime/functions`                   | v1         | Application | [2]            | List runtime functions                                                       |

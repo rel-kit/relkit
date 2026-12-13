@@ -80,10 +80,11 @@ function observed(stage: CheckStage, handedOn: () => void): CheckStage {
  * Formats stable project-check diagnostics.
  * @param result - Complete check result.
  * @returns Lazy human output with the checked project's actual source authority; a check that
- *   passed prints its warnings above the line that names the checked project.
+ *   passed prints its warnings and information lines, such as where emails go in development,
+ *   above the line that names the checked project.
  */
 function formatCheckResult(result: CheckResult) {
-  if (result.ok) return withWarnings(result, `Checked ${result.projectRoot}`);
+  if (result.ok) return withWarnings(result, `Checked ${result.projectRoot}`, true);
   return formatDiagnosticsEffect(result.diagnostics, { projectRoot: result.projectRoot }).pipe(
     Effect.map((text) => text || "Application check failed."),
   );
@@ -106,10 +107,13 @@ function formatBuildResult(result: BuildResult) {
  * Prints the warnings of a successful check or build above its final line.
  * @param result - A successful result and its diagnostics.
  * @param last - The line that names what was checked or built.
+ * @param information - Whether information lines print beside the warnings.
  * @returns Lazy human output.
  */
-function withWarnings(result: CheckResult | BuildResult, last: string) {
-  const warnings = result.diagnostics.filter(({ severity }) => severity === "warning");
+function withWarnings(result: CheckResult | BuildResult, last: string, information = false) {
+  const warnings = result.diagnostics.filter(
+    ({ severity }) => severity === "warning" || (information && severity === "info"),
+  );
   if (warnings.length === 0) return Effect.succeed(last);
   return formatDiagnosticsEffect(warnings, { projectRoot: result.projectRoot }).pipe(
     Effect.map((text) => (text ? `${text}\n${last}` : last)),

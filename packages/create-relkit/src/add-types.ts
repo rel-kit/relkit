@@ -21,13 +21,26 @@ export const ADD_KINDS = [
   "inspector",
   "jobs",
   "events",
+  "email",
+  "pdf",
+  "pdf-block",
 ] as const;
 /** Supported relkit add artifact discriminant. */
 export type AddKind = (typeof ADD_KINDS)[number];
 /** Artifact kinds that can be included in a generic service scaffold. */
 export type ServiceInclude = Exclude<
   AddKind,
-  "service" | "database" | "auth" | "inspector" | "jobs" | "events" | "middleware" | "transform"
+  | "service"
+  | "database"
+  | "auth"
+  | "inspector"
+  | "jobs"
+  | "events"
+  | "middleware"
+  | "transform"
+  | "email"
+  | "pdf"
+  | "pdf-block"
 >;
 /** Provider a `relkit add jobs` or `relkit add events` request selects. */
 export type DurableProvider = "postgres";
@@ -124,7 +137,31 @@ export type AddRequest =
       readonly kind: "jobs" | "events";
       readonly provider: DurableProvider;
       readonly profile?: string;
-    });
+    })
+  /**
+   * An email descriptor and its template; `provider` adds the email entry when none exists.
+   * @experimental Emails are Labs and can change in any release.
+   */
+  | NamedRequest<"email", TemplateChoice & { provider?: string }>
+  /**
+   * A PDF descriptor and its template.
+   * @experimental PDFs are Labs and can change in any release.
+   */
+  | NamedRequest<"pdf", TemplateChoice>
+  /**
+   * A pdfcn block copied under `src/templates/pdfs/blocks/`; `overwrite` replaces files that exist.
+   * @experimental PDFs are Labs and can change in any release.
+   */
+  | NamedRequest<"pdf-block", { overwrite: boolean }>;
+/**
+ * How an email or a PDF gets its template when the file of its name exists: `template` names
+ * another file to create, and `shareTemplate` uses the existing one.
+ * @experimental Emails and PDFs are Labs and can change in any release.
+ */
+export interface TemplateChoice {
+  readonly template?: string;
+  readonly shareTemplate?: boolean;
+}
 /** Stable warning category and user-facing message retained in plans and results. */
 export interface ScaffoldWarning {
   readonly code: string;
@@ -152,6 +189,8 @@ export interface ScaffoldPlan {
   readonly profiles: readonly Readonly<{ capability: string; name: string }>[];
   readonly warnings: readonly ScaffoldWarning[];
   readonly nextSteps: readonly string[];
+  /** Lines the result states beside its changes, such as which email entry is used. */
+  readonly notes?: readonly string[];
 }
 /** Public result of the requested post-mutation project check. */
 export type ScaffoldVerification =
@@ -169,6 +208,8 @@ export interface AddResult {
   readonly warnings: readonly ScaffoldWarning[];
   readonly verification: ScaffoldVerification;
   readonly nextSteps: readonly string[];
+  /** Lines the result states beside its changes, such as which email entry is used. */
+  readonly notes?: readonly string[];
 }
 /** Stable public diagnostic codes for scaffold failure categories. */
 export const ADD_FAILURE_CODES = Object.freeze({
@@ -179,6 +220,10 @@ export const ADD_FAILURE_CODES = Object.freeze({
   installation: "RELKIT_ADD_INSTALLATION_FAILED",
   validation: "RELKIT_ADD_VALIDATION_FAILED",
   cancellation: "RELKIT_ADD_CANCELLED",
+  /** A flat-layout service at `src/templates` holds the folder emails and PDFs need. */
+  templatesFolderTaken: "RELKIT_TEMPLATES_FOLDER_TAKEN",
+  /** The pdfcn registry could not be read at the revision the CLI records. */
+  pdfBlockRegistry: "RELKIT_PDF_BLOCK_REGISTRY_UNREACHABLE",
 } as const);
 /** Stable public diagnostic category of AddScaffoldError. */
 export type AddFailureCode = (typeof ADD_FAILURE_CODES)[keyof typeof ADD_FAILURE_CODES];

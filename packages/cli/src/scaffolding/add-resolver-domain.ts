@@ -32,6 +32,7 @@ const NAMELESS_KINDS: ReadonlySet<AddKind> = new Set([
   "inspector",
   "jobs",
   "events",
+  "pdf-block",
 ]);
 
 /**
@@ -50,6 +51,7 @@ export const resolveDomainOptionsEffect = Effect.fn("AddResolution.resolveDomain
     GeneratorPrompt | GeneratorFileSystem
   > {
     const kind = state.parsed.kind;
+    if (kind === "pdf-block") yield* pdfBlockNameEffect(state, discovery.projectRoot);
     if (!NAMELESS_KINDS.has(kind)) {
       yield* ensureNameEffect(state);
     }
@@ -86,6 +88,7 @@ export function resolveDomainOptions(
   );
 }
 
+import { pdfBlockNameEffect } from "./add-resolver-templates.js";
 import {
   promptTextEffect,
   ensureNameEffect,

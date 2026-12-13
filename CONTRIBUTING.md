@@ -88,9 +88,15 @@ Pre-release and patched dependencies are listed with an owner and an exit plan i
 
 ## What CI runs
 
-A pull request runs the jobs its paths can affect, and `main` runs every job.
-`scripts/ci-scope-table.ts` maps paths to jobs; a path in no row selects every job. Add a row only
-when nothing a left-out job runs reads the path, and a job only with its condition on the scope.
+A pull request runs a fast lane in about five minutes: the static checks, the type-checks and the
+focused tests, plus the workflow checks or a database job when it changes their paths. A change to
+root Markdown files, `docs/` or `openspec/` alone leaves out the workspace type-check and the
+focused tests. Add the `ci:full` label to run every job your paths can affect. `main` runs every
+job after the merge but the development-loop benchmark and the contributor quickstart, which run
+nightly.
+`scripts/ci-scope-table.ts` maps paths to jobs, and the `ci:full` run follows it; a path in no row
+selects every job. Add a row only when nothing a left-out job runs reads the path, and a job only
+with its condition on the scope.
 `bun scripts/ci-local.ts` runs the jobs every pull request runs on your machine, and `--full` the same
 selection as CI.
 

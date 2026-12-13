@@ -32,6 +32,8 @@ import {
   renderTransformEffect,
 } from "./render-routes.js";
 import { renderServiceEffect } from "./render-service.js";
+import { renderEmailEffect, renderPdfEffect } from "./render-templates.js";
+import { renderPdfBlockEffect } from "./render-pdf-block.js";
 
 /** Inspects a project and produces one complete, conflict-checked add plan. */
 
@@ -113,6 +115,7 @@ const planDiscoveredRequest = Effect.fn("ScaffoldPlanning.planDiscovered")(funct
   else if (request.kind === "inspector") yield* renderInspectorEffect(builder, request);
   else if (request.kind === "jobs" || request.kind === "events")
     yield* renderDurableProviderEffect(builder, request);
+  else if (request.kind === "pdf-block") yield* renderPdfBlockEffect(builder, request);
   else {
     const target = yield* resolveDomainEffect(builder);
     if (request.kind === "function")
@@ -132,6 +135,8 @@ const planDiscoveredRequest = Effect.fn("ScaffoldPlanning.planDiscovered")(funct
     else if (request.kind === "agent") yield* renderAgentEffect(builder, target, request);
     else if (request.kind === "constants")
       yield* renderConstantsEffect(builder, target, request.name);
+    else if (request.kind === "email") yield* renderEmailEffect(builder, target, request);
+    else if (request.kind === "pdf") yield* renderPdfEffect(builder, target, request);
   }
   return yield* builder.finishEffect();
 });

@@ -58,6 +58,8 @@ function host(options: { edges: readonly Edge[]; registry?: object; ready?: bool
     const authRequestStorage = { getStore: () => undefined, run: (_auth, run) => run() };
     const runtimeState = () => runtimeOwner.snapshot();
     const targetFor = () => undefined, createDependencySources = () => ({});
+    // The database source runs beside the invocation source; this host has no database service.
+    const withDatabaseSessions = (_request, run) => run();
     ${SERVER_RUNTIME_SUPPORT_SOURCE}
     ${SERVER_INVOCATION_SOURCE}
     ${inspectorEndpointsSource({ maxPreviewBytes: 1024 } as never).replace("installInspectorEndpoints(app,", "module.installInspectorEndpoints(app,")}

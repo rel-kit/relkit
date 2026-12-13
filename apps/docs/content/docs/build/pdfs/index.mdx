@@ -1,0 +1,89 @@
+---
+title: PDFs
+description: Render a PDF from a React template in a function, attach it to an email or store it in a bucket, with no browser.
+type: overview
+labs: true
+related:
+  - /docs/api/pdfs
+  - /docs/build/emails
+sidebar:
+  icon: file-text
+---
+
+Render a PDF from a template in a function. No browser: `takumi-pdf` draws it.
+
+## Scaffold a PDF [#scaffold-a-pdf]
+
+```sh title="Terminal — application root"
+bun run relkit add pdf invoice --service orders
+```
+
+Writes `src/services/orders/pdfs/invoice.pdf.ts` and `src/templates/pdfs/invoice.tsx`.
+`service.ts` stays as it is. Flags: [`relkit add pdf`](/docs/api/cli#relkit-add-pdf-name).
+
+<include
+  source="apps/docs/examples/pdfs/invoice.pdf.ts#descriptor"
+  lang="ts"
+  meta='title="src/services/orders/pdfs/invoice.pdf.ts"'
+>
+  /_snippets/source/apps/docs/examples/pdfs/invoice.pdf--descriptor.ts
+</include>
+
+The template styles HTML elements with the `tw` prop. `Footer` is optional:
+
+<include
+  source="apps/docs/examples/pdfs/invoice.tsx"
+  lang="tsx"
+  meta='title="src/templates/pdfs/invoice.tsx"'
+>
+  /_snippets/source/apps/docs/examples/pdfs/invoice.tsx
+</include>
+
+A function lists the PDF in `dependencies.pdfs` and renders it:
+
+<include
+  source="apps/docs/examples/pdfs/store-invoice.function.ts#render"
+  lang="ts"
+  meta='title="src/services/orders/functions/store-invoice.function.ts"'
+>
+  /_snippets/source/apps/docs/examples/pdfs/store-invoice.function--render.ts
+</include>
+
+| Option     | Does                                                                                      |
+| ---------- | ----------------------------------------------------------------------------------------- |
+| `id`       | Stable id. The template types its props with it.                                          |
+| `input`    | A Standard Schema. Types the props, `filename` and `render`.                              |
+| `size`     | Page size: `a3`, `a4`, `a5`, `b4`, `b5`, `jis-b4`, `jis-b5`, `ledger`, `legal`, `letter`. |
+| `filename` | Text, or a function of the input.                                                         |
+| `examples` | Named inputs. The Inspector loads the first.                                              |
+| `template` | Another template's name, when it differs from the file name.                              |
+
+`render(input)` returns `{ bytes, filename, contentType: "application/pdf" }`. It goes into an
+email's `attachments` as it is: [Send an email](/docs/build/emails/send).
+
+## Set up [#pre-setup]
+
+The first `relkit add pdf` installs `react` and `takumi-pdf` at `0.22.2`, adds `@types/react` and
+makes the [three `tsconfig.json` edits](/docs/build/emails/templates#tsconfig). An app with no PDF
+needs none of them.
+
+## What you can do
+
+| Task                                | Page                                                  |
+| ----------------------------------- | ----------------------------------------------------- |
+| Use your fonts and images           | [Fonts and images](/docs/build/pdfs/fonts-and-images) |
+| Share headers and pdfcn blocks      | [Blocks](/docs/build/pdfs/blocks)                     |
+| See it in the Inspector             | [Preview](/docs/build/pdfs/preview)                   |
+| Share a template layout with emails | [Templates](/docs/build/emails/templates)             |
+
+## Good to know [#limits]
+
+- PDFs are Labs: the API can change in any release.
+- A PDF has a fixed page size. The content does not reflow like HTML.
+- `takumi-pdf` must be exactly `0.22.2`. Missing or another version: `relkit check`, `relkit build`
+  and the server stop with [`RELKIT_PDF_ENGINE_MISSING`](/docs/errors/relkit-pdf-engine-missing),
+  naming both versions.
+- A theme is an input field: name it `theme`. The Inspector's dark toggle sets it.
+- Each render is a `relkit.pdf.render` span with `relkit.pdf.id` and `relkit.pdf.size`.
+
+<include>/_snippets/generated/related/docs-build-pdfs-index.mdx</include>

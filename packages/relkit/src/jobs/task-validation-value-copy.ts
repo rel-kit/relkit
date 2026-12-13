@@ -27,6 +27,8 @@ export function copyDependencies<Dependencies extends TaskDependencies>(
     agents: "agent",
     buckets: "bucket",
     cache: "cache",
+    emails: "email",
+    pdfs: "pdf",
   } as const;
   if (Object.keys(value).some((category) => !(category in kinds))) {
     throw new TypeError("Task dependencies contain an unsupported category");

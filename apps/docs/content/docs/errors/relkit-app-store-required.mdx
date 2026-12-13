@@ -13,11 +13,11 @@ sidebar:
 
 ## What happened
 
-A feature uses a store that no `defineApp` entry provides: a cache, channel or agent state needs `cache`, a bucket needs `storage`, a durable event function or a job needs a Postgres `database` (a job may use a job service in `providers` instead), a database service without `client` needs `database`, and an agent without its own model needs a model in `providers`. No local provider stands in for a missing store, so `relkit dev` and `relkit build` stop too. An event with no durable function and an ephemeral event function need no store.
+A feature uses a store that no `defineApp` entry provides: a cache, channel or agent state needs `cache`, a bucket needs `storage`, a durable event function or a job needs a Postgres `database` (a job may use a job service in `providers` instead), a database service without `client` needs `database`, and an agent without its own model needs a model in `providers`. No local provider stands in for a missing store, so `relkit dev` and `relkit build` stop too. An event with no durable function and an ephemeral event function need no store. An email needs an email entry in `providers` only in the production check: `relkit dev` and tests store emails in the local outbox.
 
 ## What to do
 
-Add the entry the message names, such as `cache: { default: redis() }` or `database: { default: postgres() }`. For an event function that may lose deliveries, `delivery: "ephemeral"` needs no store.
+Add the entry the message names, such as `cache: { default: redis() }` or `database: { default: postgres() }`. For an event function that may lose deliveries, `delivery: "ephemeral"` needs no store. For an email, add an email entry such as `providers: { email: resend() }`.
 
 Reported by `@relkit/cli`, `relkit/diagnostics`.
 

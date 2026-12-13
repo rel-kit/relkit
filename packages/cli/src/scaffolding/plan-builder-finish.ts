@@ -37,6 +37,7 @@ export function finishPlannedRequest(
         ),
         warnings: Object.freeze([...state.warnings.values()]),
         nextSteps: Object.freeze([...state.nextSteps]),
+        ...(state.notes.size === 0 ? {} : { notes: Object.freeze([...state.notes]) }),
       });
     }),
   );

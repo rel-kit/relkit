@@ -1,0 +1,48 @@
+---
+title: Handle a failed email
+description: Return the declared email errors from a function, read why a provider call failed and decide when a retry is safe.
+type: how-to
+labs: true
+related:
+  - /docs/api/emails
+  - /docs/build/services/errors
+sidebar:
+  label: Failures
+  icon: triangle-alert
+---
+
+Return a failed send as a declared error, and retry only when it is safe.
+
+<include
+  source="apps/docs/examples/emails/send-receipt.function.ts#failures"
+  lang="ts"
+  meta='title="src/services/orders/functions/send-receipt.function.ts"'
+>
+  /_snippets/source/apps/docs/examples/emails/send-receipt.function--failures.ts
+</include>
+
+| Error                  | From                      | Data                                                           |
+| ---------------------- | ------------------------- | -------------------------------------------------------------- |
+| `emailSendFailed`      | `send`, `sendBatch`       | `email`, `entry`, `reason`, `status`, `retryable`              |
+| `emailOperationFailed` | `get`, `update`, `cancel` | `email`, `operation`, `entry`, `reason`, `status`, `retryable` |
+
+| `reason`   | When                            | `retryable`                     |
+| ---------- | ------------------------------- | ------------------------------- |
+| `provider` | The provider answered an error. | `true` for a 429 and a 5xx only |
+| `network`  | No answer.                      | `true`                          |
+| `timeout`  | No answer within the timeout.   | `true`                          |
+
+Both errors answer HTTP `502`. `status` is the provider's HTTP status, or `null` with no answer.
+`entry` is the `providers` key, or `outbox`.
+
+## Good to know
+
+- After a timeout the email may have gone out. Retry only with an `idempotencyKey`, or you can send
+  it twice.
+- RelKit never retries. Retry from the job or task that sends.
+- Each provider call times out after 30 seconds. Change it with the entry's `timeout`, such as
+  `resend({ timeout: 60_000 })`.
+- Neither error carries the recipient, subject or body.
+- Both come from `relkit/emails`, whatever the adapter.
+
+<include>/_snippets/generated/related/docs-build-emails-failures.mdx</include>

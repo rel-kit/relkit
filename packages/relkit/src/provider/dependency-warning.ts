@@ -2,8 +2,11 @@
  * Formats an untested upstream version as the four-part message `WRITING.md` requires: the code
  * with what happened, the next step and the docs page.
  */
-import { diagnosticDocsUrl } from "../diagnostics/codes/index.js";
 import type { DependencyWarning } from "./dependency-preflight.types.js";
+
+// The code's generated error page. A literal, not `diagnosticDocsUrl`, so production server bundles
+// that start the dependency check do not carry the whole diagnostics catalog.
+const UNTESTED_DOCS_URL = "https://relkit.dev/docs/errors/relkit-dependency-version-untested";
 
 /**
  * Describes one accepted but untested upstream version.
@@ -25,6 +28,6 @@ export function dependencyWarningLines(warning: DependencyWarning): readonly str
   return [
     `${warning.code}: ${dependencyWarningMessage(warning)}`,
     `  next: Run your tests with this version, or install the tested one with \`${warning.install}\`.`,
-    `  docs: ${diagnosticDocsUrl(warning.code)}`,
+    `  docs: ${UNTESTED_DOCS_URL}`,
   ];
 }

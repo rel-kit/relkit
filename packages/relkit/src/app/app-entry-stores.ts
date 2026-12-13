@@ -12,7 +12,7 @@ export const STORE_CAPABILITIES: Readonly<Record<AppEntryStore, readonly string[
   database: ["database"],
   cache: ["cache", "realtime", "agent-state"],
   storage: ["bucket"],
-  providers: ["job", "model"],
+  providers: ["job", "model", "email"],
 };
 
 /** Each removed `defineApp` key, with the sentence that names its replacement. */
@@ -26,6 +26,7 @@ export const REMOVED_APP_KEYS: Readonly<Record<string, string>> = {
   defaults:
     'A feature uses the entry "default" of its kind, or the only one; name another with connection.',
   deployment: "No deploy targets are left; run `relkit docker` for the image files.",
+  email: "Email services are entries of providers, such as providers: { email: resend() }.",
 };
 
 /** The result of normalizing the entry keys of `defineApp`. */

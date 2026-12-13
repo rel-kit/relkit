@@ -91,11 +91,13 @@ A failure prints this object and exits non-zero:
 
 ## Related errors
 
-| Code                                                                  | Meaning                                                          |
-| --------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| [RELKIT_CHECK_USAGE](/docs/errors/relkit-check-usage)                 | Invalid relkit check arguments.                                  |
-| [RELKIT_CHECK_FAILED](/docs/errors/relkit-check-failed)               | Project check failed.                                            |
-| [RELKIT_AUTH_ENTITIES_STALE](/docs/errors/relkit-auth-entities-stale) | The generated auth entities do not match the Better Auth config. |
-| [RELKIT_CLI_USAGE](/docs/errors/relkit-cli-usage)                     | Invalid relkit arguments.                                        |
-| [RELKIT_INTERRUPTED](/docs/errors/relkit-interrupted)                 | Command was interrupted.                                         |
-| [RELKIT_INTERNAL_ERROR](/docs/errors/relkit-internal-error)           | Unexpected internal error.                                       |
+| Code                                                                      | Meaning                                                          |
+| ------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| [RELKIT_CHECK_USAGE](/docs/errors/relkit-check-usage)                     | Invalid relkit check arguments.                                  |
+| [RELKIT_CHECK_FAILED](/docs/errors/relkit-check-failed)                   | Project check failed.                                            |
+| [RELKIT_AUTH_ENTITIES_STALE](/docs/errors/relkit-auth-entities-stale)     | The generated auth entities do not match the Better Auth config. |
+| [RELKIT_EMAIL_LOCAL_OUTBOX](/docs/errors/relkit-email-local-outbox)       | Emails go to the local outbox in development.                    |
+| [RELKIT_JOBS_SERVICE_SELECTED](/docs/errors/relkit-jobs-service-selected) | Jobs run on a job service, not on the Postgres database.         |
+| [RELKIT_CLI_USAGE](/docs/errors/relkit-cli-usage)                         | Invalid relkit arguments.                                        |
+| [RELKIT_INTERRUPTED](/docs/errors/relkit-interrupted)                     | Command was interrupted.                                         |
+| [RELKIT_INTERNAL_ERROR](/docs/errors/relkit-internal-error)               | Unexpected internal error.                                       |

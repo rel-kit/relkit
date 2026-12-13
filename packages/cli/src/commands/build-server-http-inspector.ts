@@ -2,6 +2,7 @@ import {
   EVENT_ACTIONS_INSPECTOR_SOURCE,
   NATIVE_JOBS_INSPECTOR_SOURCE,
   RESOURCE_INSPECTOR_SOURCE,
+  TEMPLATE_ACTIONS_INSPECTOR_SOURCE,
 } from "./build-server-inspector-runtime.js";
 import type { ServerSourceConfiguration } from "./build-server-http.js";
 
@@ -49,6 +50,7 @@ ${NATIVE_JOBS_INSPECTOR_SOURCE}    actions: {
         cancel: (request) => nativeJobControl(request.instanceId, "cancel", request.reason),
       },
 ${EVENT_ACTIONS_INSPECTOR_SOURCE}
+${TEMPLATE_ACTIONS_INSPECTOR_SOURCE}
     },
 ${RESOURCE_INSPECTOR_SOURCE}
   },

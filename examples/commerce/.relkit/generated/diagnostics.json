@@ -1,1 +1,1 @@
-[]
+[{"code":"RELKIT_EMAIL_LOCAL_OUTBOX","message":"emails go to the local outbox and are not sent; relkit dev --send-emails sends them through providers.email","severity":"info","suggestion":"Open the outbox in the inspector to read them. To send for real, run relkit dev --send-emails with an email entry in providers, such as providers: { email: resend() }."}]

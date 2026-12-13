@@ -107,6 +107,9 @@ export const installationRecipes = {
     title: "S3-compatible bucket",
     selections: [{ name: "@relkit/s3" }],
   },
+  resend: { title: "Resend emails", selections: [{ name: "@relkit/resend" }] },
+  usesend: { title: "useSend emails", selections: [{ name: "@relkit/usesend" }] },
+  ses: { title: "Amazon SES emails", selections: [{ name: "@relkit/ses" }] },
   inngest: {
     title: "Inngest jobs",
     selections: [{ name: "@relkit/inngest", capabilities: ["job"] }],

@@ -6,7 +6,12 @@ import { normalizeSourcePath } from "relkit/contracts";
 import type { ExtractedDescriptor } from "./discovery/extract.js";
 import type { ContextRegistryGenerationOptions } from "./context-registry.types.js";
 import { identityKey } from "./context-registry-identities.js";
-import { hasCapability, isDatabaseService } from "./context-registry-capabilities.js";
+import {
+  hasCapability,
+  hasEmailEntry,
+  isDatabaseService,
+} from "./context-registry-capabilities.js";
+import { templateNameRegistries } from "./template-files.js";
 export type { ContextRegistryGenerationOptions } from "./context-registry.types.js";
 export { identityKey, resolvedIdentities } from "./context-registry-identities.js";
 
@@ -35,6 +40,18 @@ export const generateContextRegistryEffect = Effect.fn("Compiler.generateContext
     const tasks = registryEntries(descriptors, "task", output, root);
     const jobs = registryEntries(descriptors, "job", output, root);
     const handle = handleRegistries(descriptors, output, root, options.identities);
+    const email = application !== undefined && hasEmailEntry(application);
+    // Template names on disk, and each email and PDF id mapped to its descriptor's type.
+    const emails = registryEntries(
+      descriptors,
+      "email",
+      output,
+      root,
+      undefined,
+      options.identities,
+    );
+    const pdfs = registryEntries(descriptors, "pdf", output, root, undefined, options.identities);
+    const templates = templateNameRegistries(root, emails.length + pdfs.length > 0);
     const fields = [
       database === undefined
         ? undefined
@@ -56,6 +73,12 @@ export const generateContextRegistryEffect = Effect.fn("Compiler.generateContext
             `type RelkitApplicationEnv = import("relkit/config").ResolvedEnv<${importType(application, output, root)}["env"]["shape"]>;`,
             // The entry names per kind of feature, so `connection` accepts only those.
             `type RelkitApplicationConnections = import("relkit/config").ApplicationConnectionsOf<${importType(application, output, root)}>;`,
+            // What each email entry's adapter declares it can do, read from its `behavior` value.
+            ...(email
+              ? [
+                  `type RelkitEmailEntries = import("relkit/emails/provider").EmailEntriesOf<${importType(application, output, root)}>;`,
+                ]
+              : []),
           ]),
       // The names of the access control, so function access rules accept only names it declares.
       ...(auth === undefined
@@ -71,6 +94,7 @@ export const generateContextRegistryEffect = Effect.fn("Compiler.generateContext
         : [
             "    interface ApplicationEnv extends RelkitApplicationEnv {}",
             "    interface ApplicationConnections extends RelkitApplicationConnections {}",
+            ...(email ? ["    interface EmailEntries extends RelkitEmailEntries {}"] : []),
           ]),
       "    interface ApplicationContextRegistry {",
       ...fields,
@@ -85,6 +109,17 @@ export const generateContextRegistryEffect = Effect.fn("Compiler.generateContext
       ...jobs,
       "    }",
       ...handle,
+      ...(templates.length === 0
+        ? []
+        : [
+            ...templates,
+            "    interface Emails {",
+            ...emails,
+            "    }",
+            "    interface Pdfs {",
+            ...pdfs,
+            "    }",
+          ]),
       "  }",
       "}",
       "",

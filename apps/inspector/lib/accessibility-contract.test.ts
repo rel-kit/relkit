@@ -88,4 +88,27 @@ describe("inspector accessibility contract", () => {
     expect(cohort).toContain('aria-labelledby="activation-cohort-heading"');
     expect(cohort).toContain('role="alert"');
   });
+
+  test("email and PDF previews sandbox the email and name every control", async () => {
+    const [frame, preview, outbox, segmented, viewer] = await Promise.all([
+      source("emails/email-frame.tsx"),
+      source("emails/email-preview.tsx"),
+      source("emails/email-outbox.tsx"),
+      source("segmented-control.tsx"),
+      source("pdfs/pdf-viewer.tsx"),
+    ]);
+    // An empty sandbox runs no script in a rendered email.
+    expect(frame).toContain('sandbox=""');
+    expect(outbox).toContain('sandbox=""');
+    expect(frame).not.toContain("allow-scripts");
+    expect(frame).toContain('role="separator"');
+    expect(frame).toContain('aria-label="Resize the preview width"');
+    expect(segmented).toContain("<legend");
+    expect(segmented).toContain('type="radio"');
+    expect(preview).toContain('legend="Preview theme"');
+    expect(preview).toContain('legend="Preview width"');
+    expect(preview).toContain('label="Email views"');
+    expect(viewer).toContain('legend="Page size"');
+    expect(viewer).toContain('legend="Theme"');
+  });
 });

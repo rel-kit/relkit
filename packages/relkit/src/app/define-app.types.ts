@@ -81,8 +81,8 @@ export type DefineAppOptions<
   /** Object storage by name, for buckets. The entry `default` reads `S3_*`; another key reads
    * `<KEY>_S3_*`, then `S3_*`. */
   readonly storage?: Entries["storage"] & AppEntryCheck<Entries["storage"], "storage", "s3()">;
-  /** Job services, such as `inngest()`, and models, such as `langchainModel()`, by name. They read
-   * their own variable names, with no key prefix. */
+  /** Job services, such as `inngest()`, models, such as `langchainModel()`, and email services,
+   * such as `resend()`, by name. They read their own variable names, with no key prefix. */
   readonly providers?: Entries["providers"] &
     AppEntryCheck<Entries["providers"], "providers", "inngest()">;
   /** Removed: buckets use `storage`. */
@@ -100,6 +100,8 @@ export type DefineAppOptions<
   readonly "agent-state"?: RemovedOption<"agent-state", "cache: { default: redis() }">;
   /** Removed: models are entries of `providers`. */
   readonly model?: RemovedOption<"model", "providers: { default: langchainModel({ … }) }">;
+  /** Not a key: email services are entries of `providers`, such as `providers: { email: resend() }`. */
+  readonly email?: RemovedOption<"email", "providers: { email: resend() }">;
   /** Removed: a feature uses the entry `default`, or the only one; name another with `connection`. */
   readonly defaults?: RemovedOption<"defaults", "the entry default, or connection on the feature">;
   /** Redaction, local retention, sampling and exporters of telemetry. */
@@ -136,4 +138,7 @@ export type ApplicationDescriptor<
     readonly check?: AppCheckConfig;
     /** Type only: the entry names per kind of feature, for the generated registry. */
     readonly "~connections"?: ConnectionNamesOf<Entries>;
+    /** Type only: the entries as authored, so the generated registry can read what each entry's
+     * adapter declares, such as the capabilities of an email adapter. It has no value at run time. */
+    readonly "~entries"?: Entries;
   };

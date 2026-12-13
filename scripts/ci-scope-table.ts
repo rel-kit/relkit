@@ -59,6 +59,17 @@ export const NOT_MEASURED_PATHS: readonly RegExp[] = [
   /^(apps\/inspector|tests)\//u,
 ];
 
+/**
+ * Paths that hold no code: a pull request that changes only these runs the static checks and the unit
+ * tests (several read the root guides), and leaves out the type-checks and the other focused tests.
+ */
+export const DOCUMENT_PATHS: readonly RegExp[] = [
+  /^[^/]+\.md$/u,
+  /^(docs|openspec|plans)\//u,
+  /^\.changeset\/[^/]+\.md$/u,
+  /^\.github\/(ISSUE_TEMPLATE\/|CODEOWNERS$|OPEN_SOURCE_LAUNCH\.md$|pull_request_template\.md$)/u,
+];
+
 /** Files the workflow checks read. */
 export const WORKFLOW_PATHS =
   /^(\.github\/(workflows\/|actions\/|actionlint\.yaml$)|scripts\/workflow-lint\.ts$)/u;

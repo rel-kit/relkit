@@ -59,8 +59,9 @@ it.effect(
       );
       expect(Exit.isFailure(exit)).toBe(true);
       if (Exit.isFailure(exit)) {
+        // Effect elects the typed failure to a defect once the release defect joins it.
         expect(
-          exit.cause.reasons.filter(Cause.isFailReason).map((reason) => reason.error),
+          exit.cause.reasons.filter(Cause.isDieReason).map((reason) => reason.defect),
         ).toContain(primary);
         expect(
           exit.cause.reasons.filter(Cause.isDieReason).map((reason) => reason.defect),

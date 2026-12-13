@@ -85,3 +85,55 @@ test("source-area boundaries reject cross-area imports in both checks", async ()
     await rm(fixture, { recursive: true, force: true });
   }
 }, 120_000);
+
+test("only relkit/emails imports the email engine, and relkit does not depend on @react-email/components", async () => {
+  const fixture = await mkdtemp(join(tmpdir(), "relkit-email-boundaries-"));
+  try {
+    await write(
+      fixture,
+      "package.json",
+      JSON.stringify({ name: "fixture", private: true, workspaces: ["packages/*"] }),
+    );
+    await write(
+      fixture,
+      "packages/relkit/package.json",
+      JSON.stringify({
+        name: "relkit",
+        version: "0.0.0",
+        peerDependencies: { react: "*", "react-email": "*" },
+        devDependencies: { "@react-email/components": "*" },
+      }),
+    );
+    await write(
+      fixture,
+      "packages/relkit/src/emails/engine.ts",
+      'export const load = () => import("react-email");\n',
+    );
+    await write(
+      fixture,
+      "packages/relkit/src/functions/view.ts",
+      'import { createElement } from "react";\nexport const view = createElement;\n',
+    );
+    await write(
+      fixture,
+      "packages/relkit/src/config/render.ts",
+      'export const load = () => import("react-email");\n',
+    );
+    const boundaries = Bun.spawnSync(
+      [process.execPath, "run", join(root, "scripts/check-boundaries.ts"), fixture],
+      { cwd: root, stdout: "pipe", stderr: "pipe", timeout: 60_000 },
+    );
+    const report = boundaries.stderr.toString();
+    expect(boundaries.exitCode).not.toBe(0);
+    expect(report).toContain(
+      '[email-engine-import] relkit/functions imports the email engine package "react"',
+    );
+    expect(report).toContain(
+      '[email-engine-import] relkit/config imports the email engine package "react-email"',
+    );
+    expect(report).not.toContain("relkit/emails imports the email engine");
+    expect(report).toContain("[email-engine-dependency]");
+  } finally {
+    await rm(fixture, { recursive: true, force: true });
+  }
+}, 120_000);

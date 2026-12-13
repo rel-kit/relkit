@@ -14,6 +14,8 @@ import { operateCliGroup } from "./operate-guide-catalog.js";
 import { realtimeGuideGroup } from "./realtime-guide-catalog.js";
 import { serviceGuideGroup } from "./service-guide-catalog.js";
 import { storageGuideGroup } from "./storage-guide-catalog.js";
+import { emailsGuideGroup } from "./emails-guide-catalog.js";
+import { pdfsGuideGroup } from "./pdfs-guide-catalog.js";
 import { upgradeGuideGroup } from "./upgrade-guide-catalog.js";
 
 /** A collapsible group: a page row is a route; `root` links the group's label to its page. */
@@ -84,6 +86,7 @@ const testingPages = [
   eventGuideGroup,
   jobsGuideGroup,
   realtimeGuideGroup,
+  emailsGuideGroup,
   aiGuideGroup,
 ]
   .filter(({ pages }) => (pages as readonly string[]).includes("testing"))
@@ -148,6 +151,8 @@ export const sidebarSections: readonly SidebarSectionSpec[] = [
         ],
       },
       capability("Realtime", realtimeGuideGroup),
+      capability("Emails", emailsGuideGroup, ["resend", "usesend", "ses"]),
+      capability("PDFs", pdfsGuideGroup),
       capability("AI", aiGuideGroup, ["ai-sdk", "langchain"]),
     ],
   },
@@ -162,7 +167,11 @@ export const sidebarSections: readonly SidebarSectionSpec[] = [
           ...overviews(operateCliGroup),
           ...operate("inspector", "mcp", "verify-config-change"),
           "/docs/integrations",
-          ...integration(["author-a-provider", "author-an-agent-adapter"]),
+          ...integration([
+            "author-a-provider",
+            "author-an-agent-adapter",
+            "author-an-email-adapter",
+          ]),
           ...operate("troubleshooting"),
         ],
       },

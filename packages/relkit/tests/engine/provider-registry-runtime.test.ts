@@ -444,6 +444,7 @@ function logicalNode(binding: ProviderBindingNode, index: number): GraphNode {
       };
     case "realtime":
     case "agent-state":
+    case "email":
       throw new Error("Observability has no logical profile consumer in this runtime cohort");
   }
 }

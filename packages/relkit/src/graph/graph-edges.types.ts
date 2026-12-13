@@ -77,4 +77,6 @@ export type GraphEdge =
   | GraphEdgeBase<"mounts-service">
   | GraphEdgeBase<"declares-error">
   | UsesMiddlewareEdge
-  | UsesHookEdge;
+  | UsesHookEdge
+  | GraphEdgeBase<"uses-email">
+  | GraphEdgeBase<"uses-pdf">;

@@ -21,6 +21,9 @@ export const generatorProviders = [
   "@relkit/better-auth",
   "@relkit/redis",
   "@relkit/s3",
+  "@relkit/resend",
+  "@relkit/usesend",
+  "@relkit/ses",
   "@relkit/inspector",
 ] as const;
 

@@ -1,0 +1,50 @@
+---
+title: Keep development emails in the local outbox
+description: See where emails go under relkit dev, in tests and in production, and send for real from development with --send-emails.
+type: how-to
+labs: true
+related:
+  - /docs/build/emails
+  - /docs/api/cli/dev
+sidebar:
+  label: Local outbox
+  icon: inbox
+---
+
+`relkit dev` stores every email in a local outbox and sends none. The flag sends for real.
+
+<include source="apps/docs/examples/emails/config.ts" lang="ts" meta='title="relkit.config.ts"'>
+  /_snippets/source/apps/docs/examples/emails/config.ts
+</include>
+
+```sh title="Terminal — application root"
+bun run dev
+bun run dev --send-emails
+```
+
+| Where                                                 | No email entry                                                                           | An email entry |
+| ----------------------------------------------------- | ---------------------------------------------------------------------------------------- | -------------- |
+| `relkit dev`                                          | Local outbox                                                                             | Local outbox   |
+| `relkit dev --send-emails`                            | Stops: [`RELKIT_DEV_SEND_EMAILS_NO_ENTRY`](/docs/errors/relkit-dev-send-emails-no-entry) | The entry      |
+| `@relkit/testing`                                     | Local outbox                                                                             | Local outbox   |
+| `relkit build`, `relkit start`, `relkit docker` image | The check fails                                                                          | The entry      |
+
+The outbox keeps each email's recipients, subject, HTML, text, attachments and status in
+`.relkit/state/emails`. See them in the Inspector's [Outbox tab](/docs/build/emails/preview#outbox).
+
+## Good to know
+
+- Without the flag, `relkit dev` needs none of the entry's variables. With it, and under
+  `relkit start`, a missing one stops the start with
+  [`RELKIT_PROVIDER_ENV_MISSING`](/docs/errors/relkit-provider-env-missing).
+- The outbox holds to the entry's adapter: an operation it lacks fails with
+  [`RELKIT_EMAIL_OPERATION_UNSUPPORTED`](/docs/errors/relkit-email-operation-unsupported), as in
+  production. With no entry, every operation works.
+- No sender set: the outbox stores the email marked `sender not set` and prints one line that names
+  `EMAIL_FROM`. An entry refuses it.
+- Keeps the newest 200 emails. `relkit check` prints
+  [`RELKIT_EMAIL_LOCAL_OUTBOX`](/docs/errors/relkit-email-local-outbox) as information.
+- One email from development without the flag: **Send test** in the
+  [Inspector](/docs/build/emails/preview#send-test), behind a confirmation.
+
+<include>/_snippets/generated/related/docs-build-emails-local-outbox.mdx</include>

@@ -26,7 +26,9 @@ export interface AddResult {
   readonly warnings: readonly ScaffoldWarning[];
   readonly verification: ScaffoldVerification;
   readonly nextSteps: readonly string[];
+  /** Lines the result states beside its changes, such as which email entry is used. */
+  readonly notes?: readonly string[];
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/add-types.ts#L161)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/add-types.ts#L200)

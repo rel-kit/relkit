@@ -1,0 +1,75 @@
+---
+title: Send an email
+description: Send an email from a handler with recipients, attachments, headers, tags, an idempotency key and the adapter's own options.
+type: how-to
+labs: true
+related:
+  - /docs/api/emails
+  - /docs/build/emails
+sidebar:
+  label: Sending
+  icon: send
+---
+
+Send one email from a handler, with every option of `send`.
+
+Needs: the email under `dependencies.emails`. See [Emails](/docs/build/emails#pre-setup).
+
+<include
+  source="apps/docs/examples/emails/send-receipt.function.ts#send"
+  lang="ts"
+  meta='title="src/services/orders/functions/send-receipt.function.ts"'
+>
+  /_snippets/source/apps/docs/examples/emails/send-receipt.function--send.ts
+</include>
+
+| Option            | Does                                                                   |
+| ----------------- | ---------------------------------------------------------------------- |
+| `to`, `cc`, `bcc` | One address or a list.                                                 |
+| `input`           | The email's input. Checked against its schema before anything renders. |
+| `attachments`     | `{ filename, bytes, contentType }`. A rendered PDF fits as it is.      |
+| `from`, `replyTo` | Override the email's for this call only.                               |
+| `headers`         | Message headers, such as `List-Unsubscribe`.                           |
+| `tags`            | String to string, for the provider's analytics.                        |
+| `idempotencyKey`  | A repeat with the same key delivers once. Needs `idempotency`.         |
+| `scheduledAt`     | Send later. Needs `schedule`. [Schedule](/docs/build/emails/schedule). |
+| `provider`        | The adapter's own options. Typed by the entry's adapter.               |
+
+Returns `{ id }`, the adapter's id. RelKit renders the HTML and a text part from it, and sends both.
+
+## Pass the adapter's own options [#provider-options]
+
+<include
+  source="apps/docs/examples/emails/ses-receipt.function.ts#provider"
+  lang="ts"
+  meta='title="src/services/orders/functions/send-ses-receipt.function.ts"'
+>
+  /_snippets/source/apps/docs/examples/emails/ses-receipt.function--provider.ts
+</include>
+
+Amazon SES takes `configurationSet` here. Resend and useSend declare no `provider` options: passing
+one is a type error. The local outbox stores the value as given.
+
+## Pick the sender [#sender]
+
+| Order | Where                                           |
+| ----- | ----------------------------------------------- |
+| 1     | `from` of the call                              |
+| 2     | `from` of `defineEmail`                         |
+| 3     | `from` of the entry, such as `resend({ from })` |
+| 4     | The variable `EMAIL_FROM`. RelKit reads it.     |
+
+None through an entry: [`RELKIT_EMAIL_SENDER_MISSING`](/docs/errors/relkit-email-sender-missing),
+no request made. The first `relkit add email` adds `EMAIL_FROM` to the environment example.
+
+## Good to know
+
+- `useSend` drops `tags`. Resend and Amazon SES send them.
+- An option the adapter lacks is a type error. Forced past `tsc` with a cast, it fails with
+  [`RELKIT_EMAIL_OPERATION_UNSUPPORTED`](/docs/errors/relkit-email-operation-unsupported). No
+  request made.
+- The span of a send names the email, the entry and the outcome. Never the recipient, subject or
+  body.
+- `render(input)` returns `{ subject, html, text }` and sends nothing.
+
+<include>/_snippets/generated/related/docs-build-emails-send.mdx</include>

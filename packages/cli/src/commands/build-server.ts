@@ -15,6 +15,7 @@ import { serverApplicationSource } from "./build-server-application.js";
 import { serverProviderSource } from "./build-server-provider.js";
 import { unsupportedTaskOptions } from "./task-option-warnings.js";
 import { jobRoutingNote } from "./job-routing-note.js";
+import { emailOutboxNote } from "./email-outbox-note.js";
 import { entryVariables } from "./entry-variables.js";
 import { serverTailSource } from "./build-server-tail.js";
 import { serverMigrateSource } from "./build-server-migrate.js";
@@ -77,6 +78,7 @@ export function serverSource(
       unsupportedTaskOptions(JSON.stringify(graph)),
       jobRoutingNote(JSON.stringify(graph)),
       entryVariables(JSON.stringify(graph)),
+      emailOutboxNote(JSON.stringify(graph)),
     ),
     serverTailSource(input),
     EMBEDDED_ACTIVATION_END,

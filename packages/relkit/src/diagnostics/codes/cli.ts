@@ -655,6 +655,13 @@ export const cliCodes = [
     fix: "Run `relkit migrate layout` with `--write` or `--rollback <path>`, not both.",
   },
   {
+    code: "RELKIT_PDF_BLOCK_REGISTRY_UNREACHABLE",
+    title: "The pdfcn block could not be read",
+    happened:
+      "`relkit add pdf-block` reads the block and the items it needs from the pdfcn repository at the commit this RelKit release records. A request failed, or the answer was not a registry item, so nothing was written or installed.",
+    fix: "Check that the machine can reach `raw.githubusercontent.com`, then run `relkit add pdf-block` again.",
+  },
+  {
     code: "RELKIT_RUNTIME_INTEGRATION_PLAN_VERSION_UNSUPPORTED",
     title: "Runtime integration plan version is not supported",
     happened:

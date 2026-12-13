@@ -1,0 +1,48 @@
+---
+title: Send a batch of emails
+description: Send several emails of one kind in one provider call and read one result per email, in order.
+type: how-to
+labs: true
+related:
+  - /docs/api/emails
+  - /docs/build/emails/send
+sidebar:
+  label: Batches
+  icon: layers
+---
+
+Send many emails of one kind in one provider call.
+
+Needs: an entry whose adapter declares `batch`: Resend or useSend. See
+[Emails](/docs/build/emails#pre-setup).
+
+<include
+  source="apps/docs/examples/emails/send-receipts.function.ts#batch"
+  lang="ts"
+  meta='title="src/services/orders/functions/send-receipts.function.ts"'
+>
+  /_snippets/source/apps/docs/examples/emails/send-receipts.function--batch.ts
+</include>
+
+Each item takes the options of `send`, less what the adapter's batch refuses:
+
+| Adapter      | Most items | `attachments` | `scheduledAt` |
+| ------------ | ---------- | ------------- | ------------- |
+| Resend       | 100        | No            | Yes           |
+| useSend      | 100        | Yes           | Yes           |
+| Amazon SES   | No batch   |               |               |
+| Local outbox | Any        | Yes           | Yes           |
+
+Returns one result per item, in the order given: `{ id }`, or `{ error }` with the provider's
+`message` and `status`.
+
+## Good to know
+
+- Too many items, or an option the batch refuses:
+  [`RELKIT_EMAIL_BATCH_REFUSED`](/docs/errors/relkit-email-batch-refused). Nothing is sent.
+- The provider refuses the whole request: `emailSendFailed`.
+- Each item renders on its own, so each can have its own input.
+- In `relkit dev` the outbox holds to the entry's limits: 101 items to `resend()` are refused there
+  too.
+
+<include>/_snippets/generated/related/docs-build-emails-batch.mdx</include>

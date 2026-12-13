@@ -133,6 +133,8 @@ function requiredSchemaFields(kind: string): readonly string[] {
         agent: ["input", "output"],
         channel: ["params"],
         error: ["data"],
+        email: ["input"],
+        pdf: ["input"],
       } as Readonly<Record<string, readonly string[]>>
     )[kind] ?? []
   );

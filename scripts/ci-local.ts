@@ -3,7 +3,7 @@
  * committed HEAD. It works on a clone of HEAD, so uncommitted and ignored files cannot make it pass.
  *
  *   bun scripts/ci-local.ts              the jobs every pull request runs; minutes, not an hour
- *   bun scripts/ci-local.ts --full       the jobs this pull request runs, one at a time
+ *   bun scripts/ci-local.ts --full       the jobs this pull request runs, two at a time
  *   bun scripts/ci-local.ts --all        every job, as on main, one at a time
  *   bun scripts/ci-local.ts static       the named jobs (and the jobs they need)
  *   bun scripts/ci-local.ts --list       the jobs
@@ -18,6 +18,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { LEFT_OUT } from "./ci-local-left-out.js";
+import { lockCiLocal } from "./ci-local-lock.js";
 
 const WORKFLOW = ".github/workflows/checks.yml";
 const IMAGE = "ghcr.io/catthehacker/ubuntu:act-24.04";
@@ -29,6 +30,8 @@ const JOBS = {
   all: "every job",
 } as const;
 const CACHE = join(homedir(), ".cache", "act");
+/** Docker volume that keeps Bun's package cache between jobs and runs, so an install is local. */
+const BUN_CACHE = "relkit-ci-local-bun-cache:/bun-cache";
 const root = resolve(import.meta.dir, "..");
 
 /**
@@ -171,6 +174,9 @@ async function main(args: readonly string[]): Promise<number> {
     return list.exited;
   }
   output(["docker", "info"], root);
+  const release = lockCiLocal(join(CACHE, "relkit-ci-local.lock"));
+  if (typeof release === "number")
+    return (console.error(`Local CI run ${release} is using act; run this after it ends.`), 1);
   const dirty = output(["git", "status", "--porcelain", "--untracked-files=no"], root);
   if (dirty !== "") console.warn("Uncommitted changes are not part of this run.");
   const named = args.filter((arg) => !arg.startsWith("--"));
@@ -207,12 +213,15 @@ async function main(args: readonly string[]): Promise<number> {
             "-P",
             `ubuntu-24.04=${IMAGE}`,
             "--pull=false",
+            // Two jobs at a time, as many as the 4-CPU Docker VM holds; every job of a run on main
+            // one at a time.
             "--concurrent-jobs",
-            mode === "base" ? "2" : "1",
+            mode === "all" ? "1" : "2",
             "--rm",
           ],
           // The container's first process reaps stopped processes, as a runner's does.
-          ...["--container-options", "--init"],
+          ...["--container-options", `--init -v ${BUN_CACHE}`],
+          ...["--env", "BUN_INSTALL_CACHE_DIR=/bun-cache"],
           ...["--env-file", empty, "--secret-file", empty, "--var-file", empty],
           ...["--artifact-server-path", join(work, "artifacts"), "--no-cache-server"],
           ...["--artifact-server-addr", "127.0.0.1", "--artifact-server-port", port],
@@ -233,6 +242,7 @@ async function main(args: readonly string[]): Promise<number> {
     return failed.length === 0 ? 0 : 1;
   } finally {
     await rm(work, { recursive: true, force: true });
+    release();
   }
 }
 

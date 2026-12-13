@@ -33,6 +33,7 @@ export function formatScaffoldPlan(plan: ScaffoldPlan): string {
       "Warnings",
       plan.warnings.map((warning) => warning.message),
     ),
+    ...section("Notes", plan.notes ?? []),
   ].join("\n");
 }
 
@@ -51,6 +52,7 @@ export function formatAddResult(result: AddResult): string {
       "Warnings",
       result.warnings.map((warning) => warning.message),
     ),
+    ...section("Notes", result.notes ?? []),
     `Verification: ${result.verification.status}`,
     ...section("Next", result.nextSteps),
   ].join("\n");

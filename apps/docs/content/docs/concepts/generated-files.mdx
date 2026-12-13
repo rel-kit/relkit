@@ -35,14 +35,15 @@ added later need a `relkit check` to show up in `route-module-checks.ts`.
 
 Main files in `.relkit/generated`:
 
-| File                       | What it is                                                             |
-| -------------------------- | ---------------------------------------------------------------------- |
-| `application.graph.json`   | Every node with its source file and line, and the edges between them.  |
-| `runtime.manifest.ts`      | Imports your modules and maps each graph ID to its code.               |
-| `runtime-activation.json`  | Hashes of the graph, manifest, integrations plan and schema libraries. |
-| `openapi.json`             | The OpenAPI document of your routes.                                   |
-| `client.ts`, `contract.ts` | The [typed client](/docs/build/client).                                |
-| `diagnostics.json`         | Findings of the last check. `[]` when clean.                           |
+| File                       | What it is                                                                                                                            |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `application.graph.json`   | Every node with its source file and line, and the edges between them.                                                                 |
+| `runtime.manifest.ts`      | Imports your modules and maps each graph ID to its code.                                                                              |
+| `runtime-activation.json`  | Hashes of the graph, manifest, integrations plan and schema libraries.                                                                |
+| `openapi.json`             | The OpenAPI document of your routes.                                                                                                  |
+| `client.ts`, `contract.ts` | The [typed client](/docs/build/client).                                                                                               |
+| `diagnostics.json`         | Findings of the last check. `[]` when clean.                                                                                          |
+| `template-checks.ts`       | Checks each [email and PDF template](/docs/build/emails/templates#tsconfig) against its input. Written when `tsconfig.json` lists it. |
 
 ## From source to graph [#source-to-graph]
 

@@ -86,3 +86,20 @@ export const RESOURCE_INSPECTOR_SOURCE = `    resources: {
         value: async ({ cacheId, ...request }) => (await resourceInspector("cache", plan.caches, cacheId)).value(request),
       },
     },`;
+
+/**
+ * Email renders and test sends, the outbox read and PDF renders, through the application's own
+ * bindings. An application without an email or a PDF registers neither.
+ */
+export const TEMPLATE_ACTIONS_INSPECTOR_SOURCE = `      ...(typeof createEmailBindings !== "function" ? {} : {
+        emails: module.createInspectorEmailActions({
+          emails: runtimeManifest.emails ?? {},
+          bindings: inspectorEmailBindings,
+          entryBindings: inspectorEntryBindings,
+          outbox: inspectorEmailOutbox,
+          missingVariables: inspectorMissingVariables,
+        }),
+      }),
+      ...(typeof pdfSources !== "function" || runtimeManifest.pdfs === undefined ? {} : {
+        pdfs: module.createInspectorPdfActions({ pdfs: runtimeManifest.pdfs, bindings: pdfSources }),
+      }),`;

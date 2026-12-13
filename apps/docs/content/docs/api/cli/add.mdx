@@ -65,6 +65,9 @@ relkit add inspector
 - `relkit add jobs`: Add a jobs provider profile
 - `relkit add events`: Add an events provider profile
 - `relkit add inspector`: Enable the inspector bridge and its local UI
+- `relkit add email [name]`: Create an email descriptor and its template; the first prepares the project
+- `relkit add pdf [name]`: Create a PDF descriptor and its template; the first prepares the project
+- `relkit add pdf-block [name]`: Copy a pdfcn block under src/templates/pdfs/blocks
 
 ### `relkit add service [name]`
 
@@ -687,6 +690,97 @@ Enable the inspector bridge and its local UI.
 
 ```sh
 relkit add inspector
+```
+
+### `relkit add email [name]`
+
+Create an email descriptor and its template; the first prepares the project.
+
+```sh
+relkit add email [name]
+```
+
+| Argument | Required | Description |
+| -------- | -------- | ----------- |
+| name     | No       | Email name  |
+
+**Options**
+
+| Option           | Value   | Description                                                                                      |
+| ---------------- | ------- | ------------------------------------------------------------------------------------------------ |
+| --project-root   | string  | Application directory (defaults to cwd)                                                          |
+| --service        | string  | Existing generic service for domain artifacts or service routes; exclusive with --create-service |
+| --create-service | string  | Create and use a new generic service for a domain artifact or service route                      |
+| --no-install     | boolean | Do not install newly required packages                                                           |
+| --provider       | string  | Add an email entry with this adapter when the application has none: resend, usesend, ses         |
+| --template       | string  | Template name when it differs from the name, such as when the name's template exists             |
+| --share-template | boolean | Use the existing template of the name instead of creating one                                    |
+
+**Examples**
+
+Create an email descriptor and its template; the first prepares the project.
+
+```sh
+relkit add email
+```
+
+### `relkit add pdf [name]`
+
+Create a PDF descriptor and its template; the first prepares the project.
+
+```sh
+relkit add pdf [name]
+```
+
+| Argument | Required | Description |
+| -------- | -------- | ----------- |
+| name     | No       | PDF name    |
+
+**Options**
+
+| Option           | Value   | Description                                                                                      |
+| ---------------- | ------- | ------------------------------------------------------------------------------------------------ |
+| --project-root   | string  | Application directory (defaults to cwd)                                                          |
+| --service        | string  | Existing generic service for domain artifacts or service routes; exclusive with --create-service |
+| --create-service | string  | Create and use a new generic service for a domain artifact or service route                      |
+| --no-install     | boolean | Do not install newly required packages                                                           |
+| --template       | string  | Template name when it differs from the name, such as when the name's template exists             |
+| --share-template | boolean | Use the existing template of the name instead of creating one                                    |
+
+**Examples**
+
+Create a PDF descriptor and its template; the first prepares the project.
+
+```sh
+relkit add pdf
+```
+
+### `relkit add pdf-block [name]`
+
+Copy a pdfcn block under src/templates/pdfs/blocks.
+
+```sh
+relkit add pdf-block [name]
+```
+
+| Argument | Required | Description                         |
+| -------- | -------- | ----------------------------------- |
+| name     | No       | Block name, such as invoice-minimal |
+
+**Options**
+
+| Option         | Value   | Description                             |
+| -------------- | ------- | --------------------------------------- |
+| --project-root | string  | Application directory (defaults to cwd) |
+| --no-install   | boolean | Do not install newly required packages  |
+| --overwrite    | boolean | Replace files of the block that exist   |
+
+**Examples**
+
+Copy a pdfcn block under src/templates/pdfs/blocks.
+
+```sh
+relkit add pdf-block
 ```
 
 ## Exit codes and `--json` shape

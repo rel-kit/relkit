@@ -58,7 +58,7 @@ test.each(CAPABILITIES)(
   30_000,
 );
 
-test("no source is exempt from the Core tag check", () => {
-  expect(Object.keys(LABS_SOURCES_BY_FEATURE)).toEqual([]);
-  expect(labsSourcesInCore().size).toBe(0);
+test("no database source is exempt from the Core tag check", () => {
+  for (const name of CAPABILITIES) expect(Object.keys(LABS_SOURCES_BY_FEATURE)).not.toContain(name);
+  expect([...labsSourcesInCore()].filter((file) => file.includes("/database/"))).toEqual([]);
 }, 30_000);

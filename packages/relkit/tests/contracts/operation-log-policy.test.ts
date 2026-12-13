@@ -131,8 +131,14 @@ it.effect("names the defect of a mixed cause and drops ID-shaped codes", () =>
         Object.assign(new Error("lookup failed"), { code: "order_8f3a91", status: 4012 }),
       ),
     );
-    expect(records[0]).toMatchObject({ outcome: "defect", error: "TypeError" });
-    expect(records[0]).not.toHaveProperty("error_code");
+    // Effect elects the typed failure to a defect when the finalizer dies, so the first
+    // defect is the operation's own failure and its constant-case code is kept.
+    expect(records[0]).toMatchObject({
+      outcome: "defect",
+      error: "ConnectionError",
+      error_operation: "path.stat",
+      error_code: "ENOENT",
+    });
     expect(records[1]).toMatchObject({ outcome: "failure", error: "Error" });
     expect(records[1]).not.toHaveProperty("error_code");
     expect(records[1]).not.toHaveProperty("error_status");

@@ -8,6 +8,7 @@
       "@app/*": ["./src/*"]
     },
     "lib": ["ES2022"],
+    "jsx": "react-jsx",
     "types": ["bun"],
     "strict": true,
     "noUncheckedIndexedAccess": true,
@@ -21,8 +22,15 @@
   "files": [
     ".relkit/generated/route-module-checks.ts",
     ".relkit/generated/event-registry.d.ts",
-    ".relkit/generated/context-registry.d.ts"
+    ".relkit/generated/context-registry.d.ts",
+    ".relkit/generated/template-checks.ts"
   ],
-  "include": ["src/**/*.ts", "scripts/**/*.ts", "tests/**/*.ts", "relkit.config.ts"],
+  "include": [
+    "src/**/*.ts",
+    "src/templates/**/*.tsx",
+    "scripts/**/*.ts",
+    "tests/**/*.ts",
+    "relkit.config.ts"
+  ],
   "exclude": ["node_modules", ".relkit"]
 }

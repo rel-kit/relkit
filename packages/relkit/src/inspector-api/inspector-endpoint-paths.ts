@@ -4,6 +4,7 @@ import { GRAPH_COLLECTIONS } from "./graph.js";
 import { OBSERVABILITY_ENDPOINT_PATHS } from "./observability.js";
 import { RUNTIME_COLLECTIONS } from "./runtime.js";
 import { JOBS_ENDPOINT_PATHS } from "./jobs/routes.js";
+import { TEMPLATE_READ_PATHS } from "./template-routes.js";
 
 /** Established public Inspector capability paths advertised by the root endpoint. */
 export const INSPECTOR_API_PATHS = Object.freeze([
@@ -33,6 +34,7 @@ export const INSPECTOR_API_PATHS = Object.freeze([
   `${API_BASE_PATH}/runtime/buckets/:id/objects/preview`,
   `${API_BASE_PATH}/runtime/cache/:id/keys`,
   `${API_BASE_PATH}/runtime/cache/:id/keys/value`,
+  ...TEMPLATE_READ_PATHS,
   ...OBSERVABILITY_ENDPOINT_PATHS,
   ...INSPECTOR_ACTION_PATHS,
   ...JOBS_ENDPOINT_PATHS,

@@ -25,6 +25,30 @@ await step("Type fixtures", [
 ]);
 console.log("Type fixtures passed (public descriptor inference and boundary rejection).");
 
+// A program whose stand-in registry declares emails, PDFs, templates and email entries.
+await step("Email and PDF registry fixtures", [
+  process.execPath,
+  "x",
+  "tsc",
+  "-p",
+  "tests/types/registry-emails/tsconfig.json",
+  "--pretty",
+  "false",
+]);
+console.log("Email and PDF registry fixtures passed (props by id, names and entries).");
+
+// A program with no email entry: the local outbox serves, so the client has every operation.
+await step("Email outbox registry fixture", [
+  process.execPath,
+  "x",
+  "tsc",
+  "-p",
+  "tests/types/registry-emails-outbox/tsconfig.json",
+  "--pretty",
+  "false",
+]);
+console.log("Email outbox registry fixture passed (every operation with no email entry).");
+
 // A project with Node's types and no Bun's, reading the published declarations (`tsc -b` emits them).
 await step("Node type fixtures", [
   process.execPath,

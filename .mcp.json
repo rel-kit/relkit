@@ -3,11 +3,13 @@
     "codegraph": {
       "type": "stdio",
       "command": "codegraph",
-      "args": [
-        "serve",
-        "--mcp"
-      ],
+      "args": ["serve", "--mcp"],
       "alwaysLoad": true
+    },
+    "traits": {
+      "type": "stdio",
+      "command": "bunx",
+      "args": ["traits"]
     }
   }
 }

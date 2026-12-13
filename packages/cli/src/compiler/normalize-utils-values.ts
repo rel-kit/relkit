@@ -33,6 +33,8 @@ export function isDescriptorKindValue(value: string): value is DescriptorKind {
     "channel",
     "constants",
     "prompt",
+    "email",
+    "pdf",
   ].includes(value as DescriptorKind);
 }
 

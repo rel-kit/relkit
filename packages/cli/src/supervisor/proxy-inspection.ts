@@ -23,7 +23,7 @@ function isPrivateInspectionPath(path: string): boolean {
   if (/^\/_relkit\/v1\/agents\/[^/]+\/ag-ui$/.test(path)) return false;
   return (
     path === "/_relkit/v1" ||
-    /^\/_relkit\/v1\/(?:runtime|graph|source|env|diagnostics|requests|logs|traces|stream|storage|actions|jobs|descriptors|routes|middlewares|functions|events|buckets|cache|tools|agents|channels|errors|services|providers)(?:\/|$)/.test(
+    /^\/_relkit\/v1\/(?:runtime|graph|source|env|diagnostics|requests|logs|traces|stream|storage|actions|jobs|descriptors|routes|middlewares|functions|events|buckets|cache|tools|agents|channels|errors|services|providers|emails|pdfs)(?:\/|$)/.test(
       path,
     )
   );

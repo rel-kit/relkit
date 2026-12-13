@@ -53,7 +53,8 @@ export function runsInProcess(work: NormalizationWork, descriptor: NormalizedDes
 
 /**
  * Reports `RELKIT_APP_STORE_REQUIRED` when no entry of the application serves the capability a
- * feature needs. An event whose durable function needs the store is left to that function.
+ * feature needs. An event whose durable function needs the store is left to that function, and an
+ * email without an entry fails only the production check: development and tests use the local outbox.
  * @param work - Invocation-owned normalization state and diagnostics.
  * @param descriptor - Feature that names no connection.
  * @param capability - Capability the feature needs, or `database` for a database service.
@@ -65,6 +66,7 @@ export function checkStore(
   capability: string,
 ): boolean {
   if (entryNames(application(work), capability).length > 0) return false;
+  if (capability === "email" && work.input.mode !== "production") return true;
   if (descriptor.kind !== "event")
     add(work, descriptor, STORE_REQUIRED, storeMessage(descriptor, capability));
   return true;
@@ -92,6 +94,8 @@ function storeMessage(descriptor: NormalizedDescriptor, capability: string): str
     return `agent "${id}" keeps its threads in cache. Add ${CACHE} to defineApp.`;
   if (capability === "database")
     return `database service "${id}" needs database. Add ${POSTGRES} or database: { default: sqlite() } to defineApp, or give the service a client.`;
+  if (capability === "email")
+    return `email "${id}" needs an email service in providers to send outside development. Add providers: { email: resend() } to defineApp.`;
   if (capability === "bucket")
     return `bucket "${id}" needs storage. Add storage: { default: s3() } to defineApp.`;
   return `${descriptor.kind} "${id}" needs cache. Add ${CACHE} to defineApp.`;
