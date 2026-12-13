@@ -68,7 +68,7 @@ file it did not generate.
 
 ### Requirement: Complete add command surface
 
-The CLI SHALL expose add commands for service, function, error, event, event-function, job, cache, bucket, tool, prompt, agent, constants, route, middleware, transform, database, auth, and content. Each command SHALL accept its documented headless flags, prompt for unresolved choices interactively, normalize friendly names with a preview, and generate compile-ready source following current authoring conventions.
+The CLI SHALL expose add commands for service, function, error, event, event-function, job, cache, bucket, tool, prompt, agent, constants, route, middleware, transform, database, auth, email, pdf, pdf-block, and content. Each command SHALL accept its documented headless flags, prompt for unresolved choices interactively, normalize friendly names with a preview, and generate compile-ready source following current authoring conventions.
 
 #### Scenario: Friendly artifact name is entered
 
@@ -84,3 +84,8 @@ The CLI SHALL expose add commands for service, function, error, event, event-fun
 
 - **WHEN** `add route /users/:id/details` succeeds
 - **THEN** it creates `src/routes/users/[id]/details/route.ts`, and required and optional catch-all parameters use `[...name]` and `[[...name]]`
+
+#### Scenario: Friendly email name is entered
+
+- **WHEN** a user enters `Order Receipt` for an email in the `orders` service
+- **THEN** the preview and plan identify `emails/order-receipt.email.ts`, `src/templates/emails/order-receipt.tsx`, `orderReceipt`, and its domain-qualified stable identity before any write
