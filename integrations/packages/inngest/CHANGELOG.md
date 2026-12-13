@@ -1,5 +1,5 @@
 # @relkit/inngest
 
-## 1.1.0
+## 1.2.0
 
 See the root CHANGELOG.md for this release batch.
