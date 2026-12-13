@@ -157,7 +157,11 @@ database service is `context.databases.<name>`.
 Task 1.2 proves on the real types that both forms keep the two guarantees of `public-authoring` (one
 error on the wrong value; dependency kinds suggested). If they cannot both hold: the list form keeps
 them and the earlier, deprecated form loses the suggestions, recorded as a delta to that requirement.
-If the list form cannot keep them either, the work stops and the owner decides between that and 2.0.
+If the list form cannot keep them either, the work does not stop: the list form keeps the one error on a
+wrong value, which a type error must not lose, and gives up only the guarantee the types cannot carry,
+recorded as a delta to that requirement. The phase report states it, and the owner judges at the pull
+request whether that is accepted for 1.x or the form waits for 2.0. Since nothing is removed, the
+earlier form keeps working either way.
 There is no second property.
 
 ### D4. Registries
@@ -495,7 +499,7 @@ name, its `connection` values and its prefixed variables stay. A shorter key is 
 ## Risks / Trade-offs
 
 - [The real `defineFunction` types cannot carry both forms] → Task 1.2 tests it first; D3 names the
-  rule and the one case that stops for the owner.
+  rule and the fallback, so the work never stops on it.
 - [A durable descriptor without `id` is renamed by hand] → `RELKIT_IDENTITY_MOVED` (D15), the docs, and
   `relkit rename` as the supported path. A fresh clone is not covered.
 - [A function's stored ID changes when its service is migrated] → Only in spelling, listed in the
