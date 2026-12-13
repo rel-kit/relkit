@@ -45,7 +45,8 @@ The `relkit` CLI SHALL provide command-local and nested help, examples, generate
 ### Requirement: Supported non-interactive options
 
 The generator SHALL resolve template `minimal|api|agent|fullstack|tasks`, install, Git, examples,
-directory, empty-directory override, package manager, `--strict` and JSON flags, and SHALL expose no
+`AGENTS.md` (`--agents`/`--no-agents`), directory, empty-directory override, package manager, `--strict`
+and JSON flags, and SHALL expose no
 persistence, identity, jobs, cloud or deployment flags. `--jobs` and its Docker choices SHALL NOT
 exist; a job service is added after creation with `relkit add`. `--cloud` and `--deploy` SHALL NOT
 exist; the Docker image comes from `relkit docker`. Every valid combination SHALL be offered. A
@@ -1086,3 +1087,41 @@ change in the same release.
 - **WHEN** the registry publishes a newer `invoice-minimal` and the installed CLI is unchanged
 - **THEN** `relkit add pdf-block invoice-minimal` writes the files of the recorded revision, and they compile
   against the pinned `takumi-pdf`
+
+### Requirement: Generated projects point coding agents at the installed docs
+
+Unless `--no-agents` is passed, creation SHALL write `AGENTS.md` at the project root with exactly one block
+between `<!-- relkit:start -->` and `<!-- relkit:end -->`, of at most ten lines. The block SHALL point at the
+installed docs directory `node_modules/relkit/docs`, not at files in it, SHALL name the `check` command of the
+selected package manager, and SHALL NOT be stored in template files. No tool-specific copy such as
+`CLAUDE.md` SHALL be written.
+
+#### Scenario: Every template gets the block once
+
+- **WHEN** a project is created from `minimal`, `api`, `agent`, `fullstack` or `tasks`
+- **THEN** its `AGENTS.md` holds the marked block exactly once and the result's file list names it
+
+#### Scenario: The opt-out is passed
+
+- **WHEN** a caller passes `--no-agents` to `create-relkit` or `relkit create`
+- **THEN** no `AGENTS.md` is written and the creation preview does not list it
+
+#### Scenario: Another package manager is selected
+
+- **WHEN** a caller passes `--package-manager npm`
+- **THEN** the block names `npm run check`
+
+### Requirement: An existing AGENTS.md keeps its text
+
+When the staged project already has an `AGENTS.md`, creation SHALL replace only the marked block, or append
+the block when the file has none, and SHALL keep all other text byte for byte.
+
+#### Scenario: The template already ships AGENTS.md
+
+- **WHEN** the copied template contains an `AGENTS.md` with other text and an older marked block
+- **THEN** only the marked block is replaced, and the other text is kept byte for byte
+
+#### Scenario: The file has no marked block
+
+- **WHEN** the copied template contains an `AGENTS.md` without the markers
+- **THEN** the block is appended after a blank line
