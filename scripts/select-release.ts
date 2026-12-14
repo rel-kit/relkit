@@ -21,6 +21,7 @@ import type { ReleaseApi, ReleaseAuthority, ReleaseDecision } from "./release-au
 /** Versions that are never published, with the reason beside each; the next batch replaces them. */
 const SKIPPED_VERSIONS: ReadonlySet<string> = new Set([
   "0.12.1", // Evaluating a large application was about three times slower than in 0.12.0.
+  "1.3.0", // Its version commit's CI ran out of its 5-minute types job limit on every attempt.
 ]);
 
 /**
