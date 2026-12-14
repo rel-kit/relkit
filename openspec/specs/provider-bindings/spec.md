@@ -81,6 +81,7 @@ A branded constructor SHALL supply an integration ID owned by its installed pack
 - **THEN** that package is treated as trusted executable code while RelKit validates identity and compatibility without claiming to sandbox it
 
 #### Scenario: Adapter runs outside the workspace
+
 - **WHEN** a selected integration runs in a workspace, isolated installation or package-runner invocation
 - **THEN** resolution starts at the consuming application for the adapter and at the correct selected-adapter context for its peers, respects exports including hidden package.json, and never substitutes CLI-cache or workspace-hoisted packages
 
@@ -117,35 +118,44 @@ The local providers of `relkit/providers-local` SHALL be used only by the fakes 
 - **THEN** type checking and `relkit check` reject it and name the store key to use
 
 ### Requirement: Dependency requirements are capability and phase specific
+
 Integration declarations SHALL expose serializable package, supportedRange, installSection, capabilities and phases requirements through the existing integration mechanism. Validation SHALL include only selected capabilities in check, build, runtime or deploy phases and SHALL NOT scan every installed package or activate unused registrations.
 
 #### Scenario: Redis package advertises an unused capability
+
 - **WHEN** only Redis cache is selected and its agent-state peer is absent
 - **THEN** cache validates and runs without loading or requiring agent-state execution
 
 #### Scenario: Deployment SDK is absent during runtime startup
+
 - **WHEN** only deployment requires that SDK
 - **THEN** runtime startup does not require it while selected deployment validation does
 
 ### Requirement: Selected requirements fail accurately before readiness
+
 Check, build and startup SHALL validate selected requirements before promising readiness. Diagnostics SHALL distinguish missing package, unsupported version, unsupported protocol and installed-module initialization failure, preserve original causes, and identify capability, source when known, package, required range, installed version and package-manager-specific install action.
 
 #### Scenario: Several selected requirements are missing
+
 - **WHEN** static discovery safely identifies multiple absent peers
 - **THEN** one report aggregates those requirements without network access or manifest/lockfile mutation
 
 #### Scenario: Installed SDK fails initialization
+
 - **WHEN** a compatible selected SDK fails due to credentials, configuration or an absent nested dependency
 - **THEN** its original initialization cause is retained instead of incorrectly reporting the selected SDK as uninstalled
 
 #### Scenario: Selected package changes after preparation
+
 - **WHEN** a selected peer is removed or upgraded after a successful preparation
 - **THEN** startup rejects stale dependency validation before readiness
 
 ### Requirement: Requirement diagnostics never implicitly install
+
 Imports, requests, check, dev, build and startup SHALL NOT download or install dependencies. Interactive scaffold/add SHALL preview explicit installation changes using the project's package manager and preserve lockfiles and noninteractive behavior.
 
 #### Scenario: Creator runs through npx in a Bun project
+
 - **WHEN** missing requirements need an installation command
 - **THEN** guidance uses the project's detected package manager and npx invocation alone does not select npm
 
@@ -242,3 +252,59 @@ service.
 
 - **WHEN** a Docker, local, AWS or Cloudflare source is requested
 - **THEN** planning returns a usage failure before files or package metadata are changed
+
+### Requirement: Test replacements use the configuration's keys
+
+The test harness SHALL accept replacements keyed as the application's configuration is: by the
+configuration key (`database`, `cache`, `storage`, `providers`) and the entry's name. It SHALL accept
+`fakes: "all"`, which gives every entry that has a test fake that fake, and SHALL expose each fake at
+`app.fakes.<key>.<entry>`. A replacement SHALL still be explicit: without `fakes` and without a
+replacement, a binding that cannot start SHALL fail the test start.
+
+#### Scenario: Every fake
+
+- **WHEN** a test starts the application with `fakes: "all"`
+- **THEN** every store and provider entry is its fake, and `app.fakes.storage.assets` is the fake of the
+  entry `storage.assets`
+
+#### Scenario: One entry of the test's own
+
+- **WHEN** a test passes `fakes: "all"` and `replace: { storage: { assets: myFake } }`
+- **THEN** `storage.assets` is `myFake` and every other entry is its fake
+
+#### Scenario: Nothing is asked for
+
+- **WHEN** a test passes neither option and a configured binding cannot start
+- **THEN** test startup fails with the binding's identity
+
+#### Scenario: The earlier keys
+
+- **WHEN** a test passes `providers: { bucket: { assets: fake } }`, keyed by capability
+- **THEN** it works as before with a deprecation warning that names `replace`
+
+#### Scenario: The earlier switch
+
+- **WHEN** a test passes `resourceProviders: "fake"`
+- **THEN** it works as before with a deprecation warning that names `fakes: "all"`
+
+#### Scenario: An entry without a fake
+
+- **WHEN** `fakes: "all"` meets an entry whose adapter has no test fake
+- **THEN** test startup fails and names the entry and `replace`
+
+### Requirement: Provider fakes follow the category
+
+For an entry of a `providers` category, a replacement and its fake SHALL be addressed with the category:
+`replace.providers.<category>.<entry>` and `app.fakes.providers.<category>.<entry>`. An application that
+keeps the flat `providers` map SHALL be addressed as it is written, `providers.<entry>`.
+
+#### Scenario: A provider entry in a category
+
+- **WHEN** a test passes `fakes: "all"` and `replace: { providers: { email: { marketing: myFake } } }`
+- **THEN** `providers.email.marketing` is `myFake`, and `app.fakes.providers.email.transactional` is the
+  fake of the other email entry
+
+#### Scenario: The flat map
+
+- **WHEN** the application keeps `providers: { email: resend() }` and a test passes `fakes: "all"`
+- **THEN** that entry's fake is at `app.fakes.providers.email`

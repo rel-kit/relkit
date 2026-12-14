@@ -2,10 +2,8 @@
 import { defineFunction } from "relkit/functions";
 import { z } from "zod";
 
-const priceOrder = defineFunction({
+export const priceOrder = defineFunction({
   input: z.object({ quantity: z.number().int().positive() }),
   output: z.object({ totalCents: z.number().int().nonnegative() }),
   handler: ({ quantity }) => ({ totalCents: quantity * 100 }),
 });
-
-export default priceOrder;

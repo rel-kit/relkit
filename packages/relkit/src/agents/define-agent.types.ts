@@ -41,9 +41,14 @@ export interface AgentLimits {
   readonly timeoutMs: number;
 }
 
+/** A tool an agent lists: its name, such as `"orders.lookupOrder"`, or the imported tool. */
+export type AgentToolEntry = ToolRefAny | import("../functions/reference-names.types.js").ToolName;
+
 /** Handler-free tool identities retaining each authored literal reference. */
-export type AgentToolReferences<Tools extends readonly ToolRefAny[]> = {
-  readonly [Index in keyof Tools]: Pick<Tools[Index], "ref">;
+export type AgentToolReferences<Tools extends readonly AgentToolEntry[]> = {
+  readonly [Index in keyof Tools]: Tools[Index] extends ToolRefAny
+    ? Pick<Tools[Index], "ref">
+    : { readonly ref: { readonly kind: "tool"; readonly id: string } };
 };
 
 /** Plain agent metadata; no execution SDK is evaluated by this declaration. */
@@ -53,7 +58,7 @@ export interface AgentDescriptor<
   Output,
   InputSchema extends StandardSchemaV1 = StandardSchemaV1,
   OutputSchema extends StandardSchemaV1 = StandardSchemaV1,
-  Tools extends readonly ToolRefAny[] = readonly ToolRefAny[],
+  Tools extends readonly AgentToolEntry[] = readonly ToolRefAny[],
   AdapterId extends string = string,
 >
   extends DescriptorBase<"agent", Id>, AgentRef<Id, InputSchema, OutputSchema> {
@@ -72,12 +77,57 @@ export interface AgentDescriptor<
   readonly clientContract: AgentClientContractMetadata;
 }
 
-/** Portable agent inputs plus the `runtime` adapter that executes the agent. */
-export interface DefineAgentOptions<
+/** Whether an adapter value holds its own model object or factory, such as
+ * `langchain({ model })`; such an agent names no `connection`. */
+export type AgentRuntimeHasModel<Runtime> = Runtime extends {
+  readonly options: { readonly model?: infer Model };
+}
+  ? [Exclude<Model, undefined>] extends [never]
+    ? false
+    : true
+  : false;
+
+/** The earlier model selector: a `providers.ai` entry, optionally with a model (`smart:gpt-5`). */
+export type AgentModelSelector = ConnectionName<"model"> | `${ConnectionName<"model">}:${string}`;
+
+/** How an agent picks its model (design D24): `connection` names its `providers.ai` entry and
+ * `model` beside it replaces the model name that entry binds; a string `model` alone is the earlier
+ * selector. An agent whose adapter holds a model object names no `connection`. */
+export type AgentModelChoice<Runtime> =
+  AgentRuntimeHasModel<Runtime> extends true
+    ? { readonly connection?: never; readonly model?: AgentModelSelector }
+    : | {
+          /** The `providers.ai` entry that runs the agent, a bare entry name. */
+          readonly connection: ConnectionName<"model">;
+          /** A model name that replaces the one the entry binds, on the entry's provider,
+           * such as `"gpt-5-mini"`. */
+          readonly model?: string;
+        }
+      | {
+          readonly connection?: undefined;
+          /** @deprecated Name the entry with `connection`; `model` beside it is a model name.
+           * The entry of `providers` that runs the agent, optionally with a model override
+           * (`gpt:gpt-5`): the entry `default`, or the only model, when omitted. */
+          readonly model?: AgentModelSelector;
+        };
+
+/** Portable agent inputs plus the `runtime` adapter that executes the agent; the model is
+ * chosen by {@link AgentModelChoice}. */
+export type DefineAgentOptions<
   Id extends string,
   InputSchema extends StandardSchemaV1,
   OutputSchema extends StandardSchemaV1,
-  Tools extends readonly ToolRefAny[],
+  Tools extends readonly AgentToolEntry[],
+  Runtime extends AgentRuntimeAdapterAny = AgentRuntimeAdapterAny,
+> = DefineAgentBaseOptions<Id, InputSchema, OutputSchema, Tools, Runtime> &
+  AgentModelChoice<Runtime>;
+
+/** The options of `defineAgent` other than its model. */
+export interface DefineAgentBaseOptions<
+  Id extends string,
+  InputSchema extends StandardSchemaV1,
+  OutputSchema extends StandardSchemaV1,
+  Tools extends readonly AgentToolEntry[],
   Runtime extends AgentRuntimeAdapterAny = AgentRuntimeAdapterAny,
 > extends DescriptorMetadata {
   readonly id?: Id;
@@ -85,10 +135,8 @@ export interface DefineAgentOptions<
   readonly output: OutputSchema;
   /** Adapter that executes the agent, such as `langchain()` from `@relkit/langchain`. */
   readonly runtime: Runtime;
-  /** The model entry of `providers` that runs the agent, optionally with a model override
-   * (`gpt:gpt-5`): the entry `default`, or the only model, when omitted. */
-  readonly model?: ConnectionName<"model"> | `${ConnectionName<"model">}:${string}`;
   readonly instructions: AgentInstructions;
+  /** The agent's tools: their names, such as `"orders.lookupOrder"`, or the imported tools. */
   readonly tools: Tools;
   readonly limits: AgentLimits;
   /** The `cache` entry that keeps the agent's threads and runs: the entry `default`, or the
@@ -111,7 +159,7 @@ export type AgentDefinition<
   Id extends string,
   InputSchema extends StandardSchemaV1,
   OutputSchema extends StandardSchemaV1,
-  Tools extends readonly ToolRefAny[],
+  Tools extends readonly AgentToolEntry[],
   Runtime extends AgentRuntimeAdapterAny,
 > = Omit<
   AgentDescriptor<

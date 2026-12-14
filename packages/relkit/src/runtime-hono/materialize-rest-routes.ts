@@ -6,6 +6,7 @@
  */
 import type { HttpTriggerRegistration } from "../graph/index.js";
 import type { Context, Hono } from "hono";
+import { declaredClients } from "../engine/handle-clients.js";
 import { registerRouteAuth } from "./auth.js";
 import { installClientRoutesEndpoint } from "./client-routes.js";
 import { mountBetterAuth } from "./better-auth-mount.js";
@@ -73,13 +74,20 @@ function registerRawRoute(
   const route = getEntry(options.manifest.routes ?? {}, trigger.id);
   if (!isRecord(route) || typeof route.handler !== "function") return;
   const handler = route.handler;
-  /** Calls the guarded native function and validates its Fetch result.
+  const dependencies = isRecord(route.dependencies) ? route.dependencies : undefined;
+  /** Calls the guarded native function and validates its Fetch result; a route that declares
+   * `dependencies` also receives their clients, from the running application (design D9).
    * @param context - Request supplied by Hono.
    * @returns The native response; incompatible output throws at this boundary.
    */
   const run = async (context: Context): Promise<Response> => {
     announceRoute(context, trigger);
-    const response = await handler(context.req.raw);
+    const response = await (dependencies === undefined
+      ? handler(context.req.raw)
+      : handler(
+          context.req.raw,
+          declaredClients(trigger.id, dependencies as Readonly<Record<string, readonly string[]>>),
+        ));
     if (!(response instanceof Response))
       throw new TypeError("Raw HTTP handler must return a Response.");
     return response;

@@ -20,20 +20,19 @@ Both come from `relkit`.
 
 ## Read the handle's keys [#read-the-handles-keys]
 
-Functions, events, tasks and jobs: by service ID, then member name. Caches, buckets, channels and
-agents: by their ID.
+Every client: by service, then name.
 
-| Client                 | Example                                                                   |
-| ---------------------- | ------------------------------------------------------------------------- |
-| Function               | `await relkit.functions.orders.getOrder({ orderId })`                     |
-| Event                  | `await relkit.events.orders.orderCreated.publish(payload)`                |
-| Task or job            | `await relkit.jobs.orders.exportOrders.trigger(input)`                    |
-| Default database       | `await relkit.database.users.findMany()`                                  |
-| Other database service | `relkit.databases.analytics`                                              |
-| Cache                  | `await relkit.cache["orders.prices"].get(key)`                            |
-| Bucket                 | `await relkit.buckets["receipts.objects"].get(key)`                       |
-| Channel                | `await relkit.channels["orders.updates"].trigger(params, event, payload)` |
-| Agent                  | `await relkit.agents["orders.order-support"](input)`                      |
+| Client                 | Example                                                                |
+| ---------------------- | ---------------------------------------------------------------------- |
+| Function               | `await relkit.functions.orders.getOrder({ orderId })`                  |
+| Event                  | `await relkit.events.orders.orderCreated.publish(payload)`             |
+| Task or job            | `await relkit.jobs.orders.exportOrders.trigger(input)`                 |
+| Default database       | `await relkit.database.users.findMany()`                               |
+| Other database service | `relkit.databases.analytics`                                           |
+| Cache                  | `await relkit.cache.orders.prices.get(key)`                            |
+| Bucket                 | `await relkit.buckets.receipts.objects.get(key)`                       |
+| Channel                | `await relkit.channels.orders.updates.trigger(params, event, payload)` |
+| Agent                  | `await relkit.agents.orders.orderSupport(input)`                       |
 
 ## How it ties to context [#neighbours]
 
@@ -45,6 +44,9 @@ agents: by their ID.
 
 ## Good to know
 
+- The key by stored ID still works. It warns
+  [`RELKIT_DEPRECATED_HANDLE_KEYS`](/docs/errors/relkit-deprecated-handle-keys):
+  [upgrade guide](/guides/upgrade/relkit-1-3#handle-paths).
 - Calls through a handle get the same checks and telemetry as calls from a handler. The Inspector
   shows them with source `system`.
 - `getRelkit()` outside a request or startup call throws

@@ -17,11 +17,11 @@ Import from `relkit/effect`, `relkit/routes`. The [subpath index](/docs/api/rout
 ```ts
 declare const defineMiddlewareEffect: (
   path: string,
-  definition: MiddlewareHandler | TypedMiddlewareOptions<StandardSchemaV1<unknown, unknown>>,
+  definition: MiddlewareHandler | MiddlewareDefinition,
 ) => Effect.Effect<MiddlewareDescriptor<string, any>, RouteOperationError, never>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/routes/define-middleware.ts#L36)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/routes/define-middleware.ts#L42)
 
 ## Example
 

@@ -2,8 +2,8 @@
 import { defineChannel } from "relkit/realtime";
 import { z } from "zod";
 
-const orderUpdates = defineChannel({
-  id: "orders.updates",
+export const updates = defineChannel({
+  id: "updates",
   params: z.object({ orderId: z.string().min(1) }),
   events: {
     "status.changed": z.object({
@@ -19,5 +19,3 @@ const orderUpdates = defineChannel({
   replay: { retentionMs: 300_000, maxEvents: 10_000 },
   presence: "count",
 });
-
-export default orderUpdates;

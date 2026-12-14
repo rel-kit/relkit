@@ -10,6 +10,8 @@ import {
   isTransformRefEffect,
 } from "../../src/routes/http-dsl.js";
 import { RouteOperationError } from "../../src/routes/route-observability.js";
+import { defineRoute } from "../../src/routes/define-route.js";
+import { defineFunction } from "../../src/functions/index.js";
 
 describe("HTTP mapping construction", () => {
   test("builds all scalar request sources through Effect", () => {
@@ -118,5 +120,23 @@ describe("HTTP mapping construction", () => {
     expect(
       Effect.runSync(Effect.flip(defineTransformEffect({ id: "bad id", schema }))),
     ).toBeInstanceOf(RouteOperationError);
+  });
+
+  test("builds an override of some fields, which a route accepts as its request", () => {
+    const override = http.override({ orderId: http.header("idempotency-key") });
+    expect(override).toEqual({
+      kind: "override",
+      fields: { orderId: { kind: "header", name: "idempotency-key" } },
+    });
+    expect(Object.isFrozen(override)).toBe(true);
+    expect(Effect.runSync(httpEffects.override({})).kind).toBe("override");
+    const target = defineFunction({
+      id: "orders.place",
+      input: s.object({ orderId: s.string() }),
+      output: s.object({ ok: s.boolean() }),
+      handler: async () => ({ ok: true }),
+    });
+    expect(defineRoute({ target, request: override }).request).toBe(override);
+    expect(() => http.override({ orderId: { kind: "nope" } as never })).toThrow(TypeError);
   });
 });

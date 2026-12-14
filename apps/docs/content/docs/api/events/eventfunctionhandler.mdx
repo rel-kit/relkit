@@ -16,7 +16,7 @@ Import from `relkit/events`. The [subpath index](/docs/api/events) lists the oth
 
 ```ts
 type EventFunctionHandler<
-  Event extends EventName,
+  Event extends EventReference,
   Dependencies extends FunctionDependencies,
   Errors extends readonly ErrorDescriptorAny[],
 > = (
@@ -25,7 +25,7 @@ type EventFunctionHandler<
 ) => MaybePromise<FunctionHandlerResult<void, Errors>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/event-function.types.ts#L68)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/event-function.types.ts#L74)
 
 ## Example
 

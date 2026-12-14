@@ -192,7 +192,9 @@ test("with the flag a missing variable fails startup, naming it and the entry", 
   const run = await dev({ flag: true, entry: true, stop: "USESEND_API_KEY" });
   expect(run.answer).toBeUndefined();
   expect(run.output).toContain("RELKIT_PROVIDER_ENV_MISSING");
-  expect(run.output).toMatch(/providers\.email\s+needs\s+USESEND_API_KEY/);
+  expect(run.output).toMatch(
+    /providers\.email\s+needs\s+EMAIL_USESEND_API_KEY\s+or\s+USESEND_API_KEY/,
+  );
   expect(requests).toEqual([]);
 }, 90_000);
 
@@ -200,14 +202,16 @@ test("the flag with no email entry fails before start and names providers", asyn
   const run = await dev({ flag: true, entry: false, stop: "RELKIT_DEV_SEND_EMAILS_NO_ENTRY" });
   expect(run.answer).toBeUndefined();
   expect(run.output).toContain("RELKIT_DEV_SEND_EMAILS_NO_ENTRY");
-  expect(run.output).toContain("providers: { email: resend() }");
+  expect(run.output).toContain("providers: { email: { default: resend() } }");
 }, 90_000);
 
 test("under relkit start a missing RESEND_API_KEY fails startup, naming it and the entry", async () => {
   const run = await dev({ command: "start", flag: false, entry: "resend", stop: "RESEND_API_KEY" });
   expect(run.answer).toBeUndefined();
   expect(run.output).toContain("RELKIT_PROVIDER_ENV_MISSING");
-  expect(run.output).toMatch(/providers\.email\s+needs\s+RESEND_API_KEY/);
+  expect(run.output).toMatch(
+    /providers\.email\s+needs\s+EMAIL_RESEND_API_KEY\s+or\s+RESEND_API_KEY/,
+  );
 }, 180_000);
 
 test("relkit dev --help lists --send-emails", () => {
@@ -228,7 +232,7 @@ test("with the flag missing SES keys fail startup, naming each one and the entry
   expect(run.answer).toBeUndefined();
   expect(run.output).toContain("RELKIT_PROVIDER_ENV_MISSING");
   expect(run.output).toMatch(
-    /providers\.email\s+needs\s+SES_ACCESS_KEY_ID,\s+SES_SECRET_ACCESS_KEY/,
+    /providers\.email\s+needs\s+EMAIL_SES_ACCESS_KEY_ID\s+or\s+SES_ACCESS_KEY_ID,\s+EMAIL_SES_SECRET_ACCESS_KEY\s+or\s+SES_SECRET_ACCESS_KEY/,
   );
   expect(run.output).not.toContain("169.254");
 }, 90_000);

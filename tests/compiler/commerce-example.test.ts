@@ -39,7 +39,9 @@ describe("commerce-example compiler acceptance", () => {
           return yield* new CommerceCompilationError({
             cause: new Error("Compiler did not produce a graph"),
           });
-        expect(run.diagnostics).toEqual([]);
+        // Commerce keeps the dotted IDs and the job name its data is keyed by; only those warn.
+        const kept = new Set(["RELKIT_ID_FORMAT", "RELKIT_CONVENTION_NAME"]);
+        expect(run.diagnostics.filter(({ code }) => !kept.has(code))).toEqual([]);
         expect(run.exitCode).toBe(0);
         expect(hashGraph(graph)).toBe(run.graphHash);
         expect(run.manifest.match(/manifestGraphHash = "([^"]+)"/)?.[1]).toBe(run.graphHash);
@@ -59,6 +61,10 @@ describe("commerce-example compiler acceptance", () => {
             "route.post.orders",
           ]),
         );
+
+        // getOrder lists its error by name; the route that names getOrder still answers 404 with it.
+        const getRoute = graph.nodes.find(({ id }) => id === "route.get.orders.by-order-id");
+        expect(JSON.stringify(getRoute)).toContain('"errorId":"orders.not-found"');
 
         assertCommerceApplication(graph);
         assertCommerceProviders(graph);

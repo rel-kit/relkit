@@ -23,6 +23,7 @@ export interface RouteRateLimit {
   readonly windowMs: number;
   /** Request value that separates callers, such as `http.header("x-api-key")`. */
   readonly key: HttpRateLimitKey;
-  /** Cache that holds the counters; process memory when omitted. Production needs one. */
-  readonly store?: CacheRefAny;
+  /** Cache that holds the counters, by name (`"orders.rateLimits"`) or reference; its value must be
+   * a number. Process memory when omitted. Production needs one. */
+  readonly store?: CacheRefAny | import("../functions/reference-names.types.js").NumericCacheName;
 }

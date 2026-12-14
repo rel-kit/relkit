@@ -22,8 +22,8 @@ bun run relkit add tool greeting-lookup --service hello \
   --target hello --side-effect read --approval never
 ```
 
-Writes `src/services/hello/tools/greeting-lookup.tool.ts` with `.asTool()`. `--target` takes a
-function's ID, binding or filename, in the same service. New function too: `--create-function
+Writes `src/services/hello/tools/greeting-lookup.tool.ts`: a `defineTool` that names its function.
+`--target` takes a function's ID, binding or filename, in the same service. New function too: `--create-function
 find-order` instead of `--target`. Flags: [`relkit add tool`](/docs/api/cli#relkit-add-tool-name).
 
 ## 2. Define the function [#define-the-function]
@@ -40,36 +40,32 @@ Use `defineFunction`: an event-only function made with `defineEventFunction` can
 
 ## 3. Turn it into a tool [#turn-it-into-a-tool]
 
-<Tabs>
-<Tab title="Function .asTool()">
+`target` is the function's name, `<service>.<word>`. Here, `orders.getOrder`:
 
 <include
-  source="templates/default/v1/agent/src/services/hello/tools/lookup.tool.ts"
+  source="apps/docs/examples/names/orders/tools/lookup-order.tool.ts"
   lang="ts"
-  meta='title="src/services/hello/tools/lookup.tool.ts"'
+  meta='title="src/services/orders/tools/lookup-order.tool.ts"'
 >
-  /_snippets/source/templates/default/v1/agent/src/services/hello/tools/lookup.tool.ts
+  /_snippets/source/apps/docs/examples/names/orders/tools/lookup-order.tool.ts
 </include>
 
-</Tab>
-<Tab title="defineTool">
+An agent lists the tool by name:
 
 <include
-  source="templates/default/v1/agent/tests/fixtures/lookup.tool.ts"
+  source="apps/docs/examples/names/orders/agents/assistant.agent.ts#tools"
   lang="ts"
-  meta='title="src/services/hello/tools/lookup.tool.ts"'
+  meta='title="src/services/orders/agents/assistant.agent.ts"'
 >
-  /_snippets/source/templates/default/v1/agent/tests/fixtures/lookup.tool.ts
+  /_snippets/source/apps/docs/examples/names/orders/agents/assistant.agent--tools.ts
 </include>
-
-</Tab>
-</Tabs>
 
 `defineTool` has no `input` or `output` options: it inherits both from `target`. Other shapes need
 another function.
 
 | Option        | Does                                                                                                 |
 | ------------- | ---------------------------------------------------------------------------------------------------- |
+| `target`      | The function's name, such as `"orders.getOrder"`.                                                    |
 | `id`          | Stable tool name.                                                                                    |
 | `description` | What it does, when to use it, what it returns. "Look up an order by ID", not "Handle orders".        |
 | `sideEffect`  | `none`, `read`, `write` or `external`.                                                               |

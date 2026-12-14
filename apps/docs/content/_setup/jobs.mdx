@@ -3,7 +3,7 @@
 Jobs and schedules run on a Postgres `database` entry. The server runs the workers and the
 scheduler; every server on the same database shares the work. A job service such as
 [Inngest](/docs/integrations/inngest) or [Trigger.dev](/docs/integrations/trigger) goes under
-`providers` instead. Compare them: [Job providers](/docs/build/jobs#job-providers).
+`providers.jobs` instead. Compare them: [Job providers](/docs/build/jobs#job-providers).
 
 <Steps>
 <Step title="Install Postgres jobs" icon="package">
@@ -21,7 +21,7 @@ Merge `database` into your root configuration. Keep your ID, `env` import and ot
 </include>
 
 Reads `DATABASE_URL`: no new `defineEnv` secrets. The same entry stores durable events. With one
-job service under `providers` beside it, that service runs the jobs that name no `connection`;
+job service under `providers.jobs` beside it, that service runs the jobs that name no `connection`;
 `relkit check` prints which.
 
 </Step>

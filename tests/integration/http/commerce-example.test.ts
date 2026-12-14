@@ -5,6 +5,10 @@ import { commerceHttpFixture } from "./commerce-http-fixture.ts";
 import { verifyOrderReads, verifyOrderMethods } from "./commerce-http-orders.ts";
 import { verifyNavigation, verifyUpload, verifyInvalidUploads } from "./commerce-http-uploads.ts";
 import { verifyCommerceContracts } from "./commerce-http-contracts.ts";
+
+// The functions name their channels and errors; commerce's generated manifest binds the names.
+await import("../../../examples/commerce/.relkit/generated/runtime.manifest.ts");
+
 test(
   "serves the compiled commerce routes through one HTTP engine path",
   () =>

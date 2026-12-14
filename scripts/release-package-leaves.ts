@@ -3,6 +3,7 @@
  * Conditions preserve existing native adapters and add prepared-development
  * boundaries without exporting unrelated source or acquiring runtime resources.
  */
+import { agentAdapterFiles } from "./first-party-exports.js";
 import type { ReleaseExports } from "./release-package-contract.types.js";
 
 /** Declared leaves supplement each package's standard root export. */
@@ -91,28 +92,14 @@ export const packageLeafExports: Readonly<Record<string, ReleaseExports>> = {
     "./scalar": esm("scalar"),
   },
   agents: {
+    "./adapter": esm("adapter"),
     "./client-events": esm("client-events"),
-    "./agent-client": esm("agent-client"),
-    "./agent-telemetry": esm("agent-telemetry"),
-    "./agent-validation": esm("agent-validation"),
-    "./agent-validation-schema": esm("agent-validation-schema"),
-    "./agent-validation-value": esm("agent-validation-value"),
-    "./approval": esm("approval"),
+    ...deprecatedAgentLeaves(),
     "./capture": esm("capture"),
-    "./capture-policy": esm("capture-policy"),
-    "./client-contract-schema.types": esm("client-contract-schema.types"),
-    "./define-agent-error": esm("define-agent-error"),
-    "./define-agent-limits": esm("define-agent-limits"),
-    "./define-agent-support": esm("define-agent-support"),
-    "./generated-function": esm("generated-function"),
-    "./model-selection": esm("model-selection"),
-    "./observability": esm("observability"),
-    "./runtime-events": esm("runtime-events"),
     "./state-control-requests.types": esm("state-control-requests.types"),
     "./state-provider.types": esm("state-provider.types"),
     "./state-receipts.types": esm("state-receipts.types"),
     "./state-thread-requests.types": esm("state-thread-requests.types"),
-    "./state.types": esm("state.types"),
     "./thread-transition": esm("thread-transition"),
   },
   langchain: {
@@ -159,4 +146,14 @@ export const packageLeafExports: Readonly<Record<string, ReleaseExports>> = {
  */
 function esm(path: string) {
   return { types: `./dist/${path}.d.ts`, import: `./dist/${path}.js` };
+}
+
+/**
+ * Points each deprecated per-file agent path at its shim, which re-exports from the adapter.
+ * @returns One leaf per file in `agentAdapterFiles`, under `deprecated/`.
+ */
+function deprecatedAgentLeaves(): ReleaseExports {
+  return Object.fromEntries(
+    agentAdapterFiles.map((file) => [`./${file}`, esm(`deprecated/${file}`)] as const),
+  );
 }

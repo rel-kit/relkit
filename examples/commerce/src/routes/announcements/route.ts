@@ -1,13 +1,13 @@
 /** Maps announcement reads and writes to service functions, preserving query/mutation client operations. */
-import { defineRoute } from "relkit/routes";
-import announcements from "../../services/announcements/service.js";
+import { defineRoutes } from "relkit/routes";
 
-export const GET = defineRoute({
-  target: announcements.getAnnouncements,
-  client: { operation: "query" },
-});
-
-export const POST = defineRoute({
-  target: announcements.postAnnouncement,
-  client: { operation: "mutation" },
+export const routes = defineRoutes({
+  GET: {
+    target: "announcements.getAnnouncements",
+    client: { operation: "query" },
+  },
+  POST: {
+    target: "announcements.postAnnouncement",
+    client: { operation: "mutation" },
+  },
 });

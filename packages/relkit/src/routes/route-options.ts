@@ -2,6 +2,7 @@ import { deepFreeze, isRef } from "../contracts/index.js";
 import type { CacheRefAny } from "../functions/index.js";
 import { getJsonSchema } from "../schema/index.js";
 import { Effect } from "effect";
+import { isDescriptorName } from "../invocation/descriptor-names.js";
 import type { HttpRateLimitKey, RouteRateLimit } from "./route-options.types.js";
 import { RouteInputError, routeTry, runRouteSync } from "./route-observability.js";
 
@@ -41,9 +42,14 @@ export function copyRateLimitValue(value: RouteRateLimit | undefined): RouteRate
   if (!isRateLimitKey(value.key)) {
     throw new RouteInputError("Route rateLimit.key must be a scalar request source");
   }
-  if (value.store !== undefined && !isNumericCacheRef(value.store)) {
+  // A name (design D10) is checked for shape here; the compiler checks that it is a numeric cache.
+  if (
+    value.store !== undefined &&
+    !isNumericCacheRef(value.store) &&
+    !isDescriptorName(value.store)
+  ) {
     throw new RouteInputError(
-      "Route rateLimit.store must be a cache reference with numeric values",
+      "Route rateLimit.store must be the name of a cache with numeric values, or its reference",
     );
   }
   return deepFreeze({

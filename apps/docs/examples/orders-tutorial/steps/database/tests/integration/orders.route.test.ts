@@ -2,7 +2,7 @@
 import { afterAll, expect, test } from "bun:test";
 import { createTestApplication } from "@relkit/testing";
 import config from "../../relkit.config.js";
-const app = await createTestApplication(config, { resourceProviders: "fake" });
+const app = await createTestApplication(config, { fakes: "all" });
 afterAll(() => app.close());
 test("creates and reads an order", async () => {
   const created = await app.http.post("/orders", {

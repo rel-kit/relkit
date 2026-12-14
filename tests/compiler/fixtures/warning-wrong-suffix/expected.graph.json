@@ -5,7 +5,7 @@
     {
       "from": "warning",
       "kind": "exposes-function",
-      "member": "warningSuffix",
+      "member": "suffix",
       "order": 0,
       "to": "warning.suffix"
     }
@@ -91,15 +91,15 @@
       "functions": [
         {
           "functionId": "warning.suffix",
-          "name": "warningSuffix"
+          "name": "suffix"
         }
       ],
       "id": "warning",
       "kind": "service",
       "source": {
-        "column": 16,
+        "column": 24,
         "file": "src/warning/service.ts",
-        "line": 4
+        "line": 3
       }
     }
   ]

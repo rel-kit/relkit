@@ -2,8 +2,8 @@
 import { expect } from "vitest";
 import { Effect } from "effect";
 import { invokeFunction } from "@relkit/testing";
-import registerMember from "@app/services/users/functions/register-member.function.js";
-import updateUserEmail from "@app/services/users/functions/update-user-email.function.js";
+import { registerMember } from "@app/services/users/functions/register-member.function.js";
+import { updateUserEmail } from "@app/services/users/functions/update-user-email.function.js";
 import type { DataModelContext } from "./data-model.types.js";
 
 /**

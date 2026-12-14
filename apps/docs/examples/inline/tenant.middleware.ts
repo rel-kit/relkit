@@ -2,7 +2,7 @@
 import { defineMiddleware } from "relkit/routes";
 import { z } from "zod";
 
-export default defineMiddleware("/orders/*", {
+export const tenant = defineMiddleware("/orders/*", {
   provides: z.object({ tenantId: z.string().min(1) }),
   handler: async (context, next, relkit) => {
     const tenantId = context.req.header("x-tenant");

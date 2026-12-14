@@ -1,6 +1,7 @@
 # database-module Specification
 
 ## Purpose
+
 Defines `relkit/database`, RelKit's database module built on MikroORM: entities, the database service, typed repositories, the per-invocation transaction with a savepoint per write, raw queries, and derived Standard Schema values. Applications use only RelKit's public API and never import MikroORM.
 
 ## Requirements

@@ -117,7 +117,7 @@ test("the entry's variable missing: the test and a handler's email go to the out
   expect(destination.body.destination).toEqual({
     destination: "outbox",
     entry: "email",
-    missing: ["RESEND_API_KEY"],
+    missing: ["EMAIL_RESEND_API_KEY or RESEND_API_KEY"],
   });
   // A handler under relkit dev sends to the local outbox.
   const bindings = (globalThis as any).__handlerEmails();

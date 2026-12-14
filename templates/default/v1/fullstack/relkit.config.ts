@@ -1,10 +1,11 @@
 /** Selects backend agent bindings independently of the web app and inspection. */
 import { defineApp } from "relkit/config";
 import { redis } from "@relkit/redis";
-import env from "@app/platform/env.js";
+import { env } from "@app/platform/env.js";
 
 export default defineApp({
   env,
+  check: { deprecated: "error" },
   // Channels and agent threads use this Redis; it reads REDIS_URL.
   cache: { default: redis() },
   telemetry: { redaction: { mode: "development-redacted", maxBytes: 65_536 } },

@@ -2,6 +2,7 @@
  * Defines an email: data that names its input, subject, sender and template, and loads no
  * template or engine. The compiler finds the template by the descriptor's file name.
  */
+import { createUnboundIdentity } from "../invocation/index.js";
 import {
   createDescriptorBase,
   deepFreeze,
@@ -39,8 +40,8 @@ const OPTIONS: ReadonlySet<string> = new Set([
  * @throws TypeError for an unknown option, an input that is not a Standard Schema, or a malformed
  * field.
  * @example
- * export default defineEmail({
- *   id: "orders.receipt",
+ * export const orderReceipt = defineEmail({
+ *   id: "receipt",
  *   input: z.object({ orderId: z.string() }),
  *   subject: ({ orderId }) => `Your receipt for order ${orderId}`,
  *   examples: { paid: { orderId: "ord_1042" } },
@@ -59,7 +60,11 @@ export function defineEmail<
   assertExamples("defineEmail", options.examples);
   assertTemplateName("defineEmail", options.template);
   const profile = options.connection === undefined ? undefined : normalizeId(options.connection);
-  const base = createDescriptorBase("email", options.id, options);
+  const base = createDescriptorBase(
+    "email",
+    (options.id ?? createUnboundIdentity()) as Id,
+    options,
+  );
   return deepFreeze({
     ...base,
     input: options.input,

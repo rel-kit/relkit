@@ -1,11 +1,12 @@
 /** `@relkit/ses` against a local stub of SES API v2, with signatures the stub verifies. */
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { defineApp, defineEnv, env } from "relkit/config";
+import { defineApp, defineEnv, env, envVar } from "relkit/config";
 import { EmailProviderError } from "relkit/emails/provider";
 import { assertConformance, runConformance } from "@relkit/testing/conformance";
 import { createEmailsConformanceHarness } from "@relkit/testing/emails-conformance";
 import { ses, sesCapabilities } from "../src/index.ts";
 import { createSesProvider, encodeSubject, signRequest } from "../src/runtime/index.ts";
+import { providerEntryVariableScenarios } from "../../../../tests/fixtures/providers/entry-variables.ts";
 import { CREDENTIALS, startSesStub, verifies, type SesStub } from "./ses-stub.ts";
 
 let stub: SesStub;
@@ -170,6 +171,20 @@ test("options take secret bindings for credentials; the provider calls only its 
   expect(
     defineApp({ env: defineEnv({}), providers: { email: ses(), news: adapter } }),
   ).toBeDefined();
+});
+
+providerEntryVariableScenarios("ses", {
+  make: () => ses(),
+  named: () =>
+    ses({
+      credentials: {
+        accessKeyId: envVar.secret("NEWSLETTER_ACCESS_KEY_ID"),
+        secretAccessKey: envVar.secret("NEWSLETTER_SECRET_ACCESS_KEY"),
+      },
+    }),
+  field: "accessKeyId",
+  variable: "NEWSLETTER_ACCESS_KEY_ID",
+  others: ["NEWSLETTER_SECRET_ACCESS_KEY"],
 });
 
 test("the conformance suite passes", async () => {

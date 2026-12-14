@@ -18,15 +18,38 @@ Needs: [Routes setup](/docs/build/routes#pre-setup). Scaffold with
 ## Mount an HTTP integration [#mount-an-http-integration]
 
 <include
-  source="examples/commerce/src/routes/orders/export/route.ts"
+  source="apps/docs/examples/names/routes/orders/export/route.ts"
   lang="ts"
   meta='title="src/routes/orders/export/route.ts"'
 >
-  /_snippets/source/examples/commerce/src/routes/orders/export/route.ts
+  /_snippets/source/apps/docs/examples/names/routes/orders/export/route.ts
 </include>
 
-It returns `202` with the started run. To call a function:
-`getRelkit().functions.orders.getOrder(...)` from `relkit`. It throws
+It returns `202` with the started run.
+
+## Call what the handler uses [#declare-dependencies]
+
+List it in `dependencies`. The clients come as the handler's second argument.
+
+<include
+  source="apps/docs/examples/names/routes/orders/[orderId]/receipt/route.ts"
+  lang="ts"
+  meta='title="src/routes/orders/[orderId]/receipt/route.ts"'
+>
+  /_snippets/source/apps/docs/examples/names/routes/orders/[orderId]/receipt/route.ts
+</include>
+
+`GET /orders/o-1/receipt` answers `Order o-1: placed`.
+
+| `dependencies` names                          | Rule                                                   |
+| --------------------------------------------- | ------------------------------------------------------ |
+| A function, event, task or job                | Its service must list it.                              |
+| A cache, bucket, channel, agent, email or PDF | Any service's.                                         |
+| A service, such as `"orders"`                 | What that service lists.                               |
+| Constants, prompts                            | Not here. Import them from the service's `service.ts`. |
+
+Calls run as `system`, on the running app. No `dependencies`: the handler takes the request alone.
+`getRelkit()` still works; it throws
 [`RELKIT_APPLICATION_NOT_RUNNING`](/docs/errors/relkit-application-not-running) outside the app.
 
 ## Understand the boundary [#understand-the-boundary]
@@ -36,7 +59,7 @@ It returns `202` with the started run. To call a function:
 | Entry point                                           | Public service function                            | Native HTTP handler                                                          |
 | Input parsing and validation                          | Inferred or explicit mapping, then function schema | Owned by the adapter                                                         |
 | Response construction                                 | Function output and declared response contract     | Adapter returns the complete `Response`                                      |
-| Function invocation context and declared dependencies | Available inside the target                        | No automatic function invocation                                             |
+| Function invocation context and declared dependencies | Available inside the target                        | `dependencies` clients, called as `system`                                   |
 | Route `rateLimit`, `request`, and `responses` options | Supported                                          | Not part of the raw-handler API                                              |
 | OpenAPI and generated-client operation                | Generated from the function                        | OpenAPI: one generic `default` response; `ALL` left out. No client operation |
 | HTTP middleware                                       | Runs                                               | Runs                                                                         |
@@ -44,7 +67,7 @@ It returns `202` with the started run. To call a function:
 ## Mount Better Auth yourself [#mount-better-auth-yourself]
 
 1. Pass `mount: false` to `defineBetterAuthService`.
-2. Export `ALL = defineRoute({ handler: auth.handler })` from an optional catch-all route.
+2. Export `routes = defineRoutes({ ALL: { handler: auth.handler } })` from an optional catch-all route.
 3. Set `auth: "required"` on each function route that needs a session.
 
 Setup: [Better Auth service](/docs/build/auth/better-auth).

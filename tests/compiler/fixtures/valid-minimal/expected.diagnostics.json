@@ -1,1 +1,22 @@
-[]
+[
+  {
+    "code": "RELKIT_EXPORT_DEFAULT",
+    "column": 15,
+    "descriptorId": "hello.say-hello",
+    "file": "src/hello/functions/hello.function.ts",
+    "line": 4,
+    "message": "This function is the file's default export.",
+    "severity": "warning",
+    "suggestion": "Export it by name: export const sayHello = …. relkit migrate rewrites the export and its imports."
+  },
+  {
+    "code": "RELKIT_EXPORT_DEFAULT",
+    "column": 16,
+    "descriptorId": "hello",
+    "file": "src/hello/service.ts",
+    "line": 4,
+    "message": "This service is the file's default export.",
+    "severity": "warning",
+    "suggestion": "Export it by name: export const hello = …. relkit migrate rewrites the export and its imports."
+  }
+]

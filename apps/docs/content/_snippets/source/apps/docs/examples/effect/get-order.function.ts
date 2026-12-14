@@ -5,7 +5,7 @@ import { failEffect } from "relkit/effect";
 import { z } from "zod";
 
 export const orderNotFound = defineError({
-  id: "orders.order-not-found",
+  id: "notFound",
   data: z.object({ orderId: z.string() }),
   message: ({ orderId }) => `Order ${orderId} was not found`,
   http: { status: 404 },
@@ -13,8 +13,7 @@ export const orderNotFound = defineError({
 
 const orders = new Map([["order-1", { id: "order-1", total: 42 }]]);
 
-export default defineFunction({
-  id: "orders.get-order",
+export const getOrder = defineFunction({
   input: z.object({ orderId: z.string() }),
   output: z.object({ id: z.string(), total: z.number() }),
   errors: [orderNotFound],

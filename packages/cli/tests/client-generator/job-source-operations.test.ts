@@ -65,9 +65,14 @@ test("normalizes public task jobs through Effect and its synchronous adapter", (
   expect(isRecord({ text: {} })).toBe(true);
 });
 
+test("a task's implicit job with a client from its job option is public (design D12)", () => {
+  expect(Effect.runSync(isExposedJobEffect({ ...job, implicit: true } as TaskJobNode))).toBe(true);
+});
+
 test("rejects private and malformed job metadata", () => {
   const node = job as ApplicationGraph["nodes"][number];
-  expect(Effect.runSync(isExposedJobEffect({ ...job, implicit: true } as TaskJobNode))).toBe(false);
+  const implicit = { ...job, implicit: true, client: null } as unknown as TaskJobNode;
+  expect(Effect.runSync(isExposedJobEffect(implicit))).toBe(false);
   expect(Effect.runSync(isExposedJobEffect({ ...job, client: null } as TaskJobNode))).toBe(false);
   expect(Effect.runSync(isExposedJobEffect({ ...job, client: {} } as TaskJobNode))).toBe(false);
   expect(Effect.runSync(isExposedJobEffect({ ...node, kind: "channel" } as typeof node))).toBe(

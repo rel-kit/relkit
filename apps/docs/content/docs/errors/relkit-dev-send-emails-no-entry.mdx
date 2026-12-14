@@ -17,7 +17,7 @@ sidebar:
 
 ## What to do
 
-Add an email entry, such as `providers: { email: resend() }`, or run `relkit dev` without `--send-emails` to keep emails in the local outbox.
+Add an email entry, such as `providers: { email: { default: resend() } }`, or run `relkit dev` without `--send-emails` to keep emails in the local outbox.
 
 Reported by `@relkit/cli`, `relkit/diagnostics`.
 

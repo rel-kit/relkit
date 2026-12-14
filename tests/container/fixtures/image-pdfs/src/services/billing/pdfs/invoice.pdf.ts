@@ -2,8 +2,7 @@
 import { definePdf } from "relkit/pdfs";
 import { s } from "relkit/schema";
 
-export default definePdf({
-  id: "billing.invoice",
+export const invoice = definePdf({
   input: s.object({ name: s.string(), lines: s.number() }),
   size: "a4",
   filename: ({ name }) => `invoice-${name}.pdf`,

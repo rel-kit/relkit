@@ -27,7 +27,7 @@ export type LangchainModelAdapter = ProviderAdapter<typeof model, "langchain-mod
 /**
  * Binds a model profile to a LangChain model.
  * @param options - The provider-qualified model name.
- * @returns A model entry for `defineApp({ providers: { default: ... } })`.
+ * @returns A model entry for `defineApp({ providers: { ai: { default: ... } } })`.
  * @example
  * ```ts
  * import { langchainModel } from "@relkit/langchain";

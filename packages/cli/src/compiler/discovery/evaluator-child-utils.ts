@@ -1,5 +1,5 @@
 import { isDescriptorEffect } from "relkit/contracts";
-import { SERVICE_ROUTE_METHODS } from "relkit/routes";
+import { ROUTE_MAP_METHODS } from "relkit/routes";
 import { Effect } from "effect";
 import { observeCompiler } from "../observability.js";
 import { runDiscoverySync } from "./discovery-sync.js";
@@ -62,15 +62,17 @@ export const snapshotModuleEffect = Effect.fn("Discovery.snapshotEvaluatorModule
         }),
       { discard: true },
     );
-    // A route module may export its `defineServiceRoutes` map as the default export; each method
-    // in it is a route, read as `module.default.<METHOD>`.
-    const map = module.default;
+    // A route module exports its route map as `routes`, or a `defineServiceRoutes` map as the default
+    // export; each method in it is a route, read as `module.<container>.<METHOD>`.
+    const container =
+      module.routes !== null && typeof module.routes === "object" ? "routes" : "default";
+    const map = module[container];
     if (isRouteModuleFile(candidate.file) && map !== null && typeof map === "object")
       yield* Effect.forEach(
         Object.keys(map)
           .filter(
             (method) =>
-              (SERVICE_ROUTE_METHODS as readonly string[]).includes(method) &&
+              (ROUTE_MAP_METHODS as readonly string[]).includes(method) &&
               !Object.hasOwn(module, method),
           )
           .sort(),
@@ -81,9 +83,7 @@ export const snapshotModuleEffect = Effect.fn("Discovery.snapshotEvaluatorModule
             );
             if (value === undefined) return;
             const descriptor = yield* snapshotDescriptorEffect(value);
-            exports.push(
-              EvaluatorExportSnapshot.make({ exportName, descriptor, container: "default" }),
-            );
+            exports.push(EvaluatorExportSnapshot.make({ exportName, descriptor, container }));
             manifestReferences.push(
               ReferenceSchema.make({
                 generationId: request.generationId,
@@ -91,7 +91,7 @@ export const snapshotModuleEffect = Effect.fn("Discovery.snapshotEvaluatorModule
                 kind: descriptor.kind,
                 module: candidate.file,
                 exportName,
-                container: "default",
+                container,
               }),
             );
           }),

@@ -5,11 +5,19 @@
     "agent-apis.md": {
       "title": "Agents, tools, and prompts",
       "pages": [
-        { "route": "/docs/build/agents", "sections": ["What you can do", "Good to know"] },
+        {
+          "route": "/docs/build/agents",
+          "sections": ["What you can do", "Good to know"]
+        },
         {
           "route": "/docs/build/agents/tools",
           "intro": false,
           "sections": ["Define the function", "Turn it into a tool"]
+        },
+        {
+          "route": "/docs/build/agents/adapters",
+          "intro": false,
+          "sections": ["Bind models through profiles"]
         }
       ]
     },
@@ -37,16 +45,29 @@
       "pages": [
         {
           "route": "/docs/concepts/application",
-          "sections": ["Configure the app with defineApp"]
+          "sections": ["Configure the app with defineApp", "Name your stores"]
         },
-        { "route": "/docs/concepts/environment", "sections": [] },
-        { "route": "/docs/operate/verify-config-change" }
+        {
+          "route": "/docs/concepts/environment",
+          "sections": []
+        },
+        {
+          "route": "/docs/operate/verify-config-change"
+        },
+        {
+          "route": "/docs/operate/cli/check",
+          "intro": false,
+          "sections": ["Check levels"]
+        }
       ]
     },
     "data-apis.md": {
       "title": "Database, authentication, cache, and storage",
       "pages": [
-        { "route": "/docs/build/database", "sections": ["Set up", "Good to know"] },
+        {
+          "route": "/docs/build/database",
+          "sections": ["Set up", "Good to know"]
+        },
         {
           "route": "/docs/build/database/queries",
           "intro": false,
@@ -66,20 +87,31 @@
             "Change an existing model"
           ]
         },
-        { "route": "/docs/build/auth", "sections": ["Good to know"] },
+        {
+          "route": "/docs/build/auth",
+          "sections": ["Good to know"]
+        },
         {
           "route": "/docs/build/auth/protect-routes",
           "intro": false,
           "sections": ["Require a session on a route"]
         },
-        { "route": "/docs/build/cache", "sections": ["Good to know"] },
-        { "route": "/docs/build/buckets", "sections": ["Good to know"] }
+        {
+          "route": "/docs/build/cache",
+          "sections": ["Good to know"]
+        },
+        {
+          "route": "/docs/build/buckets",
+          "sections": ["Good to know"]
+        }
       ]
     },
     "deployment.md": {
       "title": "Deployment",
       "pages": [
-        { "route": "/docs/operate/deploy-docker" },
+        {
+          "route": "/docs/operate/deploy-docker"
+        },
         {
           "route": "/docs/operate/local-services",
           "intro": false,
@@ -95,18 +127,28 @@
     "domain-apis.md": {
       "title": "Functions, services, events, and errors",
       "pages": [
-        { "route": "/docs/build/services", "sections": ["What you can do", "Good to know"] },
+        {
+          "route": "/docs/build/services",
+          "sections": ["What you can do", "Good to know"]
+        },
         {
           "route": "/docs/build/services/define",
           "intro": false,
-          "sections": ["Select public members"]
+          "sections": ["Select public members", "Use another domain's service"]
+        },
+        {
+          "route": "/docs/concepts/context",
+          "sections": ["A whole service", "Call another service", "Cycles", "What check reports"]
         },
         {
           "route": "/docs/build/services/naming-and-discovery",
           "intro": false,
-          "sections": ["Naming and discovery rules", "Import rules"]
+          "sections": ["Names and IDs", "Naming and discovery rules", "Import rules"]
         },
-        { "route": "/docs/build/events", "sections": ["Good to know"] },
+        {
+          "route": "/docs/build/events",
+          "sections": ["Good to know"]
+        },
         {
           "route": "/docs/build/events/define",
           "intro": false,
@@ -122,11 +164,19 @@
     "http-apis.md": {
       "title": "HTTP routes and request policy",
       "pages": [
-        { "route": "/docs/build/routes", "sections": ["What you can do", "Good to know"] },
+        {
+          "route": "/docs/build/routes",
+          "sections": ["What you can do", "Good to know"]
+        },
         {
           "route": "/docs/build/routes/define",
           "intro": false,
           "sections": ["Expose one public function"]
+        },
+        {
+          "route": "/docs/build/routes/requests",
+          "intro": false,
+          "sections": ["Map some fields, infer the rest"]
         },
         {
           "route": "/docs/build/routes/file-conventions",
@@ -136,7 +186,12 @@
         {
           "route": "/docs/build/routes/raw-handlers",
           "intro": false,
-          "sections": ["Mount an HTTP integration"]
+          "sections": ["Mount an HTTP integration", "Call what the handler uses"]
+        },
+        {
+          "route": "/docs/build/routes/middleware",
+          "intro": false,
+          "sections": ["Define path-scoped policy"]
         }
       ]
     },
@@ -150,7 +205,11 @@
         {
           "route": "/docs/build/jobs/define",
           "intro": false,
-          "sections": ["Keep the identity stable"]
+          "sections": [
+            "Expose a job",
+            "Or configure the task's own job",
+            "Keep the identity stable"
+          ]
         },
         {
           "route": "/docs/build/jobs/schedule",
@@ -201,6 +260,11 @@
           "route": "/docs/build/realtime/channels",
           "intro": false,
           "sections": ["Declare a channel"]
+        },
+        {
+          "route": "/docs/build/realtime/access",
+          "intro": false,
+          "sections": ["Call services in the guard"]
         }
       ]
     },
@@ -222,13 +286,12 @@
       "pages": [
         {
           "route": "/docs/operate/testing",
-          "sections": [
-            "Test one function",
-            "Test the application boundary",
-            "Replace provider profiles explicitly"
-          ]
+          "sections": ["Test one function", "Test the application boundary", "Fake every entry"]
         },
-        { "route": "/docs/build/jobs/testing", "sections": ["Test a function that triggers a job"] }
+        {
+          "route": "/docs/build/jobs/testing",
+          "sections": ["Test a function that triggers a job"]
+        }
       ]
     }
   },
@@ -252,7 +315,10 @@
     "packages/client": {
       "page": "/docs/build/client",
       "install": "client",
-      "example": { "source": "apps/docs/examples/frontend/app.tsx", "title": "src/App.tsx" }
+      "example": {
+        "source": "apps/docs/examples/frontend/app.tsx",
+        "title": "src/App.tsx"
+      }
     },
     "packages/create-relkit": {
       "page": "/docs/learn/create-an-app",
@@ -281,12 +347,18 @@
     "integrations/packages/mongodb": {
       "page": "/docs/integrations/mongodb",
       "install": "mongodb",
-      "example": { "source": "apps/docs/examples/setup/mongodb.ts", "title": "relkit.config.ts" }
+      "example": {
+        "source": "apps/docs/examples/setup/mongodb.ts",
+        "title": "relkit.config.ts"
+      }
     },
     "integrations/packages/mysql": {
       "page": "/docs/integrations/mysql",
       "install": "mysql",
-      "example": { "source": "apps/docs/examples/setup/mysql.ts", "title": "relkit.config.ts" }
+      "example": {
+        "source": "apps/docs/examples/setup/mysql.ts",
+        "title": "relkit.config.ts"
+      }
     },
     "integrations/packages/otlp": {
       "page": "/docs/integrations/otlp",
@@ -299,17 +371,26 @@
     "integrations/packages/postgres": {
       "page": "/docs/integrations/postgres",
       "install": "postgres",
-      "example": { "source": "apps/docs/examples/postgres/config.ts", "title": "relkit.config.ts" }
+      "example": {
+        "source": "apps/docs/examples/postgres/config.ts",
+        "title": "relkit.config.ts"
+      }
     },
     "integrations/packages/redis": {
       "page": "/docs/integrations/redis",
       "install": "redis",
-      "example": { "source": "apps/docs/examples/setup/caching.ts", "title": "relkit.config.ts" }
+      "example": {
+        "source": "apps/docs/examples/setup/caching.ts",
+        "title": "relkit.config.ts"
+      }
     },
     "integrations/packages/s3": {
       "page": "/docs/integrations/s3",
       "install": "s3",
-      "example": { "source": "apps/docs/examples/setup/storage.ts", "title": "relkit.config.ts" }
+      "example": {
+        "source": "apps/docs/examples/setup/storage.ts",
+        "title": "relkit.config.ts"
+      }
     },
     "integrations/packages/sentry": {
       "page": "/docs/integrations/sentry",

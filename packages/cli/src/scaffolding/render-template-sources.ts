@@ -4,6 +4,7 @@
  * descriptor's id and imports nothing from a service.
  */
 
+import { idLine } from "./domain-artifact.js";
 import type { DomainArtifact } from "./domain-planning.js";
 
 /**
@@ -16,8 +17,7 @@ export function emailDescriptorSource(artifact: DomainArtifact, template?: strin
   return `import { defineEmail } from "relkit/emails";
 import { s } from "relkit/schema";
 
-const ${artifact.binding} = defineEmail({
-  id: "${artifact.id}",
+export const ${artifact.binding} = defineEmail({${idLine(artifact)}
   input: s.object({ name: s.string(), url: s.string() }),
   subject: ({ name }) => \`Hello, \${name}\`,
   // Named inputs for the Inspector and for \`relkit check\`; the first one loads by default.
@@ -26,7 +26,6 @@ const ${artifact.binding} = defineEmail({
   },${templateLine(template)}
 });
 
-export default ${artifact.binding};
 `;
 }
 
@@ -42,8 +41,7 @@ export function pdfDescriptorSource(artifact: DomainArtifact, template?: string)
   return `import { definePdf } from "relkit/pdfs";
 import { s } from "relkit/schema";
 
-const ${artifact.binding} = definePdf({
-  id: "${artifact.id}",
+export const ${artifact.binding} = definePdf({${idLine(artifact)}
   input: s.object({ title: s.string(), text: s.string() }),
   size: "a4",
   filename: ({ title }) => \`\${title.toLowerCase().replaceAll(" ", "-")}.pdf\`,
@@ -53,7 +51,6 @@ const ${artifact.binding} = definePdf({
   },${templateLine(template)}
 });
 
-export default ${artifact.binding};
 `;
 }
 

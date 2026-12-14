@@ -15,7 +15,7 @@ Import from `relkit/effect`. The [subpath index](/docs/api/effect) lists the oth
 ```ts
 declare const defineMiddlewareEffect: (
   path: string,
-  definition: MiddlewareHandler | TypedMiddlewareOptions<StandardSchemaV1<unknown, unknown>>,
+  definition: MiddlewareHandler | MiddlewareDefinition,
 ) => Effect<MiddlewareDescriptor<string, any>, RouteOperationError, never>;
 ```
 

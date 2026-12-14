@@ -30,6 +30,7 @@ const PREFIXES: readonly (readonly [string, string])[] = [
   ["native-suspension", JOBS],
   ["local-task-sleep", JOBS],
   ["deprecated-task-logging", JOBS],
+  ["deprecated-check-boolean", "/docs/operate/cli/check"],
   ["stream-", "/docs/build/realtime"],
   ["cache-", "/docs/build/cache"],
   ["bucket-", "/docs/build/buckets"],

@@ -54,7 +54,9 @@ function validateServiceNodeUnsafe(
 ): void {
   if (!Array.isArray(value.functions)) fail(`Graph nodes[${index}].functions must be an array.`);
   if (!Array.isArray(value.events)) fail(`Graph nodes[${index}].events must be an array.`);
-  const names = new Set<string>();
+  // Member names are unique per kind: a list service may name a function and a task with one word,
+  // while a map service's keys are unique across its maps already (design D7).
+  let names = new Set<string>();
   value.functions.forEach((member, memberIndex) => {
     if (!isRecord(member) || !nonEmpty(member.name) || names.has(member.name)) {
       fail(`Graph nodes[${index}].functions[${memberIndex}] is invalid.`);
@@ -62,6 +64,7 @@ function validateServiceNodeUnsafe(
     names.add(member.name);
     validateId(member.functionId, `Graph nodes[${index}].functions[${memberIndex}].functionId`);
   });
+  names = new Set<string>();
   value.events.forEach((member, memberIndex) => {
     if (!isRecord(member) || !nonEmpty(member.name) || names.has(member.name)) {
       fail(`Graph nodes[${index}].events[${memberIndex}] is invalid.`);
@@ -75,6 +78,7 @@ function validateServiceNodeUnsafe(
   ] as const) {
     if (value[field] === undefined) continue;
     if (!Array.isArray(value[field])) fail(`Graph nodes[${index}].${field} must be an array.`);
+    names = new Set<string>();
     value[field].forEach((member, memberIndex) => {
       if (!isRecord(member) || !nonEmpty(member.name) || names.has(member.name))
         fail(`Graph nodes[${index}].${field}[${memberIndex}] is invalid.`);

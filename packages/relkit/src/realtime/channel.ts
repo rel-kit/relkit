@@ -1,4 +1,7 @@
+import { createUnboundIdentity } from "../invocation/index.js";
 import { createDescriptorBase, deepFreeze, isDescriptor, normalizeId } from "../contracts/index.js";
+import type { DependencyNameValidation } from "../functions/dependency-names.types.js";
+import type { DeclaredClientList } from "../routes/declared-clients.types.js";
 import type { InferOutput, StandardSchemaV1 } from "../schema/index.js";
 import { Effect, Result } from "effect";
 import type {
@@ -6,9 +9,11 @@ import type {
   ChannelDescriptor,
   ChannelDescriptorAny,
   ChannelGuard,
+  ChannelGuardContext,
   ChannelPresence,
   DefineChannelOptions,
 } from "./channel.types.js";
+import { copyChannelDependenciesEffect } from "./channel-dependencies.js";
 import {
   assertChannelSchemaEffect,
   copyChannelEventsEffect,
@@ -36,9 +41,17 @@ export const defineChannelEffect = Effect.fn("Realtime.defineChannel")(
     const Id extends string,
     const ParamsSchema extends StandardSchemaV1,
     const Events extends Readonly<Record<string, StandardSchemaV1>>,
-    const Client extends ChannelClientPolicy<ChannelGuard<InferOutput<ParamsSchema>>> | undefined,
+    const Client extends
+      | ChannelClientPolicy<
+          ChannelGuard<InferOutput<ParamsSchema>, ChannelGuardContext<Dependencies>>
+        >
+      | undefined,
     const Presence extends ChannelPresence<InferOutput<ParamsSchema>> | undefined = undefined,
-  >(options: DefineChannelOptions<Id, ParamsSchema, Events, Client, Presence>) {
+    const Dependencies extends DeclaredClientList | undefined = undefined,
+  >(
+    options: DefineChannelOptions<Id, ParamsSchema, Events, Client, Presence, Dependencies> &
+      DependencyNameValidation<NoInfer<Dependencies>>,
+  ) {
     if (!(yield* isRecordEffect(options)))
       return yield* Effect.fail(
         new ChannelValidationError({
@@ -49,6 +62,7 @@ export const defineChannelEffect = Effect.fn("Realtime.defineChannel")(
     yield* assertChannelSchemaEffect(options.params, "params");
     const events = yield* copyChannelEventsEffect(options.events);
     const client = yield* copyChannelClientEffect(options.client);
+    const dependencies = yield* copyChannelDependenciesEffect(options.dependencies, client);
     const presence = yield* copyChannelPresenceEffect(options.presence, client);
     if (Reflect.ownKeys(events).length === 0 && presence === undefined)
       return yield* Effect.fail(
@@ -78,11 +92,12 @@ export const defineChannelEffect = Effect.fn("Realtime.defineChannel")(
     const replay = yield* copyChannelReplayEffect(options.replay);
     const descriptor = yield* Effect.try({
       try: () => ({
-        ...createDescriptorBase("channel", options.id, options),
+        ...createDescriptorBase("channel", (options.id ?? createUnboundIdentity()) as Id, options),
         params: options.params,
         events,
         ...(profile === undefined ? {} : { profile }),
         ...(client === undefined ? {} : { client }),
+        ...(dependencies === undefined ? {} : { dependencies }),
         ...(replay === undefined ? {} : { replay }),
         ...(presence === undefined ? {} : { presence }),
       }),
@@ -103,7 +118,7 @@ export const defineChannelEffect = Effect.fn("Realtime.defineChannel")(
   (effect) => observeRealtime("channel.define", effect),
 );
 /** Defines a typed channel for validated backend publication and observation.
- * @param options - Authored schema, event, policy, and presence options.
+ * @param options - Authored schema, event, policy, presence and dependency options.
  * @returns A frozen channel descriptor.
  * @throws TypeError for invalid channel options.
  * @example
@@ -121,12 +136,22 @@ export function defineChannel<
   const Id extends string,
   const ParamsSchema extends StandardSchemaV1,
   const Events extends Readonly<Record<string, StandardSchemaV1>>,
-  const Client extends ChannelClientPolicy<ChannelGuard<InferOutput<ParamsSchema>>> | undefined,
+  const Client extends
+    | ChannelClientPolicy<
+        ChannelGuard<InferOutput<ParamsSchema>, ChannelGuardContext<Dependencies>>
+      >
+    | undefined,
   const Presence extends ChannelPresence<InferOutput<ParamsSchema>> | undefined = undefined,
+  const Dependencies extends DeclaredClientList | undefined = undefined,
 >(
-  options: DefineChannelOptions<Id, ParamsSchema, Events, Client, Presence>,
+  options: DefineChannelOptions<Id, ParamsSchema, Events, Client, Presence, Dependencies> &
+    DependencyNameValidation<NoInfer<Dependencies>>,
 ): ChannelDescriptor<Id, ParamsSchema, Events, Client, Presence> {
-  const result = Effect.runSync(Effect.result(defineChannelEffect(options)));
+  const result = Effect.runSync(
+    Effect.result(
+      defineChannelEffect<Id, ParamsSchema, Events, Client, Presence, Dependencies>(options),
+    ),
+  );
   if (Result.isFailure(result)) throw new TypeError(result.failure.reason);
   return result.success;
 }

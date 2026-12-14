@@ -2,8 +2,7 @@
 import { defineAgent } from "relkit/agents";
 import { langchain } from "@relkit/langchain";
 import { supportInput, supportOutput } from "../../../platform/schemas.js";
-import agentWorkspace from "../buckets/agent-workspace.bucket.js";
-import lookupOrder from "../tools/lookup-order.tool.js";
+import { agentWorkspace } from "../buckets/agent-workspace.bucket.js";
 import { createCommerceModel } from "./commerce-model.js";
 import { orderCheckpoints, orderMemory } from "./order-agent-persistence.js";
 
@@ -14,11 +13,12 @@ const inventorySpecialist = defineAgent({
   input: supportInput,
   output: supportOutput,
   instructions: "COMMERCE_INVENTORY_SPECIALIST: answer the delegated inventory question.",
-  tools: [lookupOrder],
+  tools: ["orders.lookupOrder"],
   limits: { maxSteps: 3, maxToolCalls: 2, timeoutMs: 10_000 },
 });
 
-const orderDeep = defineAgent({
+export const orderDeep = defineAgent({
+  id: "orders.order-deep",
   runtime: langchain({
     model: createCommerceModel("deep"),
     subagents: [inventorySpecialist],
@@ -41,5 +41,3 @@ const orderDeep = defineAgent({
   chat: { input: "message", output: "answer" },
   controls: ["stop"],
 });
-
-export default orderDeep;

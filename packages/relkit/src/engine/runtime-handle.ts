@@ -1,10 +1,16 @@
 /** Builds the runtime handle: an application's typed clients for code outside function handlers. */
-import { sessionPrincipalSource, type AccessPrincipalSource } from "../contracts/index.js";
+import {
+  nameOfStoredId,
+  sessionPrincipalSource,
+  type AccessPrincipalSource,
+} from "../contracts/index.js";
 import { getDescriptorIdentity } from "../invocation/index.js";
 import { serviceMemberEntries, type ServiceDescriptorAny } from "../services/index.js";
 import { buildDependencyClients, type DependencyDeclarations } from "./dependencies.js";
+import { registerHandleOptions, withNestedNames } from "./handle-clients.js";
 import type { RelkitHandle, RuntimeHandleOptions } from "../functions/runtime-handle.types.js";
 export type * from "../functions/runtime-handle.types.js";
+export { declaredClients } from "./handle-clients.js";
 export {
   ApplicationNotRunningError,
   getRelkit,
@@ -20,7 +26,9 @@ export const RUNTIME_HANDLE_OWNER = "relkit.handle";
  * @example const handle = createRuntimeHandle({ services, invoke });
  */
 export function createRuntimeHandle(options: RuntimeHandleOptions): RelkitHandle {
-  return buildHandle(options, undefined);
+  const handle = buildHandle(options, undefined);
+  registerHandleOptions(handle, options);
+  return handle;
 }
 
 /** Builds a handle whose calls run as `principal`, or as `system` when it is undefined. */
@@ -38,12 +46,16 @@ function buildHandle(
   const tasks: Record<string, unknown> = {};
   const jobs: Record<string, unknown> = {};
   for (const [serviceId, service] of Object.entries(options.services)) {
-    const members = memberDeclarations(service);
+    const members = memberDeclarations(service, options.named);
     functions[serviceId] = Object.freeze(
       Object.fromEntries(
         Object.entries(members.functions).map(([name, target]) => [
           name,
-          (input: unknown) => options.invoke(getDescriptorIdentity(target as object), input),
+          (input: unknown) =>
+            options.invoke(
+              typeof target === "string" ? target : getDescriptorIdentity(target as object),
+              input,
+            ),
         ]),
       ),
     );
@@ -69,10 +81,10 @@ function buildHandle(
     jobs: Object.freeze(jobs),
     database: options.database ?? Object.freeze({}),
     databases: Object.freeze({ ...options.databases }),
-    cache: keyed.cache,
-    buckets: keyed.buckets,
-    channels: keyed.channels,
-    agents: keyed.agents,
+    cache: withNestedNames("cache", keyed.cache),
+    buckets: withNestedNames("buckets", keyed.buckets),
+    channels: withNestedNames("channels", keyed.channels),
+    agents: withNestedNames("agents", keyed.agents),
     as: (session: unknown) =>
       buildHandle(
         base,
@@ -91,15 +103,17 @@ function buildClients(options: RuntimeHandleOptions, dependencies: Record<string
   });
 }
 
-/** Splits a service's public members by kind. */
-function memberDeclarations(service: unknown) {
-  const byKind: Record<"functions" | "events" | "tasks" | "jobs", Record<string, unknown>> = {
+type Kind = "functions" | "events" | "tasks" | "jobs";
+
+/** Splits a service's public members by kind: a map's by key, a list's by the word of each name. */
+function memberDeclarations(service: unknown, named: RuntimeHandleOptions["named"]) {
+  const byKind: Record<Kind, Record<string, unknown>> = {
     functions: {},
     events: {},
     tasks: {},
     jobs: {},
   };
-  const kinds: Readonly<Record<string, keyof typeof byKind>> = {
+  const kinds: Readonly<Record<string, Kind>> = {
     function: "functions",
     event: "events",
     task: "tasks",
@@ -114,6 +128,23 @@ function memberDeclarations(service: unknown) {
     )
       continue;
     if (target !== undefined) byKind[target][name] = member;
+  }
+  for (const kind of Object.values(kinds)) {
+    const list = (service as Partial<Record<Kind, unknown>>)[kind];
+    if (!Array.isArray(list)) continue;
+    // A listed name is the camelCase form of a stored ID, such as `orders.export-orders`.
+    const byName = new Map(
+      Object.entries(named?.[kind] ?? {}).map(([id, descriptor]) => [
+        nameOfStoredId(id),
+        [id, descriptor] as const,
+      ]),
+    );
+    for (const name of list) {
+      const found = typeof name === "string" ? byName.get(name) : undefined;
+      if (found === undefined) continue;
+      const word = name.slice(name.lastIndexOf(".") + 1);
+      byKind[kind][word] = kind === "functions" ? found[0] : found[1];
+    }
   }
   return byKind;
 }

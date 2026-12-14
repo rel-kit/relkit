@@ -25,5 +25,5 @@ declare const defineEnvEffect: <const S extends EnvShape>(
 ## Example
 
 ```ts
-Effect.runSync(defineEnvEffect({ MODE: env.string() }));
+Effect.runSync(defineEnvEffect({ MODE: envVar.string() }));
 ```

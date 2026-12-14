@@ -61,8 +61,8 @@ export const configureProviderProfile = Effect.fn("Scaffold.configureProviderPro
       present ? [store] : [],
       present ? name : store,
       present
-        ? `${JSON.stringify(name)}: ${definition.expression}`
-        : `${store}: { ${JSON.stringify(name)}: ${definition.expression} }`,
+        ? `${propertyKey(name)}: ${definition.expression}`
+        : `${store}: { ${propertyKey(name)}: ${definition.expression} }`,
     );
   });
   if (definition.warning)
@@ -78,6 +78,15 @@ export const configureProviderProfile = Effect.fn("Scaffold.configureProviderPro
       isDefault: name === "default" || profiles.length === 0,
     });
 });
+
+/**
+ * Writes an entry key as written by hand: a plain word unquoted, as `default`, anything else quoted.
+ * @param key - The entry key.
+ * @returns The property name.
+ */
+function propertyKey(key: string): string {
+  return /^[A-Za-z_$][\w$]*$/.test(key) ? key : JSON.stringify(key);
+}
 
 /**
  * Upper-cases an entry key and turns every other character into `_`, as the entry's variables do.

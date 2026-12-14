@@ -1,6 +1,7 @@
 import type { RejectUnknownOptions } from "../contracts/index.js";
 import type { InferOutput, StandardSchemaV1 } from "../schema/index.js";
 import type { ErrorDescriptorAny } from "./define-error.js";
+import type { DeclaredError, FailContext, ResolvedErrors } from "./reference-names.types.js";
 import type { FunctionToolMetadata } from "./function-tool.js";
 import type { FunctionHandlerValidation } from "./handler-result.js";
 import type {
@@ -20,6 +21,7 @@ export type FunctionCallOptions<
   Dependencies extends FunctionDependencies,
   ProgressSchema extends StandardSchemaV1 | undefined,
   Access extends "read" | "write" = "write",
+  Errors extends readonly DeclaredError[] = readonly [],
 > = Omit<
   DefineFunctionOptions<
     Id,
@@ -29,8 +31,11 @@ export type FunctionCallOptions<
     readonly ErrorDescriptorAny[],
     ProgressSchema
   >,
-  "handler" | "onBefore" | "onAfter" | "databaseAccess"
+  "handler" | "onBefore" | "onAfter" | "databaseAccess" | "errors"
 > & {
+  /** Declared errors the handler may return: their names, such as `"orders.notFound"`, or the
+   * imported errors. */
+  readonly errors?: Errors;
   /**
    * `"read"` for a function that only reads, on a replica when one has caught up; its context has
    * no write method.
@@ -38,15 +43,19 @@ export type FunctionCallOptions<
   readonly databaseAccess?: Access;
   // Repeats the constraint so an editor lists the dependency kinds while the object is being
   // typed: inference from the object is blocked then, and `Dependencies` alone has no members.
-  readonly dependencies?: FunctionDependencies;
+  readonly dependencies?:
+    | import("./function-context.types.js").FunctionDependencyMap
+    | import("./dependency-names.types.js").FunctionDependencyList;
   /** Runs before the handler and may replace the validated input. */
   readonly onBefore?: FunctionLifecycleHook<InferOutput<InputSchema>, Dependencies, ProgressSchema>;
   /** Runs after the handler succeeds and may replace the output before it is validated. */
   readonly onAfter?: FunctionLifecycleHook<InferOutput<OutputSchema>, Dependencies, ProgressSchema>;
-  /** The function's logic: receives the validated input and `context`, returns the output. */
+  /** The function's logic: receives the validated input and `context`, returns the output. With
+   * errors listed by name, `context.fail` raises them. */
   readonly handler: (
     input: InferOutput<InputSchema>,
-    context: FunctionContext<Dependencies, ProgressValue<ProgressSchema>, Access>,
+    context: FunctionContext<Dependencies, ProgressValue<ProgressSchema>, Access> &
+      FailContext<Errors>,
   ) => unknown;
 };
 
@@ -80,9 +89,9 @@ export type FunctionCallValidation<
  * @internal
  */
 export type ErrorListOf<Options> = Options extends {
-  readonly errors: infer Errors extends readonly ErrorDescriptorAny[];
+  readonly errors: infer Errors extends readonly DeclaredError[];
 }
-  ? Errors
+  ? ResolvedErrors<Errors>
   : readonly [];
 
 /** Retains tool metadata only when the function options actually declare it.

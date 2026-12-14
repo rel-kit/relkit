@@ -19,6 +19,7 @@ import { AppValidationFailure, isEnvDefinitionEffect } from "./app-validation.js
 import type {
   AppEntries,
   AppEntryInput,
+  ProvidersInput,
   ApplicationDescriptor,
   DefineAppOptions,
 } from "./define-app.types.js";
@@ -50,7 +51,7 @@ export const defineAppEffect = Effect.fn("App.defineApp")(
     const Database extends AppEntryInput | undefined = undefined,
     const Cache extends AppEntryInput | undefined = undefined,
     const Storage extends AppEntryInput | undefined = undefined,
-    const Providers extends AppEntryInput | undefined = undefined,
+    const Providers extends ProvidersInput | undefined = undefined,
     const Exporters extends TelemetryExporterMap = TelemetryExporterMap,
   >(
     options: DefineAppOptions<Shape, AppEntries<Database, Cache, Storage, Providers>, Exporters>,
@@ -120,7 +121,7 @@ export function defineApp<
   const Database extends AppEntryInput | undefined = undefined,
   const Cache extends AppEntryInput | undefined = undefined,
   const Storage extends AppEntryInput | undefined = undefined,
-  const Providers extends AppEntryInput | undefined = undefined,
+  const Providers extends ProvidersInput | undefined = undefined,
   const Exporters extends TelemetryExporterMap = TelemetryExporterMap,
 >(
   options: DefineAppOptions<Shape, AppEntries<Database, Cache, Storage, Providers>, Exporters>,

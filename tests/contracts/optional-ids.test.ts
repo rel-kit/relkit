@@ -68,10 +68,11 @@ describe("optional authoring IDs", () => {
     expect(createUnboundIdentity()).not.toBe(target.id);
   });
 
-  test("keeps durable identities mandatory at runtime", () => {
+  test("durable descriptors without an ID stay unbound until the compiler names them", () => {
     expect(defineApp({ env: defineEnv({}) }).kind).toBe("app");
-    expect(() => defineEvent({ version: 1, input } as never)).toThrow("Invalid stable ID");
-    expect(() => defineBucket({ visibility: "private" } as never)).toThrow("Invalid stable ID");
-    expect(() => defineCache({ key: input, value: output } as never)).toThrow("Invalid stable ID");
+    // The name form derives a durable ID from the file; at runtime the value is unbound until then.
+    expect(isUnboundIdentity(defineEvent({ version: 1, input } as never).id)).toBe(true);
+    expect(isUnboundIdentity(defineBucket({ visibility: "private" } as never).id)).toBe(true);
+    expect(isUnboundIdentity(defineCache({ key: input, value: output } as never).id)).toBe(true);
   });
 });

@@ -25,19 +25,21 @@ export const verifyCommerceContracts = Effect.fn("test.commerce.http.contracts")
   const scalar = yield* Effect.tryPromise(() => client.get(API_REFERENCE_PATH));
   expect(scalar.status).toBe(200);
   expect((yield* Effect.tryPromise(() => scalar.text())).toLowerCase()).toContain("scalar");
-  expect(compiled.diagnostics).toEqual([]);
+  // Commerce keeps the dotted IDs and the job name its data is keyed by; only those warn.
+  const kept = new Set(["RELKIT_ID_FORMAT", "RELKIT_CONVENTION_NAME"]);
+  expect(compiled.diagnostics.filter(({ code }) => !kept.has(code))).toEqual([]);
   expect(generateOpenApiJson(graph)).toBe(compiled.normalization.outputs.openapi);
   expect(generateClient(graph)).toBe(compiled.normalization.outputs.client);
   expect(invocations.every(({ source }) => source === "http")).toBe(true);
   expect(invocations.map(({ functionId }) => functionId)).toEqual(
     expect.arrayContaining([
-      "orders.create-order",
-      "orders.get-order",
-      "orders.search-orders",
-      "orders.update-order",
-      "orders.delete-order",
-      "navigation.browse-path",
-      "assets.upload-assets",
+      "orders.createOrder",
+      "orders.getOrder",
+      "orders.searchOrders",
+      "orders.updateOrder",
+      "orders.deleteOrder",
+      "navigation.browsePath",
+      "assets.uploadAssets",
     ]),
   );
 });

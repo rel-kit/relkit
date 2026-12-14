@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { defineError } from "../../src/app/index.js";
 import { s } from "../../src/schema/index.js";
 import { Effect, Result } from "effect";
 import {
@@ -33,6 +34,20 @@ test("task dependency declarations reject unsupported shapes before binding", ()
   }
 });
 
+test("task dependencies in the list form are copied as names (design D3)", () => {
+  const listed = copyDependencies({ cache: ["reports.results"], constants: ["reports.limits"] });
+  expect(listed).toEqual({ cache: ["reports.results"], constants: ["reports.limits"] });
+  expect(Object.isFrozen(listed)).toBe(true);
+  expect(Object.isFrozen((listed as { cache: unknown }).cache)).toBe(true);
+  for (const value of [
+    { cache: ["reports.results"], jobs: {} },
+    { cache: [""] },
+    { cache: [1] },
+    { constants: {} },
+  ])
+    expect(() => copyDependencies(value as never)).toThrow(TypeError);
+});
+
 test("task error and stream declarations keep validation in the Effect path", () => {
   expect(copyErrors(undefined)).toBeUndefined();
   expect(copyStreams(undefined)).toBeUndefined();
@@ -52,4 +67,17 @@ test("task error and stream declarations keep validation in the Effect path", ()
     expect(Result.isFailure(result)).toBe(true);
     expect(() => copyStreams(value)).toThrow(TypeError);
   }
+});
+
+test("task errors are unique by name: a descriptor and its name are one error (design D10)", () => {
+  const notFound = defineError({
+    id: "orders.not-found",
+    data: s.object({ orderId: s.string() }),
+    message: "Order not found",
+  });
+  expect(() => copyErrors([notFound, "orders.notFound"])).toThrow(
+    "Task errors must have unique IDs",
+  );
+  expect(() => copyErrors(["orders.notFound", "orders.notFound"])).toThrow(TypeError);
+  expect(copyErrors([notFound, "orders.declined"])).toEqual([notFound, "orders.declined"]);
 });

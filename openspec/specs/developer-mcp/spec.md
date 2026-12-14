@@ -1,6 +1,7 @@
 # developer-mcp Specification
 
 ## Purpose
+
 Defines the development-only MCP server that lets coding agents inspect, run and change a RelKit
 application through the same capabilities as the Inspector.
 

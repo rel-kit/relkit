@@ -28,6 +28,7 @@ import {
   transformExpressionsFor,
 } from "./generate-manifest-expressions.js";
 import { renderManifest } from "./generate-manifest-format.js";
+import { listedEvents } from "./normalize-service-lists.js";
 import {
   databaseMigrationExpressions,
   databaseMigrationModules,
@@ -141,6 +142,12 @@ export const generateManifestEffect: (
       emails: descriptorExpressionsFor(descriptorsOf(input.descriptors, "email"), bindings, input),
       pdfs: descriptorExpressionsFor(descriptorsOf(input.descriptors, "pdf"), bindings, input),
     };
+    // Events a list service names, which the runtime handle reaches by name.
+    const listedEventExpressions = descriptorExpressionsFor(
+      listedEvents(services, events),
+      bindings,
+      input,
+    );
     const taskExpressions = taskExpressionsFor(tasks, bindings, input);
     const jobExpressions = jobExpressionsFor(jobs, bindings, input, taskExpressions);
     const transformExpressions = transformExpressionsFor(transforms, bindings, input, diagnostics);
@@ -177,6 +184,7 @@ export const generateManifestEffect: (
         identityBindings,
         databaseMigrationExpressions(migrationModules, bindings),
         templateDescriptors,
+        listedEventExpressions,
       ),
       diagnostics,
       true,

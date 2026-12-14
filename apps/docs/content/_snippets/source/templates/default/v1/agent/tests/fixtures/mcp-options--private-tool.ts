@@ -1,7 +1,8 @@
-import hello from "@app/services/hello/functions/hello.function.js";
+import { defineTool } from "relkit/tools";
 
-export const privateLookup = hello.asTool({
-  id: "hello.private-lookup",
+export const privateLookup = defineTool({
+  id: "hello.privateLookup",
+  target: "hello.greet",
   description: "Read a greeting inside this app only",
 
   sideEffect: "read",

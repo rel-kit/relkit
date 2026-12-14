@@ -4,18 +4,18 @@ import { resolveApprovalDecisionEffect } from "./runtime-approval-decision.js";
 import { frameworkTrace } from "relkit/invocation";
 import type { ToolApprovalRequest } from "relkit/tools";
 import { Effect } from "effect";
-import { observeAgent } from "relkit/agents/agent-telemetry";
 import {
+  observeAgent,
   approveApprovalEffect,
   assertApprovalGrantedEffect,
   createApprovalEffect,
   denyApprovalEffect,
-} from "relkit/agents/approval";
+} from "relkit/agents/adapter";
 import { agentInvocationFailure } from "./runtime-effect-error.js";
 import { signalFailure } from "./signal.js";
 import type { RuntimeToolOptions } from "./runtime-tool-events.types.js";
 import type { AgentToolCall } from "./runtime-tools.types.js";
-import type { ToolPartState } from "relkit/agents/state.types";
+import type { ToolPartState } from "relkit/agents/adapter";
 
 /** Emits a public tool transition with linked Effect cancellation.
  * @param options - Runtime content sink.

@@ -383,6 +383,7 @@ Development SHALL provide early retention before persistent telemetry is ready, 
 - **THEN** recursive scans of the early buffer, terminal, persisted output, query APIs, and SSE find no raw synthetic secrets
 
 #### Scenario: No inspector tool connects
+
 - **WHEN** records arrive before or without an inspector connection
 - **THEN** retention defaults to 2,048 records and 2,097,152 encoded bytes, configurable only up to 65,536 records and 67,108,864 bytes; overflow evicts oldest records deterministically with independent loss counters
 
@@ -420,60 +421,76 @@ Development shutdown SHALL flush early and persistent telemetry within a five-se
 - **THEN** the original application outcome remains observable and support cleanup still completes
 
 ### Requirement: Application observability has no local database ownership
+
 Lightweight observability SHALL provide redacted records, logging and bounded retention/streaming contracts without DuckDB, driver or storage-worker dependencies. Stage 1 legacy CLI inspection SHALL acquire an explicit local store; Stage 2 SHALL give the standalone inspector sole history writes, queries, retention and storage workers.
 
 #### Scenario: Console logging runs without inspector
+
 - **WHEN** an application imports observability or starts production without local storage installed
 - **THEN** logging works and imports, declarations and production artifacts contain no DuckDB or history worker
 
 ### Requirement: Collection queues have enforced byte and record bounds
+
 Collection SHALL enforce encoded-record, batch, pending-queue, subscriber and aggregate backlog limits, including envelope accounting. Overflow SHALL deterministically evict/reject or disconnect slow subscribers, expose independent loss counters and coalesced diagnostics, and never block application requests.
 
 #### Scenario: Collector or subscriber falls behind
+
 - **WHEN** records exceed queue capacity
 - **THEN** each record is at most 1 MiB, batches at most 256 records/1 MiB, pending persistence at most 2,048 records/4 MiB, subscribers default to 64 and at most 256 records/1 MiB each, aggregate subscriber backlog is at most 4 MiB, and batching uses 100 ms
 
 #### Scenario: Flush exceeds its deadline
+
 - **WHEN** support cannot flush within five seconds
 - **THEN** cleanup completes within its bound and reports unflushed loss/incomplete history without replacing the application outcome
 
 ### Requirement: Durable collection acknowledges committed envelope identity
+
 Records SHALL carry session plus monotonic sequence identity and generation attribution. Persistence SHALL commit data and replay identity before advancing durable acknowledgement. Entity identity SHALL NOT substitute for envelope identity; legitimate request/span revisions SHALL remain distinct updates.
 
 #### Scenario: Commit succeeds but acknowledgement is lost
+
 - **WHEN** the sender replays the same committed session/sequence envelope
 - **THEN** persistence deduplicates it and acknowledges the existing commit without duplicate data
 
 #### Scenario: A span receives a later revision
+
 - **WHEN** the same span identity receives another revision with a new sequence
 - **THEN** it is persisted as a legitimate update and current detail prefers authoritative completion/latest revision
 
 #### Scenario: Disconnect precedes commit
+
 - **WHEN** a write fails or the connection drops before commit
 - **THEN** no durable acknowledgement advances and retained uncommitted envelopes can replay
 
 #### Scenario: Cursor is older than retention
+
 - **WHEN** requested replay has been evicted
 - **THEN** the stream reports an explicit gap and resumes available data without claiming complete history
 
 ### Requirement: Collection receivers validate redacted wire records
+
 Redaction SHALL precede retention/transport, and receiving collectors SHALL validate decoded record schemas and safe capture rules. An in-process admission brand SHALL NOT establish trust after JSON serialization.
 
 #### Scenario: Malformed or unsafe wire record arrives
+
 - **WHEN** a collector receives invalid fields, forbidden raw values or an oversized encoded envelope
 - **THEN** it rejects the record safely before persistence and exposes bounded diagnostics without leaking the rejected content
 
 ### Requirement: History availability cannot alter durable business outcomes
+
 Tool absence, slow consumers, disk-full, corruption, permission errors and worker crashes SHALL use bounded failure recovery without stopping requests or tasks. Diagnostic history SHALL remain separate from jobs, checkpoints, retries, provider caches and business state.
 
 #### Scenario: Store fails during application failure
+
 - **WHEN** collection fails while business work succeeds, fails, defects or is interrupted
 - **THEN** the original outcome remains authoritative and storage retries cannot grow resources indefinitely
 
 ### Requirement: History directories retain project identity
+
 Local inspection SHALL default to the existing project history location. Docker SHALL use an explicit persistent history volume. Opening a history directory owned by another project SHALL fail instead of merging records.
 
 #### Scenario: Writer conflict or foreign volume is found
+
 - **WHEN** another writer owns the database or a mounted volume names another project
 - **THEN** the tool reports the conflict without deleting data, resetting schemas or touching durable application state
 

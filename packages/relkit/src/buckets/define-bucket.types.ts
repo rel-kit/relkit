@@ -30,7 +30,7 @@ export type BucketDescriptorAny = BucketDescriptor<string>;
  */
 export interface DefineBucketOptions<Id extends string> extends DescriptorMetadata {
   /** Stable, unique name of the bucket; keep it when the file moves or is renamed. */
-  readonly id: Id;
+  readonly id?: Id;
   /** The \`storage\` entry that serves this feature: the entry \`default\`, or the only one, when
    * omitted. */
   readonly connection?: ConnectionName<"bucket">;

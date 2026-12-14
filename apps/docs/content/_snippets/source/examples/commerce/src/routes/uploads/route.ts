@@ -1,9 +1,10 @@
 /** Admits bounded multipart upload requests to the assets service's validated image handler. */
-import { defineRoute } from "relkit/routes";
-import assets from "../../services/assets/service.js";
+import { defineRoutes } from "relkit/routes";
 
-export const POST = defineRoute({
-  target: assets.uploadAssets,
-  accept: "multipart/form-data",
-  maxBodyBytes: 10 * 1024 * 1024,
+export const routes = defineRoutes({
+  POST: {
+    target: "assets.uploadAssets",
+    accept: "multipart/form-data",
+    maxBodyBytes: 10 * 1024 * 1024,
+  },
 });

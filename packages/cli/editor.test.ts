@@ -7,13 +7,13 @@ import ts from "./src/typescript-parser.js";
 
 const require = createRequire(import.meta.url);
 
-test("the packaged editor plugin accepts a default route map and reports a wrong binding", () => {
+test("the packaged editor plugin accepts a route map and reports a wrong binding", () => {
   const initialize = require("@relkit/cli/editor") as typeof import("./src/editor.js").default;
   expect(typeof initialize).toBe("function");
   const root = resolve(import.meta.dir, "../../examples/commerce");
   const file = resolve(root, "src/routes/orders/route.ts");
   const original = ts.sys.readFile(file)!;
-  expect(original).toContain("export default defineServiceRoutes(");
+  expect(original).toContain("export const routes = defineRoutes(");
   let source = original;
   let version = 0;
   const loaded = ts.readConfigFile(resolve(root, "tsconfig.json"), ts.sys.readFile);
@@ -43,13 +43,13 @@ test("the packaged editor plugin accepts a default route map and reports a wrong
   try {
     expect(relkitDiagnostics()).toEqual([]);
     source = original.replace(
-      "export default defineServiceRoutes(",
-      "export const GET = defineServiceRoutes(",
+      "export const routes = defineRoutes(",
+      "export const GET = defineRoutes(",
     );
     version++;
     const diagnostics = relkitDiagnostics();
     expect(diagnostics.map((entry) => entry.messageText)).toContainEqual(
-      expect.stringContaining("export default defineServiceRoutes(...)"),
+      expect.stringContaining("export const routes = defineRoutes(...)"),
     );
     const fixes = plugin.getCodeFixesAtPosition(
       file,

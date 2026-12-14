@@ -1,9 +1,19 @@
 import { observeExecution } from "../runtime-effect/index.js";
+import { contextFail } from "../functions/declared-error-names.js";
 import { Effect } from "effect";
 import type { ContextBuildOptions, InvocationContextBase } from "./context.types.js";
 import type { DependencyClientSources } from "./dependencies.js";
 import { buildDependencyClientsEffect, DEPENDENCY_CATEGORIES } from "./dependencies.js";
+import { DependencyNotConfiguredError } from "./dependency-errors.js";
 import { runEngineSync } from "./engine-runtime.js";
+import {
+  flattenSources,
+  isListForm,
+  nestClients,
+  nestValues,
+  resolveLists,
+  type ResolvedLists,
+} from "./list-dependencies.js";
 export type { ContextBuildOptions, InvocationContextBase } from "./context.types.js";
 
 /** Replaces the client maps with frozen maps derived only from declarations.
@@ -31,10 +41,18 @@ export const createContextEffect = Effect.fn("Engine.createContext")(
       "engine",
       "createContext",
       Effect.gen(function* () {
-        const clients = yield* buildDependencyClientsEffect({
+        // The list form names its dependencies; each is resolved to the descriptor bound to it.
+        const lists = isListForm(options.dependencies)
+          ? yield* resolveListsEffect(
+              options.dependencies as Readonly<Record<string, unknown>>,
+              options.listOwnerId ?? options.ownerId,
+            )
+          : undefined;
+        const dependencies = lists?.declarations ?? options.dependencies;
+        const built = yield* buildDependencyClientsEffect({
           ownerId: options.ownerId,
-          ...(options.dependencies === undefined ? {} : { dependencies: options.dependencies }),
-          sources: { ...sourceMaps(base as unknown as InvocationContextBase), ...options.clients },
+          ...(dependencies === undefined ? {} : { dependencies }),
+          sources: listSources(base, options.clients, lists),
           ...(options.bridge === undefined ? {} : { bridge: options.bridge }),
           ...(options.signal === undefined ? {} : { signal: options.signal }),
           ...(options.deadline === undefined ? {} : { deadline: options.deadline }),
@@ -56,15 +74,56 @@ export const createContextEffect = Effect.fn("Engine.createContext")(
             : { onObservedEdge: options.onObservedEdge }),
           ...(options.onOperation === undefined ? {} : { onOperation: options.onOperation }),
         });
+        const clients = lists === undefined ? built : nestClients(built, lists.declarations);
+        const fail = contextFail(options.declaredErrors);
         return Object.freeze({
-          ...base,
+          ...(lists === undefined ? base : listBase(base, lists)),
           ...clients,
           ...(options.trigger === undefined ? {} : { trigger: options.trigger }),
           ...(options.progress === undefined ? {} : { progress: options.progress }),
+          ...(fail === undefined ? {} : { fail }),
         }) as Context;
       }),
     ),
 );
+
+/**
+ * Client sources: the base context's, then the caller's. In the list form both are also keyed by
+ * full name, since a base built by a task context already holds clients nested by service.
+ * @param base - Base handler context.
+ * @param clients - Client sources the caller passes.
+ * @param lists - The resolved list form, when the dependencies are lists.
+ * @returns Sources by category.
+ */
+function listSources(
+  base: object,
+  clients: DependencyClientSources | undefined,
+  lists: ResolvedLists | undefined,
+): DependencyClientSources {
+  const sources = { ...sourceMaps(base as InvocationContextBase), ...clients };
+  return lists === undefined
+    ? sources
+    : (flattenSources(sources, lists.declarations) as DependencyClientSources);
+}
+
+/** The base context of the list form: no ambient database, constants or prompts but those listed. */
+function listBase<Context extends object>(base: Context, lists: ResolvedLists): Context {
+  const {
+    database,
+    constants,
+    prompts: _prompts,
+    ...rest
+  } = base as Context & {
+    readonly database?: unknown;
+    readonly constants?: Readonly<Record<string, unknown>>;
+    readonly prompts?: unknown;
+  };
+  return {
+    ...rest,
+    ...(lists.database ? { database } : {}),
+    ...nestValues(lists, constants ?? {}),
+  } as unknown as Context;
+}
 
 /** Extract native client sources before replacing them with guarded declarations.
  * @returns Native sources for the supported dependency categories.
@@ -77,4 +136,24 @@ function sourceMaps(base: InvocationContextBase): DependencyClientSources {
       value[category] === undefined ? [] : [[category, value[category]]],
     ),
   ) as DependencyClientSources;
+}
+
+/**
+ * Resolves a list-form declaration. A name with no client fails as not configured, naming it; any
+ * other throw is a defect.
+ * @param dependencies - The listed names by kind.
+ * @param ownerId - Stored ID of the declaring descriptor.
+ * @returns The resolved lists.
+ */
+function resolveListsEffect(
+  dependencies: Readonly<Record<string, unknown>>,
+  ownerId: string,
+): Effect.Effect<ReturnType<typeof resolveLists>, DependencyNotConfiguredError> {
+  return Effect.suspend(() => {
+    try {
+      return Effect.succeed(resolveLists(dependencies, ownerId));
+    } catch (cause) {
+      return cause instanceof DependencyNotConfiguredError ? Effect.fail(cause) : Effect.die(cause);
+    }
+  });
 }

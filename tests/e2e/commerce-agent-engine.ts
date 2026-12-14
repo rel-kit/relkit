@@ -2,10 +2,10 @@
 import { invokeAgent } from "../../integrations/packages/langchain/src/index.ts";
 import type { HttpInvocationOptions } from "relkit/runtime-hono";
 import type { RealtimeDispatcher } from "relkit/host";
-import announcements from "../../examples/commerce/src/services/announcements/channels/announcements.channel.ts";
-import postAnnouncement from "../../examples/commerce/src/services/announcements/functions/post-announcement.function.ts";
-import cancelOrder from "../../examples/commerce/src/services/orders/tools/cancel-order.tool.ts";
-import lookupOrder from "../../examples/commerce/src/services/orders/tools/lookup-order.tool.ts";
+import { feed as announcements } from "../../examples/commerce/src/services/announcements/channels/announcements.channel.ts";
+import { postAnnouncement } from "../../examples/commerce/src/services/announcements/functions/post-announcement.function.ts";
+import { cancelOrder } from "../../examples/commerce/src/services/orders/tools/cancel-order.tool.ts";
+import { lookupOrder } from "../../examples/commerce/src/services/orders/tools/lookup-order.tool.ts";
 import type { AgentContentSink } from "../../integrations/packages/langchain/src/index.ts";
 
 /**
@@ -26,9 +26,9 @@ export function commerceAgentEngine(
      * @returns Native public output after the actual schema and provider operations settle.
      */
     invoke: async (request: HttpInvocationOptions) => {
-      if (request.functionId === "announcements.get-announcements")
+      if (request.functionId === "announcements.getAnnouncements")
         return { messages: announcementMessages };
-      if (request.functionId === "announcements.post-announcement") {
+      if (request.functionId === "announcements.postAnnouncement") {
         const { message } = postAnnouncement.input.parse(request.input);
         announcementMessages.push(message);
         await dispatcher.trigger({

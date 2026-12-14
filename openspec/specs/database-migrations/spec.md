@@ -1,6 +1,7 @@
 # database-migrations Specification
 
 ## Purpose
+
 Defines `relkit db migrate`: migrations generated from the entity diff, one history per database service, never applied implicitly, with RelKit's own tables and an old Drizzle log kept out of every diff, and adoption of an existing schema with `create --initial`.
 
 ## Requirements

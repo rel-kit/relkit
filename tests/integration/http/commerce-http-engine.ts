@@ -2,13 +2,13 @@
 import { invokeCommerceTarget as invokeFunction } from "./commerce-native-invocation.js";
 import type { HttpInvocationOptions } from "relkit/runtime-hono";
 import { runWithRealtimeDispatcher } from "relkit/host";
-import browsePath from "../../../examples/commerce/src/services/navigation/functions/browse-path.function.ts";
-import deleteOrder from "../../../examples/commerce/src/services/orders/functions/delete-order.function.ts";
-import getOrder from "../../../examples/commerce/src/services/orders/functions/get-order.function.ts";
-import searchOrders from "../../../examples/commerce/src/services/orders/functions/search-orders.function.ts";
-import updateOrder from "../../../examples/commerce/src/services/orders/functions/update-order.function.ts";
-import uploadAssets from "../../../examples/commerce/src/services/assets/functions/upload-assets.function.ts";
-import createOrder from "../../../examples/commerce/src/services/orders/functions/create-order.function.ts";
+import { browsePath } from "../../../examples/commerce/src/services/navigation/functions/browse-path.function.ts";
+import { deleteOrder } from "../../../examples/commerce/src/services/orders/functions/delete-order.function.ts";
+import { getOrder } from "../../../examples/commerce/src/services/orders/functions/get-order.function.ts";
+import { searchOrders } from "../../../examples/commerce/src/services/orders/functions/search-orders.function.ts";
+import { updateOrder } from "../../../examples/commerce/src/services/orders/functions/update-order.function.ts";
+import { uploadAssets } from "../../../examples/commerce/src/services/assets/functions/upload-assets.function.ts";
+import { createOrder } from "../../../examples/commerce/src/services/orders/functions/create-order.function.ts";
 
 const dispatcher = {
   trigger: async () => ({
@@ -48,20 +48,21 @@ const dispatcher = {
  */
 function handlers(uploadedKeys: string[]) {
   return {
-    "navigation.browse-path": (request: HttpInvocationOptions) =>
+    "navigation.browsePath": (request: HttpInvocationOptions) =>
       invokeFunction(browsePath, request.input),
-    "orders.delete-order": (request: HttpInvocationOptions) =>
+    "orders.deleteOrder": (request: HttpInvocationOptions) =>
       invokeFunction(deleteOrder, request.input),
-    "orders.get-order": (request: HttpInvocationOptions) => invokeFunction(getOrder, request.input),
-    "orders.search-orders": (request: HttpInvocationOptions) =>
+    "orders.getOrder": (request: HttpInvocationOptions) => invokeFunction(getOrder, request.input),
+    "orders.searchOrders": (request: HttpInvocationOptions) =>
       invokeFunction(searchOrders, request.input),
-    "orders.update-order": (request: HttpInvocationOptions) =>
+    "orders.updateOrder": (request: HttpInvocationOptions) =>
       invokeFunction(updateOrder, request.input),
-    "assets.upload-assets": (request: HttpInvocationOptions) =>
+    "assets.uploadAssets": (request: HttpInvocationOptions) =>
       invokeFunction(uploadAssets, request.input, {
         clients: {
+          // A dependency listed by name takes its client under that name.
           buckets: {
-            assets: {
+            "assets.objects": {
               put: async (key: string) => {
                 uploadedKeys.push(key);
               },
@@ -85,7 +86,7 @@ export function commerceHttpEngine(invocations: HttpInvocationOptions[], uploade
       invocations.push(invocation);
       const entry = Object.entries(targets).find(([id]) => id === invocation.functionId);
       if (entry) return runWithRealtimeDispatcher(dispatcher, () => entry[1](invocation));
-      if (invocation.functionId !== "orders.create-order")
+      if (invocation.functionId !== "orders.createOrder")
         throw new Error(`Unexpected function ${invocation.functionId}`);
       const input = createOrder.input.parse(invocation.input);
       return {

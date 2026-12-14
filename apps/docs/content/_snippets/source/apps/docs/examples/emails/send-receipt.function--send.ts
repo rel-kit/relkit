@@ -1,4 +1,4 @@
-const sent = await context.emails.orderReceipt.send({
+const sent = await context.emails.orders.receipt.send({
   to: input.customerEmail,
   input: { customerName: input.customerName, orderId: input.orderId, totalCents },
   attachments: [pdf],

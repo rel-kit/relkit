@@ -29,23 +29,52 @@ Set `id` to give the application a stable name in graphs and telemetry. Every ke
 
 ## Name your stores [#name-your-stores]
 
-`database`, `cache`, `storage` and `providers` take named entries.
+`database`, `cache`, `storage` and `providers` take named entries. `providers` groups them by
+category.
 
-```ts illustrative="true" title="relkit.config.ts"
-defineApp({
-  env,
-  storage: { uploads: s3(), archive: s3() },
-  cache: { default: redis() },
-});
-```
+<include
+  source="apps/docs/examples/names/app.config.ts#providers"
+  lang="ts"
+  meta='title="relkit.config.ts"'
+>
+  /_snippets/source/apps/docs/examples/names/app.config--providers.ts
+</include>
 
-| Entry key | Reads variables                                    |
-| --------- | -------------------------------------------------- |
-| `default` | Plain names, such as `REDIS_URL`.                  |
-| Any other | Its own prefix first, such as `ARCHIVE_S3_BUCKET`. |
+| `providers` category | Holds                              |
+| -------------------- | ---------------------------------- |
+| `ai`                 | Models, such as `aiSdkModel()`     |
+| `jobs`               | Job services, such as `inngest()`  |
+| `email`              | Email services, such as `resend()` |
 
-A feature picks an entry with `connection`, such as `defineBucket({ connection: "archive", … })`.
-One entry of a kind needs none. A wrong name is a type error that lists the valid names.
+An adapter in the wrong category is a type error and `RELKIT_PROVIDER_CATEGORY`. Entry keys are
+camelCase; a key with `-`, `_` or `.` still works and warns `RELKIT_ID_FORMAT`.
+
+### Variables [#variables]
+
+| Entry key                       | Reads                                                                                         |
+| ------------------------------- | --------------------------------------------------------------------------------------------- |
+| `default`                       | Plain names: `RESEND_API_KEY`.                                                                |
+| Any other: `marketing`          | Its own prefix first, then the plain name: `MARKETING_RESEND_API_KEY`, then `RESEND_API_KEY`. |
+| An option that names a variable | That variable only.                                                                           |
+
+The prefix is the key in upper case, every other character `_`: `liveFeed` gives `LIVEFEED_`. The
+category is never part of it.
+
+### Pick an entry with `connection` [#connection]
+
+A feature names its entry with `connection`, such as `defineBucket({ connection: "archive", … })`
+or an agent's `connection: "smart"`. A wrong name is a type error that lists the valid names.
+
+| Entries that can serve the feature | Without `connection`, it uses                                                |
+| ---------------------------------- | ---------------------------------------------------------------------------- |
+| One                                | That one.                                                                    |
+| Two or more, one keyed `default`   | `default`.                                                                   |
+| Two or more, none keyed `default`  | None. `relkit check` fails with `RELKIT_CONNECTION_REQUIRED` and lists them. |
+
+The same rule holds for `database`, `cache`, `storage` and each `providers` category. Above, an agent
+needs `connection`: `smart` and `fast` can both serve it. Jobs add one rule: a job service in
+`providers.jobs` runs every job with no `connection`, even beside a Postgres `database`
+([jobs](/docs/build/jobs#bindings)).
 
 ## One source, many consumers [#one-source-many-consumers]
 
@@ -77,6 +106,7 @@ See [what RelKit generates](/docs/concepts/generated-files) and how to read it.
 - Inspection is off. The [Inspector](/docs/operate/inspector) has its own setup.
 - `relkit docker` writes the image files and a `compose.yaml` with a local service per kind of
   store.
-- `defineApp` replaced `defineConfig`, which is no longer exported.
+- Earlier forms: `defineConfig` is gone; use `defineApp`. A flat `providers` map, with no
+  category, still works and warns `RELKIT_DEPRECATED_PROVIDER_MAP`.
 
 <include>/_snippets/generated/related/docs-concepts-application.mdx</include>

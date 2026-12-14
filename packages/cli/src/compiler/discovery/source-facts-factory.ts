@@ -23,6 +23,7 @@ const FACTORIES: Readonly<Record<string, FactoryDefinition>> = Object.freeze({
   defineError: { kind: "error", idOptional: true },
   defineRoute: { kind: "route", idOptional: true },
   defineServiceRoutes: { kind: "route", idOptional: true },
+  defineRoutes: { kind: "route", idOptional: true },
   defineTask: { kind: "task", idOptional: false },
   defineJob: { kind: "job", idOptional: false },
   defineEvent: { kind: "event", idOptional: false },
@@ -78,7 +79,8 @@ export const factoryForEffect = Effect.fn("Discovery.factoryFor")(
       kind: definition.kind,
       idOptional: definition.idOptional,
       id:
-        factory === "defineServiceRoutes"
+        // A route map's identity evidence is per method; see `serviceRouteMapExports`.
+        factory === "defineServiceRoutes" || factory === "defineRoutes"
           ? "omitted"
           : yield* idPresenceEffect(
               factory === "definePrompt" || factory === "defineConstants"

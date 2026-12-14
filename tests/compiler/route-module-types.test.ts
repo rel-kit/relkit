@@ -75,6 +75,7 @@ test("installed public declarations validate individual routes and service-route
   for (const route of [
     `${prefix}export const GET = defineRoute({ target: service.example });`,
     `${prefix}export const { GET, POST } = defineServiceRoutes(service, { GET: "example", POST: "example" });`,
+    `${prefix}export const routes = defineServiceRoutes(service, { GET: "example", POST: "example" });`,
     `${prefix}export const GET = defineRoute({ handler: () => new Response("ok") });`,
     `${prefix}export const GET = defineRoute({ target: service.example });
 export type { defineServiceRoutes as RouteFactory } from "relkit/routes";`,
@@ -173,7 +174,7 @@ test("source rules recognize import aliases, namespaces and wrapped expressions"
     );
     const findings = routeSourceFindings(source);
     expect(findings).toHaveLength(1);
-    expect(findings[0]?.message).toContain("export default defineServiceRoutes(...)");
+    expect(findings[0]?.message).toContain("export const routes = defineServiceRoutes(...)");
     expect(source.getLineAndCharacterOfPosition(findings[0]!.node.getStart(source))).toEqual({
       line: 2,
       character: 13,
@@ -193,6 +194,13 @@ test("source rules recognize import aliases, namespaces and wrapped expressions"
     true,
   );
   expect(routeSourceFindings(map)).toEqual([]);
+  const named = ts.createSourceFile(
+    "src/routes/users/route.ts",
+    'import { defineServiceRoutes } from "relkit/routes";\nexport const routes = defineServiceRoutes(service, { GET: "example" });',
+    ts.ScriptTarget.Latest,
+    true,
+  );
+  expect(routeSourceFindings(named)).toEqual([]);
 });
 
 test("route validators sort, deduplicate and support custom output directories", () => {
@@ -248,7 +256,7 @@ test("plain tsc without the editor plugin rejects every route module the plugin 
     `${prefix}export const { GET: POST, POST: GET } = ${both};`,
     `${prefix}export const { GET, ...rest } = ${both};`,
     `${prefix}const { GET } = ${both};\nexport {};`,
-    `${prefix}export const routes = ${both};`,
+    `${prefix}export const table = ${both};`,
   ]) {
     const root = await fixture(route);
     const application = program(root);

@@ -10,8 +10,7 @@ import {
 import { validate } from "relkit/schema";
 import type { ToolDescriptor, ToolEngine, ToolEngineInvocation } from "relkit/tools";
 import { Effect } from "effect";
-import { observeAgent } from "relkit/agents/agent-telemetry";
-import { ApprovalDeniedError } from "relkit/agents/approval";
+import { observeAgent, ApprovalDeniedError } from "relkit/agents/adapter";
 import { agentInvocationFailure } from "./runtime-effect-error.js";
 import { AgentRuntimeError } from "./runtime-errors.js";
 import { signalFailure } from "./signal.js";

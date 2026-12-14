@@ -9,7 +9,7 @@ const state = new StateSchema({
   result: z.string().optional(),
 });
 
-const review = defineGraphNode({
+const reviewNode = defineGraphNode({
   id: "review",
   input: z.object({ request: z.string() }),
   output: z.object({ approved: z.boolean() }),
@@ -28,12 +28,11 @@ const finish = defineGraphNode({
   }),
 });
 
-export default defineGraph({
-  id: "assistant.review",
+export const review = defineGraph({
   state,
   input: z.object({ request: z.string().min(1) }),
   output: z.object({ result: z.string() }),
-  nodes: [review, finish],
+  nodes: [reviewNode, finish],
   edges: (graph) =>
     graph.addEdge(START, "review").addEdge("review", "finish").addEdge("finish", END),
   checkpointer: new MemorySaver(),

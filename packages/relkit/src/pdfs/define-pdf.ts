@@ -2,6 +2,7 @@
  * Defines a PDF: data that names its input, page size, file name and template, and loads no
  * template or engine. The compiler finds the template by the descriptor's file name.
  */
+import { createUnboundIdentity } from "../invocation/index.js";
 import { createDescriptorBase, deepFreeze } from "../contracts/index.js";
 import {
   assertExamples,
@@ -45,8 +46,7 @@ const SIZES: ReadonlySet<PdfPageSize> = new Set<PdfPageSize>([
  * @throws TypeError for an unknown option, `connection`, an input that is not a Standard Schema,
  * an unknown page size or a malformed field.
  * @example
- * export default definePdf({
- *   id: "orders.invoice",
+ * export const invoice = definePdf({
  *   input: z.object({ orderId: z.string() }),
  *   size: "a4",
  *   filename: ({ orderId }) => `invoice-${orderId}.pdf`,
@@ -65,7 +65,7 @@ export function definePdf<const Id extends string, const Input extends StandardS
   assertTextOrFunction("definePdf", "filename", options.filename, true);
   assertExamples("definePdf", options.examples);
   assertTemplateName("definePdf", options.template);
-  const base = createDescriptorBase("pdf", options.id, options);
+  const base = createDescriptorBase("pdf", (options.id ?? createUnboundIdentity()) as Id, options);
   return deepFreeze({
     ...base,
     input: options.input,

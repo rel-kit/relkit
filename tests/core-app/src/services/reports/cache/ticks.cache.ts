@@ -2,8 +2,7 @@
 import { defineCache } from "relkit/cache";
 import { z } from "zod";
 
-export default defineCache({
-  id: "reports.ticks",
+export const ticks = defineCache({
   key: z.string(),
   value: z.number().int().nonnegative(),
   defaultTtlMs: 600_000,

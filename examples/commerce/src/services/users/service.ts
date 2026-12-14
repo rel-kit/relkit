@@ -1,5 +1,4 @@
 /** Declares the users service boundary without acquiring native clients. */
 import { defineService } from "relkit/services";
-import databaseUsers from "./functions/database-users.function.js";
 
-export default defineService({ functions: { databaseUsers } });
+export const users = defineService({ functions: ["users.databaseUsers"] });

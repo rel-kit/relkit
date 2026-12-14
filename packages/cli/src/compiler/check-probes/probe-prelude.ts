@@ -29,7 +29,7 @@ type MethodsOf<T> = IsAny<T> extends true ? never : T extends object ? Keys<T> &
 
 /** Rejected when the module exports no method. */
 export type HasMethod<M> = IsAny<M> extends true ? "relkit:ok"
-  : IsNever<(keyof M & Methods) | ("default" extends keyof M ? MethodsOf<M["default"]> : never)> extends true
+  : IsNever<(keyof M & Methods) | ("default" extends keyof M ? MethodsOf<M["default"]> : never) | ("routes" extends keyof M ? MethodsOf<M["routes"]> : never)> extends true
     ? "relkit:rejected" : "relkit:ok";
 /** Rejected when the module exports a value of that name. */
 export type NoValue<M, Name> = IsAny<M> extends true ? "relkit:ok" : Verdict<Name extends keyof M ? false : true>;
@@ -53,9 +53,9 @@ export type RouteExport<M, Name, Contract> = IsAny<M> extends true ? "relkit:ok"
     ? Verdict<Both<IsRoute<M[Name], Name extends "ALL" ? true : false>, Accepts<M[Name], Contract, Name>>>
     : "relkit:ok";
 /** Rejected when a method of the default export's map is not a route. */
-export type RouteMapEntry<M, Name> = IsAny<M> extends true ? "relkit:ok"
-  : Name extends MethodsOf<Get<M, "default">>
-    ? Verdict<IsRoute<Get<Get<M, "default">, Name>, Name extends "ALL" ? true : false>> : "relkit:ok";
+export type RouteMapEntry<M, Name, C extends string = "default"> = IsAny<M> extends true ? "relkit:ok"
+  : Name extends MethodsOf<Get<M, C>>
+    ? Verdict<IsRoute<Get<Get<M, C>, Name>, Name extends "ALL" ? true : false>> : "relkit:ok";
 
 type Property<T, K> = K extends Keys<NonNullable<T>> ? NonNullable<Get<NonNullable<T>, K>> : undefined;
 type HasProperty<T, K> = K extends Keys<NonNullable<T>> ? true : false;
@@ -79,9 +79,9 @@ type InputHas<Input, Parameter> = Input extends { readonly input: infer Declared
 export type PathInput<M, Name, Parameter> = IsAny<M> extends true ? "relkit:ok"
   : Name extends keyof M ? Verdict<Declares<M[Name], Parameter>> : "relkit:ok";
 /** The same rule for a method of the default export's map. */
-export type MapPathInput<M, Name, Parameter> = IsAny<M> extends true ? "relkit:ok"
-  : Name extends MethodsOf<Get<M, "default">>
-    ? Verdict<Declares<Get<Get<M, "default">, Name>, Parameter>> : "relkit:ok";
+export type MapPathInput<M, Name, C extends string, Parameter> = IsAny<M> extends true ? "relkit:ok"
+  : Name extends MethodsOf<Get<M, C>>
+    ? Verdict<Declares<Get<Get<M, C>, Name>, Parameter>> : "relkit:ok";
 
 type Intersection<U> = (U extends unknown ? (value: U) => void : never) extends (value: infer I) => void ? I : never;
 type Last<U> = Intersection<U extends unknown ? () => U : never> extends () => infer L ? L : never;
@@ -93,10 +93,10 @@ type Slot<T extends string[], Index extends number> = T[Index] extends string
 export type StarName<M, Known, Index extends number> = IsAny<M> extends true ? "relkit:ok"
   : Slot<List<Exclude<Extract<keyof M, string>, Methods | Known>>, Index>;
 /** The unsupported names of the default export's map, one per index. */
-export type MapName<M, Index extends number> = IsAny<M> extends true ? "relkit:ok"
-  : IsAny<Get<M, "default">> extends true ? "relkit:ok"
-  : Get<M, "default"> extends object
-    ? Slot<List<Exclude<Extract<Keys<Get<M, "default">>, string>, Methods>>, Index> : "relkit:ok";
+export type MapName<M, Index extends number, C extends string = "default"> = IsAny<M> extends true ? "relkit:ok"
+  : IsAny<Get<M, C>> extends true ? "relkit:ok"
+  : Get<M, C> extends object
+    ? Slot<List<Exclude<Extract<Keys<Get<M, C>>, string>, Methods>>, Index> : "relkit:ok";
 
 type EventOnly<T> = "invocationMode" extends Keys<T> ? Is<Get<T, "invocationMode">, "event-only"> : false;
 type Single<T> = IsAny<T> extends true ? false : IsNever<T> extends true ? false

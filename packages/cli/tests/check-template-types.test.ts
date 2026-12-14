@@ -96,7 +96,9 @@ export default function Receipt(props: TemplateProps<"hello.receipt"> & { tracki
   await tsconfig(root);
   const result = await check(root, true);
   expect(result.ok).toBe(false);
-  const failure = result.diagnostics.find((entry) => entry.descriptorId === "hello.receipt");
+  const failure = result.diagnostics.find(
+    (entry) => entry.descriptorId === "hello.receipt" && !entry.code.startsWith("RELKIT_EXPORT_"),
+  );
   expect(failure?.message).toContain('"hello.receipt"');
   expect(failure?.message).toContain("src/templates/emails/order-receipt.tsx");
   expect(failure?.message).toContain("trackingUrl");

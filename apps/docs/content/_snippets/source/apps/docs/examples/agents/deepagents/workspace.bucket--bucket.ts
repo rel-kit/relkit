@@ -1,5 +1,4 @@
-export default defineBucket({
-  id: "support.workspace",
+export const workspace = defineBucket({
   connection: "agent-workspace",
   visibility: "private",
   maxObjectBytes: 256_000,

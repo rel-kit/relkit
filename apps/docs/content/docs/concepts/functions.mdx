@@ -23,13 +23,13 @@ The handler gets checked input. Its result is checked before the call succeeds. 
 another function only through a declaration like this one. The nested call keeps validation,
 deadlines, cancellation, tracing and causation.
 
-| Part                  | Holds                                                               |
-| --------------------- | ------------------------------------------------------------------- |
-| `input`, `output`     | [Schemas](/docs/concepts/schemas) for the call.                     |
-| `errors`              | [Failures](/docs/concepts/errors) callers handle.                   |
-| `dependencies`        | Everything the handler calls, on [context](/docs/concepts/context). |
-| `handler`             | The behavior. Gets input and `context`.                             |
-| `onBefore`, `onAfter` | [Hooks](#hooks-and-transport-policy) for every caller.              |
+| Part                  | Holds                                                                               |
+| --------------------- | ----------------------------------------------------------------------------------- |
+| `input`, `output`     | [Schemas](/docs/concepts/schemas) for the call.                                     |
+| `errors`              | [Failures](/docs/concepts/errors) callers handle.                                   |
+| `dependencies`        | Everything the handler calls, listed by name, on [context](/docs/concepts/context). |
+| `handler`             | The behavior. Gets input and `context`.                                             |
+| `onBefore`, `onAfter` | [Hooks](#hooks-and-transport-policy) for every caller.                              |
 
 ## Hooks and transport policy [#hooks-and-transport-policy]
 

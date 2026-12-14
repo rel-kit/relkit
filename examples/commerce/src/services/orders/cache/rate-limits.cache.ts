@@ -3,12 +3,10 @@ import { defineCache } from "relkit/cache";
 import { z } from "zod";
 
 // #region counters
-const rateLimits = defineCache({
+export const rateLimits = defineCache({
   id: "orders.rate-limits",
   connection: "timeline",
   key: z.string(),
   value: z.number().int().nonnegative(),
 });
 // #endregion counters
-
-export default rateLimits;

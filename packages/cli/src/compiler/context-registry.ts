@@ -1,8 +1,7 @@
 import { Effect } from "effect";
 import { runCompilerSync } from "./compatibility.js";
 import { observeCompiler } from "./observability.js";
-import { relative, resolve } from "node:path";
-import { normalizeSourcePath } from "relkit/contracts";
+import { resolve } from "node:path";
 import type { ExtractedDescriptor } from "./discovery/extract.js";
 import type { ContextRegistryGenerationOptions } from "./context-registry.types.js";
 import { identityKey } from "./context-registry-identities.js";
@@ -12,8 +11,10 @@ import {
   isDatabaseService,
 } from "./context-registry-capabilities.js";
 import { templateNameRegistries } from "./template-files.js";
+import { applicationNames, nameRegistries } from "./context-registry-names.js";
+import { deprecatedKey, importPath } from "./context-registry-paths.js";
 export type { ContextRegistryGenerationOptions } from "./context-registry.types.js";
-export { identityKey, resolvedIdentities } from "./context-registry-identities.js";
+export { identityKey, resolvedIdentities, storedIdOf } from "./context-registry-identities.js";
 
 export const CONTEXT_REGISTRY_FILE = "context-registry.d.ts";
 
@@ -109,6 +110,11 @@ export const generateContextRegistryEffect = Effect.fn("Compiler.generateContext
       ...jobs,
       "    }",
       ...handle,
+      ...nameRegistries(
+        applicationNames(descriptors, options.identities),
+        (entry) => importType(entry, output, root),
+        options.publicFunctions,
+      ),
       ...(templates.length === 0
         ? []
         : [
@@ -161,6 +167,7 @@ function registryEntries(
   root: string,
   include: (entry: ExtractedDescriptor) => boolean = () => true,
   identities?: ReadonlyMap<string, string>,
+  handlePath?: string,
 ): readonly string[] {
   const seen = new Set<string>();
   const idOf = (entry: ExtractedDescriptor) =>
@@ -179,6 +186,7 @@ function registryEntries(
       seen.add(id);
       const module = importPath(output, root, entry.reference.module);
       return [
+        ...deprecatedKey(handlePath, id),
         `    readonly ${JSON.stringify(id)}: typeof import(${JSON.stringify(module)})[${JSON.stringify(entry.exportName)}];`,
       ];
     });
@@ -197,18 +205,23 @@ function handleRegistries(
   root: string,
   identities: ReadonlyMap<string, string> | undefined,
 ): readonly string[] {
-  const sections: readonly (readonly [string, string, (entry: ExtractedDescriptor) => boolean])[] =
-    [
-      ["HandleServices", "service", () => true],
-      ["HandleDatabases", "service", (entry) => isDatabaseService(entry)],
-      ["HandleCaches", "cache", () => true],
-      ["HandleBuckets", "bucket", () => true],
-      ["HandleChannels", "channel", () => true],
-      ["HandleAgents", "agent", () => true],
-    ];
-  return sections.flatMap(([name, kind, include]) => [
+  // The last element is the handle path that replaces the ID keys (design D13).
+  const sections: readonly (readonly [
+    string,
+    string,
+    (entry: ExtractedDescriptor) => boolean,
+    string?,
+  ])[] = [
+    ["HandleServices", "service", () => true],
+    ["HandleDatabases", "service", (entry) => isDatabaseService(entry)],
+    ["HandleCaches", "cache", () => true, "cache"],
+    ["HandleBuckets", "bucket", () => true, "buckets"],
+    ["HandleChannels", "channel", () => true, "channels"],
+    ["HandleAgents", "agent", () => true, "agents"],
+  ];
+  return sections.flatMap(([name, kind, include, path]) => [
     `    interface ${name} {`,
-    ...registryEntries(descriptors, kind, output, root, include, identities),
+    ...registryEntries(descriptors, kind, output, root, include, identities, path),
     "    }",
   ]);
 }
@@ -223,19 +236,4 @@ function handleRegistries(
 function importType(entry: ExtractedDescriptor, output: string, root: string): string {
   const module = importPath(output, root, entry.reference.module);
   return `typeof import(${JSON.stringify(module)})[${JSON.stringify(entry.exportName)}]`;
-}
-
-/**
- * Computes a portable relative import between generated output and authored source.
- * @param output - Generated output filename.
- * @param root - Canonical root used for path resolution.
- * @param module - Authored source module path.
- * @returns A POSIX relative import specifier with the required module extension.
- */
-function importPath(output: string, root: string, module: string): string {
-  const source = resolve(root, normalizeSourcePath(module, root));
-  const path = relative(output, source)
-    .replaceAll("\\", "/")
-    .replace(/\.(?:[cm]?ts|tsx)$/, ".js");
-  return path.startsWith(".") ? path : `./${path}`;
 }

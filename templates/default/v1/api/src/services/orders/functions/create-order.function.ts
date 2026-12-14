@@ -1,7 +1,6 @@
 /** Validates order input, calls the declared pricing function, and returns the calculated order. */
 import { defineFunction } from "relkit/functions";
 import { z } from "zod";
-import priceOrder from "@app/services/orders/functions/price-order.function.js";
 
 const orderInput = z.object({
   orderId: z.string().min(1),
@@ -15,12 +14,12 @@ const orderOutput = z.object({
   totalCents: z.number().int().nonnegative(),
 });
 
-const createOrder = defineFunction({
+export const createOrder = defineFunction({
   input: orderInput,
   output: orderOutput,
-  dependencies: { functions: { priceOrder } },
+  dependencies: { functions: ["orders.priceOrder"] },
   handler: async (input, context) => {
-    const { totalCents } = await context.functions.priceOrder({ quantity: input.quantity });
+    const { totalCents } = await context.functions.orders.priceOrder({ quantity: input.quantity });
     const order = {
       orderId: input.orderId,
       sku: input.sku,
@@ -30,5 +29,3 @@ const createOrder = defineFunction({
     return order;
   },
 });
-
-export default createOrder;

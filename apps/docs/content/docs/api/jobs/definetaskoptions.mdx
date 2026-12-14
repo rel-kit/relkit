@@ -27,7 +27,7 @@ export interface DefineTaskOptions<
   Execution extends TaskExecution = "durable",
 > extends DescriptorMetadata {
   /** Stable ID of the task; keep it unchanged when the file moves. */
-  readonly id: Id;
+  readonly id?: Id;
   /** Identifies a compatible definition of the task, not a deployment build. */
   readonly version: Version;
   /** Schema of the input a run is started with. */
@@ -58,6 +58,9 @@ export interface DefineTaskOptions<
   readonly maxDuration?: DurationInput;
   /** Longest total time from the acceptance of a run, including delays, sleep and retries. */
   readonly maxElapsed?: DurationInput;
+  /** Schedules, client policy, admission and connection of the task's implicit job, so the task
+   * needs no job file; the job keeps the name and durable ID it has without this option. */
+  readonly job?: TaskJobOptions<InputSchema, Streams>;
   /** Runs before the handler starts, with the validated input. */
   readonly onStart?: TaskStartHook<InputSchema, Dependencies>;
   /** Runs after the handler returns and its output is validated. */
@@ -77,4 +80,4 @@ export interface DefineTaskOptions<
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/task-definition.types.ts#L58)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/task-definition.types.ts#L64)

@@ -29,11 +29,11 @@ write it yourself and name it in the service:
 </include>
 
 ```ts illustrative="true" title="src/services/analytics/service.ts"
-export default defineDatabase({ entities: { visits: Visit }, connection: "analytics" });
+export const analytics = defineDatabase({ entities: { visits: Visit }, connection: "analytics" });
 ```
 
 Entry `default` reads `MYSQL_URL`; another key reads `<KEY>_MYSQL_URL`, then `MYSQL_URL`. Never
-`DATABASE_URL`. In code: `mysql({ url: env.secret("REPORTING_URL") })`, a `mysql:` URL.
+`DATABASE_URL`. In code: `mysql({ url: envVar.secret("REPORTING_URL") })`, a `mysql:` URL.
 
 `relkit docker` writes a `mysql` service (MySQL 8.4, pinned by digest) and `MYSQL_URL` in
 `.env.local`. Start it and apply a first migration:

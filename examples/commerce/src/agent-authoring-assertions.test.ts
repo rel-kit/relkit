@@ -1,12 +1,16 @@
 /** Executes offline native support/delegation tools and checkpointed graph interruption/resume with the original public descriptors. */
 import { expect, test } from "bun:test";
 import { GraphInterruptedError, invokeAgent } from "@relkit/langchain";
-import deepAgent from "./services/orders/agents/order-deep.agent.js";
-import orderReview from "./services/orders/agents/order-review.agent.js";
-import supportAgent from "./services/orders/agents/order-support.agent.js";
-import cancelOrder from "./services/orders/tools/cancel-order.tool.js";
-import lookupOrder from "./services/orders/tools/lookup-order.tool.js";
+import { orderDeep as deepAgent } from "./services/orders/agents/order-deep.agent.js";
+import { orderReview } from "./services/orders/agents/order-review.agent.js";
+import { orderSupport as supportAgent } from "./services/orders/agents/order-support.agent.js";
+import { cancelOrder } from "./services/orders/tools/cancel-order.tool.js";
+import { lookupOrder } from "./services/orders/tools/lookup-order.tool.js";
 import { orderCheckpoints, orderMemory } from "./services/orders/agents/order-agent-persistence.js";
+
+// The tools and agents name their functions and tools; the generated manifest binds those names,
+// as a started application does.
+await import(new URL("../.relkit/generated/runtime.manifest.ts", import.meta.url).href);
 
 const unusedEngine = { invoke: () => Promise.reject(new Error("Unexpected RelKit tool.")) };
 

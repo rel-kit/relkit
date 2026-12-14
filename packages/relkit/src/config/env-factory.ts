@@ -9,9 +9,9 @@ import type { BindingValueRef, BindingValueType } from "../provider/index.js";
 import type { EnvBuilder, EnvBuilderFactory, LiteralValue } from "./env.types.js";
 
 /** Factory of value-free fields and named binding-local references.
- * @example const declaration = defineEnv({ MODE: env.string() });
+ * @example const declaration = defineEnv({ MODE: envVar.string() });
  */
-export const env: EnvBuilderFactory = Object.freeze({
+export const envVar: EnvBuilderFactory = Object.freeze({
   string: ((name?: string) =>
     runConfigSync(
       bindingOrBuilderEffect(name, "string", (value) => value),
@@ -41,6 +41,13 @@ export const env: EnvBuilderFactory = Object.freeze({
       bindingOrBuilderEffect(name, "secret-string", (value) => value, true),
     )) as EnvBuilderFactory["secret"],
 });
+
+/** The earlier name of {@link envVar}: the same builder, which `relkit check` reports as
+ * `RELKIT_DEPRECATED_ENV_BUILDER` and `relkit migrate` rewrites with rule `env-var`.
+ * @deprecated Use `envVar`, the same builder.
+ * @example const declaration = defineEnv({ MODE: envVar.string() });
+ */
+export const env: EnvBuilderFactory = envVar;
 
 /** Build a literal field while rejecting non-finite choices.
  * @param values - One or more allowed literal values.

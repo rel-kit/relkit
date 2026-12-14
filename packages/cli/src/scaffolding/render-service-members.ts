@@ -31,9 +31,10 @@ import type { ServicePrimaryArtifacts } from "./render-service.types.js";
 export const renderServiceMembersEffect = Effect.fn("Scaffold.renderServiceMembers")(
   function* (builder: PlanBuilder, target: DomainTarget, selected: ReadonlySet<ServiceInclude>) {
     let error: DomainArtifact | undefined;
-    if (selected.has("error")) error = yield* renderErrorEffect(builder, target, "example");
+    if (selected.has("error")) error = yield* renderErrorEffect(builder, target, "example failed");
     let event: DomainArtifact | undefined;
-    if (selected.has("event")) event = yield* renderEventEffect(builder, target, "example");
+    if (selected.has("event"))
+      event = yield* renderEventEffect(builder, target, "example completed");
     let fn: DomainArtifact | undefined;
     if (selected.has("function"))
       fn = yield* renderFunctionEffect(builder, target, "example", {
@@ -77,7 +78,7 @@ export const renderServiceWorkEffect = Effect.fn("Scaffold.renderServiceWork")(
         builder,
         target,
         serviceRequest(builder, "event-function", {
-          name: "On Example",
+          name: "On Example Completed",
           event: primary.event?.id ?? "example",
           delivery: "durable",
         }),
@@ -87,7 +88,8 @@ export const renderServiceWorkEffect = Effect.fn("Scaffold.renderServiceWork")(
         builder,
         target,
         serviceRequest(builder, "job", {
-          name: "Example",
+          // A job's name is its word and unique across the application (TJ-044).
+          name: `${target.domain.fileStem} example`,
           target: primary.task?.id ?? primary.fn?.id ?? "example",
         }),
       );

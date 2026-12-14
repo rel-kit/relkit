@@ -2,7 +2,7 @@
 import { defineFunction } from "relkit/functions";
 import { z } from "zod";
 
-const getAnnouncements = defineFunction({
+export const getAnnouncements = defineFunction({
   input: z.object({}),
   output: z.object({ messages: z.array(z.string()) }),
   handler: async (_, context) => ({
@@ -16,5 +16,3 @@ const getAnnouncements = defineFunction({
       .map(({ message }) => message),
   }),
 });
-
-export default getAnnouncements;

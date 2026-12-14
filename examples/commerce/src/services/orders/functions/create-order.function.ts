@@ -1,15 +1,14 @@
 /** Prices validated order input through the declared cache, records request tracing and derives its receipt key. */
 import { defineFunction } from "relkit/functions";
-import prices from "../cache/prices.cache.js";
 import { receiptObjectName } from "../../../platform/receipt-object.js";
 import { createOrderOutput, orderInput } from "../../../platform/schemas.js";
 
-const createOrder = defineFunction({
+export const createOrder = defineFunction({
   // RelKit validates these schemas before the handler runs.
   input: orderInput,
   output: createOrderOutput,
   dependencies: {
-    cache: { prices },
+    cache: ["orders.prices"],
   },
   timeoutMs: 10_000,
   concurrency: 100,
@@ -19,7 +18,7 @@ const createOrder = defineFunction({
     const unitPrice = await context.trace.span(
       "pricing.calculate",
       { attributes: { "pricing.strategy": "catalog" } },
-      () => context.cache.prices.getOrSet({ sku: input.sku }, async () => 1_000),
+      () => context.cache.orders.prices.getOrSet({ sku: input.sku }, async () => 1_000),
     );
     context.trace.event("pricing.calculated", { "pricing.unit_cents": unitPrice });
     context.trace.setAttributes({ "pricing.quantity": input.quantity });
@@ -32,5 +31,3 @@ const createOrder = defineFunction({
     };
   },
 });
-
-export default createOrder;

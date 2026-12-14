@@ -1,7 +1,11 @@
 import type { FunctionRefAny } from "../functions/index.js";
 import type { ServiceFunctions } from "../services/index.js";
-import type { HttpRequestMapping } from "./http-dsl.types.js";
-import type { FunctionRouteDescriptor, FunctionRouteOptions } from "./route.types.js";
+import type { HttpRouteRequest } from "./http-dsl.types.js";
+import type {
+  FunctionRouteDescriptor,
+  FunctionRouteOptions,
+  RouteRequestFor,
+} from "./route.types.js";
 
 /** Explicit HTTP methods supported by a service route table.
  * @example const method: ServiceRouteMethod = "GET";
@@ -17,7 +21,7 @@ type ServiceFunction<Service, Name extends ServiceFunctionName<Service>> = Extra
  * @example type Options = ServiceRouteOptions<"list", typeof list>;
  */
 export type ServiceRouteOptions<Name extends string, Target extends FunctionRefAny> = Omit<
-  FunctionRouteOptions<string, Target, HttpRequestMapping | undefined>,
+  FunctionRouteOptions<string, Target, RouteRequestFor<Target> | undefined>,
   "target"
 > & {
   /** Name of the service's public function that this method calls. */
@@ -46,7 +50,7 @@ type EntryName<Entry> = Entry extends string
     : never;
 
 type EntryRequest<Entry> = Entry extends {
-  readonly request?: infer Request extends HttpRequestMapping | undefined;
+  readonly request?: infer Request extends HttpRouteRequest | undefined;
 }
   ? Request
   : undefined;

@@ -2,7 +2,7 @@
 import { defineFunction } from "relkit/functions";
 import { z } from "zod";
 
-export default defineFunction({
+export const updateUserEmail = defineFunction({
   input: z.object({ userId: z.number().int().positive(), email: z.string().email() }),
   output: z.object({ userId: z.number(), email: z.string() }).nullable(),
   handler: async ({ userId, email }, context) => {

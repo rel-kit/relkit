@@ -1,8 +1,8 @@
-/** Exposes the greeting function to agents and MCP clients as a read-only tool. */
-import hello from "./hello.function.js";
+/** Exposes the greeting function to agents and MCP clients as a read-only tool, naming the function. */
+import { defineTool } from "relkit/tools";
 
-export default hello.asTool({
-  id: "hello.lookup",
+export const lookup = defineTool({
+  target: "hello.greet",
   description: "Read a greeting for a supplied name",
   sideEffect: "read",
   approval: "never",

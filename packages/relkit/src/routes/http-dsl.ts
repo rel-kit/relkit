@@ -4,6 +4,7 @@ import { Effect } from "effect";
 import type {
   DefineTransformOptions,
   HttpDsl,
+  HttpMappingShape,
   HttpSourceOptions,
   HttpTransformDescriptor,
   HttpTransformRef,
@@ -116,6 +117,8 @@ export function isTransformRef(value: unknown): value is HttpTransformRef {
 export const http: HttpDsl = {
   input: (fields) => runRouteSync(httpEffects.input(fields)),
   nested: (fields) => runRouteSync(httpEffects.nested(fields)),
+  override: ((fields: HttpMappingShape) =>
+    runRouteSync(httpEffects.override(fields))) as HttpDsl["override"],
   path: ((name: string, options?: HttpSourceOptions) =>
     runRouteSync(httpEffects.path(name, options))) as HttpDsl["path"],
   pathSegments: ((name: string, options?: HttpSourceOptions) =>

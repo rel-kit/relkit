@@ -1,6 +1,7 @@
 # project-governance Specification
 
 ## Purpose
+
 Defines how the RelKit project is run: when specifications are required, where verification evidence
 lives, repository hygiene, contributor onboarding, the dependency policy, standing stop-doing rules,
 the community launch and the metrics the plan tracks.

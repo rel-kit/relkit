@@ -35,7 +35,7 @@ export function isEnvRef(value: unknown): value is EnvRef {
  * @param name - Declared field name.
  * @param field - Field builder with immutable metadata.
  * @returns Effect with a frozen reference and no expected failures.
- * @example Effect.runSync(createEnvRefEffect("MODE", env.string()));
+ * @example Effect.runSync(createEnvRefEffect("MODE", envVar.string()));
  */
 export function createEnvRefEffect<Name extends string, Value>(
   name: Name,
@@ -60,7 +60,7 @@ export function createEnvRefEffect<Name extends string, Value>(
  * @param name - Declared field name.
  * @param field - Field builder.
  * @returns Frozen typed reference.
- * @example createEnvRef("MODE", env.string());
+ * @example createEnvRef("MODE", envVar.string());
  */
 export function createEnvRef<Name extends string, Value>(
   name: Name,

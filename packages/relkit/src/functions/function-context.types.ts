@@ -11,6 +11,13 @@ import type {
 } from "../invocation/index.js";
 import type { ChannelClients } from "../realtime/channel-client.types.js";
 import type {
+  DeclaredList,
+  IsListForm,
+  ListClients,
+  ListedNames,
+  LooseDependencyList,
+} from "./dependency-names.types.js";
+import type {
   AgentClients,
   BucketClients,
   CacheClients,
@@ -32,10 +39,10 @@ import type {
   TaskRefAny,
 } from "./types.js";
 
-/** Everything a function may call, declared once; handlers reach each through `ctx.<kind>.<name>`.
- * @example const dependencies: FunctionDependencies = { functions: { priceOrder }, buckets: { uploads } };
+/** The earlier form of `dependencies`: imported descriptors keyed by local name.
+ * @example const dependencies: FunctionDependencyMap = { functions: { priceOrder } };
  */
-export interface FunctionDependencies {
+export interface FunctionDependencyMap {
   /** Functions the handler calls: `await context.functions.<name>(input)`. */
   readonly functions?: Readonly<Record<string, FunctionRefAny>>;
   /** Events the handler publishes: `await context.events.<name>.publish(payload)`. */
@@ -59,6 +66,11 @@ export interface FunctionDependencies {
   /** PDFs the handler renders (Labs). */
   readonly pdfs?: Readonly<Record<string, PdfDescriptorAny>>;
 }
+
+/** Everything a function may use, declared once: lists of names, or the earlier maps (design D3).
+ * @example const dependencies = { functions: ["billing.charge"], cache: ["orders.prices"] } as const;
+ */
+export type FunctionDependencies = FunctionDependencyMap | LooseDependencyList;
 
 /** Source category of a function invocation.
  * @example const source: InvocationSource = "tool";
@@ -126,16 +138,8 @@ export interface AuthContext<Session = unknown> {
  */
 export type FunctionDependencyOptions<D extends FunctionDependencies> = D;
 
-/** Invocation context before optional progress is added.
- * @example const env = context.env;
- */
-export interface FunctionContextBase<D extends FunctionDependencies = {}> {
-  readonly invocation: InvocationMetadata;
-  readonly signal: AbortSignal;
-  readonly env: ResolvedApplicationEnv;
-  readonly log: PublicLogger;
-  readonly time: PublicClock;
-  readonly trace: PublicTrace;
+/** Clients of the earlier map form, keyed by local name, with the ambient registered values. */
+interface MapClients<D extends FunctionDependencyMap> {
   readonly functions: FunctionClients<D["functions"]>;
   readonly tasks: TaskClients<D["tasks"]>;
   readonly jobs: JobClients<D["jobs"]>;
@@ -150,10 +154,30 @@ export interface FunctionContextBase<D extends FunctionDependencies = {}> {
   /** PDFs the handler renders (Labs). */
   readonly pdfs: PdfClients<D["pdfs"]>;
   readonly database: RegisteredContext<"database", Readonly<Record<string, never>>>;
-  readonly auth: RegisteredContext<"auth", AuthContext>;
   readonly constants: RegisteredContext<"constants", Readonly<Record<string, never>>>;
   readonly prompts: RegisteredContext<"prompts", Readonly<Record<string, never>>>;
 }
+
+/** The default database, on the list form's context only when `databases` lists `"database"`. */
+type ListDatabase<D> =
+  "database" extends ListedNames<DeclaredList<D, "databases">>
+    ? { readonly database: RegisteredContext<"database", Readonly<Record<string, never>>> }
+    : {};
+
+/** Invocation context before optional progress is added; its clients follow the form used (D3).
+ * @example const env = context.env;
+ */
+export type FunctionContextBase<D extends FunctionDependencies = {}> = {
+  readonly invocation: InvocationMetadata;
+  readonly signal: AbortSignal;
+  readonly env: ResolvedApplicationEnv;
+  readonly log: PublicLogger;
+  readonly time: PublicClock;
+  readonly trace: PublicTrace;
+  readonly auth: RegisteredContext<"auth", AuthContext>;
+} & (IsListForm<D> extends true
+  ? ListClients<D> & ListDatabase<D>
+  : MapClients<D extends FunctionDependencyMap ? D : {}>);
 
 /** The repository methods a read function's context leaves out. */
 type DatabaseWriteMethod =
@@ -172,13 +196,15 @@ export type ReadOnlyDatabase<T> = {
   : {});
 
 /** The context of a read function: its databases are read-only. */
-type ReadOnlyContext<C extends { readonly database: unknown; readonly databases: unknown }> = Omit<
+type ReadOnlyContext<C extends { readonly databases: unknown }> = Omit<
   C,
   "database" | "databases"
-> & {
-  readonly database: ReadOnlyDatabase<C["database"]>;
-  readonly databases: { readonly [K in keyof C["databases"]]: ReadOnlyDatabase<C["databases"][K]> };
-};
+> &
+  (C extends { readonly database: infer Db } ? { readonly database: ReadOnlyDatabase<Db> } : {}) & {
+    readonly databases: {
+      readonly [K in keyof C["databases"]]: ReadOnlyDatabase<C["databases"][K]>;
+    };
+  };
 
 /** Handler context with declared resources and optional progress.
  * @example const run = async (_input: unknown, context: FunctionContext) => context.time.now();

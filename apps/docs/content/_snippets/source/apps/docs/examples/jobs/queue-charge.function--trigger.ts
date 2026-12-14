@@ -1,3 +1,3 @@
-const run = await context.jobs.chargeOrder.trigger(input, {
+const run = await context.jobs.orders.chargeOrder.trigger(input, {
   idempotencyKey: `charge:${input.orderId}`,
 });

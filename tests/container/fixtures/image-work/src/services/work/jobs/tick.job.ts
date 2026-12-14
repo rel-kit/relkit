@@ -1,10 +1,9 @@
 /** Runs the tick task every two seconds. */
 import { defineJob } from "relkit/jobs";
-import tick from "../tasks/tick.task.js";
 
-export default defineJob({
+export const tickJob = defineJob({
   id: "work.tick-job",
   name: "tick",
-  task: tick,
+  task: "work.tick",
   schedules: [{ id: "everyTwoSeconds", every: "2 seconds", input: {} }],
 });

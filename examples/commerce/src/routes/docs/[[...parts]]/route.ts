@@ -1,5 +1,6 @@
 /** Maps optional documentation path segments to the navigation function's inferred input contract. */
-import { defineRoute } from "relkit/routes";
-import navigation from "../../../services/navigation/service.js";
+import { defineRoutes } from "relkit/routes";
 
-export const GET = defineRoute({ target: navigation.browsePath });
+export const routes = defineRoutes({
+  GET: "navigation.browsePath",
+});

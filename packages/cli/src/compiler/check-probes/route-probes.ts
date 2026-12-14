@@ -78,20 +78,22 @@ export function planRouteModule(
     else line(`NoValue<${module.type}, ${literal}>`, node, unsupported(name));
   };
   for (const { name, node } of exports.names) {
-    if (name !== "default") {
+    if (name !== "default" && name !== "routes") {
       named(name, node);
       continue;
     }
-    // A default export is a `defineServiceRoutes` map; each of its methods is a route.
+    // `routes`, or earlier the default export, is a `defineServiceRoutes` map; each of its methods
+    // is a route.
+    const container = JSON.stringify(name);
     for (const entry of ROUTE_MODULE_METHODS)
       method(
         entry,
         node,
-        `RouteMapEntry<${module.type}, "${entry}">`,
-        `MapPathInput<${module.type}, "${entry}"`,
+        `RouteMapEntry<${module.type}, "${entry}", ${container}>`,
+        `MapPathInput<${module.type}, "${entry}", ${container}`,
       );
     for (let index = 0; index < (exports.serviceRouteMap ? 4 : NAME_SLOTS); index++)
-      line(`MapName<${module.type}, ${index}>`, node, unsupported("{}"));
+      line(`MapName<${module.type}, ${index}, ${container}>`, node, unsupported("{}"));
   }
   if (exports.star) {
     const known = exports.names.map(({ name }) => name);

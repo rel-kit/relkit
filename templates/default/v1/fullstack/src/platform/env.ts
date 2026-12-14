@@ -1,5 +1,5 @@
-import { defineEnv, env } from "relkit/config";
+import { defineEnv, envVar } from "relkit/config";
 
-export default defineEnv({
-  APP_ENV: env.literal("development", "test", "production").default("development"),
+export const env = defineEnv({
+  APP_ENV: envVar.literal("development", "test", "production").default("development"),
 });

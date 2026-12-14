@@ -19,7 +19,7 @@ Needs: Bun 1.3.10 or later, a running Docker daemon. Task, job and run: [Jobs](/
 
 ## 1. Create the app and start Postgres [#create-the-app]
 
-The `tasks` template has the export task and job, a Postgres `database` entry, and its
+The `tasks` template has the export task, its job, a Postgres `database` entry, and its
 `DATABASE_URL` in `.env.local`. No account needed.
 
 ```sh title="Terminal"
@@ -30,7 +30,8 @@ docker compose up -d
 
 ## 2. Read the task and its job [#read-the-task-and-job]
 
-The task does the work: takes order IDs, returns how many it exported. Swap the log line for your
+The task does the work: takes order IDs, returns how many it exported. `job` makes its job,
+`orders.exportOrders`, and sets what clients may do with its runs. Swap the log line for your
 export.
 
 <include
@@ -41,20 +42,11 @@ export.
   /_snippets/source/apps/docs/examples/export-orders/src/services/orders/tasks/export-orders.task.ts
 </include>
 
-The job names it `exportOrders` and sets what clients may do with its runs.
 More: [Define tasks and jobs](/docs/build/jobs/define).
-
-<include
-  source="apps/docs/examples/export-orders/src/services/orders/jobs/export-orders.job.ts"
-  lang="ts"
-  meta='title="src/services/orders/jobs/export-orders.job.ts"'
->
-  /_snippets/source/apps/docs/examples/export-orders/src/services/orders/jobs/export-orders.job.ts
-</include>
 
 ## 3. Start the job from a function [#start-the-job]
 
-`dependencies.jobs` gives `context.jobs.exportOrders`. `trigger` returns once Postgres accepts the
+`dependencies.jobs` gives `context.jobs.orders.exportOrders`. `trigger` returns once Postgres accepts the
 run, before the export is done.
 
 <include

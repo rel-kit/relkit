@@ -27,7 +27,7 @@ declare const httpEffects: {
   transform: <const T extends HttpTransformRef | string, const M extends HttpMappingNode>(
     transform: T,
     value?: M | undefined,
-  ) => Effect<HttpTransformMapping<TransformOutput<T>>, RouteOperationError, never>;
+  ) => Effect<HttpTransformMapping<never>, RouteOperationError, never>;
   success: (
     status: number,
     schema?: StandardSchemaV1<unknown, unknown> | undefined,
@@ -54,6 +54,9 @@ declare const httpEffects: {
   input: <const S extends HttpMappingShape>(
     fields: S,
   ) => Effect<HttpInputMapping<S>, RouteOperationError, never>;
+  override: <const S extends HttpMappingShape>(
+    fields: S,
+  ) => Effect<HttpOverrideMapping<UncheckedOverrideInput, S>, RouteOperationError, never>;
   nested: <const S extends HttpMappingShape>(
     fields: S,
   ) => Effect<HttpNestedMapping<S>, RouteOperationError, never>;
@@ -93,4 +96,4 @@ declare const httpEffects: {
 };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/effect.ts#L24)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/effect.ts#L25)

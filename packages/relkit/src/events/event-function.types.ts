@@ -17,6 +17,7 @@ import type {
   EventDescriptorByName,
   EventInputByName,
   EventName,
+  EventReference,
   EventVersionByName,
 } from "./event-registry.js";
 
@@ -33,10 +34,15 @@ export type EventRetryPolicy = RetryPolicy;
 /** Trigger metadata supplied for one event delivery.
  * @example const attempt = context.trigger.delivery.attempt
  */
-export interface EventFunctionTrigger<Event extends EventName = EventName> {
+export interface EventFunctionTrigger<Event extends EventReference = EventName> {
   readonly kind: "event";
   readonly event: {
-    readonly id: Event;
+    /**
+     * The event's stored ID, as delivered. For an event named by its stored ID that is the same
+     * literal; a name (`orders.orderCreated`, design D10) gives `string`, since the stored ID may be
+     * another spelling such as `orders.created`.
+     */
+    readonly id: Event extends EventName ? Event : string;
     readonly version: EventVersionByName<Event>;
     readonly instanceId: string;
     readonly occurredAt: string;
@@ -55,18 +61,18 @@ export interface EventFunctionTrigger<Event extends EventName = EventName> {
 /** Handler context with event trigger and declared dependencies.
  * @example const eventId = context.trigger.event.id
  */
-export interface EventFunctionContext<
-  Event extends EventName,
+export type EventFunctionContext<
+  Event extends EventReference,
   Dependencies extends FunctionDependencies = {},
-> extends FunctionContext<Dependencies> {
+> = FunctionContext<Dependencies> & {
   readonly trigger: EventFunctionTrigger<Event>;
-}
+};
 
 /** Handler contract for event-only functions; successful handlers return void.
  * @example const handler: EventFunctionHandler<"orders.created", [], {}, []> = () => {}
  */
 export type EventFunctionHandler<
-  Event extends EventName,
+  Event extends EventReference,
   Dependencies extends FunctionDependencies,
   Errors extends readonly ErrorDescriptorAny[],
 > = (
@@ -79,13 +85,14 @@ export type EventFunctionHandler<
  */
 export interface DefineEventFunctionOptions<
   Id extends string,
-  Event extends EventName,
+  Event extends EventReference,
   Dependencies extends FunctionDependencies = {},
   Errors extends readonly ErrorDescriptorAny[] = readonly [],
 > extends DescriptorMetadata {
-  /** Stable ID of the function; each consumer of the same event needs its own. */
-  readonly id: Id;
-  /** ID of the event to consume, such as `orders.created`. */
+  /** Stable ID of the function; each consumer of the same event needs its own. Omitted, the
+   * compiler stores `<service>.<word>` in a service in the name form. */
+  readonly id?: Id;
+  /** The event to consume: its name, such as `orders.orderCreated`, or its stored ID. */
   readonly event: Event;
   /** `"durable"` (default) stores and retries each delivery; `"ephemeral"` keeps nothing. */
   readonly delivery?: EventDelivery;
@@ -136,7 +143,7 @@ export interface DefineEventFunctionOptions<
  */
 export interface EventFunctionDescriptor<
   Id extends string = string,
-  Event extends EventName = EventName,
+  Event extends EventReference = EventName,
   Dependencies extends FunctionDependencies = {},
   Errors extends readonly ErrorDescriptorAny[] = readonly ErrorDescriptorAny[],
 > extends DescriptorBase<"function", Id> {

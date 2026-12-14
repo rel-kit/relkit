@@ -21,7 +21,7 @@ export interface DefineEmailOptions<
   Connection extends ConnectionName<"email"> = ConnectionName<"email">,
 > extends DescriptorMetadata {
   /** Stable, unique id of the email, such as `orders.receipt`; a template types its props by it. */
-  readonly id: Id;
+  readonly id?: Id;
   /** A Standard Schema. It types the subject, the template's props, `send` and `render`. */
   readonly input: Input;
   /** The subject, as text or a function of the input. */

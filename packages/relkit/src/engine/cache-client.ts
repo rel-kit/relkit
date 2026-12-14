@@ -1,5 +1,8 @@
 import { createCacheClient } from "../cache/index.js";
 import type { DependencyClientBuildOptions } from "./dependencies.js";
+import { DependencyNotConfiguredError } from "./dependency-errors.js";
+
+const CACHE_OPERATIONS = ["get", "set", "delete", "has", "getOrSet", "increment"] as const;
 
 /** Build a declared cache client that observes reads/writes through the invocation bridge.
  * @returns A guarded cache client whose methods retain the active invocation bridge.
@@ -15,6 +18,13 @@ export function createCacheDependencyClient(
   options: DependencyClientBuildOptions,
 ): unknown {
   const declaration = options.dependencies?.cache?.[name];
+  // Without a source the cache has no provider: each operation fails as not configured.
+  if (source === undefined) {
+    const missing = () => Promise.reject(new DependencyNotConfiguredError("cache", name));
+    return Object.freeze(
+      Object.fromEntries(CACHE_OPERATIONS.map((operation) => [operation, missing])),
+    );
+  }
   return createCacheClient({
     ownerId: options.ownerId,
     cacheId,

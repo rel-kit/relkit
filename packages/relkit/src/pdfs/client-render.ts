@@ -4,6 +4,7 @@
  * images they name, renders with the engine at the descriptor's page size and resolves the file
  * name. It stores nothing.
  */
+import { getDescriptorIdentity } from "../invocation/index.js";
 import { SchemaValidationError, validate } from "../schema/index.js";
 import type { PdfBinding, PdfFonts, RenderedPdf } from "./client.types.js";
 import type { PdfDescriptorAny } from "./define-pdf.types.js";
@@ -41,13 +42,14 @@ export async function renderPdf(
     binding.fonts(),
     binding.loadTemplate(),
   ]);
-  const main = expandDocument(element(component(descriptor.id, module.default, "default"), value));
+  const pdf = getDescriptorIdentity(descriptor);
+  const main = expandDocument(element(component(pdf, module.default, "default"), value));
   const footer =
     module.Footer === undefined
       ? undefined
-      : expandDocument(element(component(descriptor.id, module.Footer, "Footer"), value));
-  checkFamilies(descriptor.id, fonts, [main, ...(footer === undefined ? [] : [footer])]);
-  const images = await readImages(descriptor.id, binding, [main, footer]);
+      : expandDocument(element(component(pdf, module.Footer, "Footer"), value));
+  checkFamilies(pdf, fonts, [main, ...(footer === undefined ? [] : [footer])]);
+  const images = await readImages(pdf, binding, [main, footer]);
   let bytes: Uint8Array;
   try {
     bytes = await engine.render(main.node, {
@@ -58,8 +60,7 @@ export async function renderPdf(
     });
   } catch (cause) {
     const uncovered = cause instanceof Error ? UNCOVERED.exec(cause.message) : null;
-    if (uncovered?.[1] !== undefined)
-      throw new PdfCharacterUncoveredError(descriptor.id, uncovered[1]);
+    if (uncovered?.[1] !== undefined) throw new PdfCharacterUncoveredError(pdf, uncovered[1]);
     throw cause;
   }
   const filename =

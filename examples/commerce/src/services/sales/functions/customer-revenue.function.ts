@@ -1,9 +1,9 @@
 /** Reports each customer's paid orders and revenue in one store, highest first. */
 import { defineFunction } from "relkit/functions";
 import { z } from "zod";
-import { customerRevenue } from "../helpers/customer-revenue.js";
+import { customerRevenue as customerRevenueImport } from "../helpers/customer-revenue.js";
 
-export default defineFunction({
+export const customerRevenue = defineFunction({
   databaseAccess: "read",
   input: z.object({
     storeId: z.string().min(1),
@@ -13,5 +13,5 @@ export default defineFunction({
     z.object({ email: z.string(), orders: z.number(), revenueCents: z.number().nullable() }),
   ),
   handler: ({ storeId, minimumCents }, context) =>
-    customerRevenue(context.database, storeId, minimumCents),
+    customerRevenueImport(context.database, storeId, minimumCents),
 });

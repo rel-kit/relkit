@@ -11,6 +11,8 @@ export interface DomainTarget {
   readonly domain: NormalizedArtifactName;
   readonly servicePath: string;
   readonly service: DiscoveredService | undefined;
+  /** Whether the service is in the name form, so members are listed by name (design D7). */
+  readonly nameForm: boolean;
 }
 
 /**
@@ -20,6 +22,8 @@ export interface DomainArtifact {
   readonly name: NormalizedArtifactName;
   readonly path: string;
   readonly id: string;
+  /** The `id` the scaffold writes, if any: a map service's durable kinds and event functions. */
+  readonly writeId: string | undefined;
   readonly binding: string;
   readonly exportKind: "default" | "named";
 }

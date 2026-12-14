@@ -1,0 +1,524 @@
+{
+  "ids": [
+    {
+      "kind": "agent function",
+      "id": "relkit.agent.orders.order-deep.invoke"
+    },
+    {
+      "kind": "agent function",
+      "id": "relkit.agent.orders.order-review.invoke"
+    },
+    {
+      "kind": "agent function",
+      "id": "relkit.agent.orders.order-support.invoke"
+    },
+    {
+      "kind": "agent",
+      "id": "orders.order-deep"
+    },
+    {
+      "kind": "agent",
+      "id": "orders.order-review"
+    },
+    {
+      "kind": "agent",
+      "id": "orders.order-support"
+    },
+    {
+      "kind": "bucket",
+      "id": "assets.objects"
+    },
+    {
+      "kind": "bucket",
+      "id": "orders.agent-workspace"
+    },
+    {
+      "kind": "bucket",
+      "id": "receipts.objects"
+    },
+    {
+      "kind": "cache",
+      "id": "orders.prices"
+    },
+    {
+      "kind": "cache",
+      "id": "orders.rate-limits"
+    },
+    {
+      "kind": "channel",
+      "id": "announcements.feed"
+    },
+    {
+      "kind": "channel",
+      "id": "orders.updates"
+    },
+    {
+      "kind": "email",
+      "id": "orders.receipt"
+    },
+    {
+      "kind": "error",
+      "id": "orders.not-found"
+    },
+    {
+      "kind": "error",
+      "id": "receipts.storage-unavailable"
+    },
+    {
+      "kind": "function",
+      "id": "account.account-session"
+    },
+    {
+      "kind": "function",
+      "id": "announcements.get-announcements"
+    },
+    {
+      "kind": "function",
+      "id": "announcements.post-announcement"
+    },
+    {
+      "kind": "function",
+      "id": "assets.upload-assets"
+    },
+    {
+      "kind": "function",
+      "id": "navigation.browse-path"
+    },
+    {
+      "kind": "function",
+      "id": "orders.authorize-order"
+    },
+    {
+      "kind": "function",
+      "id": "orders.create-order"
+    },
+    {
+      "kind": "function",
+      "id": "orders.delete-order"
+    },
+    {
+      "kind": "function",
+      "id": "orders.get-order"
+    },
+    {
+      "kind": "function",
+      "id": "orders.search-orders"
+    },
+    {
+      "kind": "function",
+      "id": "orders.send-receipt"
+    },
+    {
+      "kind": "function",
+      "id": "orders.stream-order-report"
+    },
+    {
+      "kind": "function",
+      "id": "orders.update-order"
+    },
+    {
+      "kind": "function",
+      "id": "receipts.send-receipt"
+    },
+    {
+      "kind": "function",
+      "id": "sales.customer-revenue"
+    },
+    {
+      "kind": "function",
+      "id": "sales.place-order"
+    },
+    {
+      "kind": "function",
+      "id": "sales.store-sales"
+    },
+    {
+      "kind": "function",
+      "id": "users.database-users"
+    },
+    {
+      "kind": "job",
+      "id": "orders.cleanup"
+    },
+    {
+      "kind": "job",
+      "id": "orders.export-orders"
+    },
+    {
+      "kind": "middleware",
+      "id": "order-auth"
+    },
+    {
+      "kind": "pdf",
+      "id": "orders.invoice"
+    },
+    {
+      "kind": "service",
+      "id": "account"
+    },
+    {
+      "kind": "service",
+      "id": "announcements"
+    },
+    {
+      "kind": "service",
+      "id": "assets"
+    },
+    {
+      "kind": "service",
+      "id": "auth"
+    },
+    {
+      "kind": "service",
+      "id": "database"
+    },
+    {
+      "kind": "service",
+      "id": "navigation"
+    },
+    {
+      "kind": "service",
+      "id": "orders"
+    },
+    {
+      "kind": "service",
+      "id": "receipts"
+    },
+    {
+      "kind": "service",
+      "id": "sales"
+    },
+    {
+      "kind": "service",
+      "id": "users"
+    },
+    {
+      "kind": "task",
+      "id": "task.orders.cleanup"
+    },
+    {
+      "kind": "task",
+      "id": "task.orders.export-orders"
+    },
+    {
+      "kind": "tool",
+      "id": "orders.cancel-order"
+    },
+    {
+      "kind": "tool",
+      "id": "orders.lookup-order"
+    }
+  ],
+  "features": [
+    {
+      "kind": "agent state",
+      "id": "orders.order-deep",
+      "entry": "agents"
+    },
+    {
+      "kind": "agent state",
+      "id": "orders.order-review",
+      "entry": "agents"
+    },
+    {
+      "kind": "agent state",
+      "id": "orders.order-support",
+      "entry": "agents"
+    },
+    {
+      "kind": "agent",
+      "id": "orders.order-deep",
+      "entry": "default"
+    },
+    {
+      "kind": "agent",
+      "id": "orders.order-review",
+      "entry": "default"
+    },
+    {
+      "kind": "agent",
+      "id": "orders.order-support",
+      "entry": "default"
+    },
+    {
+      "kind": "bucket",
+      "id": "assets.objects",
+      "entry": "assets"
+    },
+    {
+      "kind": "bucket",
+      "id": "orders.agent-workspace",
+      "entry": "assets"
+    },
+    {
+      "kind": "bucket",
+      "id": "receipts.objects",
+      "entry": "receipts"
+    },
+    {
+      "kind": "cache",
+      "id": "orders.prices",
+      "entry": "requests"
+    },
+    {
+      "kind": "cache",
+      "id": "orders.rate-limits",
+      "entry": "timeline"
+    },
+    {
+      "kind": "channel",
+      "id": "announcements.feed",
+      "entry": "default"
+    },
+    {
+      "kind": "channel",
+      "id": "orders.updates",
+      "entry": "default"
+    },
+    {
+      "kind": "job",
+      "id": "job.orders.cleanup",
+      "entry": "default"
+    },
+    {
+      "kind": "job",
+      "id": "job.orders.export-orders",
+      "entry": "default"
+    }
+  ],
+  "routes": [
+    {
+      "route": "route.delete.orders.by-order-id",
+      "selector": "DELETE /orders/:orderId",
+      "target": "orders.delete-order"
+    },
+    {
+      "route": "route.get.account.profile",
+      "selector": "GET /account/profile",
+      "target": "account.account-session"
+    },
+    {
+      "route": "route.get.announcements",
+      "selector": "GET /announcements",
+      "target": "announcements.get-announcements"
+    },
+    {
+      "route": "route.get.database.users",
+      "selector": "GET /database/users",
+      "target": "users.database-users"
+    },
+    {
+      "route": "route.get.docs.optional-catch-all-parts",
+      "selector": "GET /docs/*parts?",
+      "target": "navigation.browse-path"
+    },
+    {
+      "route": "route.get.files.catch-all-parts",
+      "selector": "GET /files/*parts",
+      "target": "navigation.browse-path"
+    },
+    {
+      "route": "route.get.orders.by-order-id",
+      "selector": "GET /orders/:orderId",
+      "target": "orders.get-order"
+    },
+    {
+      "route": "route.get.orders.search",
+      "selector": "GET /orders/search",
+      "target": "orders.search-orders"
+    },
+    {
+      "route": "route.get.orders",
+      "selector": "GET /orders",
+      "target": "orders.search-orders"
+    },
+    {
+      "route": "route.get.reports.by-report-id",
+      "selector": "GET /reports/:reportId",
+      "target": "orders.stream-order-report"
+    },
+    {
+      "route": "route.get.stores.by-store-id.customers.revenue",
+      "selector": "GET /stores/:storeId/customers/revenue",
+      "target": "sales.customer-revenue"
+    },
+    {
+      "route": "route.get.stores.by-store-id.sales",
+      "selector": "GET /stores/:storeId/sales",
+      "target": "sales.store-sales"
+    },
+    {
+      "route": "route.head.orders.by-order-id",
+      "selector": "HEAD /orders/:orderId",
+      "target": "orders.get-order"
+    },
+    {
+      "route": "route.options.orders.by-order-id",
+      "selector": "OPTIONS /orders/:orderId",
+      "target": "orders.get-order"
+    },
+    {
+      "route": "route.patch.orders.by-order-id",
+      "selector": "PATCH /orders/:orderId",
+      "target": "orders.update-order"
+    },
+    {
+      "route": "route.post.announcements",
+      "selector": "POST /announcements",
+      "target": "announcements.post-announcement"
+    },
+    {
+      "route": "route.post.orders",
+      "selector": "POST /orders",
+      "target": "orders.create-order"
+    },
+    {
+      "route": "route.post.stores.by-store-id.orders",
+      "selector": "POST /stores/:storeId/orders",
+      "target": "sales.place-order"
+    },
+    {
+      "route": "route.post.uploads",
+      "selector": "POST /uploads",
+      "target": "assets.upload-assets"
+    },
+    {
+      "route": "route.put.orders.by-order-id",
+      "selector": "PUT /orders/:orderId",
+      "target": "orders.update-order"
+    }
+  ],
+  "openapi": [
+    "DELETE /orders/{orderId} route.delete.orders.by-order-id",
+    "GET /account/profile route.get.account.profile",
+    "GET /announcements route.get.announcements",
+    "GET /database/users route.get.database.users",
+    "GET /docs route.get.docs.optional-catch-all-parts",
+    "GET /docs/{parts} route.get.docs.optional-catch-all-parts.catch-all",
+    "GET /files/{parts} route.get.files.catch-all-parts",
+    "GET /orders route.get.orders",
+    "GET /orders/search route.get.orders.search",
+    "GET /orders/{orderId} route.get.orders.by-order-id",
+    "GET /reports/{reportId} route.get.reports.by-report-id",
+    "GET /stores/{storeId}/customers/revenue route.get.stores.by-store-id.customers.revenue",
+    "GET /stores/{storeId}/sales route.get.stores.by-store-id.sales",
+    "HEAD /orders/{orderId} route.head.orders.by-order-id",
+    "OPTIONS /orders/{orderId} route.options.orders.by-order-id",
+    "PATCH /orders/{orderId} route.patch.orders.by-order-id",
+    "POST /announcements route.post.announcements",
+    "POST /orders route.post.orders",
+    "POST /orders/export orders.export",
+    "POST /stores/{storeId}/orders route.post.stores.by-store-id.orders",
+    "POST /uploads route.post.uploads",
+    "PUT /orders/{orderId} route.put.orders.by-order-id"
+  ],
+  "clientNames": [
+    {
+      "name": "exportOrders",
+      "id": "orders.export-orders"
+    }
+  ],
+  "jobs": [
+    {
+      "id": "orders.cleanup",
+      "name": "cleanupOrders"
+    },
+    {
+      "id": "orders.export-orders",
+      "name": "exportOrders"
+    }
+  ],
+  "entries": [
+    "agent-state agents",
+    "bucket assets",
+    "bucket receipts",
+    "cache requests",
+    "cache timeline",
+    "email email",
+    "job default",
+    "realtime default"
+  ],
+  "channelEvents": [
+    {
+      "channel": "announcements.feed",
+      "event": "posted"
+    },
+    {
+      "channel": "orders.updates",
+      "event": "status.changed"
+    }
+  ],
+  "schedules": [
+    {
+      "job": "orders.cleanup",
+      "schedule": "dailyCleanup"
+    }
+  ],
+  "resolved": [
+    {
+      "feature": "announcements.feed",
+      "capability": "realtime",
+      "entry": "default"
+    },
+    {
+      "feature": "assets.objects",
+      "capability": "bucket",
+      "entry": "assets"
+    },
+    {
+      "feature": "job.orders.cleanup",
+      "capability": "job",
+      "entry": "default"
+    },
+    {
+      "feature": "job.orders.export-orders",
+      "capability": "job",
+      "entry": "default"
+    },
+    {
+      "feature": "orders.agent-workspace",
+      "capability": "bucket",
+      "entry": "assets"
+    },
+    {
+      "feature": "orders.order-deep",
+      "capability": "agent-state",
+      "entry": "agents"
+    },
+    {
+      "feature": "orders.order-review",
+      "capability": "agent-state",
+      "entry": "agents"
+    },
+    {
+      "feature": "orders.order-support",
+      "capability": "agent-state",
+      "entry": "agents"
+    },
+    {
+      "feature": "orders.prices",
+      "capability": "cache",
+      "entry": "requests"
+    },
+    {
+      "feature": "orders.rate-limits",
+      "capability": "cache",
+      "entry": "timeline"
+    },
+    {
+      "feature": "orders.receipt",
+      "capability": "email",
+      "entry": "email"
+    },
+    {
+      "feature": "orders.updates",
+      "capability": "realtime",
+      "entry": "default"
+    },
+    {
+      "feature": "receipts.objects",
+      "capability": "bucket",
+      "entry": "receipts"
+    }
+  ]
+}

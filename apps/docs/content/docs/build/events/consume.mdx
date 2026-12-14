@@ -24,11 +24,11 @@ bun run relkit add event-function on-order-created --service orders \
 Creates `src/services/orders/functions/on-order-created.function.ts`, with a placeholder handler.
 Not callable from the service.
 
-| Flag         | Does                                                                             |
-| ------------ | -------------------------------------------------------------------------------- |
-| `--event`    | The event, by ID, binding or filename. Scaffolded? `orders.order-created-event`. |
-| `--delivery` | `durable` or `transient` (`delivery: "ephemeral"` in code).                      |
-| `--profile`  | The `database` entry that stores deliveries. Adds one if the app has none.       |
+| Flag         | Does                                                                        |
+| ------------ | --------------------------------------------------------------------------- |
+| `--event`    | The event, by name, binding or filename. Scaffolded? `orders.orderCreated`. |
+| `--delivery` | `durable` or `transient` (`delivery: "ephemeral"` in code).                 |
+| `--profile`  | The `database` entry that stores deliveries. Adds one if the app has none.  |
 
 Omitted choices are asked in a terminal. Headless runs need a clear event. All flags:
 [CLI reference](/docs/api/cli#relkit-add-event-function-name).

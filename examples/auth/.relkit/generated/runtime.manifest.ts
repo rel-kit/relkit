@@ -11,34 +11,31 @@ import * as __relkit_module_7 from "../../src/services/database/migrations/Migra
 import * as __relkit_module_8 from "../../src/services/database/service.ts";
 
 __relkit_bindDescriptorIdentity(__relkit_module_0["default"], "relkit.example-auth");
-__relkit_bindDescriptorIdentity(__relkit_module_1["GET"], "route.get.account.profile");
-__relkit_bindDescriptorIdentity(__relkit_module_1["GET"]["target"], "account.session");
-__relkit_bindDescriptorIdentity(__relkit_module_2["GET"], "route.get.session");
-__relkit_bindDescriptorIdentity(__relkit_module_2["GET"]["target"], "account.session");
-__relkit_bindDescriptorIdentity(__relkit_module_3["default"], "account.session");
-__relkit_bindDescriptorIdentity(__relkit_module_4["default"], "account");
-__relkit_bindDescriptorIdentity(__relkit_module_4["default"]["session"], "account.session");
-__relkit_bindDescriptorIdentity(__relkit_module_5["default"], "auth");
-__relkit_bindDescriptorIdentity(__relkit_module_8["default"], "database");
+__relkit_bindDescriptorIdentity(__relkit_module_1["routes"]["GET"], "route.get.account.profile");
+__relkit_bindDescriptorIdentity(__relkit_module_2["routes"]["GET"], "route.get.session");
+__relkit_bindDescriptorIdentity(__relkit_module_3["session"], "account.session");
+__relkit_bindDescriptorIdentity(__relkit_module_4["account"], "account");
+__relkit_bindDescriptorIdentity(__relkit_module_5["auth"], "auth");
+__relkit_bindDescriptorIdentity(__relkit_module_8["database"], "database");
 
 export const manifestContractVersion = 11 as const;
 export const manifestGeneratorVersion = 7 as const;
-export const manifestGraphHash = "sha256:f9a48b365c57ed295ff6aab9da53613d5c9343624c5cbe007867b4cbb7c5f794" as const;
+export const manifestGraphHash = "sha256:a3f663e3bb0b101fd2eb414ecfff54a6a4f08d5fb2bce0e87e3cfaa0abaeace6" as const;
 export const runtimeIntegrationsPlanReference = { version: 1, fileName: "runtime-integrations.plan.json", graphHash: manifestGraphHash } as const;
 export const runtimeManifest = {
   contractVersion: manifestContractVersion,
   generatorVersion: manifestGeneratorVersion,
   graphHash: manifestGraphHash,
   activationFingerprint: runtimeActivationFingerprint,
-  functions: { "account.session": __relkit_module_3["default"].handler },
-  targets: { "account.session": __relkit_module_3["default"] },
+  functions: { "account.session": __relkit_module_3["session"].handler },
+  targets: { "account.session": __relkit_module_3["session"] },
   agents: {  },
   channels: {  },
   tools: {  },
-  routes: { "route.get.account.profile": __relkit_module_1["GET"], "route.get.session": __relkit_module_2["GET"] },
+  routes: { "route.get.account.profile": __relkit_module_1["routes"]["GET"], "route.get.session": __relkit_module_2["routes"]["GET"] },
   constants: {  },
   prompts: {  },
-  services: { "account": __relkit_module_4["default"], "auth": __relkit_module_5["default"], "database": __relkit_module_8["default"] },
+  services: { "account": __relkit_module_4["account"], "auth": __relkit_module_5["auth"], "database": __relkit_module_8["database"] },
   tasks: {  },
   jobs: {  },
   runtimeIntegrationsPlan: runtimeIntegrationsPlanReference,

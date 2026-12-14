@@ -20,12 +20,13 @@ relkit migrate [--write | --rollback <record>]
 
 ## Options
 
-| Option         | Value   | Description                                                                      |
-| -------------- | ------- | -------------------------------------------------------------------------------- |
-| --project-root | string  | Application directory (defaults to cwd)                                          |
-| --write        | boolean | Apply the previewed changes and write a migration record                         |
-| --rollback     | string  | Restore files from a migration record; refuses to overwrite later edits          |
-| --contract     | string  | Client contract (client-contract.json) used to name api properties for hook keys |
+| Option                   | Value   | Description                                                                      |
+| ------------------------ | ------- | -------------------------------------------------------------------------------- |
+| --project-root           | string  | Application directory (defaults to cwd)                                          |
+| --write                  | boolean | Apply the previewed changes and write a migration record                         |
+| --rollback               | string  | Restore files from a migration record; refuses to overwrite later edits          |
+| --contract               | string  | Client contract (client-contract.json) used to name api properties for hook keys |
+| --accept-identity-change | boolean | Also rename IDs and event keys that stored data is keyed by                      |
 
 ## Examples
 

@@ -2,14 +2,14 @@
 
 import { Command } from "@langchain/langgraph";
 import { Effect } from "effect";
-import { observeAgent } from "relkit/agents/agent-telemetry";
+import { observeAgent } from "relkit/agents/adapter";
 import { nativeAgentInterruptionFailure } from "./native-agent-interruption-error.js";
 import type { NativeAgent, NativeAgentConfig } from "./native-agent-interruption.types.js";
 import {
   snapshotInterrupts,
   validateNativeAgentResumeInputCore,
 } from "./native-agent-interruption-validation.js";
-import type { AgentWaitingRequest } from "relkit/agents/state.types";
+import type { AgentWaitingRequest } from "relkit/agents/adapter";
 
 /** Reads native pending requests and constructs a resume command.
  * @param agent - Native agent state provider.

@@ -84,15 +84,16 @@ export type UsesendAdapter = ProviderAdapter<
 
 /**
  * Sends the emails of an entry of `providers` through useSend, hosted or self-hosted. It reads
- * `USESEND_API_KEY`, and `USESEND_URL` for a self-hosted instance, unless options name them.
+ * `USESEND_API_KEY`, and `USESEND_URL` for a self-hosted instance, each first prefixed with the
+ * entry's key (`<KEY>_USESEND_API_KEY`) except for the entry `default`, unless options name them.
  *
  * @example
  * ```ts
- * import { defineApp, defineEnv, env } from "relkit/config";
+ * import { defineApp, defineEnv, envVar } from "relkit/config";
  * import { usesend } from "@relkit/usesend";
  * export default defineApp({
  *   env: defineEnv({}),
- *   providers: { email: usesend({ url: env.url("USESEND_URL") }) },
+ *   providers: { email: { default: usesend({ url: envVar.url("MAIL_URL") }) } },
  * });
  * ```
  * @category Integrations
@@ -129,7 +130,7 @@ function assertOptions(options: UsesendOptions): void {
     (!isBindingValueRef(key) || key.type !== "secret-string" || !key.sensitive)
   )
     throw new TypeError(
-      'useSend apiKey must be a secret binding, such as env.secret("USESEND_API_KEY")',
+      'useSend apiKey must be a secret binding, such as envVar.secret("USESEND_API_KEY")',
     );
   const url = options.url;
   if (url !== undefined) {

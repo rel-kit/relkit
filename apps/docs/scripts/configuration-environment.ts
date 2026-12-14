@@ -206,4 +206,22 @@ export const environmentVariables: readonly EnvironmentVariable[] = [
     defaultValue: "None; optional",
     readIn: ["integrations/packages/trigger/src/index.ts"],
   },
+  {
+    name: "RESEND_API_KEY",
+    purpose: "API key of a `resend()` entry.",
+    defaultValue: "None; required unless passed to `resend()`",
+    readIn: ["integrations/packages/resend/src/resend.ts"],
+  },
+  {
+    name: "USESEND_API_KEY, USESEND_URL",
+    purpose: "API key and self-hosted address of a `usesend()` entry.",
+    defaultValue: "None; the key is required, the address defaults to the hosted service",
+    readIn: ["integrations/packages/usesend/src/usesend.ts"],
+  },
+  {
+    name: "SES_REGION, SES_ACCESS_KEY_ID, SES_SECRET_ACCESS_KEY",
+    purpose: "Region and credentials of an `ses()` entry.",
+    defaultValue: "None; required unless passed to `ses()`",
+    readIn: ["integrations/packages/ses/src/ses.ts"],
+  },
 ];

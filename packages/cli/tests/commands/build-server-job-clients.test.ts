@@ -20,6 +20,9 @@ function jobSources(submitted: unknown[]) {
     runtimeManifest: { jobs: { "reports.build-job": descriptor } },
     nativeJobsRuntimes: new Map([["default", runtime]]),
     submitJob: (...args: unknown[]) => submitted.push(args),
+    // Defined by the email and PDF sources the generated server appends after the runtime source.
+    emailSources: () => ({}),
+    pdfSources: () => ({}),
   };
   const evaluate = new Function(
     ...Object.keys(scope),

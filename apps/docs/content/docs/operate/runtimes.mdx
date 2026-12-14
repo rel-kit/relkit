@@ -1,6 +1,6 @@
 ---
 title: Runtimes
-description: Look up the runtimes RelKit supports, what a host must provide, how integrations differ on Node and which TypeScript versions apps use.
+description: Look up the runtimes RelKit supports, what a host must provide, how integrations differ on Node, which TypeScript versions apps use and what the editor plugin does.
 type: reference
 related:
   - /docs/operate/node
@@ -101,10 +101,42 @@ TypeScript 5.9 parser bundled in `@relkit/cli`: they never install a second `typ
 }
 ```
 
-| Line                                       | Why                                                                                            |
-| ------------------------------------------ | ---------------------------------------------------------------------------------------------- |
-| `.relkit/generated/route-module-checks.ts` | Must stay. Checks route exports and loads the context and event registries in `tsc`.           |
-| `paths` relative to the config             | TypeScript 7 removes `baseUrl`.                                                                |
-| `@relkit/cli/editor`                       | Optional. Route export errors as you type, in TypeScript 5.9 editors. Changes no check result. |
+| Line                                       | Why                                                                                                |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------- |
+| `.relkit/generated/route-module-checks.ts` | Must stay. Checks route exports and loads the context and event registries in `tsc`.               |
+| `paths` relative to the config             | TypeScript 7 removes `baseUrl`.                                                                    |
+| `@relkit/cli/editor`                       | Optional. The [editor plugin](#editor-plugin), in TypeScript 5.9 editors. Changes no check result. |
+
+## Editor plugin [#editor-plugin]
+
+`@relkit/cli/editor` follows and renames names as you type. Add it to `plugins`, as above.
+
+| You do                                 | The plugin                                                                             |
+| -------------------------------------- | -------------------------------------------------------------------------------------- |
+| Go to definition on a name             | Opens the descriptor's export.                                                         |
+| Rename a name or a descriptor's export | Renames the `id` or the export, and every reference.                                   |
+| Rename a descriptor file               | Updates its export and every reference, when the file name decides the word.           |
+| Write a deprecated form                | Shows `relkit check`'s warning at its place, code and replacement included.            |
+| Write a name newer than the registry   | Adds a note to the compiler's error: run `relkit check`, or keep `relkit dev` running. |
+| Write a route export                   | Shows route export errors as you type.                                                 |
+
+A name is any string typed from `Relkit.Names`: a dependency, a route target, a job's task, a
+service's tasks and jobs, a tool's target, an agent's tool, an error in `errors` or `context.fail`.
+
+Rename is refused with the `relkit rename` command to run when:
+
+| Case                                                                | Run                                                                       |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| A task, job, event, event function, cache, bucket, channel or error | `relkit rename <kind> <name> <new name> --write --accept-identity-change` |
+| The word comes from the file name                                   | Rename the file, or `relkit rename <kind> <name> <new name> --write`      |
+| The new word needs two spellings, such as a kebab-case file name    | `relkit rename <kind> <name> <new name> --write`                          |
+
+## Good to know [#editor-plugin-good-to-know]
+
+- A durable kind's stored ID moves with its name: runs, entries or objects stay under the old ID.
+  A file rename in the editor still updates its references, so check with `relkit check`.
+- Deprecations that need the evaluated app or its config show only in `relkit check`: an event's
+  ID, the provider map, check booleans, the app package, Better Auth options, test providers.
+- Every error is the compiler's own. `tsc` reports the same errors without the plugin.
 
 <include>/_snippets/generated/related/docs-operate-runtimes.mdx</include>

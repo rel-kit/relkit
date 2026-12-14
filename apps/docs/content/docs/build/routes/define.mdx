@@ -1,6 +1,6 @@
 ---
 title: Define a route
-description: Connect named HTTP methods to public service functions with defineRoute or defineServiceRoutes.
+description: Connect HTTP methods to public service functions by name with one defineRoutes map.
 type: how-to
 related:
   - /docs/api/routes
@@ -23,10 +23,10 @@ bun run relkit add route /users/:id/details \
 bun run relkit add route /status --mode route
 ```
 
-| Mode            | Creates                                                                                   |
-| --------------- | ----------------------------------------------------------------------------------------- |
-| `service-route` | `defineServiceRoutes`. Each `--map` names a public member. Headless: one or more `--map`. |
-| `route`         | A raw `GET` that returns `{ ok: true }`. No service, no `--map`.                          |
+| Mode            | Creates                                                                                            |
+| --------------- | -------------------------------------------------------------------------------------------------- |
+| `service-route` | A `defineRoutes` map. Each `--map` names a function of the service. Headless: one or more `--map`. |
+| `route`         | A raw `GET` that returns `{ ok: true }`. No service, no `--map`.                                   |
 
 | URL passed           | File                                     |
 | -------------------- | ---------------------------------------- |
@@ -40,6 +40,31 @@ Escape shell wildcards: `/files/\*parts`, `/files/\*parts\?`. Existing files are
 
 ## Expose one public function [#expose-one-public-function]
 
+A route file exports one `routes` map. Each method names a public function.
+
+<include
+  source="apps/docs/examples/names/routes/orders/route.ts#route-map"
+  lang="ts"
+  meta='title="src/routes/orders/route.ts"'
+>
+  /_snippets/source/apps/docs/examples/names/routes/orders/route--route-map.ts
+</include>
+
+`GET /orders` and `POST /orders`. A name infers everything; `{ target, …options }` adds options.
+
+| Entry                              | Gives                                                                      |
+| ---------------------------------- | -------------------------------------------------------------------------- |
+| `"orders.getOrder"`                | A function route. Input and output from the function.                      |
+| `{ target: "orders.getOrder", … }` | A function route with [options](#add-only-the-transport-options-you-need). |
+| `{ handler, … }`                   | A [raw route](/docs/build/routes/raw-handlers).                            |
+
+Keys: `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`, `OPTIONS`, and `ALL` for a handler only.
+`defineRoutes` is in `relkit/routes`; `defineRoutesEffect` in `relkit/effect`.
+
+### Use from the frontend [#use-from-the-frontend]
+
+The `api` template's echo route:
+
 <include
   source="templates/default/v1/api/src/routes/echo/route.ts"
   lang="ts"
@@ -47,10 +72,6 @@ Escape shell wildcards: `/files/\*parts`, `/files/\*parts\?`. Existing files are
 >
   /_snippets/source/templates/default/v1/api/src/routes/echo/route.ts
 </include>
-
-`POST /echo`. Plain JSON needs no `request` or `responses`.
-
-### Use from the frontend [#use-from-the-frontend]
 
 <include>/_frontend/echo.mdx</include>
 
@@ -68,6 +89,9 @@ Escape shell wildcards: `/files/\*parts`, `/files/\*parts\?`. Existing files are
 
 ## Group methods that use one service [#group-methods-that-use-one-service]
 
+One map holds every method of the path. Each entry names its own function. From the commerce
+example:
+
 <include
   source="examples/commerce/src/routes/orders/route.ts#service-routes"
   lang="ts"
@@ -75,9 +99,6 @@ Escape shell wildcards: `/files/\*parts`, `/files/\*parts\?`. Existing files are
 >
   /_snippets/source/examples/commerce/src/routes/orders/route--service-routes.ts
 </include>
-
-A string infers everything; an object adds options. Keys: `GET`, `POST`, `PUT`, `PATCH`, `DELETE`,
-`HEAD`, `OPTIONS`.
 
 ### Use both methods from the frontend [#use-both-methods-from-the-frontend]
 
@@ -123,9 +144,12 @@ process:
 
 - The test harness maps input errors to `422`, as the server does, but skips some middleware. Test
   security on the running server.
-- A target must be a public function. For an agent, route a
+- A target must be a function its service lists. Unknown name: `RELKIT_MISSING_TARGET`. For an
+  agent, route a
   [function that calls it](/docs/concepts/services-and-domains#tools-and-agents-stay-with-their-business-domain).
 - `ALL` and `auth` belong to [raw handlers](/docs/build/routes/raw-handlers) mounting Better Auth.
-- Import targets through the domain's `service.ts`. No service-wide URL prefix or middleware.
+  No service-wide URL prefix or middleware.
+- Route files of 1.2 and earlier still work and warn `RELKIT_DEPRECATED_ROUTE_EXPORTS`.
+  `relkit migrate` rewrites them: [upgrade guide](/guides/upgrade/relkit-1-3#route-map).
 
 <include>/_snippets/generated/related/docs-build-routes-define.mdx</include>

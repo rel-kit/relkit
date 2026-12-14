@@ -1,0 +1,57 @@
+{
+  "ids": [
+    {
+      "kind": "function",
+      "id": "orders.health"
+    },
+    {
+      "kind": "job",
+      "id": "orders.export-orders-job"
+    },
+    {
+      "kind": "service",
+      "id": "orders"
+    },
+    {
+      "kind": "task",
+      "id": "task.orders.export-orders"
+    }
+  ],
+  "features": [
+    {
+      "kind": "job",
+      "id": "job.orders.export-orders-job",
+      "entry": "default"
+    }
+  ],
+  "routes": [
+    {
+      "route": "route.get.health",
+      "selector": "GET /health",
+      "target": "orders.health"
+    }
+  ],
+  "openapi": ["GET /health route.get.health"],
+  "clientNames": [
+    {
+      "name": "exportOrders",
+      "id": "orders.export-orders-job"
+    }
+  ],
+  "jobs": [
+    {
+      "id": "orders.export-orders-job",
+      "name": "exportOrders"
+    }
+  ],
+  "entries": ["event default", "job default"],
+  "channelEvents": [],
+  "schedules": [],
+  "resolved": [
+    {
+      "feature": "job.orders.export-orders-job",
+      "capability": "job",
+      "entry": "default"
+    }
+  ]
+}

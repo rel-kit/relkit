@@ -21,7 +21,7 @@ export interface DefineEventOptions<
   InputSchema extends StandardSchemaV1,
 > extends DescriptorMetadata {
   /** Unique name of the event; publishers and consumers refer to the event by it. */
-  readonly id: Id;
+  readonly id?: Id;
   /** Version of the event's contract, a positive integer. Defaults to `1`. */
   readonly version?: Version;
   /** Schema of the data sent with the event. */

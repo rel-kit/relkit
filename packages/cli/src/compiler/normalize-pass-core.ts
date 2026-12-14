@@ -9,6 +9,8 @@ import { bindRouteFileEffect } from "./normalize-route-file.js";
 import { inferRouteContractEffect } from "./normalize-route-inference.js";
 import { normalizeEventFunctionsEffect } from "./normalize-event-function.js";
 import { normalizeSourceIdentitiesEffect } from "./normalize-source-identities.js";
+import { resolveNamedReferences } from "./normalize-named-references.js";
+import { resolveRouteTargetNames } from "./normalize-route-targets.js";
 import { NORMALIZE_CODES, type NormalizationWork } from "./normalize-types.js";
 import { normalizeSelector } from "./normalize-model-selection.js";
 import { discoverTaskJobsEffect } from "./jobs/discover.js";
@@ -103,7 +105,11 @@ export const passNormalizeEffect = Effect.fn("Compiler.passNormalize")(
         return { ...descriptor, value };
       }),
     );
-    const identified = yield* normalizeSourceIdentitiesEffect(work, prepared);
+    // A route that names its target needs the function's value before its contract is inferred.
+    const identified = resolveRouteTargetNames(
+      work,
+      yield* normalizeSourceIdentitiesEffect(work, prepared),
+    );
     work.descriptors = yield* normalizeEventFunctionsEffect(
       work,
       yield* Effect.forEach(identified, (descriptor) =>
@@ -152,6 +158,7 @@ export const passNormalizeEffect = Effect.fn("Compiler.passNormalize")(
         }),
       ),
     );
+    resolveNamedReferences(work);
     yield* discoverTaskJobsEffect(work);
   },
   (effect, work) =>

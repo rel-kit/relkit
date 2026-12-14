@@ -18,19 +18,24 @@ Import from `relkit`, `relkit/events`. The [subpath index](/docs/api/events) lis
 ```ts
 declare const defineEventFunction: <
   const Id extends string,
-  const Event extends EventName,
+  const Event extends EventReference,
   const Dependencies extends FunctionDependencies = {},
-  const Options extends EventFunctionCallOptions<Id, Event, Dependencies> =
-    EventFunctionCallOptions<Id, Event, Dependencies>,
+  const Errors extends readonly DeclaredError[] = readonly [],
+  const Options extends EventFunctionCallOptions<Id, Event, Dependencies, Errors> =
+    EventFunctionCallOptions<Id, Event, Dependencies, Errors>,
 >(
-  options: EventFunctionCallOptions<Id, Event, Dependencies> &
+  options: EventFunctionCallOptions<Id, Event, Dependencies, Errors> &
     Options &
     EventFunctionValidation<NoInfer<Options>> &
-    RejectUnknownOptions<NoInfer<Options>, keyof EventFunctionCallOptions<Id, Event, Dependencies>>,
+    DependencyNameValidation<NoInfer<Dependencies>> &
+    RejectUnknownOptions<
+      NoInfer<Options>,
+      keyof EventFunctionCallOptions<Id, Event, Dependencies, Errors>
+    >,
 ) => EventFunctionDescriptor<Id, Event, Dependencies, ErrorListOf<Options>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/define-event-function.ts#L59)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/define-event-function.ts#L62)
 
 ## Throws
 

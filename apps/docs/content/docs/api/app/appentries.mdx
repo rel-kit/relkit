@@ -20,7 +20,7 @@ export interface AppEntries<
   Database extends AppEntryInput | undefined = AppEntryInput | undefined,
   Cache extends AppEntryInput | undefined = AppEntryInput | undefined,
   Storage extends AppEntryInput | undefined = AppEntryInput | undefined,
-  Providers extends AppEntryInput | undefined = AppEntryInput | undefined,
+  Providers extends ProvidersInput | undefined = ProvidersInput | undefined,
 > {
   readonly database: Database;
   readonly cache: Cache;
@@ -29,7 +29,7 @@ export interface AppEntries<
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L34)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L41)
 
 ## Example
 

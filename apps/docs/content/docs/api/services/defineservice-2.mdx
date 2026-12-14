@@ -16,6 +16,16 @@ Import from `relkit/services`. The [subpath index](/docs/api/services) lists the
 
 ```ts
 export interface DefineService {
+  /** A service whose members are name lists; it exposes no members of its own. */
+  <
+    const Id extends string,
+    const Functions extends readonly NameOf<Relkit.Names.Functions>[] = readonly [],
+    const Events extends readonly NameOf<Relkit.Names.Events>[] = readonly [],
+    const Tasks extends readonly NameOf<Relkit.Names.Tasks>[] = readonly [],
+    const Jobs extends readonly NameOf<Relkit.Names.Jobs>[] = readonly [],
+  >(
+    options: DefineServiceListOptions<Id, Functions, Events, Tasks, Jobs>,
+  ): ListServiceDescriptor<Id, Functions, Events, Tasks, Jobs>;
   <
     const Id extends string,
     const Functions extends ServiceFunctionMap = Readonly<Record<never, never>>,
@@ -28,7 +38,7 @@ export interface DefineService {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/services/define-service.types.ts#L127)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/services/define-service.types.ts#L185)
 
 ## Throws
 

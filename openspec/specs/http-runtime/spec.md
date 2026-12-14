@@ -176,6 +176,7 @@ Core liveness/readiness and activation probes SHALL remain independently owned u
 - **THEN** startup or deployment validation rejects the configuration
 
 #### Scenario: No-example application disables inspection
+
 - **WHEN** development verifies a generation without a sample route or inspector bridge
 - **THEN** core serving proof still verifies live graph, generation, route-table and activation identity, and client identity/jobs/RPC remain functional
 
@@ -326,10 +327,12 @@ across middleware, access rules and function context.
 Liveness SHALL remain available during startup. Readiness and non-internal application traffic SHALL remain unavailable until environment, selected dependency requirements, required providers and registrations, and selected database/Better Auth capabilities complete activation, and while a database service has a pending migration. Optional inspection and history failures SHALL NOT block an otherwise healthy application.
 
 #### Scenario: Request arrives during auth startup
+
 - **WHEN** an application request arrives before Better Auth activation completes
 - **THEN** the runtime returns a not-ready response rather than invoking a raw or function route
 
 #### Scenario: A migration is pending
+
 - **WHEN** a request arrives while a database service has a pending migration
 - **THEN** the runtime returns a not-ready response, and readiness reports `RELKIT_DB_MIGRATION_PENDING`
 
@@ -470,6 +473,7 @@ Concurrent first requests for a deferred implementation SHALL share one per-gene
 - **THEN** the load remains owned by that generation, pending work is finalized within the drain bound, and its result cannot enter the replacement generation
 
 #### Scenario: Typed RPC is the only optional transport selected
+
 - **WHEN** concurrent requests initialize typed RPC without MCP, AG-UI, Scalar or agents installed
 - **THEN** only selected implementation loading occurs, initialization is single-flight per generation, request contexts stay isolated and retired generations join disposal
 
@@ -493,16 +497,20 @@ Backend readiness SHALL establish that current environment, required providers, 
 - **THEN** that response cannot qualify as readiness of the launched command
 
 ### Requirement: Optional HTTP features are validated independently
+
 MCP, AG-UI and interactive documentation SHALL be isolated optional entrypoints with selected dependency requirements. Ordinary REST/RPC SHALL retain Hono and essential oRPC behavior without those SDKs. Selected feature failures SHALL be diagnosed before readiness rather than first business use.
 
 #### Scenario: Each optional feature is selected separately
+
 - **WHEN** MCP, AG-UI or Scalar is selected with its peer absent, incompatible or failing initialization
 - **THEN** startup reports the correct selected requirement or original failure without requiring unrelated optional transports
 
 ### Requirement: Transport isolation preserves request protections
+
 Moving inspection and selecting transports SHALL preserve authentication, origin/body limits, rate limits, middleware order, cancellation and exactly-once request logging. Existing jobs identity, authorization and operation-ID semantics SHALL remain on their application/provider boundary.
 
 #### Scenario: Inspection is absent during jobs and RPC requests
+
 - **WHEN** allowed and denied real HTTP requests reach jobs, client identity, realtime and RPC
 - **THEN** the same authorization and request policies apply, successful operations retain their IDs, and no duplicate log or initialization side effect occurs
 
@@ -698,3 +706,36 @@ The served OpenAPI document SHALL list a Better Auth operation only when the con
 
 - **WHEN** the Better Auth configuration has no organization plugin
 - **THEN** the served document lists no organization operation
+
+### Requirement: Middleware and raw routes receive the clients they declare
+
+The HTTP runtime SHALL give middleware and a raw route handler a typed client for each dependency they
+declare, bound to the running application, and SHALL run calls made through those clients with the
+identity `system`, as `getRelkit()` does. It SHALL give them no client they did not declare, and a raw
+route that declares none SHALL be called with the request alone.
+
+#### Scenario: A raw route triggers a job
+
+- **WHEN** a raw route that declares `jobs: ["orders.exportOrders"]` awaits
+  `relkit.jobs.orders.exportOrders.trigger(input)`
+- **THEN** the job is accepted through the same submission path as a trigger from a function
+
+#### Scenario: Two applications in one process
+
+- **WHEN** two applications run in one process and each has middleware with declared dependencies
+- **THEN** each middleware's clients reach its own application only
+
+### Requirement: A rate limit names its store
+
+A route's rate limit SHALL accept its store as the name of a cache whose value is a number. The earlier
+reference object SHALL keep working with a deprecation warning.
+
+#### Scenario: A named store
+
+- **WHEN** a route declares `rateLimit: { limit, windowMs, key, store: "orders.rateLimits" }`
+- **THEN** the limit is counted in that cache, as with the reference object for the same cache
+
+#### Scenario: A cache of another value type
+
+- **WHEN** `store` names a cache whose value is not a number
+- **THEN** type-checking reports one error on the name

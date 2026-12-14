@@ -10,6 +10,7 @@ import {
   type NormalizationWork,
 } from "./normalize-types.js";
 import { isRecord, refId, refKind } from "./normalize-utils.js";
+import { serviceListEntries } from "./normalize-service-lists.js";
 
 const SERVICE_BASE_FIELDS = new Set([
   "kind",
@@ -92,5 +93,24 @@ export function collectPublicMembers(
         target,
       );
     } else publicIds.add(`${target.kind}:${target.id}`);
+  }
+  for (const { kind, name, target } of serviceListEntries(value, work)) {
+    if (target === undefined)
+      add(
+        work,
+        service,
+        NORMALIZE_CODES.missingTarget,
+        `The service lists the ${kind} ${name}, which does not exist.`,
+      );
+    else if (target.domainId !== service.domainId)
+      add(
+        work,
+        service,
+        NORMALIZE_CODES.boundary,
+        `The service lists the ${kind} ${name}, which belongs to the service ${target.domainId ?? "outside every service"}. A service lists only its own ${kind}s.`,
+        "error",
+        target,
+      );
+    else publicIds.add(`${target.kind}:${target.id}`);
   }
 }

@@ -1,4 +1,5 @@
-import { defineRoute } from "relkit/routes";
-import orders from "../../../services/orders/service.js";
+import { defineRoutes } from "relkit/routes";
 
-export const GET = defineRoute({ target: orders.getOrder, auth: "required" });
+export const routes = defineRoutes({
+  GET: { target: "orders.getOrder", auth: "required" },
+});

@@ -1,6 +1,7 @@
 # development-loop Specification
 
 ## Purpose
+
 Defines how `relkit dev` reacts to source changes: fast incremental reloads, non-blocking type errors,
 safe restarts and published performance budgets.
 

@@ -43,7 +43,7 @@ The template has the descriptor's file name. Its props come from the email's id:
   /_snippets/source/apps/docs/examples/emails/order-receipt--template.tsx
 </include>
 
-A function lists the email in `dependencies` and calls `context.emails.orderReceipt.send`:
+A function lists the email in `dependencies` and calls `context.emails.orders.receipt.send`:
 
 <include
   source="apps/docs/examples/emails/send-receipt.function.ts#dependencies"
@@ -101,8 +101,8 @@ the entry, the adapter and what is missing.
   entry's variables.
 - The sender is the call's `from`, then the email's, then the entry's, then `EMAIL_FROM`. With none,
   sending fails with [`RELKIT_EMAIL_SENDER_MISSING`](/docs/errors/relkit-email-sender-missing).
-- Two or more email entries: name one with `connection`, else the entry keyed `default`, else the
-  only email entry.
+- Two or more email entries: name one with `connection`, else the entry keyed `default`. Neither:
+  [`RELKIT_CONNECTION_REQUIRED`](/docs/errors/relkit-connection-required).
 - Reference: [Emails API](/docs/api/emails).
 
 <include>/_snippets/generated/related/docs-build-emails-index.mdx</include>

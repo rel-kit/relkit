@@ -15,6 +15,7 @@ import type {
 import type { ErrorDescriptorAny } from "../functions/index.js";
 import type { InferInput, InferOutput, StandardSchemaV1 } from "../schema/index.js";
 import type { DurationInput } from "./duration.js";
+import type { NamedDescriptor, TaskName } from "../functions/reference-names.types.js";
 import type { ValidJobName } from "./job-name.js";
 import type {
   TaskDescriptorAny,
@@ -129,27 +130,36 @@ type StreamsOf<Task extends TaskDescriptorAny> = [NonNullable<Task["streams"]>] 
     ? NonNullable<Task["streams"]>
     : {};
 
+/** The task a job's `task` option stands for: the descriptor itself, or the task a name has. */
+export type JobTask<Task> = Task extends string
+  ? NamedDescriptor<Relkit.Names.Tasks, Task, TaskDescriptorAny>
+  : Task extends TaskDescriptorAny
+    ? Task
+    : TaskDescriptorAny;
+
 /** Options accepted for define job operations. */
 export type DefineJobOptions<
   Name extends string,
-  Task extends TaskDescriptorAny,
+  Task extends TaskDescriptorAny | TaskName,
   Id extends string = Name,
 > = DescriptorMetadata &
   JobServiceSelection & {
-    /** Public name of the job; the generated client calls it as `client.jobs.<name>`. */
-    readonly name: Name & ValidJobName<Name>;
+    /** Public name of the job; the generated client calls it as `client.jobs.<name>`. Defaults to
+     * the job's word: the last segment of `id` in camelCase, else the file name in camelCase. */
+    readonly name?: Name & ValidJobName<Name>;
     /** Stable ID of the job. Defaults to `name`. */
     readonly id?: Id;
-    /** The task that every run of the job executes. */
+    /** The task that every run of the job executes: its name, such as `"orders.exportOrders"`, or
+     * the imported task. */
     readonly task: Task;
     /** Marks the job that a trigger of the task itself uses when the task has several jobs. */
     readonly default?: boolean;
     /** Schedules that start runs, each with its `input` and a cron rule or an interval. */
-    readonly schedules?: readonly ScheduleDefinition<InferInput<Task["input"]>>[];
+    readonly schedules?: readonly ScheduleDefinition<InferInput<JobTask<Task>["input"]>>[];
     /** How a run is accepted: a start time in the past, and the input field that deduplicates. */
-    readonly admission?: JobAdmission<InferOutput<Task["input"]>>;
+    readonly admission?: JobAdmission<InferOutput<JobTask<Task>["input"]>>;
     /** What the generated client may do with the job; the job is private when omitted. */
-    readonly client?: JobClientAccess<StreamsOf<Task>>;
+    readonly client?: JobClientAccess<StreamsOf<JobTask<Task>>>;
   };
 
 /** Validated job definition and its task-specific trigger operation. */

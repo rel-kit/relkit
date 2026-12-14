@@ -15,10 +15,15 @@ Import from `relkit/events`. The [subpath index](/docs/api/events) lists the oth
 ## Signature
 
 ```ts
-export interface EventFunctionTrigger<Event extends EventName = EventName> {
+export interface EventFunctionTrigger<Event extends EventReference = EventName> {
   readonly kind: "event";
   readonly event: {
-    readonly id: Event;
+    /**
+     * The event's stored ID, as delivered. For an event named by its stored ID that is the same
+     * literal; a name (`orders.orderCreated`, design D10) gives `string`, since the stored ID may be
+     * another spelling such as `orders.created`.
+     */
+    readonly id: Event extends EventName ? Event : string;
     readonly version: EventVersionByName<Event>;
     readonly instanceId: string;
     readonly occurredAt: string;
@@ -35,7 +40,7 @@ export interface EventFunctionTrigger<Event extends EventName = EventName> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/event-function.types.ts#L36)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/event-function.types.ts#L37)
 
 ## Example
 

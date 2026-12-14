@@ -1,7 +1,6 @@
 /** POST /orders/:orderId/status changes an order's status and publishes it. */
-import { defineServiceRoutes } from "relkit/routes";
-import orders from "../../../../services/orders/service.js";
+import { defineRoutes } from "relkit/routes";
 
-export default defineServiceRoutes(orders, {
-  POST: "updateStatus",
+export const routes = defineRoutes({
+  POST: "orders.updateStatus",
 });

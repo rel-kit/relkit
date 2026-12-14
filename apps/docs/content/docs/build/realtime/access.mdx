@@ -33,6 +33,26 @@ bad result or a down dependency = deny.
 
 Denied: the subscription ends with `NOT_FOUND`.
 
+## Call services in the guard [#call-services-in-the-guard]
+
+List what the guard calls in `dependencies`. The guard's second argument holds `request`, `auth`
+and a client per name.
+
+<include
+  source="apps/docs/examples/names/orders/channels/status.channel.ts#guard"
+  lang="ts"
+  meta='title="src/services/orders/channels/status.channel.ts"'
+>
+  /_snippets/source/apps/docs/examples/names/orders/channels/status.channel--guard.ts
+</include>
+
+| Rule           | Holds                                                                                                            |
+| -------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Names          | As for a [raw route](/docs/build/routes/raw-handlers#declare-dependencies): outside every service, even its own. |
+| Calls          | Run as `system`.                                                                                                 |
+| A failing call | Denies.                                                                                                          |
+| Needs          | `client.authorize`. `dependencies` without a guard fails at definition.                                          |
+
 ## Allow your browser origins [#browser-transport-requirements]
 
 A WebSocket upgrade passes when its `Origin` is the app's own or listed in
@@ -50,7 +70,7 @@ accept it as a service call. Each subscribe still passes the session check and t
   events are not sent. It ends with `NOT_FOUND` at its next read, within 15 seconds, and frees its
   presence lease.
 - No grant is kept. The guard runs on subscribe, reconnect and replay, for each page of events and
-  before each frame. Keep it fast.
+  before each frame. A database read or function call in it runs per frame too. Keep it fast.
 - Signed in is often not enough. Also check the caller may read that order in the active tenant.
 - A channel ID, params or checkpoint never grants access. CORS headers replace neither auth nor the
   guard.

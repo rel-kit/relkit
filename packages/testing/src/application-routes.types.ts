@@ -28,7 +28,8 @@ export type TestFunctionRoute = {
 
 /** Raw native HTTP route preserving its original handler and method contract. */
 export type TestRawRoute = {
-  readonly method: "ALL";
+  /** `ALL`, or the one HTTP method a route map's raw entry serves. */
+  readonly method: "ALL" | "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD" | "OPTIONS";
   readonly path: string;
   readonly handler: (request: Request) => Response | Promise<Response>;
   readonly auth?: { readonly kind: "better-auth" };

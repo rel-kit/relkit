@@ -38,9 +38,7 @@ export function storeEnvironmentError(
     );
     const unset = required.filter(([, ref]) => !isSet(input.values, ref.name, ref.fallback));
     if (unset.length === 0) continue;
-    const names = unset.map(([, ref]) =>
-      ref.fallback === undefined ? ref.name : `${ref.name} or ${ref.fallback}`,
-    );
+    const names = unset.map(([, ref]) => variableNames(ref));
     (unset.length === required.length ? missing : incomplete).push(
       `  ${connection.entry.padEnd(width(connections))}  needs ${names.join(", ")}`,
     );
@@ -55,8 +53,9 @@ export function storeEnvironmentError(
 }
 
 /**
- * Names the required variables of one `providers` entry that are not set, such as the
- * `RESEND_API_KEY` of an email entry, so the Inspector can say where a test send goes.
+ * Names the required variables of one `providers` entry that are not set, such as
+ * `EMAIL_RESEND_API_KEY or RESEND_API_KEY` for the entry `email`, so the Inspector can say where a
+ * test send goes. A name with a fallback is listed with it, as the startup check lists it.
  * @param input - Graph, application and variables; database services are not read.
  * @param entry - The entry's key in `providers`, such as `email`.
  * @returns The unset names, or none when the entry can start or no feature uses it.
@@ -73,7 +72,7 @@ export function missingEntryVariables(
   return Object.entries(connection.refs)
     .filter(([field]) => connection.required[field] === true)
     .filter(([, ref]) => !isSet(input.values, ref.name, ref.fallback))
-    .map(([, ref]) => ref.name);
+    .map(([, ref]) => variableNames(ref));
 }
 
 /**
@@ -184,4 +183,13 @@ function refsOf(connection: Readonly<Record<string, unknown>>): StoreConnection[
 /** @param connections - Listed connections. @returns The column width of their names. */
 function width(connections: readonly StoreConnection[]): number {
   return Math.max(...connections.map((connection) => connection.entry.length));
+}
+
+/**
+ * Names one variable reference as the listings print it.
+ * @param ref - The reference, with the plain name it falls back to when it has one.
+ * @returns `NAME`, or `NAME or FALLBACK`.
+ */
+function variableNames(ref: StoreConnection["refs"][string]): string {
+  return ref.fallback === undefined ? ref.name : `${ref.name} or ${ref.fallback}`;
 }

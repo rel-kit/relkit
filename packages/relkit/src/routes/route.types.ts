@@ -3,17 +3,38 @@ import type { FunctionRefAny } from "../functions/index.js";
 import type {
   HttpMethod,
   HttpRequestContentType,
+  HttpOverrideMapping,
   HttpRequestMapping,
+  HttpRouteRequest,
   HttpResponseMapping,
+  UncheckedOverrideInput,
 } from "./http-dsl.js";
+import type { InferInput, StandardSchemaV1 } from "../schema/index.js";
 import type { RouteRateLimit } from "./route-options.js";
 import type { RouteResponseFor } from "./route-response.types.js";
+import type { DeclaredClientList, DeclaredClients } from "./declared-clients.types.js";
 export type * from "./route-response.types.js";
 
 /** A raw HTTP handler receiving the incoming Request.
  * @example const handler: RawHttpHandler = () => new Response("ok");
  */
 export type RawHttpHandler = (request: Request) => MaybePromise<Response>;
+/** A raw handler with the clients its `dependencies` declare as second argument (design D9).
+ * @example const handler: RawHandlerWithClients<{ jobs: ["orders.exportOrders"] }> = async (request, relkit) => …;
+ */
+export type RawHandlerWithClients<Dependencies> = (
+  request: Request,
+  relkit: DeclaredClients<Dependencies>,
+) => MaybePromise<Response>;
+/** Any raw handler: with the request alone, or with the request and its declared clients.
+ * @example const handler: RawRouteHandler = () => new Response("ok");
+ */
+export type RawRouteHandler = (request: Request, relkit: never) => MaybePromise<Response>;
+/** The handler type of a raw route: the request alone without `dependencies`. */
+export type RawHandlerFor<
+  Handler extends RawHttpHandler,
+  Dependencies extends DeclaredClientList | undefined,
+> = [Dependencies] extends [undefined] ? Handler : RawHandlerWithClients<Dependencies>;
 /** Client exposure and operation policy for a route.
  * @example const policy: RouteClientPolicy = { operation: "query" };
  */
@@ -28,13 +49,37 @@ interface RouteSharedOptions<Id extends string> extends DescriptorMetadata {
   readonly id?: Id;
 }
 
+/** The input type of a route's target function. */
+type RouteTargetInput<Target> = Target extends {
+  readonly input: infer Schema extends StandardSchemaV1;
+}
+  ? InferInput<Schema>
+  : never;
+/** The `request` of a route whose target is known: an input mapping, or an override whose keys are
+ * fields of the target's input.
+ * @example type Request = RouteRequestFor<typeof getOrder>;
+ */
+export type RouteRequestFor<Target> =
+  HttpRequestMapping | HttpOverrideMapping<RouteTargetInput<Target>>;
+type UncheckedKeys<Target, Request> =
+  Request extends HttpOverrideMapping<UncheckedOverrideInput, infer Fields>
+    ? Exclude<keyof Fields, keyof RouteTargetInput<Target>>
+    : never;
+/** Checks the keys of an override written where the target was not yet known (`defineRoute`):
+ * a key that is not a field of the target's input is an error on `request` that names it.
+ * @example type Check = RouteOverrideCheck<typeof getOrder, typeof request>;
+ */
+export type RouteOverrideCheck<Target, Request> = [UncheckedKeys<Target, Request>] extends [never]
+  ? unknown
+  : { readonly request: { readonly __relkit_not_input_fields: UncheckedKeys<Target, Request> } };
+
 /** Authoring options for a function-backed route.
  * @example type Options = FunctionRouteOptions<"orders.get", typeof getOrder>;
  */
 export interface FunctionRouteOptions<
   Id extends string,
   Target extends FunctionRefAny,
-  Request extends HttpRequestMapping | undefined = undefined,
+  Request extends HttpRouteRequest | undefined = undefined,
 > extends RouteSharedOptions<Id> {
   /** The function the route calls with the mapped request. */
   readonly target: Target;
@@ -70,9 +115,14 @@ export interface FunctionRouteOptions<
 export interface RawRouteOptions<
   Id extends string,
   Handler extends RawHttpHandler = RawHttpHandler,
+  Dependencies extends DeclaredClientList | undefined = undefined,
 > extends RouteSharedOptions<Id> {
-  /** Receives the raw `Request` and returns the `Response`; no function is called. */
-  readonly handler: Handler;
+  /** Receives the raw `Request` and returns the `Response`; no function is called. With
+   * `dependencies`, its second argument carries the declared clients. */
+  readonly handler: RawHandlerFor<Handler, Dependencies>;
+  /** Names whose clients the handler receives, bound to the running application and calling as
+   * `system`, such as `{ jobs: ["orders.exportOrders"] }`. */
+  readonly dependencies?: Dependencies;
   /** Not allowed with `handler`: a route has a raw handler or a target function, not both. */
   readonly target?: never;
 }
@@ -83,7 +133,7 @@ export interface RawRouteOptions<
 export interface FunctionRouteDescriptor<
   Id extends string,
   Target extends FunctionRefAny = FunctionRefAny,
-  Request extends HttpRequestMapping | undefined = HttpRequestMapping | undefined,
+  Request extends HttpRouteRequest | undefined = HttpRouteRequest | undefined,
 > extends DescriptorBase<"route", Id> {
   readonly method?: HttpMethod;
   readonly path?: string;
@@ -107,13 +157,15 @@ export interface FunctionRouteDescriptor<
  */
 export interface RawRouteDescriptor<
   Id extends string,
-  Handler extends RawHttpHandler = RawHttpHandler,
+  Handler extends RawRouteHandler = RawHttpHandler,
 > extends DescriptorBase<"route", Id> {
   readonly method?: HttpMethod;
   readonly path?: string;
   readonly runtimePaths?: readonly string[];
   readonly raw: true;
   readonly handler: Handler;
+  /** Names whose clients the handler receives, when the route declares them. */
+  readonly dependencies?: DeclaredClientList;
   readonly auth?: {
     readonly kind: "better-auth";
     readonly service: { readonly ref: { readonly kind: "service"; readonly id: string } };
@@ -128,10 +180,11 @@ export interface RawRouteDescriptor<
 export type DefineRouteOptions<
   Id extends string,
   Target extends FunctionRefAny | undefined,
-  Request extends HttpRequestMapping | undefined,
+  Request extends HttpRouteRequest | undefined,
   Handler extends RawHttpHandler,
+  Dependencies extends DeclaredClientList | undefined = undefined,
 > = [Target] extends [undefined]
-  ? RawRouteOptions<Id, Handler>
+  ? RawRouteOptions<Id, Handler, Dependencies>
   : FunctionRouteOptions<Id, Extract<Target, FunctionRefAny>, Request>;
 
 /** The descriptor a `defineRoute` call returns for its form.
@@ -140,10 +193,11 @@ export type DefineRouteOptions<
 export type DefinedRoute<
   Id extends string,
   Target extends FunctionRefAny | undefined,
-  Request extends HttpRequestMapping | undefined,
+  Request extends HttpRouteRequest | undefined,
   Handler extends RawHttpHandler,
+  Dependencies extends DeclaredClientList | undefined = undefined,
 > = [Target] extends [undefined]
-  ? RawRouteDescriptor<Id, Handler>
+  ? RawRouteDescriptor<Id, RawHandlerFor<Handler, Dependencies>>
   : FunctionRouteDescriptor<Id, Extract<Target, FunctionRefAny>, Request>;
 
 /** Union of function-backed and raw route descriptors.
@@ -152,5 +206,5 @@ export type DefinedRoute<
 export type RouteDescriptor<
   Id extends string,
   Target extends FunctionRefAny = FunctionRefAny,
-  Request extends HttpRequestMapping | undefined = HttpRequestMapping | undefined,
+  Request extends HttpRouteRequest | undefined = HttpRouteRequest | undefined,
 > = FunctionRouteDescriptor<Id, Target, Request> | RawRouteDescriptor<Id>;

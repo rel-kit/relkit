@@ -10,7 +10,6 @@ import {
 } from "create-relkit/generator-errors";
 import { runGeneratorPromise } from "create-relkit/generator-runtime";
 import type { AddRequest } from "create-relkit/add-types";
-import { normalizeArtifactName } from "./add-name.js";
 import {
   addPublicMemberEffect,
   assertAvailableId,
@@ -19,6 +18,7 @@ import {
   type DomainTarget,
 } from "./domain-planning.js";
 import { PlanBuilder } from "./plan-builder.js";
+import { referenceName } from "./scaffold-names.js";
 import { registerEffect } from "./render-domain-register.js";
 import { ensureProviderProfileEffect } from "./provider-planning.js";
 import { errorSource, eventFunctionSource, functionSource } from "./render-domain-sources.js";
@@ -44,7 +44,7 @@ export const renderFunctionEffect = Effect.fn("Scaffold.renderFunction")(
     GeneratorFileSystem
   > {
     const artifact = domainArtifact(target, nameValue, "functions", "function");
-    assertAvailableId(builder, artifact.id);
+    assertAvailableId(builder, artifact);
     yield* builder.createEffect(artifact.path, functionSource(artifact, options));
     yield* registerEffect(builder, target, "function", artifact);
     if (!options.internal)
@@ -71,8 +71,9 @@ export const renderErrorEffect = Effect.fn("Scaffold.renderError")(
     GeneratorDomainError | GeneratorIoError,
     GeneratorFileSystem
   > {
-    const artifact = domainArtifact(target, nameValue, "errors", "error", "error");
-    assertAvailableId(builder, artifact.id);
+    // defineError's options type requires an `id`, so the scaffold always writes one.
+    const artifact = domainArtifact(target, nameValue, "errors", "error", "error", "always");
+    assertAvailableId(builder, artifact);
     yield* builder.createEffect(artifact.path, errorSource(artifact));
     yield* registerEffect(builder, target, "error", artifact);
     return artifact;
@@ -97,7 +98,15 @@ export const renderEventFunctionEffect = Effect.fn("Scaffold.renderEventFunction
     GeneratorDomainError | GeneratorIoError,
     GeneratorFileSystem
   > {
-    const artifact = domainArtifact(target, request.name, "functions", "function");
+    // defineEventFunction reads its `id` when it runs, so the scaffold always writes one.
+    const artifact = domainArtifact(
+      target,
+      request.name,
+      "functions",
+      "function",
+      undefined,
+      "always",
+    );
     const event =
       target.service ||
       builder.artifacts.some(
@@ -111,15 +120,10 @@ export const renderEventFunctionEffect = Effect.fn("Scaffold.renderEventFunction
     const profile = yield* ensureProviderProfileEffect(builder, "event", {
       requested: request.profile,
     });
-    assertAvailableId(builder, artifact.id);
+    assertAvailableId(builder, artifact);
     yield* builder.createEffect(
       artifact.path,
-      eventFunctionSource(
-        artifact,
-        event.id ?? `${target.domain.idSegment}.${normalizeArtifactName(event.binding).idSegment}`,
-        request.delivery,
-        profile,
-      ),
+      eventFunctionSource(artifact, referenceName(target.domain, event), request.delivery, profile),
     );
     yield* registerEffect(builder, target, "function", artifact);
     return artifact;

@@ -1,8 +1,5 @@
 import { defineService } from "relkit";
-import authorize from "./functions/authorize.function.js";
-import createOrder from "./functions/create-order.function.js";
-import getOrder from "./functions/get-order.function.js";
 
-export default defineService({
-  functions: { authorize, createOrder, getOrder },
+export const orders = defineService({
+  functions: ["orders.authorize", "orders.create", "orders.get"],
 });

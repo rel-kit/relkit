@@ -18,7 +18,7 @@ Needs: a task and a job from [Define tasks and jobs](/docs/build/jobs/define) an
 <include
   source="apps/docs/examples/postgres/charge-order.job.ts#retry"
   lang="ts"
-  meta='title="src/services/orders/jobs/charge-order.job.ts"'
+  meta='title="src/services/orders/tasks/charge-order.task.ts"'
 >
   /_snippets/source/apps/docs/examples/postgres/charge-order.job--retry.ts
 </include>
@@ -59,13 +59,13 @@ Pass a business key to every outside write:
 </include>
 
 A repeated key returns the first run: `duplicate: true`, same `runId`. Scope: app,
-environment, scope and job. Survives a restart. Or on the job: repeated triggers with the same `orderId` reuse the first run for the `retention`
+environment, scope and job. Survives a restart. Or on the task's `job`: repeated triggers with the same `orderId` reuse the first run for the `retention`
 time.
 
 <include
   source="apps/docs/examples/postgres/charge-order.job.ts#admission"
   lang="ts"
-  meta='title="src/services/orders/jobs/charge-order.job.ts"'
+  meta='title="src/services/orders/tasks/charge-order.task.ts"'
 >
   /_snippets/source/apps/docs/examples/postgres/charge-order.job--admission.ts
 </include>

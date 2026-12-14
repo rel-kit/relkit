@@ -20,7 +20,7 @@ export interface DefinePdfOptions<
   Input extends StandardSchemaV1,
 > extends DescriptorMetadata {
   /** Stable, unique id of the PDF, such as `orders.invoice`; a template types its props by it. */
-  readonly id: Id;
+  readonly id?: Id;
   /** A Standard Schema. It types the template's props, `filename` and `render`. A field named
    * `theme` is what the Inspector's light and dark toggle sets. */
   readonly input: Input;

@@ -1,9 +1,10 @@
 /** Checks mcp-options.ts through the supported public RelKit APIs. */
 // #region private-tool
-import hello from "@app/services/hello/functions/hello.function.js";
+import { defineTool } from "relkit/tools";
 
-export const privateLookup = hello.asTool({
-  id: "hello.private-lookup",
+export const privateLookup = defineTool({
+  id: "hello.privateLookup",
+  target: "hello.greet",
   description: "Read a greeting inside this app only",
 
   sideEffect: "read",
@@ -14,7 +15,7 @@ export const privateLookup = hello.asTool({
 // #endregion private-tool
 
 import { defineApp } from "relkit/config";
-import env from "@app/platform/env.js";
+import { env } from "@app/platform/env.js";
 
 export const mcpDisabled = defineApp({
   env,

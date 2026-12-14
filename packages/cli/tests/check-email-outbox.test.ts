@@ -105,7 +105,7 @@ test("check passes with the outbox line for an email without an entry", async ()
     message:
       "emails go to the local outbox and are not sent; relkit dev --send-emails needs an email entry in providers",
   });
-  expect(notes[0]!.suggestion).toContain("providers: { email: resend() }");
+  expect(notes[0]!.suggestion).toContain("providers: { email: { default: resend() } }");
 });
 
 test("check passes with the outbox line naming the entry --send-emails would use", async () => {
@@ -157,7 +157,7 @@ test("the check command prints the line with its code, next step and docs link",
   expect(text).toContain(CODE);
   expect(text).toContain("emails go to the local outbox and are not sent");
   expect(text).toContain("--send-emails");
-  expect(text).toContain("providers: { email: resend() }");
+  expect(text).toContain("providers: { email: { default: resend() } }");
   expect(text).toContain("relkit-email-local-outbox");
 });
 

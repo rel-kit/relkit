@@ -17,14 +17,14 @@ Import from `relkit`, `relkit/jobs`. The [subpath index](/docs/api/jobs) lists t
 ```ts
 declare const defineJob: <
   const Name extends string,
-  const Task extends TaskDescriptorAny,
+  const Task extends TaskDescriptorAny | TaskName,
   const Id extends string = Name,
 >(
   options: DefineJobOptions<Name, Task, Id>,
-) => JobDescriptor<Name, Id, Task>;
+) => JobDescriptor<Name, Id, JobTask<Task>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/define-job.ts#L48)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/define-job.ts#L53)
 
 ## Throws
 

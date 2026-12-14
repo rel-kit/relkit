@@ -15,10 +15,12 @@ Import from `@relkit/ai-sdk`. The [subpath index](/docs/api/integrations/ai-sdk)
 ## Signature
 
 ```ts
-declare const aiSdk: (options?: AiSdkAgentOptions) => AiSdkRuntime;
+declare const aiSdk: <const Model extends object | undefined = undefined>(
+  options?: AiSdkAgentOptions & { readonly model?: Model },
+) => AiSdkRuntime<Model>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/ai-sdk/src/adapter.ts#L46)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/ai-sdk/src/adapter.ts#L48)
 
 ## Example
 

@@ -17,13 +17,15 @@ Import from `relkit/routes`. The [subpath index](/docs/api/routes) lists the oth
 ```ts
 export interface RawRouteDescriptor<
   Id extends string,
-  Handler extends RawHttpHandler = RawHttpHandler,
+  Handler extends RawRouteHandler = RawHttpHandler,
 > extends DescriptorBase<"route", Id> {
   readonly method?: HttpMethod;
   readonly path?: string;
   readonly runtimePaths?: readonly string[];
   readonly raw: true;
   readonly handler: Handler;
+  /** Names whose clients the handler receives, when the route declares them. */
+  readonly dependencies?: DeclaredClientList;
   readonly auth?: {
     readonly kind: "better-auth";
     readonly service: {
@@ -33,7 +35,7 @@ export interface RawRouteDescriptor<
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/routes/route.types.ts#L108)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/routes/route.types.ts#L158)
 
 ## Example
 

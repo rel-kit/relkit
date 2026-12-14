@@ -17,27 +17,27 @@ Import from `relkit`, `relkit/tools`. The [subpath index](/docs/api/tools) lists
 ```ts
 export interface DefineToolOptions<
   Id extends string,
-  Target extends FunctionRefAny,
+  Target extends FunctionRefAny | import("../functions/reference-names.types.js").FunctionName,
 > extends FunctionToolMetadata {
   readonly id?: Id;
+  /** The function the tool calls: its name, such as `"orders.getOrder"`, or the imported function. */
   readonly target: Target;
   readonly onBefore?: import("../functions/index.js").FunctionToolHook<
-    import("../schema/index.js").InferInput<Target["input"]>
+    import("../schema/index.js").InferInput<ToolTargetOf<Target>["input"]>
   >;
   readonly onAfter?: import("../functions/index.js").FunctionToolHook<
-    import("../schema/index.js").InferOutput<Target["output"]>
+    import("../schema/index.js").InferOutput<ToolTargetOf<Target>["output"]>
   >;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/tools/define-tool.types.ts#L51)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/tools/define-tool.types.ts#L62)
 
 ## Example
 
 ```ts
-const options: DefineToolOptions<"orders.lookup", typeof target> = {
-  id: "orders.lookup",
-  target,
+const options: DefineToolOptions<"orders.lookup", "orders.getOrder"> = {
+  target: "orders.getOrder",
   description: "Read an order",
   sideEffect: "read",
   approval: "never",

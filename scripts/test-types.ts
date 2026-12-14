@@ -49,6 +49,32 @@ await step("Email outbox registry fixture", [
 ]);
 console.log("Email outbox registry fixture passed (every operation with no email entry).");
 
+// A program whose stand-in registry declares model entries, so an agent's `connection` is checked.
+await step("Agent connection registry fixture", [
+  process.execPath,
+  "x",
+  "tsc",
+  "-p",
+  "tests/types/registry-agent-connection/tsconfig.json",
+  "--pretty",
+  "false",
+]);
+console.log(
+  "Agent connection registry fixture passed (connection, model override, earlier selector).",
+);
+
+// A program whose stand-in registry declares names, so list services check them.
+await step("Name registry fixtures", [
+  process.execPath,
+  "x",
+  "tsc",
+  "-p",
+  "tests/types/registry-names/tsconfig.json",
+  "--pretty",
+  "false",
+]);
+console.log("Name registry fixtures passed (list services typed by Relkit.Names).");
+
 // A project with Node's types and no Bun's, reading the published declarations (`tsc -b` emits them).
 await step("Node type fixtures", [
   process.execPath,

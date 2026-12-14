@@ -1,6 +1,7 @@
 /** Executes actual admitted task envelopes while preserving native build pinning, scope, output validation and run observation. */
 import { expect } from "bun:test";
 import { Effect, Schema } from "effect";
+import { getDescriptorIdentity } from "relkit/invocation";
 import { submitJob, type JobDescriptorAny, type JobsRuntime } from "relkit/jobs";
 import type { NativeTaskWork } from "../../../packages/relkit/src/jobs/adapter.js";
 import { executeTask } from "../../../packages/relkit/src/engine/task-executor.js";
@@ -54,7 +55,8 @@ const executeOriginalTask = Effect.fn("CommerceTasks.execute")(function* (
   job: JobDescriptorAny,
   work: NativeTaskWork,
 ) {
-  const tasks = new Map([[job.task.id, job.task]]);
+  // Keyed by stored ID: the task's authored `id` is its word.
+  const tasks = new Map([[getDescriptorIdentity(job.task), job.task]]);
   yield* scaffoldNative("commerce.tasks.incompatible", async () => {
     await expect(
       executeTask({ ...work.envelope, buildId: "incompatible-old-build" }, work.binding, { tasks }),

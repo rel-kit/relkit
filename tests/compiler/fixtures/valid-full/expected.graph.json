@@ -5,7 +5,7 @@
     {
       "from": "orders.get",
       "kind": "exposes-as-tool",
-      "to": "orders.lookup-tool"
+      "to": "orders.lookupOrder"
     },
     {
       "from": "orders",
@@ -17,21 +17,21 @@
     {
       "from": "receipts",
       "kind": "exposes-function",
-      "member": "sendReceipt",
+      "member": "send",
       "order": 0,
       "to": "receipts.send"
     },
     {
       "from": "orders",
       "kind": "exposes-function",
-      "member": "createOrder",
+      "member": "create",
       "order": 1,
       "to": "orders.create"
     },
     {
       "from": "orders",
       "kind": "exposes-function",
-      "member": "getOrder",
+      "member": "get",
       "order": 2,
       "to": "orders.get"
     },
@@ -42,7 +42,7 @@
       "to": "orders.get"
     },
     {
-      "from": "orders.lookup-tool",
+      "from": "orders.lookupOrder",
       "kind": "targets-function",
       "role": "primary",
       "to": "orders.get"
@@ -70,9 +70,9 @@
       "to": "provider.cache.default"
     },
     {
-      "from": "orders.support-agent",
+      "from": "orders.orderSupport",
       "kind": "uses-tool",
-      "to": "orders.lookup-tool"
+      "to": "orders.lookupOrder"
     }
   ],
   "nodes": [
@@ -81,7 +81,7 @@
         "events": [],
         "scopes": [
           {
-            "id": "orders.support-agent",
+            "id": "orders.orderSupport",
             "kind": "agent"
           },
           {
@@ -91,7 +91,7 @@
         "state": [],
         "tools": [
           {
-            "id": "orders.lookup-tool",
+            "id": "orders.lookupOrder",
             "input": {
               "properties": {
                 "orderId": {
@@ -124,12 +124,12 @@
       },
       "domainId": "orders",
       "generatedFunction": {
-        "agentId": "orders.support-agent",
-        "functionId": "relkit.agent.orders.support-agent.invoke",
+        "agentId": "orders.orderSupport",
+        "functionId": "relkit.agent.orders.orderSupport.invoke",
         "generated": true,
         "generatedBy": "agent"
       },
-      "id": "orders.support-agent",
+      "id": "orders.orderSupport",
       "input": {
         "properties": {
           "question": {
@@ -175,12 +175,12 @@
         "protocolVersion": 1
       },
       "source": {
-        "column": 22,
+        "column": 29,
         "file": "src/orders/agents/order-support.agent.ts",
-        "line": 13
+        "line": 12
       },
       "toolIds": [
-        "orders.lookup-tool"
+        "orders.lookupOrder"
       ]
     },
     {
@@ -223,7 +223,7 @@
       "maxObjectBytes": 10000,
       "profile": "default",
       "source": {
-        "column": 16,
+        "column": 24,
         "file": "src/assets/buckets/assets.bucket.ts",
         "line": 3
       },
@@ -248,7 +248,7 @@
       "maxTtlMs": 5000,
       "profile": "default",
       "source": {
-        "column": 16,
+        "column": 23,
         "file": "src/orders/cache/prices.cache.ts",
         "line": 4
       },
@@ -304,7 +304,7 @@
       },
       "publishes": [],
       "source": {
-        "column": 19,
+        "column": 26,
         "file": "src/orders/functions/authorize.function.ts",
         "line": 4
       },
@@ -313,69 +313,9 @@
     {
       "concurrency": null,
       "dependencies": {
-        "cache": {
-          "prices": {
-            "defaultTtlMs": 1000,
-            "id": "orders.prices",
-            "key": {
-              "$relkit": "schema",
-              "contractHash": "sha256:65883d35e5ef68a26efbfa5b24c43662c045f138ea742129cf03fa40128839cf",
-              "inputJsonSchema": {
-                "properties": {
-                  "sku": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "sku"
-                ],
-                "type": "object"
-              },
-              "jsonSchema": {
-                "properties": {
-                  "sku": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "sku"
-                ],
-                "type": "object"
-              },
-              "outputJsonSchema": {
-                "properties": {
-                  "sku": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "sku"
-                ],
-                "type": "object"
-              }
-            },
-            "kind": "cache",
-            "maxTtlMs": 5000,
-            "profile": "default",
-            "ref": {
-              "id": "orders.prices",
-              "kind": "cache"
-            },
-            "value": {
-              "$relkit": "schema",
-              "contractHash": "sha256:c7a8bf943ef31ee44d18527c7082e1718364c68a817b3e2be2dcbe44838489c7",
-              "inputJsonSchema": {
-                "type": "number"
-              },
-              "jsonSchema": {
-                "type": "number"
-              },
-              "outputJsonSchema": {
-                "type": "number"
-              }
-            }
-          }
-        }
+        "cache": [
+          "orders.prices"
+        ]
       },
       "domainId": "orders",
       "errors": null,
@@ -416,9 +356,9 @@
       },
       "publishes": [],
       "source": {
-        "column": 21,
+        "column": 23,
         "file": "src/orders/functions/create-order.function.ts",
-        "line": 5
+        "line": 4
       },
       "timeoutMs": null
     },
@@ -460,7 +400,7 @@
       },
       "publishes": [],
       "source": {
-        "column": 18,
+        "column": 20,
         "file": "src/orders/functions/get-order.function.ts",
         "line": 4
       },
@@ -510,12 +450,12 @@
       "domainId": "orders",
       "exposure": "internal",
       "generated": {
-        "agentId": "orders.support-agent",
-        "functionId": "relkit.agent.orders.support-agent.invoke",
+        "agentId": "orders.orderSupport",
+        "functionId": "relkit.agent.orders.orderSupport.invoke",
         "generated": true,
         "generatedBy": "agent"
       },
-      "id": "relkit.agent.orders.support-agent.invoke",
+      "id": "relkit.agent.orders.orderSupport.invoke",
       "input": {
         "properties": {
           "question": {
@@ -541,9 +481,9 @@
         "type": "object"
       },
       "source": {
-        "column": 22,
+        "column": 29,
         "file": "src/orders/agents/order-support.agent.ts",
-        "line": 13
+        "line": 12
       }
     },
     {
@@ -552,7 +492,7 @@
       "order": 0,
       "path": "/orders/*",
       "source": {
-        "column": 19,
+        "column": 26,
         "file": "src/routes/middleware/order-auth.middleware.ts",
         "line": 4
       }
@@ -683,7 +623,7 @@
       "id": "assets",
       "kind": "service",
       "source": {
-        "column": 16,
+        "column": 23,
         "file": "src/assets/service.ts",
         "line": 3
       }
@@ -698,19 +638,19 @@
         },
         {
           "functionId": "orders.create",
-          "name": "createOrder"
+          "name": "create"
         },
         {
           "functionId": "orders.get",
-          "name": "getOrder"
+          "name": "get"
         }
       ],
       "id": "orders",
       "kind": "service",
       "source": {
-        "column": 16,
+        "column": 23,
         "file": "src/orders/service.ts",
-        "line": 6
+        "line": 3
       }
     },
     {
@@ -719,29 +659,29 @@
       "functions": [
         {
           "functionId": "receipts.send",
-          "name": "sendReceipt"
+          "name": "send"
         }
       ],
       "id": "receipts",
       "kind": "service",
       "source": {
-        "column": 16,
+        "column": 25,
         "file": "src/receipts/service.ts",
-        "line": 4
+        "line": 3
       }
     },
     {
       "approval": "never",
       "description": "Read one order",
       "domainId": "orders",
-      "id": "orders.lookup-tool",
+      "id": "orders.lookupOrder",
       "kind": "tool",
       "mcp": true,
       "sideEffect": "read",
       "source": {
-        "column": 21,
+        "column": 28,
         "file": "src/orders/tools/lookup-order.tool.ts",
-        "line": 4
+        "line": 3
       },
       "targetFunctionId": "orders.get",
       "timeoutMs": null
@@ -816,9 +756,9 @@
       "id": "orders.get-route",
       "kind": "trigger",
       "source": {
-        "column": 20,
+        "column": 3,
         "file": "src/routes/orders/[orderId]/route.ts",
-        "line": 10
+        "line": 12
       },
       "targetFunctionId": "orders.get",
       "triggerType": "http"

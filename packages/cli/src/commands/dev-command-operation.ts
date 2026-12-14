@@ -53,7 +53,7 @@ export const devCommandOperationEffect = Effect.fn("Dev.command")(
       return yield* Effect.fail(
         fail(
           "RELKIT_DEV_SEND_EMAILS_NO_ENTRY",
-          "relkit dev --send-emails needs an email entry in providers, such as providers: { email: resend() }.",
+          "relkit dev --send-emails needs an email entry in providers, such as providers: { email: { default: resend() } }.",
         ),
       );
     // The server reads it: every email goes to the local outbox unless the flag is given.

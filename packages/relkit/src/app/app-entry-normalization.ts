@@ -3,6 +3,8 @@
  * capability profiles the graph and the provider runtimes use, with the entry key as the profile
  * name. An adapter serves its own capability and each of its roles; a connection field that no
  * option gives reads a variable named from the key. The selection rule becomes `defaults`.
+ * `providers` is read in either of its forms (`app-provider-categories.ts`); an entry of a category
+ * is keyed by its own key, so both forms give the same profiles and `entries`.
  */
 import { createBindingValueRef } from "../provider/binding-values.js";
 import { normalizeProviderProfiles } from "../provider/profile-normalization.js";
@@ -18,6 +20,12 @@ import {
   jobEntryConflicts,
   sharedVariableConflicts,
 } from "./app-entry-checks.js";
+import {
+  assertCategory,
+  PROVIDER_CATEGORIES,
+  providerEntries,
+  type ProviderEntrySource,
+} from "./app-provider-categories.js";
 import {
   APP_ENTRY_STORES,
   REMOVED_APP_KEYS,
@@ -59,16 +67,19 @@ export function normalizeAppEntries(
         `${store} takes named entries: write ${store}: { default: ${example(store)} }.`,
       );
     entryKeyConflicts(store, Object.keys(map));
-    entries[store] = {};
-    for (const [key, entry] of Object.entries(map).sort(([left], [right]) =>
-      left.localeCompare(right),
-    )) {
-      const roles = entryRoles(store, key, entry);
-      entries[store][key] = roles.map(([capability]) => capability);
-      for (const [capability, source] of roles) (profiles[capability] ??= {})[key] = source;
+    const sources = storeEntries(store, map);
+    if (store === "providers") sharedVariableConflicts(sources);
+    for (const source of sources) {
+      const roles = entryRoles(store, source);
+      // An entry of a category is recorded under `providers.<category>`, so the record keeps the
+      // form `providers` was written in (`relkit check` reports the flat one); profiles are keyed
+      // by the entry's own key either way.
+      const group = source.category === undefined ? store : `${store}.${source.category}`;
+      (entries[group] ??= {})[source.key] = roles.map(([capability]) => capability);
+      for (const [capability, adapter] of roles)
+        (profiles[capability] ??= {})[source.key] = adapter;
     }
   }
-  sharedVariableConflicts(options.providers);
   jobEntryConflicts(entries);
   const normalized: Partial<Record<string, NormalizedProviderProfiles>> = {};
   for (const [capability, map] of Object.entries(profiles))
@@ -77,23 +88,38 @@ export function normalizeAppEntries(
 }
 
 /**
+ * Lists the entries of one store, located for messages; `providers` in either of its forms.
+ * @param store - The `defineApp` key.
+ * @param map - Its authored entries.
+ * @returns The entries, sorted by key.
+ */
+function storeEntries(
+  store: AppEntryStore,
+  map: Readonly<Record<string, unknown>>,
+): readonly ProviderEntrySource[] {
+  if (store === "providers") return providerEntries(map);
+  return Object.keys(map)
+    .sort((left, right) => left.localeCompare(right))
+    .map((key) => ({ where: `${store}.${key}`, key, entry: map[key] }));
+}
+
+/**
  * Splits one entry into a source per capability it serves.
  * @param store - The `defineApp` key holding the entry.
- * @param key - The entry key, which names its profile and prefixes its variables.
- * @param entry - The authored adapter or source.
+ * @param source - The entry, its key (which names its profile and prefixes its variables) and
+ * where it is written.
  * @returns Capability and source pairs, the adapter's own capability first.
  */
 function entryRoles(
   store: AppEntryStore,
-  key: string,
-  entry: unknown,
+  source: ProviderEntrySource,
 ): readonly (readonly [string, ProviderSourceInput])[] {
-  const where = `${store}.${key}`;
+  const { where, key, entry } = source;
   if (!isRecord(entry))
     throw new TypeError(`${where} must be a connection, such as ${example(store)}.`);
   if (entry.kind === "provider-local-source")
     throw new TypeError(
-      `${where}: docker() is removed. Write ${store}: { ${key}: ${example(store)} }, then run \`relkit docker\` and \`docker compose up -d\`.`,
+      `${where}: docker() is removed. Write ${where}: ${example(store)}, then run \`relkit docker\` and \`docker compose up -d\`.`,
     );
   if (entry.kind !== "provider-adapter")
     throw new TypeError(`${where} must be a connection, such as ${example(store)}.`);
@@ -103,11 +129,12 @@ function entryRoles(
       `${where}: local providers are removed. Use ${example(store)}, and \`relkit docker\` for development services.`,
     );
   const capability = adapter.capability.id;
+  assertCategory(source, capability);
   if (!STORE_CAPABILITIES[store].includes(capability))
     throw new TypeError(
       `${where} is a ${capability} connection; ${capability} connections go in ${storeOf(capability)}.`,
     );
-  const connection = withVariables(store, key, adapter);
+  const connection = withVariables(key, adapter);
   const { roles = [], variables: _variables, ...base } = adapter;
   const own = { ...base, connection } as ProviderAdapter;
   return [
@@ -129,24 +156,20 @@ function entryRoles(
 }
 
 /**
- * Adds a variable reference for each connection field that no option gives. The entry `default`
- * and every `providers` entry read the plain names; another key reads `<KEY>_<NAME>`, then the
- * plain name.
- * @param store - The `defineApp` key holding the entry.
+ * Adds a variable reference for each connection field that no option gives. This is the one place
+ * an adapter learns its entry's key, for every store and `providers` alike: the entry `default`
+ * reads the plain names; another key reads `<KEY>_<NAME>`, then the plain name, so an application
+ * that set only the plain name still finds it.
  * @param key - The entry key.
  * @param adapter - The authored adapter.
  * @returns The connection values with the variable references added.
  */
-function withVariables(
-  store: AppEntryStore,
-  key: string,
-  adapter: ProviderAdapter,
-): ProviderConnectionValues {
+function withVariables(key: string, adapter: ProviderAdapter): ProviderConnectionValues {
   const connection: Record<string, ProviderConnectionValues[string]> = { ...adapter.connection };
   for (const [field, variable] of Object.entries(adapter.variables ?? {})) {
     if (Object.hasOwn(connection, field)) continue;
     connection[field] =
-      store === "providers" || key === "default"
+      key === "default"
         ? createBindingValueRef(variable.name, variable.type)
         : createBindingValueRef(
             `${upperSnake(key)}_${variable.name}`,
@@ -167,7 +190,7 @@ function selectDefaults(
   entries: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>,
 ): Readonly<Record<string, string>> {
   const named = (capability: string, stores: readonly string[]) =>
-    stores.flatMap((store) =>
+    stores.flatMap(entryGroups).flatMap((store) =>
       Object.entries(entries[store] ?? {})
         .filter(([, capabilities]) => capabilities.includes(capability))
         .map(([key]) => key),
@@ -192,6 +215,17 @@ function selectDefaults(
   const job = services.length > 0 ? pick(services) : pick(named("job", ["database"]));
   if (job !== undefined) result.job = job;
   return result;
+}
+
+/**
+ * Names the groups of `entries` a store's entries are recorded under: the store itself, and for
+ * `providers` each of its categories too.
+ * @param store - A `defineApp` key.
+ * @returns The group names.
+ */
+export function entryGroups(store: string): readonly string[] {
+  if (store !== "providers") return [store];
+  return [store, ...Object.keys(PROVIDER_CATEGORIES).map((category) => `${store}.${category}`)];
 }
 
 function example(store: AppEntryStore): string {

@@ -2,7 +2,7 @@
 import { defineFunction, streamOf } from "relkit/functions";
 import { z } from "zod";
 
-const streamOrderReport = defineFunction({
+export const streamOrderReport = defineFunction({
   input: z.object({ reportId: z.string().min(1) }),
   output: streamOf(z.object({ completed: z.number().int(), total: z.number().int() })),
   handler: async function* (_input, context) {
@@ -15,5 +15,3 @@ const streamOrderReport = defineFunction({
     }
   },
 });
-
-export default streamOrderReport;

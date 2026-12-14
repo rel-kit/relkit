@@ -1,8 +1,44 @@
 /** Exercises read/write tool approval policies and trusted synchronous/asynchronous decisions, retaining denial and callback failures. */
-import { expect, test } from "bun:test";
-import lookupOrder from "../src/services/orders/tools/lookup-order.tool.js";
-import cancelAlways from "../src/services/orders/tools/cancel-order.tool.js";
+import { afterAll, expect, test } from "bun:test";
+import { resolve } from "node:path";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import {
+  createTestAgentStateProvider,
+  createTestBucketFake,
+  createTestCacheFake,
+  createTestRealtimeProvider,
+} from "@relkit/testing";
+import { createTestApplication } from "@relkit/testing/better-auth";
+import config from "../relkit.config.js";
+import { lookupOrder } from "../src/services/orders/tools/lookup-order.tool.js";
+import { cancelOrder as cancelAlways } from "../src/services/orders/tools/cancel-order.tool.js";
 import { cancelOrder, cancelOrderWithApproval } from "./fixtures/cancel-order-with-approval.js";
+
+// The tools name their functions, and a name resolves once the application has started.
+const stateRoot = await mkdtemp(resolve(tmpdir(), "relkit-commerce-tools-"));
+const application = await createTestApplication(config, {
+  projectRoot: resolve(import.meta.dir, ".."),
+  env: { DATABASE_PATH: resolve(stateRoot, "commerce.sqlite") },
+  bindingValues: { INNGEST_BASE_URL: "http://127.0.0.1:8288" },
+  replace: {
+    storage: {
+      assets: createTestBucketFake({ bucketId: "assets" }),
+      receipts: createTestBucketFake({ bucketId: "receipts" }),
+    },
+    cache: {
+      requests: createTestCacheFake({ cacheId: "requests" }),
+      timeline: createTestCacheFake({ cacheId: "timeline" }),
+      default: createTestRealtimeProvider(resolve(stateRoot, "realtime")),
+      agents: createTestAgentStateProvider(resolve(stateRoot, "agent-state")),
+    },
+  },
+});
+
+afterAll(async () => {
+  await application.close();
+  await rm(stateRoot, { recursive: true, force: true });
+});
 
 test("never permits a read without a separate approval", async () => {
   expect(lookupOrder.approval).toBe("never");

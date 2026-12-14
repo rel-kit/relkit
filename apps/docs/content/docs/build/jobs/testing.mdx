@@ -29,7 +29,7 @@ ID and version are part of every run. Pin them. The `tasks` template has this te
 ## 2. Test a function that triggers a job [#test-a-trigger]
 
 `invokeFunction` runs one function, with input and output checks, and no server. Put a stand-in
-under `clients.jobs`, keyed by the dependency name:
+under `clients.jobs`, by service and name, as the function lists it:
 
 <include
   source="apps/docs/examples/jobs/queue-receipt.function.test.ts#trigger"

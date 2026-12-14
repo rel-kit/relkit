@@ -3,7 +3,6 @@ import { defineAgent } from "relkit/agents";
 import { langchain } from "@relkit/langchain";
 import { z } from "zod";
 import { FakeToolCallingModel, todoListMiddleware, tool } from "langchain";
-import lookup from "@app/services/hello/tools/lookup.tool.js";
 
 const uppercase = tool(async ({ text }: { readonly text: string }) => text.toUpperCase(), {
   name: "uppercase",
@@ -11,8 +10,7 @@ const uppercase = tool(async ({ text }: { readonly text: string }) => text.toUpp
   schema: z.object({ text: z.string() }),
 });
 
-export default defineAgent({
-  id: "hello.assistant",
+export const assistant = defineAgent({
   runtime: langchain({
     model: new FakeToolCallingModel({
       toolCalls: [
@@ -38,7 +36,7 @@ export default defineAgent({
   input: z.object({ message: z.string().min(1) }),
   output: z.object({ answer: z.string() }),
   instructions: "Answer greeting questions with the available tools.",
-  tools: [lookup],
+  tools: ["hello.lookup"],
   state: "default",
   client: {
     public: true,

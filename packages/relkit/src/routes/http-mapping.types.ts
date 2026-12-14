@@ -170,6 +170,35 @@ export type HttpMappingNode =
  * @example const mapping: HttpRequestMapping = http.input({ id: http.path("id") });
  */
 export type HttpRequestMapping = HttpInputMapping;
+/** The input of an override written where its route's target is not known, as in `defineRoute`;
+ * the route then checks the override's keys itself. */
+export interface UncheckedOverrideInput {
+  readonly __relkit_unchecked_override: true;
+}
+/** A request mapping that maps the fields it lists and leaves every other input field inferred.
+ * @example const mapping: HttpOverrideMapping = http.override({ orderId: http.header("x-order") });
+ */
+export interface HttpOverrideMapping<
+  Input = UncheckedOverrideInput,
+  S extends HttpMappingShape = HttpMappingShape,
+> extends HttpMapping<MappingShapeOutput<S>> {
+  readonly kind: "override";
+  readonly fields: S;
+  /** Phantom: the target input the keys were checked against. */
+  readonly __input?: (input: Input) => void;
+}
+/** The fields of an override: a key that is not a field of the target's input maps to `never`, so
+ * the error is on that key.
+ * @example type Fields = HttpOverrideFields<{ id: HttpHeaderMapping }, { id: string }>;
+ */
+export type HttpOverrideFields<S, Input> = S &
+  Readonly<
+    Record<[Input] extends [UncheckedOverrideInput] ? never : Exclude<keyof S, keyof Input>, never>
+  >;
+/** Every form a route's `request` accepts: a complete input mapping or an override.
+ * @example const request: HttpRouteRequest = http.override({ id: http.header("x-id") });
+ */
+export type HttpRouteRequest = HttpRequestMapping | HttpOverrideMapping<never>;
 /** Optionality and fallback options for one request source.
  * @example const options: HttpSourceOptions = { optional: true };
  */

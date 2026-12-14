@@ -57,7 +57,8 @@ const finish = defineGraphNode({
 });
 
 // #region review-graph
-const orderReview = defineGraph({
+export const orderReview = defineGraph({
+  id: "orders.order-review",
   state,
   input: z.object({ orderId: z.string() }),
   output: z.object({ result: z.string() }),
@@ -83,5 +84,3 @@ const orderReview = defineGraph({
   controls: ["stop"],
 });
 // #endregion review-graph
-
-export default orderReview;

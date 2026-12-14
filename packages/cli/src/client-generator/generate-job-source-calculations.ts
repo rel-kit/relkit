@@ -70,7 +70,8 @@ export const sourceCore = Effect.fnUntraced(function* (job: TaskJobNode) {
     streamNames: yield* stringArrayCore(client.streams),
   } satisfies JobProcedureSource;
 });
-/** Selects task jobs with at least one public client operation.
+/** Selects task jobs with at least one public client operation. A task's implicit job has a
+ * client only when the task's `job` option gives it one (design D12), so it is selected then.
  * @param node - Application graph node.
  * @returns An Effect yielding an exposed job or `undefined`; it has no expected failure.
  * @example Effect.runSync(exposedJobCore(node));
@@ -78,7 +79,7 @@ export const sourceCore = Effect.fnUntraced(function* (job: TaskJobNode) {
 export const exposedJobCore = Effect.fnUntraced(function* (
   node: ApplicationGraph["nodes"][number],
 ) {
-  if (node.kind !== "job" || node.executionModel !== "task" || node.implicit) return undefined;
+  if (node.kind !== "job" || node.executionModel !== "task") return undefined;
   const client = yield* recordCalculation(node.client);
   if (client === undefined) return undefined;
   const operations = yield* supportedOperationsCore(client.operations);

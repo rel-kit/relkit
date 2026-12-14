@@ -21,6 +21,15 @@ it.live("parses preview/write/rollback and exposes shared help/completions", () 
   }),
 );
 
+it.live("passes --accept-identity-change to the code migration", () =>
+  Effect.gen(function* () {
+    const parsed = yield* Effect.promise(() =>
+      parseEffectCli(["migrate", "--accept-identity-change"], "test"),
+    );
+    expect(parsed.invocation).toEqual({ command: "migrate", args: ["--accept-identity-change"] });
+  }),
+);
+
 it.live("rejects --write with --rollback as one structured usage failure", () =>
   Effect.gen(function* () {
     const stdout: string[] = [];

@@ -92,6 +92,7 @@ export {
 } from "./duration.js";
 export { JobsTelemetry, JobsTelemetryLive } from "./jobs-observability.js";
 export type { DurationInput, DurationUnit } from "./duration.js";
+export type { TaskJobOptions } from "./task-job.types.js";
 export {
   assertJobName,
   assertJobNameEffect,

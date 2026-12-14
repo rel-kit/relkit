@@ -4,10 +4,7 @@ import { langchain } from "../src/index.ts";
 import { describe, expect, test } from "vitest";
 import { s } from "relkit/schema";
 import { invokeAgent } from "../src/index.ts";
-import {
-  parseModelProviderConfiguration,
-  resolveModelSelector,
-} from "relkit/agents/model-selection";
+import { parseModelProviderConfiguration, resolveModelSelector } from "relkit/agents/adapter";
 import { createTestModel } from "./test-model.ts";
 
 const modelCases = [

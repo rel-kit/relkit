@@ -1,12 +1,13 @@
 /** `@relkit/resend` against a local stub of Resend's API. */
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { defineApp, defineEnv, env } from "relkit/config";
+import { defineApp, defineEnv, env, envVar } from "relkit/config";
 import { EmailProviderError } from "relkit/emails/provider";
 import { createEmailBindings } from "relkit/emails/runtime";
 import { assertConformance, runConformance } from "@relkit/testing/conformance";
 import { createEmailsConformanceHarness } from "@relkit/testing/emails-conformance";
 import { resend, resendCapabilities } from "../src/index.ts";
 import { createResendProvider, runtimeIntegration } from "../src/runtime/index.ts";
+import { providerEntryVariableScenarios } from "../../../../tests/fixtures/providers/entry-variables.ts";
 import { startResendStub, type ResendStub } from "./resend-stub.ts";
 
 let stub: ResendStub;
@@ -135,10 +136,11 @@ test("two entries authenticate with their own keys", async () => {
   ]);
 });
 
-test("two entries with no option are refused with RELKIT_APP_ENTRY_NAME_CONFLICT", () => {
-  expect(() =>
-    defineApp({ env: defineEnv({}), providers: { email: resend(), news: resend() } }),
-  ).toThrow(/RELKIT_APP_ENTRY_NAME_CONFLICT|Pass the names of one as options/);
+providerEntryVariableScenarios("resend", {
+  make: () => resend(),
+  named: () => resend({ apiKey: envVar.secret("NEWSLETTER_KEY") }),
+  field: "apiKey",
+  variable: "NEWSLETTER_KEY",
 });
 
 test("apiKey takes only a secret binding, so no key is written into the graph", () => {

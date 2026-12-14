@@ -59,8 +59,8 @@ export const defineConstantsEffect = Effect.fn("App.defineConstants")(
  * @throws The original validation error for invalid values.
  * @example
  * ```ts
- * import { defineConstants, defineEnv, env } from "relkit";
- * const environment = defineEnv({ REGION: env.string() });
+ * import { defineConstants, defineEnv, envVar } from "relkit";
+ * const environment = defineEnv({ REGION: envVar.string() });
  * const limits = defineConstants({ maxItems: 20, region: environment.REGION });
  * // Literal values are immutable; the environment reference resolves with the context.
  * ```

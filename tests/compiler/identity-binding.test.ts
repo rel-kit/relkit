@@ -84,3 +84,57 @@ test("manifest binds exported service facades and nested errors to canonical IDs
   );
   expect(manifest.source).toContain('services: { "orders": __relkit_module_0["Orders"] }');
 });
+
+test("a target, task, error list or store that a name gave is not bound through", () => {
+  const ref = (kind: string, id: string) => ({ kind, id, ref: { kind, id } });
+  const descriptor = (kind: string, id: string, exportName: string, value: object) =>
+    ({
+      kind,
+      id,
+      source: { file: `src/${exportName}.ts`, line: 1, column: 1 },
+      exportName,
+      exportKind: "named",
+      reference: {
+        generationId: "test",
+        descriptorId: id,
+        kind,
+        module: `src/${exportName}.ts`,
+        exportName,
+      },
+      value: { ...ref(kind, id), ...value },
+    }) as NormalizedDescriptor;
+  // The compiler resolved each name to the value an import gives; at runtime these are getters or
+  // still names, which resolve only once the named descriptor is bound in its own module.
+  const descriptors = [
+    descriptor("tool", "orders.lookup-order", "lookupOrder", {
+      targetName: "orders.getOrder",
+      target: { ref: { kind: "function", id: "orders.getOrder" } },
+    }),
+    descriptor("job", "orders.cleanup", "cleanup", {
+      taskName: "orders.cleanup",
+      task: ref("task", "orders.cleanup"),
+      errors: [ref("error", "orders.notFound")],
+    }),
+    descriptor("function", "orders.getOrder", "getOrder", {
+      declaredErrors: ["orders.notFound"],
+      errors: [ref("error", "orders.notFound")],
+    }),
+    descriptor("route", "route.post.orders", "POST", {
+      rateLimit: { storeName: "orders.rateLimits", store: ref("cache", "orders.rateLimits") },
+    }),
+  ];
+
+  const manifest = generateManifest({
+    graphHash: "sha256:test",
+    descriptors,
+    projectRoot: "/workspace/app",
+  });
+
+  const nested = manifest.source
+    .split("\n")
+    .filter((line) => line.startsWith("__relkit_bindDescriptorIdentity(") && line.includes("]["));
+  expect(nested).toEqual([]);
+  expect(manifest.source).toContain(
+    '__relkit_bindDescriptorIdentity(__relkit_module_1["cleanup"], "orders.cleanup");',
+  );
+});

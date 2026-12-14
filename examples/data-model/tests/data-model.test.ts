@@ -11,7 +11,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { raw, sql } from "relkit/database";
 import { activateDatabaseService } from "relkit/database/server";
-import database from "@app/services/database/service.js";
+import { database } from "@app/services/database/service.js";
 import { verifyDataModelCrud, verifyCompositeSelectors } from "./data-model-crud.js";
 import { verifyDataModelContracts, verifyDataModelFunctions } from "./data-model-contracts.js";
 

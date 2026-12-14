@@ -7,10 +7,10 @@ import {
 } from "relkit/contracts";
 import type { RegistrationPlan } from "relkit/graph";
 import type { RuntimeManifest } from "relkit/runtime-hono";
-import normalizeOrderId from "../../../examples/commerce/src/routes/transforms/orders/normalize-id.transform.ts";
-import orderAuth from "../../../examples/commerce/src/routes/middleware/order-auth.middleware.ts";
-import { POST as exportOrdersRoute } from "../../../examples/commerce/src/routes/orders/export/route.ts";
-import ordersRoutes from "../../../examples/commerce/src/routes/orders/route.ts";
+import { normalizeId as normalizeOrderId } from "../../../examples/commerce/src/routes/transforms/orders/normalize-id.transform.ts";
+import { orderAuth } from "../../../examples/commerce/src/routes/middleware/order-auth.middleware.ts";
+import { routes as exportRoutes } from "../../../examples/commerce/src/routes/orders/export/route.ts";
+import { routes as ordersRoutes } from "../../../examples/commerce/src/routes/orders/route.ts";
 
 /**
  * Binds native route handlers without registering service-internal functions as HTTP handlers.
@@ -34,7 +34,7 @@ export function commerceHttpManifest(plan: RegistrationPlan): RuntimeManifest {
     },
     functions: {},
     routes: {
-      "orders.export": { handler: exportOrdersRoute.handler },
+      "orders.export": { handler: exportRoutes.POST.handler },
       // The generated manifest binds every route descriptor; this one carries a response option.
       "route.post.orders": ordersRoutes.POST,
     },

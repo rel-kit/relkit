@@ -2,10 +2,8 @@
 import { defineFunction } from "relkit/functions";
 import { authorizationInput, authorizationOutput } from "../../../platform/schemas.js";
 
-const authorizeOrder = defineFunction({
+export const authorizeOrder = defineFunction({
   input: authorizationInput,
   output: authorizationOutput,
   handler: async (input) => ({ allowed: input.authorization.startsWith("Bearer ") }),
 });
-
-export default authorizeOrder;

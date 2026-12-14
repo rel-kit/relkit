@@ -99,14 +99,15 @@ export type SesAdapter = ProviderAdapter<
 
 /**
  * Sends the emails of an entry of `providers` through Amazon SES API v2, with requests the adapter
- * signs itself. It reads `SES_REGION`, `SES_ACCESS_KEY_ID` and `SES_SECRET_ACCESS_KEY` unless
- * options name them, and never the AWS credential chain.
+ * signs itself. It reads `SES_REGION`, `SES_ACCESS_KEY_ID` and `SES_SECRET_ACCESS_KEY`, each first
+ * prefixed with the entry's key (`<KEY>_SES_REGION`) except for the entry `default`, unless options
+ * name them, and never the AWS credential chain.
  *
  * @example
  * ```ts
  * import { defineApp, defineEnv } from "relkit/config";
  * import { ses } from "@relkit/ses";
- * export default defineApp({ env: defineEnv({}), providers: { email: ses({ region: "eu-west-1" }) } });
+ * export default defineApp({ env: defineEnv({}), providers: { email: { default: ses({ region: "eu-west-1" }) } } });
  * ```
  * @category Integrations
  * @experimental Emails are Labs and can change in any release.
@@ -166,7 +167,7 @@ function assertOptions(options: SesOptions): void {
       if (field === undefined && key === "sessionToken") continue;
       if (!isSecret(field))
         throw new TypeError(
-          `SES credentials.${key} must be a secret binding, such as env.secret("SES_${key === "accessKeyId" ? "ACCESS_KEY_ID" : key === "secretAccessKey" ? "SECRET_ACCESS_KEY" : "SESSION_TOKEN"}")`,
+          `SES credentials.${key} must be a secret binding, such as envVar.secret("SES_${key === "accessKeyId" ? "ACCESS_KEY_ID" : key === "secretAccessKey" ? "SECRET_ACCESS_KEY" : "SESSION_TOKEN"}")`,
         );
     }
   }

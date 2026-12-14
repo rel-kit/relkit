@@ -20,6 +20,11 @@ export const migrateHelp = command(
         "string",
         "Client contract (client-contract.json) used to name api properties for hook keys",
       ),
+      option(
+        "accept-identity-change",
+        "boolean",
+        "Also rename IDs and event keys that stored data is keyed by",
+      ),
     ],
     commands: [
       command(

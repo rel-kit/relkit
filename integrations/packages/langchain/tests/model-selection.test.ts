@@ -10,7 +10,7 @@ import {
   parseModelProviderConfigurationEffect,
   resolveModelSelector,
   resolveModelSelectorEffect,
-} from "relkit/agents/model-selection";
+} from "relkit/agents/adapter";
 import { s } from "relkit/schema";
 
 const configuration = parseModelProviderConfiguration({

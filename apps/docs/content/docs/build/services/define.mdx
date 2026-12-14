@@ -50,8 +50,9 @@ bun run relkit add function send-receipt --service orders
 
 | Result or flag            | Does                                                                |
 | ------------------------- | ------------------------------------------------------------------- |
-| Creates                   | `functions/send-receipt.function.ts`, shared as `sendReceipt`.      |
-| ID                        | `orders.send-receipt`. Takes and returns a string `value`. No test. |
+| Creates                   | `functions/send-receipt.function.ts`, `export const sendReceipt`.   |
+| ID                        | `orders.sendReceipt`; `orders.send-receipt` in a service with maps. |
+| Body                      | Takes and returns a string `value`. No test.                        |
 | `--internal`              | Keeps it out of the service.                                        |
 | `--create-service orders` | Use instead of `--service` when the service is new.                 |
 
@@ -60,36 +61,52 @@ All flags: [CLI reference](/docs/api/cli#relkit-add-function-name).
 ## 2. Select public members [#select-public-members]
 
 <include
-  source="examples/commerce/src/services/orders/service.ts#members"
+  source="apps/docs/examples/names/orders/service.ts"
   lang="ts"
   meta='title="src/services/orders/service.ts"'
 >
-  /_snippets/source/examples/commerce/src/services/orders/service--members.ts
+  /_snippets/source/apps/docs/examples/names/orders/service.ts
 </include>
 
-| Map         | Holds                        |
+| List        | Holds                        |
 | ----------- | ---------------------------- |
 | `functions` | Callable functions.          |
 | `events`    | Event contracts, no handler. |
 | `tasks`     | The domain's tasks.          |
 | `jobs`      | The domain's jobs.           |
 
-All optional. Callers write `orders.createOrder`, with no map name. A member is the original
-descriptor.
+All optional. Each entry is a name, `<service>.<word>`, of the service's own descriptor. No
+imports. A wrong name is a type error after the first `bun run check`.
+[Names and IDs](/docs/build/services/naming-and-discovery#names-and-ids).
+
+A list service has no members. Routes, `dependencies` and the handle name the function instead:
+`"orders.createOrder"`.
 
 ## 3. Use another domain's service [#use-another-domains-service]
 
-```ts illustrative="true" title="src/services/billing/functions/charge.function.ts"
-import { defineFunction } from "relkit/functions";
-import orders from "@app/services/orders/service.js";
+List the other service's name under `dependencies`. No import:
 
-const charge = defineFunction({
-  dependencies: { functions: { getOrder: orders.getOrder } },
-  handler: async (input, context) => {
-    const order = await context.functions.getOrder({ orderId: "order-1" });
-  },
-});
-```
+<include
+  source="apps/docs/examples/names/orders/functions/create-order.function.ts#dependencies"
+  lang="ts"
+  meta='title="src/services/orders/functions/create-order.function.ts"'
+>
+  /_snippets/source/apps/docs/examples/names/orders/functions/create-order.function--dependencies.ts
+</include>
+
+`billing.charge` works because `billing` lists it:
+
+<include
+  source="apps/docs/examples/names/billing/service.ts"
+  lang="ts"
+  meta='title="src/services/billing/service.ts"'
+>
+  /_snippets/source/apps/docs/examples/names/billing/service.ts
+</include>
+
+A name `billing` does not list fails check with
+[`RELKIT_DEPENDENCY_PRIVATE`](/docs/errors/relkit-dependency-private). `functions: ["billing"]`
+takes all it lists. More: [Context](/docs/concepts/context#call-another-service).
 
 ## Verify [#verify-the-boundary]
 
@@ -117,6 +134,7 @@ bun test tests/unit/orders.function.test.ts
 - Across domains, import the service, never a private file. Inside a domain, import its modules
   directly, never its own `service.ts`.
   [Import rules](/docs/build/services/naming-and-discovery#import-rules).
-- Browser calls need a [route](/docs/build/routes/define).
+- Browser calls need a [route](/docs/build/routes/define). `relkit add route` refuses a list
+  service for now.
 
 <include>/_snippets/generated/related/docs-build-services-define.mdx</include>

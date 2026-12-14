@@ -82,9 +82,14 @@ const authEnvironmentEffect = Effect.fn("Scaffold.authEnvironment")(function* (
 ) {
   yield* builder.dependencyEffect("@relkit/better-auth");
   yield* builder.dependencyEffect("better-auth");
-  yield* ensureEnvironmentEffect(builder, "BETTER_AUTH_SECRET", "env.secret()");
+  yield* ensureEnvironmentEffect(builder, "BETTER_AUTH_SECRET", "envVar.secret()");
   // Both are required: the server refuses to start without them, with RELKIT_ENVIRONMENT_INVALID.
-  yield* ensureEnvironmentEffect(builder, "BETTER_AUTH_URL", "env.url()", "http://127.0.0.1:3000");
+  yield* ensureEnvironmentEffect(
+    builder,
+    "BETTER_AUTH_URL",
+    "envVar.url()",
+    "http://127.0.0.1:3000",
+  );
   yield* builder.warningEffect(
     "auth-secret-required",
     "Populate BETTER_AUTH_SECRET with a strong secret and BETTER_AUTH_URL with the server's URL before starting auth.",

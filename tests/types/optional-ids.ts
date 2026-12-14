@@ -95,11 +95,9 @@ void optionalToolId;
 void optionalAgentId;
 
 defineApp({ env: defineEnv({}) });
-// @ts-expect-error event IDs are mandatory
+// An event, bucket or cache in a name-form service takes its ID from its file (design D1).
 defineEvent({ version: 1, input: input });
-// @ts-expect-error job names are mandatory
+// A job without a name takes its word as its name (TJ-044, design D12).
 defineJob({ task });
-// @ts-expect-error bucket IDs are mandatory
 defineBucket({ visibility: "private" });
-// @ts-expect-error cache IDs are mandatory
 defineCache({ key: input, value: output });

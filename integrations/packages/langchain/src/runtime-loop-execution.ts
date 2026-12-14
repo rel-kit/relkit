@@ -3,7 +3,7 @@
  * Public wrappers own Effect interruption; state helpers use the same signal.
  */
 import { frameworkTrace } from "relkit/invocation";
-import type { AgentCapturePolicy } from "relkit/agents/observability";
+import type { AgentCapturePolicy } from "relkit/agents/adapter";
 import { AgentRuntimeError } from "./runtime-errors.js";
 import { createLoopTelemetry } from "./runtime-loop-telemetry.js";
 import { createNativeAgent, StructuredOutputParsingError } from "./runtime-native-agent.js";

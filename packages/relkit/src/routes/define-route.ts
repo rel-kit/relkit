@@ -1,6 +1,8 @@
 import type { FunctionRefAny } from "../functions/index.js";
 import { Effect } from "effect";
-import type { HttpRequestMapping } from "./http-dsl.types.js";
+import type { HttpRouteRequest } from "./http-dsl.types.js";
+import type { DependencyNameValidation } from "../functions/dependency-names.types.js";
+import type { DeclaredClientList } from "./declared-clients.types.js";
 import type {
   DefinedRoute,
   DefineRouteOptions,
@@ -8,6 +10,7 @@ import type {
   RawHttpHandler,
   RawRouteOptions,
   RouteDescriptor,
+  RouteOverrideCheck,
 } from "./route.types.js";
 import { prepareRouteValue } from "./route-definition.js";
 import {
@@ -22,7 +25,7 @@ export type * from "./route.types.js";
 const defineRouteOperation = Effect.fn("routes.route.define")(
   (
     options:
-      | FunctionRouteOptions<string, FunctionRefAny, HttpRequestMapping | undefined>
+      | FunctionRouteOptions<string, FunctionRefAny, HttpRouteRequest | undefined>
       | RawRouteOptions<string>,
   ) =>
     measureRoute(
@@ -43,14 +46,17 @@ const defineRouteOperation = Effect.fn("routes.route.define")(
 export function defineRouteEffect<
   const Id extends string,
   const Target extends FunctionRefAny | undefined = undefined,
-  const Request extends HttpRequestMapping | undefined = undefined,
+  const Request extends HttpRouteRequest | undefined = undefined,
   const Handler extends RawHttpHandler = RawHttpHandler,
+  const Dependencies extends DeclaredClientList | undefined = undefined,
 >(
-  options: DefineRouteOptions<Id, Target, Request, Handler>,
-): Effect.Effect<DefinedRoute<Id, Target, Request, Handler>, RouteOperationError>;
+  options: DefineRouteOptions<Id, Target, Request, Handler, Dependencies> &
+    DependencyNameValidation<NoInfer<Dependencies>> &
+    RouteOverrideCheck<NoInfer<Target>, NoInfer<Request>>,
+): Effect.Effect<DefinedRoute<Id, Target, Request, Handler, Dependencies>, RouteOperationError>;
 export function defineRouteEffect(
   options:
-    | FunctionRouteOptions<string, FunctionRefAny, HttpRequestMapping | undefined>
+    | FunctionRouteOptions<string, FunctionRefAny, HttpRouteRequest | undefined>
     | RawRouteOptions<string>,
 ): Effect.Effect<RouteDescriptor<string>, RouteOperationError> {
   return defineRouteOperation(options);
@@ -90,14 +96,17 @@ export function defineRouteEffect(
 export function defineRoute<
   const Id extends string,
   const Target extends FunctionRefAny | undefined = undefined,
-  const Request extends HttpRequestMapping | undefined = undefined,
+  const Request extends HttpRouteRequest | undefined = undefined,
   const Handler extends RawHttpHandler = RawHttpHandler,
+  const Dependencies extends DeclaredClientList | undefined = undefined,
 >(
-  options: DefineRouteOptions<Id, Target, Request, Handler>,
-): DefinedRoute<Id, Target, Request, Handler>;
+  options: DefineRouteOptions<Id, Target, Request, Handler, Dependencies> &
+    DependencyNameValidation<NoInfer<Dependencies>> &
+    RouteOverrideCheck<NoInfer<Target>, NoInfer<Request>>,
+): DefinedRoute<Id, Target, Request, Handler, Dependencies>;
 export function defineRoute(
   options:
-    | FunctionRouteOptions<string, FunctionRefAny, HttpRequestMapping | undefined>
+    | FunctionRouteOptions<string, FunctionRefAny, HttpRouteRequest | undefined>
     | RawRouteOptions<string>,
 ): RouteDescriptor<string> {
   return runRouteSync(defineRouteOperation(options));

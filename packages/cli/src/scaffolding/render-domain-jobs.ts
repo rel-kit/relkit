@@ -15,10 +15,11 @@ import {
   addPublicMemberEffect,
   assertAvailableId,
   domainArtifact,
-  sourceModule,
   type DomainTarget,
 } from "./domain-planning.js";
+import { usage } from "./domain-artifact.js";
 import { PlanBuilder } from "./plan-builder.js";
+import { referenceName } from "./scaffold-names.js";
 import { registerEffect } from "./render-domain-register.js";
 import { ensureProviderProfileEffect } from "./provider-planning.js";
 import { taskJobSource, taskSource } from "./render-domain-sources.js";
@@ -53,17 +54,20 @@ export const renderJobEffect = Effect.fn("Scaffold.renderJob")(
     const profile = yield* ensureProviderProfileEffect(builder, "job", {
       requested: request.profile,
     });
-    const artifact = domainArtifact(target, request.name, "jobs", "job", "job");
-    assertAvailableId(builder, artifact.id);
+    // A job keeps its own ID in every service form and takes its `name` without one, so the
+    // scaffold writes the full stored ID.
+    const artifact = domainArtifact(target, request.name, "jobs", "job", "job", "dotted");
+    assertAvailableId(builder, artifact);
+    const sameName = builder.artifacts.find(
+      (other) => other.kind === "job" && other.binding === artifact.binding,
+    );
+    if (sameName !== undefined)
+      usage(
+        `The job ${sameName.id ?? sameName.binding} already has the name ${artifact.binding}. A job's name is its word and unique across the application: choose another word.`,
+      );
     yield* builder.createEffect(
       artifact.path,
-      taskJobSource(
-        artifact,
-        taskTarget,
-        sourceModule(taskTarget.path),
-        profile,
-        target.domain.identifier,
-      ),
+      taskJobSource(artifact, referenceName(target.domain, taskTarget), profile),
     );
     yield* registerEffect(builder, target, "job", artifact);
     yield* addPublicMemberEffect(builder, target, "jobs", artifact, artifact.path);
@@ -90,7 +94,7 @@ export const renderTaskEffect = Effect.fn("Scaffold.renderTask")(
     GeneratorFileSystem
   > {
     const artifact = domainArtifact(target, request.name, "tasks", "task", "task");
-    assertAvailableId(builder, artifact.id);
+    assertAvailableId(builder, artifact);
     yield* builder.createEffect(
       artifact.path,
       taskSource(artifact, request.version, request.execution),
@@ -133,10 +137,18 @@ export function renderTask(
 }
 
 function taskJobTarget(builder: PlanBuilder, target: DomainTarget, requested: string) {
+  // An ID-less task has no static ID, so `<service>.<word>` is matched by its word.
+  const word = [target.domain.fileStem, target.domain.identifier]
+    .map((service) => `${service}.`)
+    .reduce(
+      (value, prefix) => (value.startsWith(prefix) ? value.slice(prefix.length) : value),
+      requested,
+    );
   return builder.artifacts.find(
     (item) =>
       item.domain === target.domain.fileStem &&
       item.kind === "task" &&
-      [item.id, item.binding, item.path.split("/").at(-1)?.split(".")[0]].includes(requested),
+      (item.id === requested ||
+        [item.binding, item.path.split("/").at(-1)?.split(".")[0]].includes(word)),
   );
 }

@@ -2,4 +2,4 @@
 import { defineDatabase } from "relkit/database";
 import { authEntities } from "./entities/auth.entities.js";
 
-export default defineDatabase({ entities: { ...authEntities } });
+export const database = defineDatabase({ entities: { ...authEntities } });

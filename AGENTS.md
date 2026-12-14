@@ -68,11 +68,23 @@ contracts and explicitly imported configuration/provider fragments live in
 `src/platform`. Application descriptors use plain TypeScript and public RelKit
 APIs, without requiring Effect imports.
 
+Each descriptor is a named export under its word and is named `<service>.<word>`,
+such as `export const createOrder` in `orders/functions/create-order.function.ts`
+for `orders.createOrder`. Descriptors refer to each other by that name and never
+import another descriptor: `dependencies: { functions: ["billing.charge"] }`, a
+route file's `export const routes = defineRoutes({ GET: "orders.getOrder" })`, a
+job's `task`, a tool's `target` and an agent's `tools`. A handler raises a
+declared error with `context.fail("orders.notFound", data)`. `relkit.config.ts`
+groups `providers` by category (`ai`, `jobs`, `email`), a feature selects its
+entry with `connection`, variables use `envVar`, and `check` takes levels
+(`"off"`, `"warn"`, `"error"`).
+
 Existing flat `src/<name>/service.ts` applications remain supported; add preserves
 their detected layout and empty projects default to grouped. Never mix service
 roots, nest boundaries, or create an aggregate `src/services/service.ts`.
-Cross-service and route imports use the destination's public `service.ts`;
-Platform cannot import services or Routes. Helpers do not independently create
+References go by name; an import that crosses a service or comes from a route
+goes through the destination's public `service.ts`. Platform cannot import
+services or Routes. Helpers do not independently create
 domains. Preserve logical IDs, exposure, policies, and durable versions during
 source-only moves. Optional `relkit migrate layout` previews before `--write`;
 `--rollback <receipt>` restores only matching owned bytes. Check, typecheck, and
@@ -182,6 +194,15 @@ marked **Advisory** have no check.
   if those files exist. Git ignores `repos/*`, so use `rg --no-ignore` when
   searching there; direct file reads continue to work. Do not edit or install in
   `repos/effect`.
+- **Advisory:** Before a task's box is ticked, check every TypeScript file it
+  changed, in its final state, with the traits server's `check_traits` against
+  `.agents/traits`.
+- **Advisory:** Each OpenSpec phase ends with the `effect-reviewer` agent
+  (`.claude/agents/effect-reviewer.md`, Opus or Sonnet) reviewing the phase's
+  diff. It is never the session that wrote the code, and it edits nothing.
+- **Advisory:** Where a trait, the use-effect skill and existing RelKit code
+  disagree, the nearest `AGENTS.md` wins, then the skill; record the case under
+  "Decided" in the change's `tasks.md`.
 
 <!-- CODEGRAPH_START -->
 

@@ -100,7 +100,7 @@ const renderTemplatedEffect = Effect.fn("Scaffold.renderTemplated")(function* (
   const shape = KINDS[kind];
   yield* prepareTemplateProjectEffect(builder, kind);
   const artifact: DomainArtifact = domainArtifact(target, request.name, shape.folder, kind);
-  yield* domainTry(() => assertAvailableId(builder, artifact.id));
+  yield* domainTry(() => assertAvailableId(builder, artifact));
   const name = yield* domainTry(
     () => normalizeArtifactName(request.template ?? request.name).fileStem,
   );

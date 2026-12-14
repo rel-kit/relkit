@@ -44,22 +44,32 @@ native fields beside the portable ones. Every option: [LangChain adapter](/docs/
 
 ## 3. Bind models through profiles [#bind-models-through-profiles]
 
-```ts illustrative="true" title="relkit.config.ts"
-import { defineApp } from "relkit/config";
-import { langchainModel } from "@relkit/langchain";
-import env from "@app/platform/env.js";
+Each entry of `providers.ai` binds one model:
 
-export default defineApp({
-  env,
-  providers: { default: langchainModel({ model: "openai:gpt-5" }) },
-});
-```
+<include
+  source="apps/docs/examples/names/app.config.ts#providers"
+  lang="ts"
+  meta='title="relkit.config.ts"'
+>
+  /_snippets/source/apps/docs/examples/names/app.config--providers.ts
+</include>
 
-| `model` on the agent   | Uses                                                      |
-| ---------------------- | --------------------------------------------------------- |
-| Omitted                | The `default` profile.                                    |
-| `"default"`            | That profile. Rebind it to move every agent that uses it. |
-| `"default:gpt-5-mini"` | The profile's provider, with another model name.          |
+The agent names its entry with `connection`:
+
+<include
+  source="apps/docs/examples/names/orders/agents/assistant.agent.ts#connection"
+  lang="ts"
+  meta='title="src/services/orders/agents/assistant.agent.ts"'
+>
+  /_snippets/source/apps/docs/examples/names/orders/agents/assistant.agent--connection.ts
+</include>
+
+| On the agent                               | Runs on                                                                            |
+| ------------------------------------------ | ---------------------------------------------------------------------------------- |
+| `connection: "smart"`                      | The model `smart` binds. Rebind it to move every agent on it.                      |
+| `connection: "smart", model: "gpt-5-mini"` | `smart`'s provider, with another model name.                                       |
+| No `connection`                            | `default`, else the only entry. Two, none `default`: `RELKIT_CONNECTION_REQUIRED`. |
+| A model object in `langchain({ model })`   | That model. No `connection` beside it: a type error.                               |
 
 AI SDK agents bind with `aiSdkModel` from `@relkit/ai-sdk`. Each adapter reads its own SDK's model
 IDs.

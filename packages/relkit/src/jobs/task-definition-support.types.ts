@@ -9,7 +9,8 @@ import type {
   TaskStreamSchemas,
 } from "./task-core.types.js";
 
-/** Handler receives validated input and scoped context, then returns output or a declared failure. */
+/** Handler receives validated input and scoped context, then returns output or a declared failure.
+ * `Extra` adds to the context, such as `fail` for errors listed by name. */
 export type TaskHandler<
   InputSchema extends StandardSchemaV1,
   OutputSchema extends StandardSchemaV1,
@@ -18,9 +19,10 @@ export type TaskHandler<
   Errors extends readonly ErrorDescriptorAny[],
   ProgressSchema extends StandardSchemaV1 | undefined,
   Streams extends TaskStreamSchemas,
+  Extra extends object = {},
 > = (
   input: InferOutput<InputSchema>,
-  context: TaskContext<Execution, Dependencies, ProgressSchema, Streams>,
+  context: TaskContext<Execution, Dependencies, ProgressSchema, Streams> & Extra,
 ) => MaybePromise<TaskHandlerResult<InferInput<OutputSchema>, Errors>>;
 
 /** Allowed output and declared failure forms returned by a task handler. */

@@ -18,6 +18,7 @@ import {
   type DomainTarget,
 } from "./domain-planning.js";
 import { PlanBuilder } from "./plan-builder.js";
+import { referenceName } from "./scaffold-names.js";
 import { agentSource, toolSource } from "./render-ai-sources.js";
 import { renderFunctionEffect, type RenderedArtifact } from "./render-domain.js";
 
@@ -47,13 +48,12 @@ export const renderToolEffect = Effect.fn("Scaffold.renderTool")(
         ? resolveArtifact(builder, target, "function", request.target)
         : yield* renderFunctionEffect(builder, target, request.target);
     const artifact = domainArtifact(target, request.name, "tools", "tool", "tool");
-    assertAvailableId(builder, artifact.id);
+    assertAvailableId(builder, artifact);
     yield* builder.createEffect(
       artifact.path,
       toolSource(
         artifact,
-        functionTarget,
-        sourceModule(functionTarget.path),
+        referenceName(target.domain, functionTarget),
         request.sideEffect,
         request.approval,
       ),
@@ -88,7 +88,7 @@ export const renderAgentEffect = Effect.fn("Scaffold.renderAgent")(
     GeneratorFileSystem
   > {
     const artifact = domainArtifact(target, request.name, "agents", "agent", "agent");
-    assertAvailableId(builder, artifact.id);
+    assertAvailableId(builder, artifact);
     for (const dependency of [
       "@relkit/langchain",
       "@langchain/core",
@@ -110,14 +110,9 @@ export const renderAgentEffect = Effect.fn("Scaffold.renderAgent")(
         );
       }
     }
-    const tools = request.tools.map((value) => {
-      const tool = resolveArtifact(builder, target, "tool", value);
-      return {
-        binding: tool.binding,
-        module: sourceModule(tool.path),
-        exportKind: tool.exportKind,
-      };
-    });
+    const tools = request.tools.map((value) =>
+      referenceName(target.domain, resolveArtifact(builder, target, "tool", value)),
+    );
     const instructions = request.prompt
       ? promptInstructions(builder, target, request.prompt)
       : { text: request.instructions! };

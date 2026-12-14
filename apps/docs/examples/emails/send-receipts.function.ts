@@ -1,7 +1,6 @@
 /** Sends one receipt per order in one provider call. */
 import { defineFunction } from "relkit/functions";
 import { z } from "zod";
-import orderReceipt from "./order-receipt.email.js";
 
 const order = z.object({
   customerEmail: z.string(),
@@ -9,14 +8,13 @@ const order = z.object({
   orderId: z.string(),
 });
 
-export default defineFunction({
-  id: "orders.send-receipts",
+export const sendReceipts = defineFunction({
   input: z.object({ orders: z.array(order).max(100) }),
   output: z.object({ failed: z.array(z.string()) }),
-  dependencies: { emails: { orderReceipt } },
+  dependencies: { emails: ["orders.receipt"] },
   handler: async ({ orders }, context) => {
     // #region batch
-    const results = await context.emails.orderReceipt.sendBatch(
+    const results = await context.emails.orders.receipt.sendBatch(
       orders.map((order) => ({
         to: order.customerEmail,
         input: { customerName: order.customerName, orderId: order.orderId, totalCents: 0 },

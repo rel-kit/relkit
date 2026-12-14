@@ -1,0 +1,474 @@
+---
+title: Upgrade to RelKit 1.3
+description: Upgrade an app from RelKit 1.2 to 1.3, where services, dependencies, routes and references use names, descriptors are named exports and an id is one word; relkit migrate rewrites the older forms.
+type: upgrade
+since: 1.3.0
+sidebar:
+  label: "1.3"
+  icon: arrow-up-circle
+---
+
+1.3 names every descriptor `<service>.<word>`. Older forms still work and warn. `relkit migrate`
+rewrites them.
+
+## Who must act [#who-must-act]
+
+Nobody must. `relkit check` warns on each older form at the level of `check.deprecated`, default
+`"warn"`. To clear the warnings, run the migration. The running app prints nothing.
+
+## Run the migration [#run-relkit-migrate]
+
+Commit your work first. `relkit migrate --write` skips a file with uncommitted changes.
+
+```sh title="Terminal"
+bun add relkit@1.3
+bun add -d @relkit/cli@1.3
+bunx relkit migrate
+bunx relkit migrate --write
+bun run check
+```
+
+`relkit migrate` lists each file it would change, each stored ID whose spelling changes, and each
+place you fix by hand. `--write` applies it. One run is enough: the rules run again over their own
+result until nothing changes. Run `bun run check` next, then `bun run typecheck`: the generated
+types are stale until `check` runs.
+
+## Deprecated forms [#deprecated-forms]
+
+The rules run in this order: `check-levels`, `service-name-lists`, `id-word`, `named-exports`,
+`dependencies-by-name`, `context-fail`, `route-map`, `references-by-name`, `task-job`, `env-var`,
+`handle-paths`, `provider-categories`, `test-fakes`, `agent-connection`, `event-keys`,
+`agents-adapter-import`.
+
+### `check` takes levels [#check-levels]
+
+Rule `check-levels`. `true` and `false` still work.
+
+`relkit migrate` rewrites it: `true` is `"warn"`, `false` is `"off"`. Code:
+`RELKIT_DEPRECATED_CHECK_BOOLEAN`.
+
+<Diff lang="ts" old={`check: { unusedErrors: true }`} new={`check: { unusedErrors: "warn" }`} />
+
+Every rule: [check levels](/docs/operate/cli/check#check-levels).
+
+### Services list members by name [#service-name-lists]
+
+Rule `service-name-lists`.
+
+`relkit migrate` moves each service to the name form, whole. Code:
+`RELKIT_DEPRECATED_SERVICE_MEMBER_MAPS`.
+
+<Diff
+  lang="ts"
+  old={`export default defineService({ functions: { createOrder }, tasks: { exportOrders } });`}
+  new={`export const orders = defineService({
+  functions: ["orders.createOrder"],
+  tasks: ["orders.exportOrders"],
+});`}
+/>
+
+| The rule                                                                     | Does                                                                                             |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Function, constants, prompt, email, PDF                                      | Stored ID becomes the name: `orders.create-order` → `orders.createOrder`. Listed in the preview. |
+| Task, job, event, event function, cache, bucket, channel, error, agent, tool | Keeps its stored ID. A member without `id` gets its current ID as `id`.                          |
+| A function keyed apart from its file                                         | Gets the key as `id` and export name, so its name and client path stay.                          |
+| Handle paths such as `relkit.tasks.orders.<key>`                             | Rewritten to the word where the key differs. Computed paths are listed.                          |
+| A service a route or another file reads by member                            | Keeps its maps, with a finding that names the file.                                              |
+
+A service that `defineServiceRoutes` uses moves once [`route-map`](#route-map) rewrites its routes,
+in the same run. One whose `orders.createOrder` another file reads stays a map service.
+[What a migration keeps and moves](/docs/build/services/naming-and-discovery#what-a-migration-keeps).
+
+### An `id` is one word [#id-word]
+
+Rule `id-word`.
+
+In a name-form service, `relkit migrate` rewrites each `id` that has `-`, `_` or `.`. Code:
+`RELKIT_ID_FORMAT`, level `check.idFormat`.
+
+<Diff
+  lang="ts"
+  old={`defineCache({ id: "orders.prices", key, value })`}
+  new={`defineCache({ key, value })`}
+/>
+
+| `id`                                               | The rule                                        |
+| -------------------------------------------------- | ----------------------------------------------- |
+| The file's word already gives it                   | Removes it.                                     |
+| The word gives the same stored ID                  | Writes the word.                                |
+| A function, constants, prompt, email or PDF        | Writes the word. Nothing stored is keyed by it. |
+| Dotted, any other kind: `id: "orders.rate-limits"` | Keeps it and lists it.                          |
+
+`relkit migrate --accept-identity-change` writes the word there too, and prints what is no longer
+reached: a cache's entries, a bucket's objects, a task's runs. Jobs and services with member maps
+are left alone.
+
+### Descriptors are named exports [#named-exports]
+
+Rule `named-exports`.
+
+`relkit migrate` rewrites the export and every import of it in the app and its tests. Codes:
+`RELKIT_EXPORT_DEFAULT`, `RELKIT_EXPORT_NAME`.
+
+<Diff
+  lang="ts"
+  old={`const createOrder = defineFunction({ … });
+export default createOrder;`}
+  new={`export const createOrder = defineFunction({ … });`}
+/>
+
+An import keeps its local name: `import createOrder from` becomes `import { createOrder } from`.
+Where the export's name decides the stored ID, the rule writes that name as `id`, so no ID moves.
+`relkit.config.ts` and email and PDF templates keep `export default`.
+
+### Dependencies are named [#dependencies-by-name]
+
+Rule `dependencies-by-name`.
+
+`relkit migrate` turns each definition's maps into lists of names. Code:
+`RELKIT_DEPRECATED_DEPENDENCY_IMPORTS`.
+
+<Diff
+  lang="ts"
+  old={`import { prices } from "../cache/prices.cache.js";
+
+export const getPrice = defineFunction({
+  dependencies: { cache: { prices } },
+  handler: async (input, context) => {
+    const max = context.constants.maxItems;
+    return context.cache.prices.get(input);
+  },
+});`}
+  new={`export const getPrice = defineFunction({
+  dependencies: { cache: ["orders.prices"], constants: ["orders.limits"] },
+  handler: async (input, context) => {
+    const max = context.constants.orders.limits.maxItems;
+    return context.cache.orders.prices.get(input);
+  },
+});`}
+/>
+
+| The rule                                | Does                                                                                                                            |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Maps                                    | Become lists: `cache: { prices }` → `cache: ["orders.prices"]`. The imports go.                                                 |
+| Handler paths                           | Gain the service: `context.cache.prices` → `context.cache.orders.prices`. A destructured `{ cache }` too.                       |
+| `context.database`                      | Adds `databases: ["database"]`.                                                                                                 |
+| Constants and prompts the handler reads | Listed: `context.constants.maxItems` → `context.constants.orders.limits.maxItems`.                                              |
+| `clients` of `invokeFunction` in tests  | By kind, service and name, inline or in a local `const`: `{ cache: { orders: { prices: fake } } }`. Calls it leaves are listed. |
+| A definition it cannot follow           | Keeps its maps, with a finding.                                                                                                 |
+
+It cannot follow a context passed on whole, a computed path, a destructuring pattern, an entry that
+is not an imported descriptor of the project, or a constant key two descriptors define.
+
+In the list form nothing is ambient: the default database, constants and prompts are on `context`
+only when listed. Maps work for one minor release; the running app prints nothing.
+[Context](/docs/concepts/context).
+
+### Errors are raised with `context.fail` [#context-fail]
+
+Rule `context-fail`.
+
+`relkit migrate` lists each declared error by name and raises it with `context.fail`. Code:
+`RELKIT_DEPRECATED_ERROR_INSTANCES`.
+
+<Diff
+  lang="ts"
+  old={`import { orderNotFound } from "../errors/order-not-found.error.js";
+
+export const getOrder = defineFunction({
+  errors: [orderNotFound],
+  handler: async ({ orderId }) => {
+    throw new orderNotFound({ orderId });
+  },
+});`}
+  new={`export const getOrder = defineFunction({
+  errors: ["orders.notFound"],
+  handler: async ({ orderId }, context) => {
+    throw context.fail("orders.notFound", { orderId });
+  },
+});`}
+/>
+
+| The rule                                                      | Does                                                              |
+| ------------------------------------------------------------- | ----------------------------------------------------------------- |
+| A thrown or returned `new X(...)`, a returned `fail(X, data)` | Becomes `context.fail(name, data)`, thrown or returned as before. |
+| `errors`                                                      | Lists every imported entry by name.                               |
+| A handler with no context parameter                           | Gains one. Unused imports go.                                     |
+| A destructured context, an unnamed error, any other use       | Stays, with a finding.                                            |
+
+It reads only the handler itself, and only `src/`. The error's code stays its stored ID.
+[Errors](/docs/concepts/errors).
+
+### Routes are one map [#route-map]
+
+Rule `route-map`.
+
+`relkit migrate` writes each route file as one `routes` map of function names. Code:
+`RELKIT_DEPRECATED_ROUTE_EXPORTS`.
+
+<Diff
+  lang="ts"
+  old={`export default defineServiceRoutes(orders, {
+  GET: "searchOrders",
+  POST: { member: "createOrder", successStatus: 201 },
+});`}
+  new={`export const routes = defineRoutes({
+  GET: "orders.searchOrders",
+  POST: { target: "orders.createOrder", successStatus: 201 },
+});`}
+/>
+
+| The rule                                               | Does                                                          |
+| ------------------------------------------------------ | ------------------------------------------------------------- |
+| `defineServiceRoutes(service, map)`                    | Becomes `defineRoutes` with names.                            |
+| `export const METHOD = defineRoute(...)`, every export | Moves into one map. Comments move with their entry.           |
+| Any other export in the file                           | The whole file stays, with a finding.                         |
+| `id` equal to the derived route ID                     | Removed. Any other `id` stays. Every route ID stays the same. |
+| A raw handler that reads `orders.exportOrders`         | Gains `dependencies` and a `relkit` parameter. Else a note.   |
+| `defineRouteEffect`, `defineServiceRoutesEffect`       | Listed. Rewrite them with `defineRoutesEffect` by hand.       |
+
+A raw handler may list what it calls in `dependencies`, as middleware may.
+`getRelkit()` still works there. [Define a route](/docs/build/routes/define),
+[raw handlers](/docs/build/routes/raw-handlers#declare-dependencies).
+
+### References are names [#references-by-name]
+
+Rule `references-by-name`.
+
+`relkit migrate` writes a name where an imported descriptor was. Code:
+`RELKIT_DEPRECATED_REFERENCE_IMPORTS`.
+
+<Diff
+  lang="ts"
+  old={`import { exportOrders } from "../tasks/export-orders.task.js";
+
+export const exportOrdersJob = defineJob({ name: "exportOrders", task: exportOrders });`}
+  new={`export const exportOrdersJob = defineJob({ name: "exportOrders", task: "orders.exportOrders" });`}
+/>
+
+| Reference                                                 | Becomes                                                          |
+| --------------------------------------------------------- | ---------------------------------------------------------------- |
+| A job's `task`                                            | The task's name.                                                 |
+| A tool's `target`, an agent's `tools`                     | The function's and the tools' names.                             |
+| `fn.asTool({ id, … })`                                    | `defineTool({ target: "<name>", id, … })`. Without `id`: listed. |
+| `rateLimit.store: { ref: { kind: "cache", id } }`         | The cache's name, such as `"orders.rateLimits"`.                 |
+| `http.transform(normalizeId, source)`                     | `http.transform("<name>", source)`.                              |
+| Outside `src`, or in a `src` file a test imports directly | Listed. A name resolves only once the app starts.                |
+
+An event function's `event` written as a stored ID, such as `"orders.order-created"`, warns
+`RELKIT_DEPRECATED_EVENT_ID`. Write the event's name, `"orders.orderCreated"`, by hand.
+[Tools](/docs/build/agents/tools), [jobs](/docs/build/jobs/define).
+
+### A task configures its job [#task-job]
+
+Rule `task-job`. No code: a job file still works.
+
+A task takes `job`, with the options a job file takes besides `name`, `id` and `task`.
+`relkit migrate` folds a job file into its task when the job is the one the task makes: its name is the task's export name and
+its id is the task's ID. The file goes. The job keeps its name and durable ID, so its runs and
+schedules stay.
+
+<Diff
+  lang="ts"
+  old={`// jobs/cleanup.job.ts
+export const cleanupJob = defineJob({
+  name: "cleanup",
+  id: "orders.cleanup",
+  task: "orders.cleanup",
+  schedules: [{ id: "dailyCleanup", cron: "0 0 * * *", input: {} }],
+});`}
+  new={`// tasks/cleanup.task.ts
+export const cleanup = defineTask({
+  // ...
+  job: { schedules: [{ id: "dailyCleanup", cron: "0 0 * * *", input: {} }] },
+});`}
+/>
+
+| The job file                                        | Does                       |
+| --------------------------------------------------- | -------------------------- |
+| Name and id equal the task's export name and ID     | Folds into the task. Goes. |
+| Another name or id, another job for the task        | Stays, with the reason.    |
+| Listed in a `jobs` list, imported, or other options | Stays, with the reason.    |
+
+A job file needs no `name`: it defaults to its word, the last segment of `id` or the file name.
+
+### `env` is `envVar` [#env-var]
+
+Rule `env-var`.
+
+`relkit/config` exports the builder as `envVar`. `env` is the same builder and still works.
+`relkit migrate` rewrites the import and drops an `env as` alias. Code: `RELKIT_DEPRECATED_ENV_BUILDER`.
+
+<Diff
+  lang="ts"
+  old={`import { defineEnv, env as envFactory } from "relkit/config";
+export const env = defineEnv({ DATABASE_URL: envFactory.string() });`}
+  new={`import { defineEnv, envVar } from "relkit/config";
+export const env = defineEnv({ DATABASE_URL: envVar.string() });`}
+/>
+
+### The handle nests every kind [#handle-paths]
+
+Rule `handle-paths`.
+
+The handle nests caches, buckets, channels and agents by service and name, as it does functions.
+The key by stored ID still works. `relkit migrate` rewrites each read. Code:
+`RELKIT_DEPRECATED_HANDLE_KEYS`.
+
+<Diff
+  lang="ts"
+  old={`await relkit.agents["orders.order-support"]({ message });`}
+  new={`await relkit.agents.orders.orderSupport({ message });`}
+/>
+
+### Providers are grouped by category [#provider-categories]
+
+Rule `provider-categories`.
+
+`providers` groups its entries by category: `ai` for models, `jobs` for job services and `email` for
+email services. Each entry keeps its key, so its stored name, its `connection` values and its
+variables stay. The flat map still works. `relkit migrate` moves each entry into its category. Code:
+`RELKIT_DEPRECATED_PROVIDER_MAP`.
+
+<Diff
+  lang="ts"
+  old={`providers: { default: inngest(), email: resend() },`}
+  new={`providers: { jobs: { default: inngest() }, email: { email: resend() } },`}
+/>
+
+### Tests name entries [#test-fakes]
+
+Rule `test-fakes`.
+
+`createTestApplication` names entries as the configuration does. `fakes: "all"` gives every entry
+its fake; `replace` replaces one, keyed by configuration key and entry, with the category under
+`providers`. Read a fake at `app.fakes.<key>.<entry>`. `resourceProviders` and the capability-keyed
+`providers` still work. `relkit migrate` rewrites them. Code: `RELKIT_DEPRECATED_TEST_PROVIDERS`.
+
+<Diff
+  lang="ts"
+  old={`await createTestApplication(config, {
+  resourceProviders: "fake",
+  providers: { bucket: { assets }, realtime: { default: channels } },
+});`}
+  new={`await createTestApplication(config, {
+  fakes: "all",
+  replace: { storage: { assets }, cache: { default: channels } },
+});`}
+/>
+
+### An agent names its entry with `connection` [#agent-connection]
+
+Rule `agent-connection`.
+
+An agent names its `providers.ai` entry with `connection`. `model` beside it is a model name that
+replaces the one the entry binds, on the entry's provider. A string `model` alone still works. A
+model object in the adapter's options is unchanged. `relkit migrate` rewrites the string. Code:
+`RELKIT_DEPRECATED_AGENT_MODEL`.
+
+<Diff
+  lang="ts"
+  old={`defineAgent({ runtime: langchain(), model: "smart:gpt-5-mini", ...options });`}
+  new={`defineAgent({ runtime: langchain(), connection: "smart", model: "gpt-5-mini", ...options });`}
+/>
+
+### Invented keys are camelCase [#event-keys]
+
+Rule `event-keys`.
+
+`relkit check` reports an entry key, a channel event key and a schedule ID with `-`, `_` or `.`
+as `RELKIT_ID_FORMAT`, at the level of `check.idFormat`. Each keeps working. `relkit migrate`
+never renames an entry key or a schedule ID, because data is stored under them. It renames an
+event key only with `--accept-identity-change`, in the channel, every `trigger` and every
+`useChannel` handler; listeners on the earlier key stop receiving it.
+
+<Diff
+  lang="ts"
+  old={`events: { "status.changed": orderStatus }`}
+  new={`events: { statusChanged: orderStatus }`}
+/>
+
+### Agent integration APIs come from `relkit/agents/adapter` [#agents-adapter-import]
+
+Rule `agents-adapter-import`.
+
+`relkit/agents/adapter` exports what the per-file agent paths exported. Each path re-exports the
+same values from it and works until RelKit 2.0. `relkit migrate` rewrites each import. Code:
+`RELKIT_DEPRECATED_AGENT_SUBPATHS`.
+
+<Diff
+  lang="ts"
+  old={`import { observeAgent } from "relkit/agents/agent-telemetry";
+import { approveApproval } from "relkit/agents/approval";`}
+  new={`import { approveApproval, observeAgent } from "relkit/agents/adapter";`}
+/>
+
+The rule rewrites imports, `export … from`, `import()` calls and `import("…")` types. It merges
+the file's named imports of the adapter into one value import and one `import type`. It covers
+these paths under `relkit/agents/`:
+
+`agent-client`, `agent-telemetry`, `agent-validation`, `agent-validation-schema`,
+`agent-validation-value`, `approval`, `capture-policy`, `client-contract-schema.types`,
+`define-agent-error`, `define-agent-limits`, `define-agent-support`, `generated-function`,
+`model-selection`, `observability`, `runtime-events`, `state.types`.
+
+In an app, import each name from `relkit/agents` when it exports it, else from
+`relkit/agents/adapter`. The adapter is for agent integrations.
+
+### Unused paths are deprecated [#deprecated-paths]
+
+No product code imports these paths. They still work; none is removed. No rule and no replacement.
+
+| Path                                         |
+| -------------------------------------------- |
+| `relkit/agents/capture`                      |
+| `relkit/agents/state-control-requests.types` |
+| `relkit/agents/state-provider.types`         |
+| `relkit/agents/state-receipts.types`         |
+| `relkit/agents/state-thread-requests.types`  |
+| `relkit/agents/thread-transition`            |
+| `relkit/config/resolution`                   |
+| `relkit/functions/descriptor-factory`        |
+| `relkit/observability/local`                 |
+| `relkit/observability/local/queue`           |
+
+Every deprecated path: [All public APIs](/docs/api/public#deprecated).
+
+## New [#new]
+
+| Change                                                                                                                                                            | Where                                                                    |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `relkit rename <kind> <old> <new>`                                                                                                                                | [Rename a descriptor](/docs/build/services/naming-and-discovery#rename)  |
+| `id` optional in a name-form service                                                                                                                              | [Names and IDs](/docs/build/services/naming-and-discovery#names-and-ids) |
+| `RELKIT_CONVENTION_NAME`, `RELKIT_NAME_COLLISION`, `RELKIT_IDENTITY_MOVED`                                                                                        | [Error codes](/docs/errors)                                              |
+| `relkit add service` writes a list service                                                                                                                        | [Define a service](/docs/build/services/define)                          |
+| `dependencies` lists names; whole-service entries                                                                                                                 | [Context](/docs/concepts/context)                                        |
+| `RELKIT_DEPENDENCY_PRIVATE`, `RELKIT_DEPENDENCY_CYCLE`                                                                                                            | [Context](/docs/concepts/context#check)                                  |
+| `RELKIT_DEPENDENCY_UNUSED`, `RELKIT_HANDLE_IN_HANDLER`                                                                                                            | [Check levels](/docs/operate/cli/check#check-levels)                     |
+| `dependencies` on middleware and raw routes                                                                                                                       | [Raw handlers](/docs/build/routes/raw-handlers#declare-dependencies)     |
+| `dependencies` on a channel guard; the guard runs before every frame                                                                                              | [Access control](/docs/build/realtime/access#call-services-in-the-guard) |
+| `RELKIT_HANDLE_UNDECLARED`, `check.handleOutsideStartup`, off by default                                                                                          | [Check levels](/docs/operate/cli/check#check-levels)                     |
+| `invokeFunction` takes `clients` by name                                                                                                                          | [Testing](/docs/operate/testing#fake-clients)                            |
+| `relkit rename` renames list entries and handler paths                                                                                                            | [Rename a descriptor](/docs/build/services/naming-and-discovery#rename)  |
+| `relkit rename` renames route targets, references, `errors`, `context.fail` names and `dependencies` of middleware, raw routes and channels; new kind `transform` | [Rename a descriptor](/docs/build/services/naming-and-discovery#rename)  |
+| `http.override`: map some input fields, infer the rest                                                                                                            | [Map request input](/docs/build/routes/requests#override)                |
+| A job's `name` defaults to its word                                                                                                                               | [Define tasks and jobs](/docs/build/jobs/define#expose-a-job)            |
+| A `providers` entry other than `default` reads `<KEY>_<NAME>`, then `<NAME>`; two entries of one adapter without options no longer fail                           | [Variables](/docs/concepts/application#variables)                        |
+| `RELKIT_CONNECTION_REQUIRED`: two or more entries can serve a feature, none is `default`, none named. It was `RELKIT_PROVIDER_PROFILE_UNKNOWN`                    | [Pick an entry](/docs/concepts/application#connection)                   |
+
+## Verify [#verify]
+
+```sh title="Terminal"
+bun run check
+bun run typecheck
+bun run test
+```
+
+Each exits with code `0`. A warning left over names its file and the hand fix.
+
+## Related tasks
+
+- [Versioning and upgrades](/docs/versioning): what a minor release keeps.
+- [1.0](/guides/upgrade/relkit-1-0): the last release with a guide.
+
+<include>/_snippets/generated/related/guides-upgrade-relkit-1-3.mdx</include>

@@ -72,18 +72,21 @@ export type ResendAdapter = ProviderAdapter<
   EmailExtras<never>;
 
 /**
- * Sends the emails of an entry of `providers` through Resend. It reads `RESEND_API_KEY` unless
- * `apiKey` names another variable, whatever the entry's key.
+ * Sends the emails of an entry of `providers` through Resend. It reads `<KEY>_RESEND_API_KEY`,
+ * then `RESEND_API_KEY`, `<KEY>` being the entry's key; the entry `default` reads
+ * `RESEND_API_KEY` only. `apiKey` names another variable instead.
  *
  * @example
  * ```ts
- * import { defineApp, defineEnv, env } from "relkit/config";
+ * import { defineApp, defineEnv, envVar } from "relkit/config";
  * import { resend } from "@relkit/resend";
  * export default defineApp({
  *   env: defineEnv({}),
  *   providers: {
- *     email: resend({ from: "Acme <hello@acme.dev>" }),
- *     news: resend({ apiKey: env.secret("NEWS_RESEND_API_KEY") }),
+ *     email: {
+ *       default: resend({ from: "Acme <hello@acme.dev>" }),
+ *       news: resend({ apiKey: envVar.secret("NEWS_KEY") }),
+ *     },
  *   },
  * });
  * ```
@@ -119,7 +122,7 @@ function assertOptions(options: ResendOptions): void {
     (!isBindingValueRef(key) || key.type !== "secret-string" || !key.sensitive)
   )
     throw new TypeError(
-      'Resend apiKey must be a secret binding, such as env.secret("RESEND_API_KEY")',
+      'Resend apiKey must be a secret binding, such as envVar.secret("RESEND_API_KEY")',
     );
   if (
     options.from !== undefined &&

@@ -2,8 +2,7 @@
 import { defineFunction } from "relkit/functions";
 import { z } from "zod";
 
-export default defineFunction({
-  id: "orders.quote-order",
+export const quoteOrder = defineFunction({
   input: z.object({
     sku: z.string().min(1),
     quantity: z.number().int().positive(),

@@ -1,3 +1,4 @@
+import { createUnboundIdentity } from "../invocation/index.js";
 import {
   createDescriptorBaseEffect,
   deepFreezeEffect,
@@ -101,7 +102,11 @@ export const defineBucketEffect = Effect.fn("bucket.define")(
           allowedContentTypes = Object.freeze(types);
         }
         const base = yield* Effect.mapError(
-          createDescriptorBaseEffect("bucket", options.id, options),
+          createDescriptorBaseEffect(
+            "bucket",
+            (options.id ?? createUnboundIdentity()) as Id,
+            options,
+          ),
           bucketValidationError,
         );
         return (yield* deepFreezeEffect({

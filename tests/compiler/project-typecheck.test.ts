@@ -108,7 +108,10 @@ test("route assertions outside rootDir still reject invalid exports", async () =
             'import { defineRoute } from "relkit/routes";\nexport const GET = defineRoute({ handler: () => new Response("ok") });\n',
           );
           await writeChecks(root, ["src/routes/route.ts"], generatedDirectory);
-          expect(await typecheckProject(root, generatedDirectory)).toEqual([]);
+          // The route works; `relkit check` only reports defineRoute as deprecated (design D8).
+          expect(
+            (await typecheckProject(root, generatedDirectory)).map(({ code }) => code),
+          ).toEqual(["RELKIT_DEPRECATED_ROUTE_EXPORTS"]);
           await writeFile(route, 'export const GET = "not a route";\n');
           const diagnostics = await typecheckProject(root, generatedDirectory);
           expect(diagnostics).toContainEqual(expect.objectContaining({ code: "TS2344" }));

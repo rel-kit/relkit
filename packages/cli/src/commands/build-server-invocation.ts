@@ -121,6 +121,8 @@ function relkitHandle() {
     const refs = (kind, nodes) => Object.fromEntries((nodes ?? []).map((node) => [node.id, { ref: { kind, id: node.id } }]));
     return createRuntimeHandle({
       services: runtimeManifest.services ?? {},
+      // Descriptors by stored ID, for the names a list service lists.
+      named: { functions: runtimeManifest.functions ?? {}, events: runtimeManifest.events ?? {}, tasks: runtimeManifest.tasks ?? {}, jobs: runtimeManifest.jobs ?? {} },
       invoke: (functionId, input, call) => invokeHttp({ functionId, input, source: "system", ...(call?.principal === undefined ? {} : { principal: call.principal }) }),
       ...(authRuntime?.resolveAccess === undefined ? {} : { resolveAccess: authRuntime.resolveAccess }),
       descriptors: { channels: runtimeManifest.channels ?? {}, agents: runtimeManifest.agents ?? {}, cache: refs("cache", plan.caches), buckets: refs("bucket", plan.buckets) },

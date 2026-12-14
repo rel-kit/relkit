@@ -1,10 +1,13 @@
 /** Exercises maintained grouped commerce sources through the native acceptance boundary. */
 import { describe, expect, test } from "bun:test";
 import { Effect } from "effect";
-import orderSupport from "../../../examples/commerce/src/services/orders/agents/order-support.agent.ts";
-import getOrderTool from "../../../examples/commerce/src/services/orders/tools/lookup-order.tool.ts";
-import cancelOrderTool from "../../../examples/commerce/src/services/orders/tools/cancel-order.tool.ts";
+import { orderSupport } from "../../../examples/commerce/src/services/orders/agents/order-support.agent.ts";
+import { lookupOrder as getOrderTool } from "../../../examples/commerce/src/services/orders/tools/lookup-order.tool.ts";
+import { cancelOrder as cancelOrderTool } from "../../../examples/commerce/src/services/orders/tools/cancel-order.tool.ts";
 import { createTestAgent } from "../../../integrations/packages/langchain/dist/testing/agents.js";
+
+// The agent and tools name their tools and functions; commerce's generated manifest binds the names.
+await import("../../../examples/commerce/.relkit/generated/runtime.manifest.ts");
 
 const runSupportAgent = () =>
   Effect.runPromise(

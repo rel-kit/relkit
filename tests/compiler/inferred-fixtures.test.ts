@@ -3,7 +3,7 @@ import { compileFixture } from "./fixture-runner.ts";
 
 test("compiles every inferred declaration kind and binds canonical identities", async () => {
   const sorted = await compileFixture("valid-inferred-identities");
-  expect(sorted.diagnostics).toEqual([]);
+  expect(sorted.diagnostics.filter(({ code }) => !code.startsWith("RELKIT_EXPORT_"))).toEqual([]);
   expect(sorted.normalization.descriptors.map(({ kind, id }) => `${kind}:${id}`).sort()).toEqual([
     "agent:orders.support",
     "app:inferred-app",

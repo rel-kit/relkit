@@ -4,7 +4,7 @@ import { s } from "relkit/schema";
 import { z } from "zod";
 import { User } from "@app/services/database/entities/user.entity.js";
 
-export default defineFunction({
+export const listUsers = defineFunction({
   input: z.object({ domain: z.string() }),
   output: s.array(User.schema.row.pick("id", "email", "active")),
   handler: ({ domain }, context) => context.database.users.byEmailDomain(domain),

@@ -19,17 +19,15 @@ const application = await createTestApplication(config, {
   env: { DATABASE_PATH: resolve(stateRoot, "commerce.sqlite") },
   // The Inngest job service needs its address to start; no test triggers a job.
   bindingValues: { INNGEST_BASE_URL: "http://127.0.0.1:8288" },
-  providers: {
-    bucket: {
+  replace: {
+    storage: {
       assets,
       receipts: createTestBucketFake({ bucketId: "receipts" }),
     },
     cache: {
       requests: createTestCacheFake({ cacheId: "requests" }),
       timeline: createTestCacheFake({ cacheId: "timeline" }),
-    },
-    realtime: { default: createTestRealtimeProvider(resolve(stateRoot, "realtime")) },
-    "agent-state": {
+      default: createTestRealtimeProvider(resolve(stateRoot, "realtime")),
       agents: createTestAgentStateProvider(resolve(stateRoot, "agent-state")),
     },
   },

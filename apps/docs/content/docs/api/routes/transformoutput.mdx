@@ -15,11 +15,9 @@ Import from `relkit/routes`. The [subpath index](/docs/api/routes) lists the oth
 ## Signature
 
 ```ts
-type TransformOutput<T> = T extends { readonly schema: infer Schema }
-  ? Schema extends StandardSchemaV1
-    ? InferOutput<Schema>
-    : unknown
-  : unknown;
+type TransformOutput<T> = T extends string
+  ? SchemaOutput<import("../functions/reference-names.types.js").TransformOfName<T>>
+  : SchemaOutput<T>;
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/routes/http-dsl.types.ts#L46)

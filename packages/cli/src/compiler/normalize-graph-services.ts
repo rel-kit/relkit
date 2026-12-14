@@ -1,4 +1,5 @@
 import { clean } from "./normalize-graph-utils.js";
+import { serviceListMembers } from "./normalize-service-lists.js";
 import { isRecord, refId } from "./normalize-utils.js";
 import type { NormalizationWork, NormalizedDescriptor } from "./normalize-types.js";
 
@@ -14,7 +15,7 @@ export function serviceNodeData(
   descriptor: NormalizedDescriptor,
   work: NormalizationWork,
 ): Record<string, unknown> {
-  const entries = serviceEntries(value, descriptor);
+  const entries = serviceEntries(value, descriptor, work);
   const functions = entries.flatMap(([name, target]) =>
     isRecord(target) && target.ref?.kind === "function" && refId(target) !== undefined
       ? [{ name, functionId: refId(target)! }]
@@ -53,20 +54,24 @@ export function serviceNodeData(
  * Selects service member entries with stable function identities.
  * @param value - Declared metadata inspected without coercion.
  * @param descriptor - Normalized descriptor whose identity and metadata are inspected.
+ * @param work - Normalization state that resolves a list service's names.
  * @returns Service names paired with their stable public function members.
  */
 export function serviceEntries(
   value: Record<string, unknown>,
   descriptor: NormalizedDescriptor,
+  work: Pick<NormalizationWork, "descriptors">,
 ): readonly [string, unknown][] {
   const positions = new Map(
     (descriptor.facts?.serviceMembers ?? []).map(({ member, position }) => [member, position]),
   );
-  return Object.entries(value).sort(
+  const mapped = Object.entries(value).sort(
     ([left], [right]) =>
       (positions.get(left) ?? Number.MAX_SAFE_INTEGER) -
         (positions.get(right) ?? Number.MAX_SAFE_INTEGER) || left.localeCompare(right),
   );
+  // A list service's names give the same entries, keyed by word, in list order.
+  return [...mapped, ...serviceListMembers(value, work)];
 }
 
 /**

@@ -1,5 +1,6 @@
 /** Maps GET requests to `orders.trackShipment`. */
-import { defineRoute } from "relkit/routes";
-import orders from "@app/services/orders/service.js";
+import { defineRoutes } from "relkit/routes";
 
-export const GET = defineRoute({ target: orders.trackShipment });
+export const routes = defineRoutes({
+  GET: "orders.trackShipment",
+});

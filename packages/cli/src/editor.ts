@@ -1,7 +1,17 @@
+/**
+ * RelKit's tsserver plugin (design D19): route findings, template names, and names from
+ * `Relkit.Names` (definition, rename, file-rename edits, deprecation warnings and the stale-registry
+ * note, installed by `editor-hooks.ts`). It wraps the host's language service and adds no error the
+ * compiler would not give, so a project type-checks the same without it.
+ */
 import type ts from "./typescript-parser.js";
 import { routeSourceFindings, routeModuleFindings } from "./compiler/editor.js";
+import { addNameHooks } from "./editor-hooks.js";
+import { HOST, relkitOrHost } from "./editor-project.js";
+import { useEditorTypeScript } from "./editor-typescript.js";
+import { nameDefinition } from "./editor-names.js";
 import { templateDefinition, templateNameFixes, type TemplateFiles } from "./editor-templates.js";
-import type { EditorModules } from "./editor.types.js";
+import type { EditorHookContext, EditorLog, EditorModules } from "./editor.types.js";
 
 const ROUTE_DIAGNOSTIC = 99001;
 
@@ -13,6 +23,7 @@ const ROUTE_DIAGNOSTIC = 99001;
  */
 export default function initialize(modules: EditorModules): ts.server.PluginModule {
   const typescript = modules.typescript;
+  useEditorTypeScript(typescript);
   return {
     /** Adds RelKit findings and fixes while forwarding all other host methods.
      * @param info - Host language service and plugin context.
@@ -20,35 +31,78 @@ export default function initialize(modules: EditorModules): ts.server.PluginModu
      */
     create(info) {
       const service = info.languageService;
-      // The host LanguageService contract consists of methods. Fill its own method
-      // keys before overriding the two hooks, preserving `this` on forwarded calls.
-      // Keys stay enumerable so plugins chained after this one can wrap it with spread.
-      const proxy = Object.create(null) as ts.LanguageService;
-      for (const key of Object.keys(service) as (keyof ts.LanguageService)[]) {
-        Object.defineProperty(proxy, key, {
-          value: (...args: unknown[]) =>
-            (service[key] as (...args: unknown[]) => unknown).apply(service, args),
-          writable: true,
-          enumerable: true,
-          configurable: true,
-        });
-      }
-      /** Reads current host snapshots and appends route findings.
-       * @param file - Source file requested by the editor.
-       * @returns Host diagnostics followed by RelKit diagnostics, or just host results
-       * when the file or current program is unavailable.
-       */
-      proxy.getSemanticDiagnostics = (file) => {
-        const diagnostics = service.getSemanticDiagnostics(file);
+      const files = templateFiles(typescript, info);
+      const context: EditorHookContext = {
+        typescript,
+        service,
+        proxy: forwardingProxy(service),
+        project: { root: files.root, modifiedTime: times(typescript, info) },
+        log: editorLog(info),
+      };
+      installRouteDiagnostics(context);
+      installDefinition(context, files);
+      installTemplateFixes(context, files);
+      addNameHooks(context);
+      return context.proxy;
+    },
+  };
+}
+
+/**
+ * A proxy whose every method forwards to the host's language service.
+ * @param service - The host's language service.
+ * @returns The proxy, whose methods the installers replace.
+ */
+function forwardingProxy(service: ts.LanguageService): ts.LanguageService {
+  // The host LanguageService contract consists of methods. Fill its own method keys before
+  // overriding the hooks, preserving `this` on forwarded calls. Keys stay enumerable so plugins
+  // chained after this one can wrap it with spread.
+  const proxy = Object.create(null) as ts.LanguageService;
+  for (const key of Object.keys(service) as (keyof ts.LanguageService)[]) {
+    Object.defineProperty(proxy, key, {
+      value: (...args: unknown[]) =>
+        (service[key] as (...args: unknown[]) => unknown).apply(service, args),
+      writable: true,
+      enumerable: true,
+      configurable: true,
+    });
+  }
+  return proxy;
+}
+
+/**
+ * Writes to tsserver's log, where the host has one.
+ * @param info - Host language service and plugin context.
+ * @returns A writer; a no-op without a logger.
+ */
+function editorLog(info: ts.server.PluginCreateInfo): EditorLog {
+  // Plugin hosts other than tsserver may leave out the project and its service.
+  const project = info.project as ts.server.Project | undefined;
+  const logger = project?.projectService?.logger;
+  return (message) => logger?.info(message);
+}
+
+/**
+ * Appends route findings to the host's semantic diagnostics.
+ * @param context - The hook context.
+ */
+function installRouteDiagnostics({ typescript, service, proxy, log }: EditorHookContext): void {
+  proxy.getSemanticDiagnostics = (file) => {
+    const diagnostics = service.getSemanticDiagnostics(file);
+    return relkitOrHost(
+      log,
+      "getSemanticDiagnostics",
+      () => {
         const program = service.getProgram();
         const source = program?.getSourceFile(file);
         if (!program || !source) return diagnostics;
+        const findings = [
+          ...routeSourceFindings(source, typescript),
+          ...routeModuleFindings(program, source, typescript),
+        ];
         return [
           ...diagnostics,
-          ...[
-            ...routeSourceFindings(source, typescript),
-            ...routeModuleFindings(program, source, typescript),
-          ].map(({ node, message }) => ({
+          ...findings.map(({ node, message }) => ({
             file: source,
             start: node.getStart(source),
             length: node.getWidth(source),
@@ -58,33 +112,76 @@ export default function initialize(modules: EditorModules): ts.server.PluginModu
             messageText: message,
           })),
         ];
-      };
-      const files = templateFiles(typescript, info);
-      /** Follows a template name or a `TemplateProps` id before the host's own definitions.
-       * @param file - Source file requested by the editor.
-       * @param position - The caret.
-       * @returns The template or descriptor, else the host's definitions.
-       */
-      proxy.getDefinitionAndBoundSpan = (file, position) => {
+      },
+      () => diagnostics,
+    );
+  };
+}
+
+/**
+ * Follows a template name, a `TemplateProps` id or a name before the host's definitions.
+ * @param context - The hook context.
+ * @param files - The project's template files.
+ */
+function installDefinition(
+  { typescript, service, proxy, log }: EditorHookContext,
+  files: TemplateFiles,
+): void {
+  proxy.getDefinitionAndBoundSpan = (file, position) =>
+    relkitOrHost(
+      log,
+      "getDefinitionAndBoundSpan",
+      () => {
         const program = service.getProgram();
-        const found =
-          program === undefined
-            ? undefined
-            : templateDefinition(typescript, program, file, position, files);
-        return found ?? service.getDefinitionAndBoundSpan(file, position);
-      };
-      /** Adds a fix per registered template to the host's fixes for an unknown name.
-       * @returns The host's fixes followed by the template fixes.
-       */
-      proxy.getCodeFixesAtPosition = (file, start, end, codes, format, preferences) => {
-        const fixes = service.getCodeFixesAtPosition(file, start, end, codes, format, preferences);
+        if (program === undefined) return HOST;
+        return (
+          templateDefinition(typescript, program, file, position, files) ??
+          nameDefinition(typescript, program, file, position) ??
+          HOST
+        );
+      },
+      () => service.getDefinitionAndBoundSpan(file, position),
+    );
+}
+
+/**
+ * Adds a fix per registered template to the host's fixes for an unknown name.
+ * @param context - The hook context.
+ * @param files - The project's template files.
+ */
+function installTemplateFixes(
+  { typescript, service, proxy, log }: EditorHookContext,
+  files: TemplateFiles,
+): void {
+  proxy.getCodeFixesAtPosition = (file, start, end, codes, format, preferences) => {
+    const fixes = service.getCodeFixesAtPosition(file, start, end, codes, format, preferences);
+    return relkitOrHost(
+      log,
+      "getCodeFixesAtPosition",
+      () => {
         const program = service.getProgram();
         if (program === undefined) return fixes;
         return [...fixes, ...templateNameFixes(typescript, program, file, start, files)];
-      };
-      return proxy;
-    },
+      },
+      () => fixes,
+    );
   };
+}
+
+/**
+ * Reads file modification times through tsserver's host, else the file system.
+ * @param typescript - The editor's TypeScript, whose `sys` reads the file system.
+ * @param info - Host language service and plugin context.
+ * @returns A reader that answers undefined where no time is known.
+ */
+function times(
+  typescript: typeof ts,
+  info: ts.server.PluginCreateInfo,
+): (path: string) => Date | undefined {
+  // Plugin hosts other than tsserver may leave out the server host.
+  const host = info.serverHost as ts.server.ServerHost | undefined;
+  const read = host?.getModifiedTime?.bind(host) ?? typescript.sys.getModifiedTime;
+  return (path) => read?.(path);
 }
 
 /** Reads the project's template files through the host, at the project's root.

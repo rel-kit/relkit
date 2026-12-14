@@ -43,7 +43,7 @@ for (const node of [false, true])
     const config = await readFile(join(root, "relkit.config.ts"), "utf8");
     expect(config).toContain('import { sqlite } from "relkit/database";');
     expect(config).toContain(
-      'database: { "default": sqlite({ path: "./.relkit/state/app.sqlite" }) }',
+      'database: { default: sqlite({ path: "./.relkit/state/app.sqlite" }) }',
     );
     expect(await readFile(join(root, "src/services/database/service.ts"), "utf8")).toContain(
       "defineDatabase",
@@ -93,7 +93,7 @@ test("postgres installs @relkit/postgres only and reuses an existing entry; a di
   await add(root, ["database", "--driver", "postgres", "--no-install"]);
   const config = await readFile(join(root, "relkit.config.ts"), "utf8");
   expect(config).toContain('import { postgres } from "@relkit/postgres";');
-  expect(config).toContain('database: { "default": postgres() }');
+  expect(config).toContain("database: { default: postgres() }");
   const manifest = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
   expect(Object.keys(manifest.dependencies)).toContain("@relkit/postgres");
   expect(
@@ -119,7 +119,7 @@ test("mysql installs @relkit/mysql only, writes the entry and lists MYSQL_URL", 
   await add(root, ["database", "--driver", "mysql", "--no-install"]);
   const config = await readFile(join(root, "relkit.config.ts"), "utf8");
   expect(config).toContain('import { mysql } from "@relkit/mysql";');
-  expect(config).toContain('database: { "default": mysql() }');
+  expect(config).toContain("database: { default: mysql() }");
   const manifest = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
   expect(Object.keys(manifest.dependencies)).toContain("@relkit/mysql");
   expect(
@@ -133,7 +133,7 @@ test("mongo installs @relkit/mongodb only, writes the entry and lists MONGO_URL"
   await add(root, ["database", "--driver", "mongo", "--no-install"]);
   const config = await readFile(join(root, "relkit.config.ts"), "utf8");
   expect(config).toContain('import { mongo } from "@relkit/mongodb";');
-  expect(config).toContain('database: { "default": mongo() }');
+  expect(config).toContain("database: { default: mongo() }");
   const manifest = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
   expect(Object.keys(manifest.dependencies)).toContain("@relkit/mongodb");
   expect(

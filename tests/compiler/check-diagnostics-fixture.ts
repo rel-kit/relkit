@@ -16,6 +16,15 @@ export const PROJECT_COMPILERS = {
   "7": join(repository, "package.json"),
 } as const;
 
+/**
+ * Deprecations read from syntax, which the fixture's routes and tools use on purpose. They do not
+ * depend on the compiler version and are pinned in route-reference-deprecations.test.ts.
+ */
+const SYNTAX_DEPRECATIONS = new Set([
+  "RELKIT_DEPRECATED_ROUTE_EXPORTS",
+  "RELKIT_DEPRECATED_REFERENCE_IMPORTS",
+]);
+
 /** One diagnostic as the tests pin it. */
 export interface PinnedDiagnostic {
   readonly code: string;
@@ -48,7 +57,8 @@ export async function checkFixture(
     const diagnostics = await typecheckProject(root);
     const byFile = new Map<string, PinnedDiagnostic[]>();
     for (const { code, file, line, column, message, suggestion } of diagnostics) {
-      if (!code.startsWith("RELKIT_") || file === undefined) continue;
+      if (!code.startsWith("RELKIT_") || file === undefined || SYNTAX_DEPRECATIONS.has(code))
+        continue;
       const entries = byFile.get(file) ?? [];
       byFile.set(file, entries);
       entries.push({

@@ -4,7 +4,7 @@ import { defineDatabase } from "relkit/database";
 import { createTestDatabase, invokeFunction } from "@relkit/testing";
 import { User } from "@app/services/database/entities/user.entity.js";
 import { Membership } from "@app/services/database/entities/membership.entity.js";
-import registerMember from "@app/services/users/functions/register-member.function.js";
+import { registerMember } from "@app/services/users/functions/register-member.function.js";
 
 for (const failMembership of [false, true]) {
   test(

@@ -56,6 +56,12 @@ describe("event functions", () => {
     expect(isEventFunctionDescriptor(defined)).toBe(true);
   });
 
+  test("an omitted id stays unbound until the compiler stores <service>.<word> (design D1)", () => {
+    const descriptor = defineEventFunction({ event: "orders.created" as never, handler: () => {} });
+    expect(descriptor.id.startsWith("unbound.")).toBe(true);
+    expect(isEventFunctionDescriptor(descriptor)).toBe(true);
+  });
+
   test.each([
     [null, "must be an object"],
     [

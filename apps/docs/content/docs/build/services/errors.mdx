@@ -24,16 +24,16 @@ Creates `src/services/orders/errors/receipt-rejected.error.ts` with `{ message: 
 `retry: "never"`. Swap in your own fields:
 
 <include
-  source="examples/commerce/src/services/orders/errors/order-not-found.error.ts"
+  source="apps/docs/examples/names/orders/errors/not-found.error.ts"
   lang="ts"
-  meta='title="src/services/orders/errors/order-not-found.error.ts"'
+  meta='title="src/services/orders/errors/not-found.error.ts"'
 >
-  /_snippets/source/examples/commerce/src/services/orders/errors/order-not-found.error.ts
+  /_snippets/source/apps/docs/examples/names/orders/errors/not-found.error.ts
 </include>
 
 | Field         | Does                                                                           |
 | ------------- | ------------------------------------------------------------------------------ |
-| `id`          | Stable code callers branch on.                                                 |
+| `id`          | One word. The code callers branch on is the name: `orders.notFound`.           |
 | `data`        | Schema of the data sent with the error.                                        |
 | `message`     | Text for people, built from `data`.                                            |
 | `http.status` | Status on a route. `500` when left out.                                        |
@@ -44,14 +44,14 @@ What each field means: [Errors](/docs/concepts/errors). All flags:
 
 ## 2. Return the error from a function [#return-the-error]
 
-List it in `errors`. Return it from the handler:
+List it in `errors` by name. Return `context.fail` from the handler:
 
 <include
-  source="examples/commerce/src/services/orders/functions/get-order.function.ts#declared-error"
+  source="apps/docs/examples/names/orders/functions/get-order.function.ts#context-fail"
   lang="ts"
   meta='title="src/services/orders/functions/get-order.function.ts"'
 >
-  /_snippets/source/examples/commerce/src/services/orders/functions/get-order.function--declared-error.ts
+  /_snippets/source/apps/docs/examples/names/orders/functions/get-order.function--context-fail.ts
 </include>
 
 ## Verify [#verify-the-public-contract]
@@ -63,7 +63,7 @@ bun run check
 curl -i http://localhost:3000/orders/missing
 ```
 
-`check` passes. The endpoint answers `404` with `code: "orders.not-found"` and
+`check` passes. The endpoint answers `404` with `code: "orders.notFound"` and
 `data.orderId`. Full body: [Read an error response](/docs/build/routes/responses#read-an-error-response).
 
 ## Good to know

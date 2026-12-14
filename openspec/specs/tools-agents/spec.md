@@ -107,6 +107,7 @@ The explicitly selected agent testing provider SHALL use supported native LangCh
 - **THEN** the target runs once and deterministic native and RELKIT results, state, events, and traces can be compared
 
 #### Scenario: General testing is installed
+
 - **WHEN** a consumer uses only the general harness
 - **THEN** it does not install the native model stack, while explicit agent-testing fixtures retain deterministic native model evidence
 
@@ -175,6 +176,7 @@ The same agent declaration SHALL support subagents, model inheritance, skills, m
 - **THEN** child execution is correlated under the supplied root thread with isolated native scope and aggregate limits
 
 #### Scenario: Ordinary agent has no DeepAgents feature
+
 - **WHEN** an agent selects no DeepAgents-only capability
 - **THEN** DeepAgents is neither required nor loaded
 
@@ -188,12 +190,89 @@ LangChain/LangGraph/LangSmith execution requirements, DeepAgents, model drivers,
 - **THEN** activation fails before execution and identifies the missing dependency
 
 ### Requirement: Agent state contracts do not install execution
+
 Shared state contracts SHALL remain below native execution implementations. Redis cache/realtime and generic local cache/bucket/jobs SHALL register only selected capabilities and SHALL NOT require agent SDKs. Selected agents SHALL preserve streaming, tools, persistence, state identity, interruption/resume, durable versions, retries and cancellation.
 
 #### Scenario: Cache-only consumer runs
+
 - **WHEN** packed Redis-cache-only and generic local-provider fixtures run without LangChain, LangGraph, LangSmith or DeepAgents
 - **THEN** their selected resources work without attempting agent registration
 
 #### Scenario: Explicit agent resumes persisted work
+
 - **WHEN** an interrupted selected native agent restarts against its supported existing state
 - **THEN** thread/state identity, durable version routing, limits, tool execution and cancellation semantics remain unchanged
+
+### Requirement: A tool names its function
+
+`defineTool` SHALL accept `target` as a function's name and SHALL produce the same tool as `asTool` on
+that function with the same options. Its `id` SHALL be optional, like every descriptor's. `asTool` and an
+imported function as `target` SHALL keep working with a deprecation warning.
+
+#### Scenario: A tool by name
+
+- **WHEN** `tools/lookup-order.tool.ts` exports `lookupOrder = defineTool({ target: "orders.getOrder",
+description, sideEffect: "read", approval: "never" })`
+- **THEN** the tool is named `orders.lookupOrder`, and its schemas, errors and invocation target are
+  those of `orders.getOrder`
+
+#### Scenario: A name that is not a function
+
+- **WHEN** `target` holds a task's name
+- **THEN** type-checking reports one error on the name
+
+### Requirement: An agent names its tools
+
+`defineAgent` SHALL accept `tools` as a list of tool names. A list of imported tools SHALL keep working
+with a deprecation warning.
+
+#### Scenario: Tools by name
+
+- **WHEN** an agent declares `tools: ["orders.lookupOrder", "orders.cancelOrder"]`
+- **THEN** it has the same tools, allowlist and approval rules as with the two tools imported
+
+#### Scenario: An unknown tool
+
+- **WHEN** `tools` holds a name no tool has
+- **THEN** type-checking reports one error on that name
+
+### Requirement: An agent names its model entry with `connection`
+
+`defineAgent` SHALL accept `connection`, a bare entry name of `providers.ai`, under the one selection
+rule, and beside it an optional `model`: a model name that replaces the one the entry binds, on the
+entry's provider. A string `model` without `connection` SHALL keep its earlier meaning, an entry or
+`entry:model`, and SHALL be reported as `RELKIT_DEPRECATED_AGENT_MODEL`. `state` SHALL keep naming the
+agent's `cache` entry.
+
+#### Scenario: An agent names its entry
+
+- **WHEN** `providers.ai` has `smart` and `fast`, and an agent declares `connection: "smart"` and
+  `state: "agents"`
+- **THEN** the agent runs on the model `smart` binds and keeps its threads in the `cache` entry `agents`
+
+#### Scenario: A model override
+
+- **WHEN** `smart` is `aiSdkModel({ model: "openai/gpt-5" })` and an agent declares
+  `connection: "smart", model: "gpt-5-mini"`
+- **THEN** the agent runs `openai/gpt-5-mini` on that entry
+
+#### Scenario: The earlier option
+
+- **WHEN** an agent keeps `model: "default"` or `model: "default:gpt-5-mini"`, without `connection`
+- **THEN** it runs on the same entry and model as before and `relkit check` reports a deprecation that
+  names `connection`
+
+#### Scenario: An entry and a model in one string
+
+- **WHEN** an agent declares `connection: "smart:gpt-5-mini"`
+- **THEN** type-checking reports one error on that string
+
+#### Scenario: A model object
+
+- **WHEN** an agent of `@relkit/langchain` is given a model object in `model`
+- **THEN** it runs as before and nothing is reported
+
+#### Scenario: An entry that is not a model
+
+- **WHEN** `connection` holds the key of a `providers.email` entry
+- **THEN** type-checking reports one error on that string

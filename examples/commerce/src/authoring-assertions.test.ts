@@ -1,6 +1,6 @@
 /** Checks that ordinary receipt helpers remain outside createOrder's explicitly declared RelKit dependency surface. */
 import { strict as assert } from "node:assert";
-import createOrder from "./services/orders/functions/create-order.function.js";
+import { createOrder } from "./services/orders/functions/create-order.function.js";
 import { receiptObjectName } from "@app/platform/receipt-object.js";
 
 /** Keeps ordinary helper calls outside the explicit RelKit dependency surface.

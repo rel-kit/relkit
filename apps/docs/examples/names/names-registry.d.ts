@@ -1,0 +1,84 @@
+/** Stands in for the `Relkit.Names` part of the generated `.relkit/generated/context-registry.d.ts`. */
+declare global {
+  namespace Relkit {
+    namespace Names {
+      interface Functions {
+        "orders.createOrder": (typeof import("./orders/functions/create-order.function.js"))["createOrder"];
+        "orders.getOrder": (typeof import("./orders/functions/get-order.function.js"))["getOrder"];
+        "orders.cancelOrder": (typeof import("./orders/functions/cancel-order.function.js"))["cancelOrder"];
+        "orders.getPrice": (typeof import("./orders/functions/get-price.function.js"))["getPrice"];
+        "orders.authorizeOrder": (typeof import("./orders/functions/authorize-order.function.js"))["authorizeOrder"];
+        "billing.charge": (typeof import("./billing/functions/charge.function.js"))["charge"];
+        "billing.refund": (typeof import("./billing/functions/refund.function.js"))["refund"];
+        // The upgrade guide's example after `relkit migrate`.
+        "orders.priceOrder": (typeof import("../migrate-0-9/src/services/orders/functions/price-order.function.js"))["priceOrder"];
+        "orders.placeOrder": (typeof import("../migrate-0-9/src/services/orders/functions/place-order.function.js"))["placeOrder"];
+        // The agents page's greeting function, which its tool names.
+        "hello.greet": (typeof import("../agents/hello.function.js"))["greet"];
+        // The AI SDK page's refund function, which its tool names.
+        "orders.refund": (typeof import("../agents/ai-sdk/refund-order.function.js"))["refund"];
+      }
+      // The functions a service exposes, which route maps can target.
+      interface PublicFunctions {
+        "orders.createOrder": (typeof import("./orders/functions/create-order.function.js"))["createOrder"];
+        "orders.getOrder": (typeof import("./orders/functions/get-order.function.js"))["getOrder"];
+        "orders.cancelOrder": (typeof import("./orders/functions/cancel-order.function.js"))["cancelOrder"];
+        "orders.getPrice": (typeof import("./orders/functions/get-price.function.js"))["getPrice"];
+        "orders.authorizeOrder": (typeof import("./orders/functions/authorize-order.function.js"))["authorizeOrder"];
+        "billing.charge": (typeof import("./billing/functions/charge.function.js"))["charge"];
+        "billing.refund": (typeof import("./billing/functions/refund.function.js"))["refund"];
+        // The upgrade guide's example after `relkit migrate`.
+        "orders.priceOrder": (typeof import("../migrate-0-9/src/services/orders/functions/price-order.function.js"))["priceOrder"];
+        "orders.placeOrder": (typeof import("../migrate-0-9/src/services/orders/functions/place-order.function.js"))["placeOrder"];
+      }
+      interface Events {
+        "orders.orderCreated": (typeof import("./orders/events/order-created.event.js"))["orderCreated"];
+        "orders.placed": (typeof import("../migrate-0-9/src/services/orders/events/order-placed.event.js"))["placed"];
+        // The events pages' event, which keeps the one-word id `created`.
+        "orders.created": (typeof import("../events/order-created.event.js"))["created"];
+      }
+      interface Channels {
+        "orders.updates": (typeof import("../migrate-0-9/src/services/orders/channels/order-updates.channel.js"))["updates"];
+      }
+      interface Caches {
+        "orders.prices": (typeof import("./orders/cache/prices.cache.js"))["prices"];
+        "orders.rateLimits": (typeof import("./orders/cache/rate-limits.cache.js"))["rateLimits"];
+      }
+      interface Tasks {
+        "orders.exportOrders": (typeof import("./orders/tasks/export-orders.task.js"))["exportOrders"];
+        "receipts.send": (typeof import("../jobs/send-receipt.job.js"))["send"];
+        "orders.charge": (typeof import("../jobs/charge-order.job.js"))["charge"];
+      }
+      // The job-testing page's job, which its function triggers, and the retry page's job.
+      interface Jobs {
+        "receipts.sendReceipt": (typeof import("../jobs/send-receipt.job.js"))["sendReceipt"];
+        "orders.chargeOrder": (typeof import("../jobs/charge-order.job.js"))["chargeOrder"];
+        "orders.exportOrders": (typeof import("./orders/jobs/export-orders.job.js"))["exportOrders"];
+      }
+      interface Tools {
+        "orders.lookupOrder": (typeof import("./orders/tools/lookup-order.tool.js"))["lookupOrder"];
+        "hello.lookup": (typeof import("../agents/lookup.tool.js"))["lookup"];
+        "orders.refund": (typeof import("../agents/ai-sdk/refund-order.tool.js"))["refund"];
+      }
+      interface Errors {
+        "orders.notFound": (typeof import("./orders/errors/not-found.error.js"))["notFound"];
+      }
+      // The emails and PDFs pages' descriptors.
+      interface Emails {
+        "orders.receipt": (typeof import("../emails/order-receipt.email.js"))["orderReceipt"];
+        "accounts.welcome": (typeof import("../emails/welcome.email.js"))["welcome"];
+      }
+      interface Pdfs {
+        "orders.invoice": (typeof import("../pdfs/invoice.pdf.js"))["invoice"];
+      }
+      interface Buckets {
+        "orders.receipts": (typeof import("../pdfs/receipts.bucket.js"))["receipts"];
+      }
+      interface Constants {
+        "orders.limits": (typeof import("./orders/constants/limits.constants.js"))["limits"];
+      }
+    }
+  }
+}
+
+export {};

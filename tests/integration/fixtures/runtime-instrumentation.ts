@@ -7,7 +7,7 @@ import {
   createTestEvent,
   invokeFunction,
 } from "../../../packages/testing/src/index.js";
-import sendReceipt from "../../../examples/commerce/src/services/receipts/functions/send-receipt.function.js";
+import { sendReceipt } from "../../../examples/commerce/src/services/receipts/functions/send-receipt.function.js";
 import type {
   CapturedSpan,
   InstrumentationFixture,
@@ -63,7 +63,8 @@ const receiptEvent = Effect.fn("test.receiptEvent")(function* (
     event: "orders.created",
     handler: async (input) => {
       await invokeFunction(sendReceipt, input, {
-        clients: { buckets: { receipts: receipts.provider } },
+        // A dependency listed by name takes its client under that name.
+        clients: { buckets: { "receipts.objects": receipts.provider } },
       });
     },
   });

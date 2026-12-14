@@ -89,13 +89,13 @@ function storeMessage(descriptor: NormalizedDescriptor, capability: string): str
   if (capability === "job")
     return `job "${id}" needs a job service in providers or a Postgres database. Add ${POSTGRES} to defineApp.`;
   if (capability === "model")
-    return `agent "${id}" needs a model in providers. Add providers: { default: langchainModel({ model: "…" }) } to defineApp, or give the agent its own model.`;
+    return `agent "${id}" needs a model in providers. Add providers: { ai: { default: langchainModel({ model: "…" }) } } to defineApp, or give the agent its own model.`;
   if (capability === "agent-state")
     return `agent "${id}" keeps its threads in cache. Add ${CACHE} to defineApp.`;
   if (capability === "database")
     return `database service "${id}" needs database. Add ${POSTGRES} or database: { default: sqlite() } to defineApp, or give the service a client.`;
   if (capability === "email")
-    return `email "${id}" needs an email service in providers to send outside development. Add providers: { email: resend() } to defineApp.`;
+    return `email "${id}" needs an email service in providers to send outside development. Add providers: { email: { default: resend() } } to defineApp.`;
   if (capability === "bucket")
     return `bucket "${id}" needs storage. Add storage: { default: s3() } to defineApp.`;
   return `${descriptor.kind} "${id}" needs cache. Add ${CACHE} to defineApp.`;
@@ -117,4 +117,31 @@ function application(work: NormalizationWork): unknown {
  */
 function isDurableTrigger(descriptor: NormalizedDescriptor): boolean {
   return !isRecord(descriptor.value) || descriptor.value.delivery !== "ephemeral";
+}
+
+/**
+ * Lists the entry names that serve a capability, for a check error.
+ * @param application - Application descriptor metadata.
+ * @param capability - Required provider capability.
+ * @returns The quoted names joined with commas, or `none`.
+ */
+export function entryList(application: unknown, capability: string): string {
+  const names = entryNames(application, capability);
+  return names.length === 0 ? "none" : names.map((name) => `"${name}"`).join(", ");
+}
+
+/**
+ * Says which entries could serve a feature that names none (`RELKIT_CONNECTION_REQUIRED`).
+ * @param descriptor - Feature without `connection`.
+ * @param application - Application descriptor metadata.
+ * @param capability - Capability the feature needs.
+ * @returns One line listing the names.
+ */
+export function connectionRequired(
+  descriptor: NormalizedDescriptor,
+  application: unknown,
+  capability: string,
+): string {
+  const kind = descriptor.kind === "service" ? "database service" : descriptor.kind;
+  return `${kind} "${descriptor.id}" needs a connection: ${entryList(application, capability)} can serve it, and none is keyed "default". Name one with connection.`;
 }

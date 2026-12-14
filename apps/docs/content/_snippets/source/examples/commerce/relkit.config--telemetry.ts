@@ -4,12 +4,12 @@ telemetry: {
   exportSampling: { traceRate: 0.25, minimumLogLevel: "info" },
   exporters: {
     errors: sentry({
-      dsn: binding.secret("SENTRY_DSN"),
-      environment: binding.string("SENTRY_ENVIRONMENT"),
+      dsn: envVar.secret("SENTRY_DSN"),
+      environment: envVar.string("SENTRY_ENVIRONMENT"),
     }),
     traces: otlp({
-      endpoint: binding.url("OTLP_ENDPOINT"),
-      headers: { authorization: binding.secret("OTLP_AUTHORIZATION") },
+      endpoint: envVar.url("OTLP_ENDPOINT"),
+      headers: { authorization: envVar.secret("OTLP_AUTHORIZATION") },
       serviceName: "commerce-api",
     }),
   },

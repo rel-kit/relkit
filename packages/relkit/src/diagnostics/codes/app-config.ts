@@ -6,15 +6,29 @@ export const appConfigCodes = [
     code: "RELKIT_APP_ENTRY_NAME_CONFLICT",
     title: "Two defineApp entries would share a name",
     happened:
-      "Two entries of `database`, `cache` or `storage` have keys that give one variable prefix, such as `live-feed` and `live_feed`, so both would read `LIVE_FEED_*`. Or a job service in `providers` has the key of a Postgres `database` entry, so `connection` on a job could not tell them apart. Or two `providers` entries of one function have no options and would read the same variables.",
-    fix: "Rename one of the two entries the message names, or pass the variable names of one as options. A job service and a Postgres entry need different keys, for example `providers: { inngest: inngest() }` beside `database: { default: postgres() }`.",
+      "Two entries of `database`, `cache` or `storage` have keys that give one variable prefix, such as `live-feed` and `live_feed`, so both would read `LIVE_FEED_*`. Or a job service in `providers` has the key of a Postgres `database` entry, so `connection` on a job could not tell them apart. Or two `providers` entries of one function without options, in any of its categories, have keys that give one prefix.",
+    fix: "Rename one of the two entries the message names, or pass the variable names of one as options. A job service and a Postgres entry need different keys, for example `providers: { jobs: { inngest: inngest() } }` beside `database: { default: postgres() }`.",
+  },
+  {
+    code: "RELKIT_PROVIDER_CATEGORY",
+    title: "A providers entry is in the wrong place",
+    happened:
+      "An adapter sits in a category of `providers` that does not hold its kind, such as `inngest()` under `email`. Or a key of `providers` holds entries but is not a category: the categories are `ai` for models, `jobs` for job services and `email` for email services. Or one `providers` object mixes the two forms: an adapter under one key and a category under another.",
+    fix: "Move the entry into the category the message names, such as `providers: { jobs: { main: inngest() } }`. Write every entry in its category; the earlier flat map, with no category, also works but is deprecated.",
+  },
+  {
+    code: "RELKIT_CONNECTION_REQUIRED",
+    title: "A feature needs a connection",
+    happened:
+      "Two or more entries can serve a feature, none is keyed `default`, and the feature names none with `connection`. A feature uses the entry its `connection` names, else the entry `default` that can serve it, else the only entry that can. The rule is the same for `database`, `cache`, `storage` and every category of `providers`. Before RelKit 1.3 this was reported as `RELKIT_PROVIDER_PROFILE_UNKNOWN`.",
+    fix: 'Name one of the entries the message lists with `connection` on the feature, such as `connection: "live"`, or key one entry `default`.',
   },
   {
     code: "RELKIT_APP_STORE_REQUIRED",
     title: "A feature needs a store the application does not declare",
     happened:
       "A feature uses a store that no `defineApp` entry provides: a cache, channel or agent state needs `cache`, a bucket needs `storage`, a durable event function or a job needs a Postgres `database` (a job may use a job service in `providers` instead), a database service without `client` needs `database`, and an agent without its own model needs a model in `providers`. No local provider stands in for a missing store, so `relkit dev` and `relkit build` stop too. An event with no durable function and an ephemeral event function need no store. An email needs an email entry in `providers` only in the production check: `relkit dev` and tests store emails in the local outbox.",
-    fix: 'Add the entry the message names, such as `cache: { default: redis() }` or `database: { default: postgres() }`. For an event function that may lose deliveries, `delivery: "ephemeral"` needs no store. For an email, add an email entry such as `providers: { email: resend() }`.',
+    fix: 'Add the entry the message names, such as `cache: { default: redis() }` or `database: { default: postgres() }`. For an event function that may lose deliveries, `delivery: "ephemeral"` needs no store. For an email, add an email entry such as `providers: { email: { default: resend() } }`.',
   },
   {
     code: "RELKIT_JOBS_SERVICE_SELECTED",
@@ -28,7 +42,7 @@ export const appConfigCodes = [
     title: "Emails go to the local outbox in development",
     happened:
       "The application defines an email. `relkit dev` stores every email in the local outbox and sends none, with or without an email entry in `providers`. `relkit check` and startup in development print this as information, not as a warning, and name the entry `--send-emails` would use.",
-    fix: "Nothing, if development should not send. To send for real, add an email entry such as `providers: { email: resend() }` and run `relkit dev --send-emails`.",
+    fix: "Nothing, if development should not send. To send for real, add an email entry such as `providers: { email: { default: resend() } }` and run `relkit dev --send-emails`.",
   },
   {
     code: "RELKIT_PROVIDER_ENV_MISSING",

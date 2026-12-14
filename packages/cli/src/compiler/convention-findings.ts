@@ -3,13 +3,10 @@
  * Physical service roots determine suggestions; logical identity and registration
  * remain compiler responsibilities and no warning changes activation by itself.
  */
+import { camelCaseSegment, descriptorWord } from "relkit/contracts";
 import { createDiagnostic } from "relkit/diagnostics";
-import {
-  diagnosticLocation,
-  recommendedPattern,
-  hasExportWarning,
-  descriptorKinds,
-} from "./conventions-support.js";
+import { exportDefaultText, exportNameText } from "./deprecation-texts.js";
+import { diagnosticLocation, recommendedPattern, descriptorKinds } from "./conventions-support.js";
 import type {
   ConventionCheckInput,
   ConventionCode,
@@ -21,7 +18,8 @@ import type {
 export const CONVENTION_CODES = Object.freeze({
   directory: "RELKIT_CONVENTION_DIRECTORY",
   suffix: "RELKIT_CONVENTION_SUFFIX",
-  export: "RELKIT_CONVENTION_EXPORT",
+  exportDefault: "RELKIT_EXPORT_DEFAULT",
+  exportName: "RELKIT_EXPORT_NAME",
   multipleKinds: "RELKIT_CONVENTION_MULTIPLE_KINDS",
   idStyle: "RELKIT_CONVENTION_ID_STYLE",
 } as const);
@@ -71,13 +69,28 @@ function pathFindings(context: ConventionFindingContext, rule: KindRule): void {
       `Rename the file to use ${rule.suffix}`,
     );
   }
-  if (descriptor.kind !== "route" && hasExportWarning(input)) {
-    append(
-      context,
-      CONVENTION_CODES.export,
-      `Descriptor file should default-export "${descriptor.id}".`,
-      `Export "${descriptor.id}" as the file's default descriptor`,
-    );
+  exportFindings(context);
+}
+
+/**
+ * Checks that a descriptor is a named export under its word (design D2). Both findings are
+ * deprecation-class warnings at the level of `check.deprecated`.
+ * @param context - Invocation-owned warnings and validated source metadata.
+ * @returns Nothing; these findings never change an ID.
+ */
+function exportFindings(context: ConventionFindingContext): void {
+  const { input, path } = context;
+  const { kind, id } = input.descriptor;
+  if (kind === "app" || kind === "route") return;
+  let word: string;
+  if (kind === "service") word = camelCaseSegment(path.split("/").slice(-2, -1)[0] ?? "");
+  else word = descriptorWord({ id: id.startsWith("unbound.") ? undefined : id, file: path });
+  if (input.exportKind === "default" || input.exportName === "default") {
+    const text = exportDefaultText(kind, word);
+    append(context, CONVENTION_CODES.exportDefault, text.message, text.suggestion);
+  } else if (input.exportName !== undefined && input.exportName !== word) {
+    const text = exportNameText(kind, input.exportName, word);
+    append(context, CONVENTION_CODES.exportName, text.message, text.suggestion);
   }
 }
 
@@ -96,12 +109,13 @@ function identityFindings(context: ConventionFindingContext): void {
       `File contains descriptors of multiple kinds: ${kinds.join(", ")}.`,
       "Keep unrelated descriptor kinds in separate files",
     );
-  if (!/^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/.test(descriptor.id))
+  // A camelCase word is the recommended form (design D1); earlier dot/kebab IDs stay accepted.
+  if (!/^[a-z][a-zA-Z0-9]*(?:[.-][a-z0-9][a-zA-Z0-9]*)*$/.test(descriptor.id))
     append(
       context,
       CONVENTION_CODES.idStyle,
-      `Descriptor ID "${descriptor.id}" is not in the recommended lower-case dot/kebab style.`,
-      "Use lower-case alphanumeric segments separated by dots or hyphens",
+      `Descriptor ID "${descriptor.id}" is not one camelCase word or a dotted ID of such words.`,
+      "Write the id as one camelCase word, such as rateLimits",
     );
 }
 

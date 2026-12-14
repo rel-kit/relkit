@@ -1,11 +1,12 @@
 /** `@relkit/usesend` against a local stub of useSend's API, hosted and self-hosted. */
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { defineApp, defineEnv, env } from "relkit/config";
+import { defineApp, defineEnv, env, envVar } from "relkit/config";
 import { EmailProviderError } from "relkit/emails/provider";
 import { assertConformance, runConformance } from "@relkit/testing/conformance";
 import { createEmailsConformanceHarness } from "@relkit/testing/emails-conformance";
 import { usesend, usesendCapabilities } from "../src/index.ts";
 import { createUsesendProvider, runtimeIntegration } from "../src/runtime/index.ts";
+import { providerEntryVariableScenarios } from "../../../../tests/fixtures/providers/entry-variables.ts";
 import { startUsesendStub, type UsesendStub } from "./usesend-stub.ts";
 
 let stub: UsesendStub;
@@ -138,6 +139,13 @@ test("two entries authenticate with their own keys", async () => {
     "Bearer us_receipts",
     "Bearer us_news",
   ]);
+});
+
+providerEntryVariableScenarios("usesend", {
+  make: () => usesend(),
+  named: () => usesend({ apiKey: envVar.secret("NEWSLETTER_KEY") }),
+  field: "apiKey",
+  variable: "NEWSLETTER_KEY",
 });
 
 test("the conformance suite passes", async () => {

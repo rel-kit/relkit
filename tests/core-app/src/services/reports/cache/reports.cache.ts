@@ -2,8 +2,8 @@
 import { defineCache } from "relkit/cache";
 import { z } from "zod";
 
-export default defineCache({
-  id: "reports.results",
+export const results = defineCache({
+  id: "results",
   key: z.string(),
   value: z.object({ attempts: z.number().int(), counted: z.number().int().nullable() }),
   defaultTtlMs: 600_000,

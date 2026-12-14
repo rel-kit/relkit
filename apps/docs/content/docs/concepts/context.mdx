@@ -1,6 +1,6 @@
 ---
 title: Context
-description: How a function declares everything it calls under dependencies and reaches each one through the context of one invocation.
+description: How a function lists everything it calls under dependencies, by name, and reaches each one through the context of one call.
 type: concept
 related:
   - /docs/api/functions
@@ -9,53 +9,134 @@ sidebar:
 ---
 
 `context` is a function's second parameter. It holds what one call needs: logging, time,
-cancellation and the clients the function declares.
+cancellation and the clients the function lists.
 
 <include
-  source="apps/docs/examples/context/create-order.function.ts#declare"
+  source="apps/docs/examples/names/orders/functions/create-order.function.ts#dependencies"
   lang="ts"
   meta='title="src/services/orders/functions/create-order.function.ts"'
 >
-  /_snippets/source/apps/docs/examples/context/create-order.function--declare.ts
+  /_snippets/source/apps/docs/examples/names/orders/functions/create-order.function--dependencies.ts
 </include>
 
-Each key under `dependencies` becomes a client of the same name on `context`. `relkit check` draws
-a graph edge for each. The type check fails on a client you did not declare.
+Each kind under `dependencies` lists names, `<service>.<word>`. The handler reads each one at
+`context.<kind>.<service>.<word>`. `relkit check` draws a graph edge for each.
 
-| Declare under | Call it from the handler                                                  |
-| ------------- | ------------------------------------------------------------------------- |
-| `functions`   | `await context.functions.priceOrder(input)`                               |
-| `events`      | `await context.events.orderCreated.publish(payload)`                      |
-| `channels`    | `await context.channels.orderUpdates.trigger(params, "created", payload)` |
-| `tasks`       | `await context.tasks.exportOrders.trigger(input)` returns a run handle    |
-| `jobs`        | `await context.jobs.sendReceipt.trigger(input)` returns a run handle      |
-| `cache`       | `await context.cache.prices.get(key)`                                     |
-| `buckets`     | `await context.buckets.receipts.put(key, bytes)`                          |
-| `databases`   | `context.databases.analytics`, the models of that database service        |
-| `agents`      | `await context.agents.orderSupport(input)`                                |
+| List under  | Read it in the handler                                                           |
+| ----------- | -------------------------------------------------------------------------------- |
+| `functions` | `await context.functions.billing.charge(input)`                                  |
+| `events`    | `await context.events.orders.orderCreated.publish(payload)`                      |
+| `channels`  | `await context.channels.orders.orderUpdates.trigger(params, "created", payload)` |
+| `tasks`     | `await context.tasks.orders.exportOrders.trigger(input)` returns a run handle    |
+| `jobs`      | `await context.jobs.orders.sendReceipt.trigger(input)` returns a run handle      |
+| `cache`     | `await context.cache.orders.prices.get(key)`                                     |
+| `buckets`   | `await context.buckets.orders.receipts.put(key, bytes)`                          |
+| `agents`    | `await context.agents.orders.orderSupport(input)`                                |
+| `emails`    | `await context.emails.orders.orderReceipt.send(message)`                         |
+| `pdfs`      | `await context.pdfs.orders.invoice.render(input)`                                |
+| `constants` | `context.constants.orders.limits.maxItems`                                       |
+| `prompts`   | `context.prompts.orders.greeting`                                                |
+| `databases` | `"database"`: `context.database`. Any other: `context.databases.analytics`       |
 
-The default database is `context.database`, with no declaration.
+Once a function lists anything, the rest is gone: no default database, constants or prompts
+unless listed. With no `dependencies` at all, `context.database`, `context.constants` and
+`context.prompts` are there. A wrong name is a type error on its string that lists the valid
+names; `relkit check` reports [`RELKIT_MISSING_TARGET`](/docs/errors/relkit-missing-target).
+
+## A whole service [#whole-service]
+
+A name with no dot is a whole service:
+
+<include
+  source="apps/docs/examples/names/orders/functions/cancel-order.function.ts#whole-service"
+  lang="ts"
+  meta='title="src/services/orders/functions/cancel-order.function.ts"'
+>
+  /_snippets/source/apps/docs/examples/names/orders/functions/cancel-order.function--whole-service.ts
+</include>
+
+| Entry                          | Gives                                             |
+| ------------------------------ | ------------------------------------------------- |
+| Another service: `["billing"]` | What `billing` lists.                             |
+| Its own service: `["orders"]`  | Every member of `orders` but the function itself. |
+
+Inside its own service, types still show only what the service lists. Name an internal member one
+by one.
+
+## Call another service [#call-another-service]
+
+You reach only what the other service lists. A service lists functions, events, tasks and jobs:
+
+<include
+  source="apps/docs/examples/names/billing/service.ts"
+  lang="ts"
+  meta='title="src/services/billing/service.ts"'
+>
+  /_snippets/source/apps/docs/examples/names/billing/service.ts
+</include>
+
+`orders` lists `billing.charge`, as above. The call keeps the caller's identity and trace.
+
+Anything else of another service fails check with
+[`RELKIT_DEPENDENCY_PRIVATE`](/docs/errors/relkit-dependency-private): a function it does not list,
+or its cache, bucket, channel, agent, email, PDF, constants or prompt, one by one or whole. Add the
+name to that service's list, or call a function it lists.
+
+## Cycles [#cycles]
+
+Functions that list each other in a cycle fail check, always:
+
+```txt title="Terminal"
+RELKIT_DEPENDENCY_CYCLE: Functions call each other in a cycle: orders.ping -> orders.pong -> orders.ping.
+```
+
+Move the shared work into a function both call, or leave one call out. A whole-service entry
+counts as a call to every function it gives: on the path, name the functions one by one.
+
+## What check reports [#check]
+
+| Code                                                                                        | When                                                                                           | Level                                 |
+| ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------- |
+| [`RELKIT_MISSING_TARGET`](/docs/errors/relkit-missing-target)                               | A listed name names nothing.                                                                   | Error                                 |
+| [`RELKIT_DEPENDENCY_PRIVATE`](/docs/errors/relkit-dependency-private)                       | A name another service does not list.                                                          | Error                                 |
+| [`RELKIT_DEPENDENCY_CYCLE`](/docs/errors/relkit-dependency-cycle)                           | Functions list each other in a cycle.                                                          | Error                                 |
+| [`RELKIT_DEPENDENCY_UNUSED`](/docs/errors/relkit-dependency-unused)                         | A listed name the handler never reads.                                                         | `check.dependencyUnused`, `"warn"`    |
+| [`RELKIT_HANDLE_IN_HANDLER`](/docs/errors/relkit-handle-in-handler)                         | `getRelkit()` in a function, task or event-function handler.                                   | `check.handleInHandler`, `"warn"`     |
+| [`RELKIT_HANDLE_UNDECLARED`](/docs/errors/relkit-handle-undeclared)                         | `getRelkit()` in an inline middleware or raw-route handler. List `dependencies` there instead. | `check.handleOutsideStartup`, `"off"` |
+| [`RELKIT_DEPRECATED_DEPENDENCY_IMPORTS`](/docs/errors/relkit-deprecated-dependency-imports) | Maps of imported descriptors.                                                                  | `check.deprecated`, `"warn"`          |
+
+Levels: [check levels](/docs/operate/cli/check#check-levels).
+
+## Maps of imports [#maps]
+
+Maps of imported descriptors still work and warn. `relkit migrate` rewrites them:
+[Upgrade to 1.3](/guides/upgrade/relkit-1-3#dependencies-by-name). One `dependencies` uses lists or
+maps, not both.
 
 ## Always there [#know-the-common-context]
 
-| Value                                      | Use it for                                                                                                                      |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| `invocation`                               | ID, trace, correlation, source, attempt, timing, deadline, and service metadata                                                 |
-| `signal`                                   | Cancelling work and passing cancellation to lower-level calls                                                                   |
-| `env`                                      | Values from the typed [environment contract](/docs/concepts/environment)                                                        |
-| `log`                                      | Structured records tied to this call                                                                                            |
-| `trace`                                    | Child spans, point-in-time events, and attributes on the active span                                                            |
-| `time`                                     | Testable `now()` and abort-aware `sleep()`                                                                                      |
-| `database`, `auth`, `constants`, `prompts` | Set by [Database](/docs/build/database), [Auth](/docs/build/auth/sessions) and [constants](/docs/build/services/context-values) |
+| Value        | Use it for                                                                      |
+| ------------ | ------------------------------------------------------------------------------- |
+| `invocation` | ID, trace, correlation, source, attempt, timing, deadline, and service metadata |
+| `signal`     | Cancelling work and passing cancellation to lower-level calls                   |
+| `env`        | Values from the typed [environment contract](/docs/concepts/environment)        |
+| `log`        | Structured records tied to this call                                            |
+| `trace`      | Child spans, point-in-time events, and attributes on the active span            |
+| `time`       | Testable `now()` and abort-aware `sleep()`                                      |
+| `auth`       | Set by [Auth](/docs/build/auth/sessions)                                        |
+
+Listed, or there when a function has no `dependencies`: `database` from
+[Database](/docs/build/database), `constants` and `prompts` from
+[context values](/docs/build/services/context-values).
 
 ## How it ties to its neighbours [#neighbours]
 
 | Neighbour      | Relates to context                                                                       |
 | -------------- | ---------------------------------------------------------------------------------------- |
-| Function       | Declares its clients under `dependencies` and gets them on `context`.                    |
-| Service        | Picks public members. Grants a function no client.                                       |
+| Function       | Lists its clients under `dependencies` and gets them on `context`.                       |
+| Service        | Lists what other services may call. Grants a function no client.                         |
 | Runtime handle | Gives code outside handlers the same clients, through `getRelkit()` or `createRelkit()`. |
-| Test           | Passes fixed fakes for the declared clients.                                             |
+| Test           | Passes fakes for the listed clients, by kind, service and name.                          |
 
 ## Good to know
 

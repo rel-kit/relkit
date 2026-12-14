@@ -7,7 +7,7 @@ export interface RouteExports {
   readonly names: readonly { readonly name: string; readonly node: ts.Node }[];
   /** True when `export *` or `export =` adds names that are not written in the module. */
   readonly star: boolean;
-  /** True when the default export is a `defineServiceRoutes(...)` call. */
+  /** True when the default export or `routes` is a `defineServiceRoutes(...)` or `defineRoutes(...)` call. */
   readonly serviceRouteMap: boolean;
 }
 
@@ -41,8 +41,15 @@ export function routeExports(source: ts.SourceFile): RouteExports | undefined {
       }
     } else if (hasModifier(statement, ts.SyntaxKind.ExportKeyword)) {
       if (ts.isVariableStatement(statement))
-        for (const declaration of statement.declarationList.declarations)
+        for (const declaration of statement.declarationList.declarations) {
           bindings(declaration, add);
+          if (
+            ts.isIdentifier(declaration.name) &&
+            declaration.name.text === "routes" &&
+            declaration.initializer !== undefined
+          )
+            serviceRouteMap = isServiceRouteMap(declaration.initializer);
+        }
       else if (hasModifier(statement, ts.SyntaxKind.DefaultKeyword)) add("default", statement);
       else if (isNamed(statement) && statement.name !== undefined)
         add(statement.name.text, statement);
@@ -91,8 +98,6 @@ function hasModifier(node: ts.Node, kind: ts.SyntaxKind): boolean {
 function isServiceRouteMap(expression: ts.Expression): boolean {
   if (!ts.isCallExpression(expression)) return false;
   const callee = expression.expression;
-  return (
-    (ts.isPropertyAccessExpression(callee) ? callee.name.text : callee.getText()) ===
-    "defineServiceRoutes"
-  );
+  const name = ts.isPropertyAccessExpression(callee) ? callee.name.text : callee.getText();
+  return name === "defineServiceRoutes" || name === "defineRoutes";
 }

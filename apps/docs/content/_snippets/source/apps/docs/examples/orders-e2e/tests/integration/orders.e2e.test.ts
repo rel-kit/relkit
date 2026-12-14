@@ -6,7 +6,7 @@ import config from "../../relkit.config.js";
 
 const testApp = await createTestApplication(config, {
   projectRoot: resolve(import.meta.dir, "../.."),
-  resourceProviders: "fake",
+  fakes: "all",
 });
 
 afterAll(() => testApp.close());

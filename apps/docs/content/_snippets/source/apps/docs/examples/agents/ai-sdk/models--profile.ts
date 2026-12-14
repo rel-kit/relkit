@@ -1,3 +1,3 @@
 export const providers = {
-  default: aiSdkModel({ model: "openai/gpt-5" }),
+  ai: { default: aiSdkModel({ model: "openai/gpt-5" }) },
 };

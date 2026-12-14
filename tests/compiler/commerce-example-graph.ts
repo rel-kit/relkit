@@ -71,6 +71,17 @@ export function assertCommerceProviders(graph: ApplicationGraph): void {
       expect.objectContaining({ field: "baseUrl", name: "INNGEST_BASE_URL" }),
     ]),
   });
+  // A `providers` entry other than `default` reads `<KEY>_<NAME>`, then `<NAME>`.
+  expect(providers.find(({ id }) => id === "provider.email.email")).toMatchObject({
+    namedValues: [
+      {
+        field: "apiKey",
+        name: "EMAIL_RESEND_API_KEY",
+        fallback: "RESEND_API_KEY",
+        sensitive: true,
+      },
+    ],
+  });
 }
 
 /**

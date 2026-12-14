@@ -129,6 +129,7 @@ function namedValues(value: unknown): Record<string, unknown>[] {
       {
         ...(stringValue(entry.field) === undefined ? {} : { field: entry.field }),
         name: entry.name,
+        ...(stringValue(entry.fallback) === undefined ? {} : { fallback: entry.fallback }),
         type: stringValue(entry.type) ?? "unknown",
         sensitive: entry.sensitive === true,
       },

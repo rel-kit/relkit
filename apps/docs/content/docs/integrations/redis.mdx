@@ -23,7 +23,7 @@ One `redis()` entry under `cache` holds cached values, realtime channel events a
 <TypeTable
   type={{
     url: {
-      type: "binding.secret(...)",
+      type: "envVar.secret(...)",
       description: "Named secret with the connection URL. Unset: the entry reads its variable.",
     },
     connectionTimeoutMs: {

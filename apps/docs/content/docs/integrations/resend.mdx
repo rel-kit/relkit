@@ -24,7 +24,7 @@ Deliver [emails](/docs/build/emails) through Resend's API.
   type={{
     apiKey: {
       type: "binding",
-      description: "The API key, from `env.secret(...)`. Reads `RESEND_API_KEY` when left out.",
+      description: "The API key, from `envVar.secret(...)`. Reads `RESEND_API_KEY` when left out.",
     },
     from: { type: "string", description: "The sender of every email that names none." },
     timeout: {
@@ -34,6 +34,9 @@ Deliver [emails](/docs/build/emails) through Resend's API.
     },
   }}
 />
+
+The entry `default` reads the plain names. Another key, such as `marketing`, reads
+`MARKETING_RESEND_API_KEY` first, then `RESEND_API_KEY`.
 
 Run `bun run start`. A missing key stops the start with
 [`RELKIT_PROVIDER_ENV_MISSING`](/docs/errors/relkit-provider-env-missing) and names it.

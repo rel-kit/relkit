@@ -42,7 +42,7 @@ export const renderEventEffect = Effect.fn("Scaffold.renderEvent")(
     GeneratorFileSystem
   > {
     const artifact = domainArtifact(target, nameValue, "events", "event", "event");
-    assertAvailableId(builder, artifact.id);
+    assertAvailableId(builder, artifact);
     const profile = yield* ensureProviderProfileEffect(builder, "event", {
       requested: options.profile,
     });
@@ -75,7 +75,7 @@ export const renderPromptEffect = Effect.fn("Scaffold.renderPrompt")(
     GeneratorFileSystem
   > {
     const artifact = domainArtifact(target, nameValue, "prompts", "prompt", "prompt");
-    assertAvailableId(builder, artifact.id);
+    assertAvailableId(builder, artifact);
     yield* builder.createEffect(artifact.path, promptSource(artifact, text));
     yield* registerEffect(builder, target, "prompt", artifact);
     return artifact;
@@ -101,7 +101,7 @@ export const renderConstantsEffect = Effect.fn("Scaffold.renderConstants")(
     GeneratorFileSystem
   > {
     const artifact = domainArtifact(target, nameValue, "constants", "constants", "constants");
-    assertAvailableId(builder, artifact.id);
+    assertAvailableId(builder, artifact);
     yield* builder.createEffect(artifact.path, constantsSource(artifact));
     yield* registerEffect(builder, target, "constants", artifact);
     return artifact;

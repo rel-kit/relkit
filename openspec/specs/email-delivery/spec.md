@@ -1,6 +1,7 @@
 # email-delivery Specification
 
 ## Purpose
+
 Define how a RelKit application authors, renders, previews and sends emails: React Email templates declared as descriptors, the email adapter contract with the Resend, useSend and Amazon SES adapters, the local development outbox, and the checks that keep sending safe. Emails are a Labs feature.
 
 ## Requirements
@@ -81,7 +82,7 @@ argument of `render`. The Inspector SHALL build its form from it.
 
 #### Scenario: A subject reads the input
 
-- **WHEN** `subject` is `({ orderId }) => \`Your receipt for order ${orderId}\`` and the input has no `orderId`
+- **WHEN** `subject` is `({ orderId }) => \`Your receipt for order ${orderId}\``and the input has no`orderId`
 - **THEN** type-checking fails on `orderId`
 
 #### Scenario: A send with the wrong input

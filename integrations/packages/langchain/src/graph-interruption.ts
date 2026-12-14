@@ -2,9 +2,9 @@
 
 import type { JsonValue } from "relkit/contracts";
 import { Effect, Metric, Schema } from "effect";
-import { observeAgent } from "relkit/agents/agent-telemetry";
+import { observeAgent } from "relkit/agents/adapter";
 import type { GraphWaitingInterrupt } from "./graph-interruption.types.js";
-import type { AgentWaitingRequest } from "relkit/agents/state.types";
+import type { AgentWaitingRequest } from "relkit/agents/adapter";
 
 export type { GraphWaitingInterrupt } from "./graph-interruption.types.js";
 

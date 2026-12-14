@@ -57,7 +57,10 @@ const runCodeMigration = Effect.fn("Cli.migrate.code")(function* (
 ) {
   const options = yield* cliValidation(() => migrationArguments(args, "RELKIT_MIGRATE_USAGE"));
   const migration = yield* CodeMigration;
-  const settings = options.contract === undefined ? {} : { contract: options.contract };
+  const settings = {
+    ...(options.contract === undefined ? {} : { contract: options.contract }),
+    ...(options.acceptIdentityChange ? { acceptIdentityChange: true } : {}),
+  };
   let result: CodeMigrationResult;
   if (options.rollback !== undefined)
     result = yield* migration.rollback(options.root, options.rollback);
@@ -78,10 +81,13 @@ function migrationArguments(args: readonly string[], usage: string) {
   let root = process.cwd(),
     rollback: string | undefined,
     contract: string | undefined,
-    write = false;
+    write = false,
+    acceptIdentityChange = false;
   for (let index = 0; index < args.length; index++) {
     const flag = args[index];
     if (flag === "--write") write = true;
+    else if (flag === "--accept-identity-change" && usage === "RELKIT_MIGRATE_USAGE")
+      acceptIdentityChange = true;
     else if (
       flag === "--project-root" ||
       flag === "--rollback" ||
@@ -96,5 +102,5 @@ function migrationArguments(args: readonly string[], usage: string) {
   }
   if (write && rollback !== undefined)
     throw fail(usage, "--write and --rollback are mutually exclusive.", 2);
-  return { root, rollback, contract, write };
+  return { root, rollback, contract, write, acceptIdentityChange };
 }

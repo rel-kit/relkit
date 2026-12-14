@@ -1,3 +1,10 @@
+import type {
+  DeclaredList,
+  IsListForm,
+  ListClients,
+  ListedNames,
+  LooseDependencyList,
+} from "../functions/dependency-names.types.js";
 import type { EmailDescriptorAny } from "../emails/define-email.types.js";
 import type { EmailClients } from "../emails/typed-client.types.js";
 import type { PdfClients } from "../pdfs/client.types.js";
@@ -82,8 +89,8 @@ type RegisteredContext<
   ? Relkit.ApplicationContextRegistry[Key]
   : Fallback;
 
-/** Resources a task explicitly declares before it can be executed. */
-export interface TaskDependencies {
+/** The earlier form of a task's `dependencies`: imported descriptors keyed by local name. */
+export interface TaskDependencyMap {
   readonly functions?: Readonly<Record<string, FunctionRefAny>>;
   readonly events?: Readonly<Record<string, EventRefAny>>;
   readonly channels?: Readonly<Record<string, ChannelRefAny>>;
@@ -98,6 +105,9 @@ export interface TaskDependencies {
   /** PDFs the task renders (Labs). */
   readonly pdfs?: Readonly<Record<string, PdfDescriptorAny>>;
 }
+
+/** Resources a task declares before it can run: lists of names, or the earlier maps (design D3). */
+export type TaskDependencies = TaskDependencyMap | LooseDependencyList;
 
 /** Stable run identity and attempt metadata available to a task. */
 export interface TaskRunContext {
@@ -114,15 +124,8 @@ export interface TaskRunContext {
   readonly acceptanceIdentity?: string;
 }
 
-/** Common invocation context shared by task handlers and hooks. */
-export interface TaskContextBase<Dependencies extends TaskDependencies = {}> {
-  readonly run: TaskRunContext;
-  readonly invocation: InvocationMetadata;
-  readonly signal: AbortSignal;
-  readonly env: ResolvedApplicationEnv;
-  readonly log: PublicLogger;
-  readonly trace: PublicTrace;
-  readonly time: PublicClock;
+/** The earlier form's clients, keyed by local name, with the ambient registered values. */
+interface TaskMapClients<Dependencies extends TaskDependencyMap> {
   readonly functions: FunctionClients<Dependencies["functions"]>;
   readonly tasks: TaskClients<Dependencies["tasks"]>;
   readonly jobs: JobTriggerClients<Dependencies["jobs"]>;
@@ -137,11 +140,30 @@ export interface TaskContextBase<Dependencies extends TaskDependencies = {}> {
   /** PDFs the task renders (Labs). */
   readonly pdfs: PdfClients<Dependencies["pdfs"]>;
   readonly database: RegisteredContext<"database", Readonly<Record<string, never>>>;
-  readonly auth: RegisteredContext<"auth", TaskAuthContext>;
   readonly constants: RegisteredContext<"constants", Readonly<Record<string, never>>>;
   readonly prompts: RegisteredContext<"prompts", Readonly<Record<string, never>>>;
-  readonly idempotencyKey: (operation: string) => string;
 }
+
+/** The default database, on the list form's context only when `databases` lists `"database"`. */
+type TaskListDatabase<D> =
+  "database" extends ListedNames<DeclaredList<D, "databases">>
+    ? { readonly database: RegisteredContext<"database", Readonly<Record<string, never>>> }
+    : {};
+
+/** Common invocation context shared by task handlers and hooks; clients follow the form used. */
+export type TaskContextBase<Dependencies extends TaskDependencies = {}> = {
+  readonly run: TaskRunContext;
+  readonly invocation: InvocationMetadata;
+  readonly signal: AbortSignal;
+  readonly env: ResolvedApplicationEnv;
+  readonly log: PublicLogger;
+  readonly trace: PublicTrace;
+  readonly time: PublicClock;
+  readonly auth: RegisteredContext<"auth", TaskAuthContext>;
+  readonly idempotencyKey: (operation: string) => string;
+} & (IsListForm<Dependencies> extends true
+  ? ListClients<Dependencies> & TaskListDatabase<Dependencies>
+  : TaskMapClients<Dependencies extends TaskDependencyMap ? Dependencies : {}>);
 
 /** Named item schemas used to validate task stream emissions. */
 export type TaskStreamSchemas = Readonly<Record<string, StandardSchemaV1>>;

@@ -19,7 +19,7 @@ type AgentDefinition<
   Id extends string,
   InputSchema extends StandardSchemaV1,
   OutputSchema extends StandardSchemaV1,
-  Tools extends readonly ToolRefAny[],
+  Tools extends readonly AgentToolEntry[],
   Runtime extends AgentRuntimeAdapterAny,
 > = Omit<
   AgentDescriptor<
@@ -36,4 +36,4 @@ type AgentDefinition<
   AgentRuntimeNativeFields<Runtime>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agents/define-agent.types.ts#L110)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agents/define-agent.types.ts#L158)

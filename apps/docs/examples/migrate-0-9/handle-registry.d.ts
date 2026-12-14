@@ -5,7 +5,7 @@
 declare global {
   namespace Relkit {
     interface HandleServices {
-      readonly orders: (typeof import("./src/services/orders/service.js"))["default"];
+      readonly orders: (typeof import("./src/services/orders/service.js"))["orders"];
     }
   }
 }

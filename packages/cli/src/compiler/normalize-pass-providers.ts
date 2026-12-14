@@ -8,7 +8,13 @@ import {
   validateProviderProfileEffect,
 } from "./normalize-provider-validation.js";
 import { add } from "./normalize-pass-utils.js";
-import { checkStore, entryNames, runsInProcess } from "./normalize-stores.js";
+import {
+  checkStore,
+  connectionRequired,
+  entryList,
+  entryNames,
+  runsInProcess,
+} from "./normalize-stores.js";
 import {
   NORMALIZE_CODES,
   type NormalizationWork,
@@ -50,15 +56,21 @@ export const passProvidersEffect = Effect.fn("Compiler.passProviders")(
               if (checkStore(work, descriptor, profileCapability)) return;
             }
             if (selected === undefined) {
-              add(
-                work,
-                descriptor,
-                NORMALIZE_CODES.providerProfile,
-                // A named entry that does not exist is not an unqualified use.
-                requested === undefined
-                  ? `${descriptor.kind} "${descriptor.id}" needs a connection: ${entryList(application, profileCapability)} can serve it, and none is keyed "default".`
-                  : `No entry "${requested}" serves ${profileCapability}; use one of ${entryList(application, profileCapability)}.`,
-              );
+              // A named entry that does not exist is not an unqualified use.
+              if (requested === undefined)
+                add(
+                  work,
+                  descriptor,
+                  NORMALIZE_CODES.connectionRequired,
+                  connectionRequired(descriptor, application, profileCapability),
+                );
+              else
+                add(
+                  work,
+                  descriptor,
+                  NORMALIZE_CODES.providerProfile,
+                  `No entry "${requested}" serves ${profileCapability}; use one of ${entryList(application, profileCapability)}.`,
+                );
               return;
             }
             const capabilities = profiles.get(selected);
@@ -107,17 +119,6 @@ export function passProviders(work: NormalizationWork): void {
 }
 
 /**
- * Lists the entry names that serve a capability, for a check error.
- * @param application - Application descriptor metadata.
- * @param capability - Required provider capability.
- * @returns The quoted names joined with commas, or `none`.
- */
-function entryList(application: unknown, capability: string): string {
-  const names = entryNames(application, capability);
-  return names.length === 0 ? "none" : names.map((name) => `"${name}"`).join(", ");
-}
-
-/**
  * Checks the `database` entry of a database service that opens its client from one.
  * @param work - Invocation-owned normalization state and diagnostics.
  * @param descriptor - Service descriptor.
@@ -142,14 +143,20 @@ function checkDatabaseService(
     (typeof defaults.database === "string" ? defaults.database : undefined) ??
     (names.length === 1 ? names[0] : undefined);
   if (selected !== undefined && names.includes(selected)) return;
-  add(
-    work,
-    descriptor,
-    NORMALIZE_CODES.providerProfile,
-    requested === undefined
-      ? `database service "${descriptor.id}" needs a connection: ${entryList(application, "database")} can serve it, and none is keyed "default".`
-      : `No entry "${requested}" serves database; use one of ${entryList(application, "database")}.`,
-  );
+  if (requested === undefined)
+    add(
+      work,
+      descriptor,
+      NORMALIZE_CODES.connectionRequired,
+      connectionRequired(descriptor, application, "database"),
+    );
+  else
+    add(
+      work,
+      descriptor,
+      NORMALIZE_CODES.providerProfile,
+      `No entry "${requested}" serves database; use one of ${entryList(application, "database")}.`,
+    );
 }
 
 /**

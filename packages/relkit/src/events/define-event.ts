@@ -1,3 +1,4 @@
+import { createUnboundIdentity } from "../invocation/index.js";
 import { createDescriptorBase, deepFreeze, isDescriptor, normalizeId } from "../contracts/index.js";
 import { Effect } from "effect";
 import type {
@@ -105,7 +106,11 @@ function buildEvent<
     throw new TypeError('"profile" is not a defineEvent option. Use connection.');
   const profile = options.connection === undefined ? undefined : normalizeId(options.connection);
   const sensitiveFields = copySensitiveFields(options.sensitiveFields);
-  const base = createDescriptorBase("event", options.id, options);
+  const base = createDescriptorBase(
+    "event",
+    (options.id ?? createUnboundIdentity()) as Id,
+    options,
+  );
 
   return deepFreeze({
     ...base,

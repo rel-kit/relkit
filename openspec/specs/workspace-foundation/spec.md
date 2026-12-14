@@ -195,23 +195,29 @@ Shared external dependency pins and intentionally supported peer ranges SHALL ha
 - **THEN** tested ranges with correct prerelease handling and optional-peer metadata survive, unbounded `*` ranges are rejected, Effect stays catalog-aligned, and independently versioned RELKIT packages retain their own versions
 
 ### Requirement: Consumer dependencies follow capability ownership
+
 Required framework implementation SHALL remain normal dependencies. Application-owned optional SDKs SHALL be optional peers with compatible development dependencies for tests. Private dependencies always needed by a selected integration SHALL belong only to that integration. Tooling SHALL remain in tooling/development ownership; optional dependencies SHALL be reserved for genuine platform-installation semantics.
 
 #### Scenario: Optional capability is absent
+
 - **WHEN** a packed minimal or API consumer installs using a supported pinned package manager
 - **THEN** unselected SDKs are not installed through peers, optional dependencies, bundles or compatibility re-exports
 
 ### Requirement: Isolation policies distinguish the two stage gates
+
 Installation, evaluated JavaScript, consumed declarations and production artifacts SHALL be verified separately. Stage 1 SHALL permit only enumerated CLI legacy-inspector UI/history paths. Stage 2 SHALL remove every exception. Core, client and application observability SHALL remain outside those exceptions.
 
 #### Scenario: An exception expands
+
 - **WHEN** a dependency path introduces React through generic client, DuckDB through application observability, agents through inspector tooling or unrelated SDKs through CLI
 - **THEN** both stage policies reject it even when a legacy CLI inspector path remains allowed
 
 ### Requirement: General consumer surfaces remain independently usable
+
 Generic testing, root/server client, application authoring and runtime surfaces SHALL install and typecheck without unselected auth, database, agent or frontend implementations. Selected feature helpers SHALL retain their supported behavior through explicit optional entrypoints.
 
 #### Scenario: Consumer typechecks packed declarations
+
 - **WHEN** generic-client and minimal-test fixtures run with skipLibCheck false and only documented dependencies
 - **THEN** declarations resolve without stubs, any-based substitutions or suppressions, and selected specialized fixtures still exercise their real dependencies
 

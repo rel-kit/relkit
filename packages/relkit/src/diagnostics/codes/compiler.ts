@@ -113,17 +113,59 @@ export const compilerCodes = [
   },
   {
     code: "RELKIT_CONVENTION_EXPORT",
-    title: "Definition file has no default export",
+    title: "File has no default export",
     happened:
-      "A definition file does not default-export its definition. RelKit recommends one default export per file so each file has a clear entry.",
-    fix: "Add `export default` for the definition named in the warning.",
+      "Earlier versions reported a definition file without a default export. Definitions are now named exports, so this warning is no longer reported.",
+    fix: "Nothing to do. A default-exported definition is reported as `RELKIT_EXPORT_DEFAULT`.",
+  },
+  {
+    code: "RELKIT_EXPORT_DEFAULT",
+    title: "Definition is a default export",
+    happened:
+      "A definition file default-exports its definition. It still works. Definitions are named exports under their word, such as `export const createOrder`. `relkit.config.ts` and email and PDF templates keep their default export.",
+    fix: "Run `relkit migrate`, which rewrites the export and every import of it, or write `export const <word> = …` yourself. `check.deprecated` sets the level of this warning.",
+  },
+  {
+    code: "RELKIT_CONVENTION_NAME",
+    title: "Name does not follow the conventions",
+    happened:
+      "A definition's word ends with its kind, such as the event `orders.orderCreatedEvent` from `order-created-event.event.ts`. The file suffix already says the kind, so the word leaves it out. It is also reported for a job whose `name` is not its word.",
+    fix: "Run `relkit rename <kind> <old> <new>` with the name the warning suggests, such as `orders.orderCreated`. It renames the file or `id` and every reference. For a job, set `name` to its word.",
+  },
+  {
+    code: "RELKIT_NAME_COLLISION",
+    title: "Two IDs share one name",
+    happened:
+      "Two definitions of one kind have stored IDs that give the same name, such as the caches `orders.rate-limits` and `orders.rateLimits`. A name is the stored ID with each part in camelCase. Neither is in `Relkit.Names`, so neither can be referred to by name. Both still work by ID.",
+    fix: "Give one of them another `id` or file name, so each has its own name. `check.nameCollision` sets the level of this warning.",
+  },
+  {
+    code: "RELKIT_IDENTITY_MOVED",
+    title: "A stored ID changed with a file name",
+    happened:
+      "A task, job, event, event function, cache, bucket, channel or error without `id` takes its stored ID from its file name. Since the last check on this machine, one such ID is gone and a definition of the same kind and content has a new one: its file was renamed by hand. Data or routing keyed by the old ID, such as task runs or cache entries, is no longer reached. The check compares with its own last run, so a fresh clone reports nothing.",
+    fix: "To keep the old ID, add the `id` the message names to the definition's options. To keep the new ID, move what is stored under the old one. Next time, rename with `relkit rename`, which asks before it changes a stored ID.",
+  },
+  {
+    code: "RELKIT_EXPORT_NAME",
+    title: "Export is not named for its word",
+    happened:
+      "A definition is exported under a name that is not its word: its `id`, or else its file name in camelCase. It still works.",
+    fix: "Run `relkit migrate`, which renames the export and writes the old name as `id` where the stored ID depends on it. `check.deprecated` sets the level of this warning.",
   },
   {
     code: "RELKIT_CONVENTION_ID_STYLE",
     title: "ID does not use the recommended style",
     happened:
-      "A definition ID is not lower case with parts separated by dots or hyphens, such as `orders.create`.",
-    fix: "Rename the ID to lower-case letters and numbers separated by dots or hyphens.",
+      "A definition ID is not one camelCase word, such as `rateLimits`, or a dotted ID of such words, such as `orders.rateLimits`.",
+    fix: "Write the `id` as one camelCase word, or remove it so the file name gives the word.",
+  },
+  {
+    code: "RELKIT_ID_FORMAT",
+    title: "id is not one word",
+    happened:
+      "A definition in a service in the name form declares an `id` with `-`, `_` or `.`, such as `orders.rate-limits`. It still works as written. The warning says whether the word, such as `rateLimits`, gives the same stored ID. When it does not, the warning names what is stored under the old ID: a cache's entries, a bucket's objects, a task's runs.",
+    fix: "Where the word gives the same stored ID, write the word or remove the `id`. Otherwise keep the `id`, or run `relkit migrate --accept-identity-change` to move it to the word; data stored under the old ID stays there. `check.idFormat` sets the level of this warning.",
   },
   {
     code: "RELKIT_CONVENTION_MULTIPLE_KINDS",
@@ -608,8 +650,8 @@ export const compilerCodes = [
     code: "RELKIT_PROVIDER_PROFILE_UNKNOWN",
     title: "Provider profile is not available",
     happened:
-      "Code uses a provider profile that does not exist or does not offer the needed feature, or several profiles exist and none is the default.",
-    fix: "Name an existing profile that offers the feature, or mark one profile as the default.",
+      "Code names a provider profile with `connection` that does not exist or does not offer the needed feature. Since RelKit 1.3, a feature that names none while several entries can serve it is `RELKIT_CONNECTION_REQUIRED`.",
+    fix: "Name an existing entry that offers the feature, or leave `connection` out to use the entry `default`.",
   },
   {
     code: "RELKIT_PROVIDER_READINESS_FAILED",

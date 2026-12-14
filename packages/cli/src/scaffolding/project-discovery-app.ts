@@ -60,7 +60,7 @@ export function readAppDiscovery(
 function readProfiles(object: ts.ObjectLiteralExpression): DiscoveredProfile[] {
   const facts = STORES.flatMap((store) => {
     const map = objectPropertyObject(object, store);
-    return (map?.properties ?? []).flatMap((entry) => {
+    return storeEntries(store, map).flatMap(({ entry, category }) => {
       const name = staticPropertyName(entry.name);
       const expression = ts.isPropertyAssignment(entry) ? unwrap(entry.initializer) : undefined;
       if (name === undefined) return [];
@@ -70,7 +70,8 @@ function readProfiles(object: ts.ObjectLiteralExpression): DiscoveredProfile[] {
         expression && ts.isCallExpression(expression)
           ? (callStringOption(expression, "model") ?? callStringOption(expression, "defaultModel"))
           : undefined;
-      return capabilities(store, adapter, name).map((capability) => ({
+      const served = category === undefined ? capabilities(store, adapter, name) : [category];
+      return served.map((capability) => ({
         store,
         capability,
         name,
@@ -116,6 +117,40 @@ function capabilities(
   return adapter !== undefined && JOB_SERVICES.has(adapter) ? ["job"] : ["model"];
 }
 
+/** The capability of each category of `providers`. */
+const CATEGORY_CAPABILITY: Readonly<Record<string, DiscoveredProfile["capability"]>> = {
+  ai: "model",
+  jobs: "job",
+  email: "email",
+};
+
+/**
+ * Lists the entries of one store; for `providers` in the category form, the entries of each
+ * category with the capability the category holds.
+ * @param store - The `defineApp` key.
+ * @param map - Its object literal, if written inline.
+ * @returns Each entry, with its category's capability where it has one.
+ */
+function storeEntries(
+  store: (typeof STORES)[number],
+  map: ts.ObjectLiteralExpression | undefined,
+): readonly {
+  readonly entry: ts.ObjectLiteralElementLike;
+  readonly category?: DiscoveredProfile["capability"];
+}[] {
+  return (map?.properties ?? []).flatMap((entry) => {
+    const name = staticPropertyName(entry.name);
+    const value = ts.isPropertyAssignment(entry) ? unwrap(entry.initializer) : undefined;
+    const category =
+      name !== undefined && Object.hasOwn(CATEGORY_CAPABILITY, name)
+        ? CATEGORY_CAPABILITY[name]
+        : undefined;
+    if (store !== "providers" || category === undefined || !value) return [{ entry }];
+    if (!ts.isObjectLiteralExpression(value)) return [{ entry }];
+    return value.properties.map((inner) => ({ entry: inner, category }));
+  });
+}
+
 function isNamedDefault(fact: { readonly name: string }): boolean {
   return fact.name === "default";
 }
@@ -136,9 +171,15 @@ function importedEnvPath(
   const env = objectProperty(object, "env");
   if (!env || !ts.isShorthandPropertyAssignment(env)) return undefined;
   const file = ts.createSourceFile(appPath, source, ts.ScriptTarget.Latest, true);
+  // `import env from` (earlier) or `import { env } from` (named exports, design D2).
+  const binds = (clause: ts.ImportClause | undefined) =>
+    clause?.name?.text === env.name.text ||
+    (clause?.namedBindings !== undefined &&
+      ts.isNamedImports(clause.namedBindings) &&
+      clause.namedBindings.elements.some((element) => element.name.text === env.name.text));
   const declaration = file.statements
     .filter(ts.isImportDeclaration)
-    .find((statement) => statement.importClause?.name?.text === env.name.text);
+    .find((statement) => binds(statement.importClause));
   if (!declaration || !ts.isStringLiteralLike(declaration.moduleSpecifier)) return undefined;
   const specifier = declaration.moduleSpecifier.text;
   const imported = specifier.startsWith("@app/")

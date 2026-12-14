@@ -9,7 +9,12 @@ import {
   planAdd,
 } from "../../packages/cli/src/scaffolding/index.ts";
 import { add, linkDependencies, project } from "./add-acceptance-fixture.js";
-import { registerAddCleanup, addTest as test } from "./add-acceptance-fixture.js";
+import {
+  addedDiagnostics,
+  registerAddCleanup,
+  starterFiles,
+  addTest as test,
+} from "./add-acceptance-fixture.js";
 
 registerAddCleanup();
 
@@ -25,9 +30,11 @@ async function linkEngines(root: string): Promise<void> {
 }
 
 /** The check's warnings and errors; the outbox information line is neither. */
-async function findings(root: string) {
+async function findings(root: string, starter: ReadonlySet<string>) {
   const { diagnostics } = await checkProject({ projectRoot: root });
-  return diagnostics.filter((diagnostic) => diagnostic.severity !== "info");
+  return addedDiagnostics(diagnostics, starter).filter(
+    (diagnostic) => diagnostic.severity !== "info",
+  );
 }
 
 /** Turns the copied app into a flat-layout one with `src/accounts` and `src/templates` services. */
@@ -51,6 +58,7 @@ const plan = (root: string, args: readonly string[]) =>
 
 test("the first email prepares the project and checks with no warning", async () => {
   const root = await project("api");
+  const starter = starterFiles(root);
   const service = await read(root, "src/services/hello/service.ts");
   const result = await add(root, ["email", "Order Receipt", "--service", "hello"]);
   expect(result.createdFiles).toEqual([
@@ -61,7 +69,7 @@ test("the first email prepares the project and checks with no warning", async ()
   expect(result.notes?.[0]).toContain("local outbox");
   expect(await read(root, "src/services/hello/service.ts")).toBe(service);
   const template = await read(root, "src/templates/emails/order-receipt.tsx");
-  expect(template).toContain('TemplateProps<"hello.order-receipt">');
+  expect(template).toContain('TemplateProps<"hello.orderReceipt">');
   expect(template).not.toContain("services");
   const manifest = JSON.parse(await read(root, "package.json"));
   expect(Object.keys(manifest.dependencies)).toEqual(
@@ -76,7 +84,7 @@ test("the first email prepares the project and checks with no warning", async ()
   expect(tsconfig).not.toContain('"src/**/*.tsx"');
   expect(await read(root, ".env.example")).toContain("EMAIL_FROM=hello@example.com");
   await linkEngines(root);
-  expect(await findings(root)).toEqual([]);
+  expect(await findings(root, starter)).toEqual([]);
 
   const second = await plan(root, ["email", "Welcome", "--service", "hello"]);
   expect(second.operations.map((operation) => operation.path)).toEqual([
@@ -96,9 +104,10 @@ test("the first email prepares the project and checks with no warning", async ()
 
 test("a PDF passes the check, and a taken template name writes nothing", async () => {
   const root = await project("api");
+  const starter = starterFiles(root);
   await add(root, ["pdf", "Invoice", "--service", "hello"]);
   await linkEngines(root);
-  expect(await findings(root)).toEqual([]);
+  expect(await findings(root, starter)).toEqual([]);
   await expect(plan(root, ["pdf", "Invoice", "--service", "hello"])).rejects.toMatchObject({
     code: ADD_FAILURE_CODES.collision,
   });

@@ -48,7 +48,7 @@ Two tabs open: the count shows two. Same signed-in member in both: one member.
 
 List the channel in `dependencies.channels`, then call
 `context.channels.orderUpdates.getPresence(params)`. Outside a handler:
-`getRelkit().channels["orders.updates"].getPresence(params)`. No join, no lease, no count change.
+`getRelkit().channels.orders.updates.getPresence(params)`. No join, no lease, no count change.
 Same guard and member cap as the browser.
 
 ## Good to know

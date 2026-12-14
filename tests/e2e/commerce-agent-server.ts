@@ -4,10 +4,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Context, Effect, Layer, Schema } from "effect";
 import { observeExecution } from "relkit/contracts/operation";
-import orderSupport from "../../examples/commerce/src/services/orders/agents/order-support.agent.ts";
-import announcements from "../../examples/commerce/src/services/announcements/channels/announcements.channel.ts";
-import getAnnouncements from "../../examples/commerce/src/services/announcements/functions/get-announcements.function.ts";
-import postAnnouncement from "../../examples/commerce/src/services/announcements/functions/post-announcement.function.ts";
+import { orderSupport } from "../../examples/commerce/src/services/orders/agents/order-support.agent.ts";
+import { feed as announcements } from "../../examples/commerce/src/services/announcements/channels/announcements.channel.ts";
+import { getAnnouncements } from "../../examples/commerce/src/services/announcements/functions/get-announcements.function.ts";
+import { postAnnouncement } from "../../examples/commerce/src/services/announcements/functions/post-announcement.function.ts";
 import { createLocalAgentStateProvider, createLocalRealtimeProvider } from "relkit/providers-local";
 import { createProviderRealtimeDispatcher } from "relkit/host";
 import type { RuntimeManifest } from "relkit/runtime-hono";
@@ -92,8 +92,8 @@ const fixtureApp = Effect.fn("CommerceAgentServer.app")(function* (stateRoot: st
         manifest: {
           ...runtimeCohort(plan.graphHash),
           functions: {
-            "announcements.get-announcements": getAnnouncements,
-            "announcements.post-announcement": postAnnouncement,
+            "announcements.getAnnouncements": getAnnouncements,
+            "announcements.postAnnouncement": postAnnouncement,
           },
           agents: { [AGENT_ID]: agent },
           channels: { "announcements.feed": announcements },

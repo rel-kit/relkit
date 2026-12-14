@@ -2,12 +2,10 @@
 import { defineChannel } from "relkit/realtime";
 import { z } from "zod";
 
-const announcements = defineChannel({
-  id: "announcements.feed",
+export const feed = defineChannel({
+  id: "feed",
   params: z.object({}),
   events: { posted: z.object({ message: z.string(), postedAt: z.string() }) },
   client: { public: true },
   replay: { retentionMs: 300_000, maxEvents: 1_000 },
 });
-
-export default announcements;

@@ -21,7 +21,7 @@ declare const defineTask: <
   const InputSchema extends StandardSchemaV1,
   const OutputSchema extends StandardSchemaV1,
   const Dependencies extends TaskDependencies = {},
-  const Errors extends readonly ErrorDescriptorAny[] = readonly [],
+  const Errors extends readonly DeclaredError[] = readonly [],
   const ProgressSchema extends StandardSchemaV1 | undefined = undefined,
   const Streams extends TaskStreamSchemas = {},
   const Execution extends TaskExecution = TaskExecution,
@@ -36,21 +36,22 @@ declare const defineTask: <
     ProgressSchema,
     Streams,
     Execution
-  >,
+  > &
+    DependencyNameValidation<NoInfer<Dependencies>>,
 ) => TaskDescriptor<
   Id,
   Version,
   InputSchema,
   OutputSchema,
   Dependencies,
-  Errors,
+  ResolvedErrors<Errors>,
   ProgressSchema,
   Streams,
   TaskForm<Execution>
 >;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/define-task.ts#L91)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/define-task.ts#L93)
 
 ## Throws
 

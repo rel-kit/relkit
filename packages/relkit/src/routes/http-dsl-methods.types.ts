@@ -10,6 +10,9 @@ import type {
   HttpTransformMapping,
   HttpInputMapping,
   HttpNestedMapping,
+  HttpOverrideFields,
+  HttpOverrideMapping,
+  UncheckedOverrideInput,
 } from "./http-mapping.types.js";
 import type {
   HttpTransformRef,
@@ -30,6 +33,15 @@ export interface HttpDslMethods extends HttpDslSources {
    * @example http.input({ id: http.path("id") });
    */
   input<const S extends HttpMappingShape>(fields: S): HttpInputMapping<S>;
+  /** The fields to map; every other input field is inferred as for a route without `request`.
+   * @param fields - Serializable field mappings, each key a field of the target's input.
+   * @returns An override mapping for a route's `request`.
+   * @throws TypeError when the mapping input is invalid.
+   * @example http.override({ orderId: http.header("idempotency-key") });
+   */
+  override<Input = UncheckedOverrideInput, const S extends HttpMappingShape = HttpMappingShape>(
+    fields: HttpOverrideFields<S, NoInfer<Input>>,
+  ): HttpOverrideMapping<Input, S>;
   /** Named nested fields.
    * @param fields - Serializable field mappings.
    * @returns A nested object mapping.
@@ -63,13 +75,18 @@ export interface HttpDslMethods extends HttpDslSources {
     fallback: V,
   ): HttpDefaultMapping<M, V>;
   /** A registered transformation.
-   * @param transform - Reference or stable ID
+   * @param transform - The transform's name, such as `"orders.normalizeId"`, its stored ID, or its
+   * reference.
    * @param value - Optional input mapping.
    * @returns A transform mapping.
    * @throws TypeError when the mapping input is invalid.
    * @example http.transform("text.upper", http.body("name"));
    */
-  transform<const T extends HttpTransformRef | string, const M extends HttpMappingNode>(
+  transform<
+    const T extends
+      HttpTransformRef | import("../functions/reference-names.types.js").TransformName,
+    const M extends HttpMappingNode,
+  >(
     transform: T,
     value?: M,
   ): HttpTransformMapping<TransformOutput<T>>;

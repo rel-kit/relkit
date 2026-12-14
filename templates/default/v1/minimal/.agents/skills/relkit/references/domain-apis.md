@@ -6,6 +6,7 @@ A quick reference generated from these pages of the RelKit docs. The docs are au
 
 - [Services](https://relkit.dev/docs/build/services)
 - [Define a service](https://relkit.dev/docs/build/services/define)
+- [Context](https://relkit.dev/docs/concepts/context)
 - [Service naming and discovery rules](https://relkit.dev/docs/build/services/naming-and-discovery)
 - [Events](https://relkit.dev/docs/build/events)
 - [Define and publish an event](https://relkit.dev/docs/build/events/define)
@@ -17,19 +18,19 @@ One `service.ts` per domain lists what other code may call. The rest stays priva
 
 ```ts title="src/services/orders/service.ts"
 import { defineService } from "relkit/services";
-export default defineService({
-  functions: {
-    createOrder,
-    deleteOrder,
-    getOrder,
-    searchOrders,
-    updateOrder,
-    authorizeOrder,
-    streamOrderReport,
-    sendReceipt,
-  },
-  tasks: { cleanupOrdersTask, exportOrdersTask },
-  jobs: { cleanupOrders, exportOrders },
+export const orders = defineService({
+  functions: [
+    "orders.createOrder",
+    "orders.deleteOrder",
+    "orders.getOrder",
+    "orders.searchOrders",
+    "orders.updateOrder",
+    "orders.authorizeOrder",
+    "orders.streamOrderReport",
+    "orders.sendReceipt",
+  ],
+  tasks: ["orders.cleanup", "orders.exportOrders"],
+  jobs: ["orders.cleanup", "orders.exportOrders"],
 });
 ```
 
@@ -67,47 +68,297 @@ own files. [Services and domains](https://relkit.dev/docs/concepts/services-and-
 ### Select public members
 
 ```ts title="src/services/orders/service.ts"
+/** Lists the orders service's public functions and events by name, without importing them. */
 import { defineService } from "relkit/services";
-export default defineService({
-  functions: {
-    createOrder,
-    deleteOrder,
-    getOrder,
-    searchOrders,
-    updateOrder,
-    authorizeOrder,
-    streamOrderReport,
-    sendReceipt,
-  },
-  tasks: { cleanupOrdersTask, exportOrdersTask },
-  jobs: { cleanupOrders, exportOrders },
+
+export const orders = defineService({
+  functions: ["orders.createOrder", "orders.getOrder", "orders.authorizeOrder"],
+  events: ["orders.orderCreated"],
 });
 ```
 
-| Map         | Holds                        |
+| List        | Holds                        |
 | ----------- | ---------------------------- |
 | `functions` | Callable functions.          |
 | `events`    | Event contracts, no handler. |
 | `tasks`     | The domain's tasks.          |
 | `jobs`      | The domain's jobs.           |
 
-All optional. Callers write `orders.createOrder`, with no map name. A member is the original
-descriptor.
+All optional. Each entry is a name, `<service>.<word>`, of the service's own descriptor. No
+imports. A wrong name is a type error after the first `bun run check`.
+[Names and IDs](https://relkit.dev/docs/build/services/naming-and-discovery#names-and-ids).
+
+A list service has no members. Routes, `dependencies` and the handle name the function instead:
+`"orders.createOrder"`.
+
+### Use another domain's service
+
+List the other service's name under `dependencies`. No import:
+
+```ts title="src/services/orders/functions/create-order.function.ts"
+export const createOrder = defineFunction({
+  dependencies: {
+    cache: ["orders.prices"],
+    functions: ["billing.charge"],
+    constants: ["orders.limits"],
+  },
+  handler: async (input, context) => {
+    const quantity = Math.min(input.quantity, context.constants.orders.limits.maxItems);
+    const unitCents = await context.cache.orders.prices.getOrSet(
+      { sku: input.sku },
+      async () => 1_000,
+    );
+    const totalCents = unitCents * quantity;
+    const { receipt } = await context.functions.billing.charge({ totalCents });
+    return { totalCents, receipt };
+  },
+});
+```
+
+`billing.charge` works because `billing` lists it:
+
+```ts title="src/services/billing/service.ts"
+/** Lists the billing functions other services may call. */
+import { defineService } from "relkit/services";
+
+export const billing = defineService({
+  functions: ["billing.charge", "billing.refund"],
+});
+```
+
+A name `billing` does not list fails check with
+[`RELKIT_DEPENDENCY_PRIVATE`](https://relkit.dev/docs/errors/relkit-dependency-private). `functions: ["billing"]`
+takes all it lists. More: [Context](https://relkit.dev/docs/concepts/context#call-another-service).
+
+## Context
+
+`context` is a function's second parameter. It holds what one call needs: logging, time,
+cancellation and the clients the function lists.
+
+```ts title="src/services/orders/functions/create-order.function.ts"
+export const createOrder = defineFunction({
+  dependencies: {
+    cache: ["orders.prices"],
+    functions: ["billing.charge"],
+    constants: ["orders.limits"],
+  },
+  handler: async (input, context) => {
+    const quantity = Math.min(input.quantity, context.constants.orders.limits.maxItems);
+    const unitCents = await context.cache.orders.prices.getOrSet(
+      { sku: input.sku },
+      async () => 1_000,
+    );
+    const totalCents = unitCents * quantity;
+    const { receipt } = await context.functions.billing.charge({ totalCents });
+    return { totalCents, receipt };
+  },
+});
+```
+
+Each kind under `dependencies` lists names, `<service>.<word>`. The handler reads each one at
+`context.<kind>.<service>.<word>`. `relkit check` draws a graph edge for each.
+
+| List under  | Read it in the handler                                                           |
+| ----------- | -------------------------------------------------------------------------------- |
+| `functions` | `await context.functions.billing.charge(input)`                                  |
+| `events`    | `await context.events.orders.orderCreated.publish(payload)`                      |
+| `channels`  | `await context.channels.orders.orderUpdates.trigger(params, "created", payload)` |
+| `tasks`     | `await context.tasks.orders.exportOrders.trigger(input)` returns a run handle    |
+| `jobs`      | `await context.jobs.orders.sendReceipt.trigger(input)` returns a run handle      |
+| `cache`     | `await context.cache.orders.prices.get(key)`                                     |
+| `buckets`   | `await context.buckets.orders.receipts.put(key, bytes)`                          |
+| `agents`    | `await context.agents.orders.orderSupport(input)`                                |
+| `emails`    | `await context.emails.orders.orderReceipt.send(message)`                         |
+| `pdfs`      | `await context.pdfs.orders.invoice.render(input)`                                |
+| `constants` | `context.constants.orders.limits.maxItems`                                       |
+| `prompts`   | `context.prompts.orders.greeting`                                                |
+| `databases` | `"database"`: `context.database`. Any other: `context.databases.analytics`       |
+
+Once a function lists anything, the rest is gone: no default database, constants or prompts
+unless listed. With no `dependencies` at all, `context.database`, `context.constants` and
+`context.prompts` are there. A wrong name is a type error on its string that lists the valid
+names; `relkit check` reports [`RELKIT_MISSING_TARGET`](https://relkit.dev/docs/errors/relkit-missing-target).
+
+### A whole service
+
+A name with no dot is a whole service:
+
+```ts title="src/services/orders/functions/cancel-order.function.ts"
+export const cancelOrder = defineFunction({
+  dependencies: { functions: ["billing"] },
+  handler: async ({ receipt }, context) => context.functions.billing.refund({ receipt }),
+});
+```
+
+| Entry                          | Gives                                             |
+| ------------------------------ | ------------------------------------------------- |
+| Another service: `["billing"]` | What `billing` lists.                             |
+| Its own service: `["orders"]`  | Every member of `orders` but the function itself. |
+
+Inside its own service, types still show only what the service lists. Name an internal member one
+by one.
+
+### Call another service
+
+You reach only what the other service lists. A service lists functions, events, tasks and jobs:
+
+```ts title="src/services/billing/service.ts"
+/** Lists the billing functions other services may call. */
+import { defineService } from "relkit/services";
+
+export const billing = defineService({
+  functions: ["billing.charge", "billing.refund"],
+});
+```
+
+`orders` lists `billing.charge`, as above. The call keeps the caller's identity and trace.
+
+Anything else of another service fails check with
+[`RELKIT_DEPENDENCY_PRIVATE`](https://relkit.dev/docs/errors/relkit-dependency-private): a function it does not list,
+or its cache, bucket, channel, agent, email, PDF, constants or prompt, one by one or whole. Add the
+name to that service's list, or call a function it lists.
+
+### Cycles
+
+Functions that list each other in a cycle fail check, always:
+
+```txt title="Terminal"
+RELKIT_DEPENDENCY_CYCLE: Functions call each other in a cycle: orders.ping -> orders.pong -> orders.ping.
+```
+
+Move the shared work into a function both call, or leave one call out. A whole-service entry
+counts as a call to every function it gives: on the path, name the functions one by one.
+
+### What check reports
+
+| Code                                                                                                          | When                                                                                           | Level                                 |
+| ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------- |
+| [`RELKIT_MISSING_TARGET`](https://relkit.dev/docs/errors/relkit-missing-target)                               | A listed name names nothing.                                                                   | Error                                 |
+| [`RELKIT_DEPENDENCY_PRIVATE`](https://relkit.dev/docs/errors/relkit-dependency-private)                       | A name another service does not list.                                                          | Error                                 |
+| [`RELKIT_DEPENDENCY_CYCLE`](https://relkit.dev/docs/errors/relkit-dependency-cycle)                           | Functions list each other in a cycle.                                                          | Error                                 |
+| [`RELKIT_DEPENDENCY_UNUSED`](https://relkit.dev/docs/errors/relkit-dependency-unused)                         | A listed name the handler never reads.                                                         | `check.dependencyUnused`, `"warn"`    |
+| [`RELKIT_HANDLE_IN_HANDLER`](https://relkit.dev/docs/errors/relkit-handle-in-handler)                         | `getRelkit()` in a function, task or event-function handler.                                   | `check.handleInHandler`, `"warn"`     |
+| [`RELKIT_HANDLE_UNDECLARED`](https://relkit.dev/docs/errors/relkit-handle-undeclared)                         | `getRelkit()` in an inline middleware or raw-route handler. List `dependencies` there instead. | `check.handleOutsideStartup`, `"off"` |
+| [`RELKIT_DEPRECATED_DEPENDENCY_IMPORTS`](https://relkit.dev/docs/errors/relkit-deprecated-dependency-imports) | Maps of imported descriptors.                                                                  | `check.deprecated`, `"warn"`          |
+
+Levels: [check levels](https://relkit.dev/docs/operate/cli/check#check-levels).
 
 ## Service naming and discovery rules
 
+### Names and IDs
+
+Every descriptor has a name: `<service>.<word>`.
+
+| Part      | Is                                                                                                       |
+| --------- | -------------------------------------------------------------------------------------------------------- |
+| Service   | The service folder: `orders`.                                                                            |
+| Word      | The `id`, else the file name without its kind, in camelCase: `create-order.function.ts` → `createOrder`. |
+| Name      | `orders.createOrder`. Service lists, `Relkit.Names` and `relkit rename` use it.                          |
+| Stored ID | What runs, entries, routes and error codes are keyed by. In the name form: the name.                     |
+
+A stored ID with dashes still has a camelCase name: `orders.rate-limits` is `orders.rateLimits`.
+
+#### The name form of a service
+
+A service is in the name form when `service.ts` exports it by name and maps no members:
+
+```ts title="src/services/orders/service.ts"
+/** Lists the orders service's public functions and events by name, without importing them. */
+import { defineService } from "relkit/services";
+
+export const orders = defineService({
+  functions: ["orders.createOrder", "orders.getOrder", "orders.authorizeOrder"],
+  events: ["orders.orderCreated"],
+});
+```
+
+Its descriptors may leave out `id`. The file name gives the word:
+
+```ts title="src/services/orders/cache/prices.cache.ts"
+/** Caches prices by SKU. Without `id`, its stored ID in a name-form service is orders.prices. */
+import { defineCache } from "relkit/cache";
+import { z } from "zod";
+
+export const prices = defineCache({
+  key: z.object({ sku: z.string() }),
+  value: z.number().int().nonnegative(),
+  defaultTtlMs: 60_000,
+});
+```
+
+| `id` in the name form        | Stored ID                                     |
+| ---------------------------- | --------------------------------------------- |
+| None                         | `orders.prices`, from the file name.          |
+| One word: `id: "rateLimits"` | `orders.rateLimits`. RelKit adds the service. |
+| Dotted: `orders.rate-limits` | Kept as written. Warns `RELKIT_ID_FORMAT`.    |
+
+#### Conventions
+
+File names stay kebab-case with the kind as a suffix. The kind is never part of the word.
+
+| Kind                              | Name                                          | Form                                            |
+| --------------------------------- | --------------------------------------------- | ----------------------------------------------- |
+| Service                           | `orders`                                      | Plural noun; the folder.                        |
+| Function, task, tool              | `orders.createOrder`                          | Verb, then noun.                                |
+| Event                             | `orders.orderCreated`                         | Noun, then past tense.                          |
+| Event function                    | `orders.sendReceipt`                          | What it does.                                   |
+| Job                               | `orders.exportOrders`, `orders.nightlyExport` | The task's word; a second job says when or why. |
+| Cache, bucket, channel, constants | `orders.prices`                               | Plural noun.                                    |
+| Error                             | `orders.notFound`                             | The condition, without "Error".                 |
+| Agent, prompt                     | `orders.support`                              | The role.                                       |
+| Email, PDF                        | `orders.receipt`                              | The document.                                   |
+| Entry key, event key, schedule ID | `marketing`, `statusChanged`, `dailyCleanup`  | camelCase.                                      |
+
+`RELKIT_CONVENTION_NAME` warns on a word that ends with its kind, such as `orderCreatedEvent`, and
+on a job whose `name` is not its word. An entry key, channel event key or schedule ID with `-`, `_`
+or `.` warns `RELKIT_ID_FORMAT` and keeps working. `relkit migrate` never renames an entry key or
+a schedule ID: data is stored under them. It renames an event key only with
+`--accept-identity-change` ([upgrade](https://relkit.dev/guides/upgrade/relkit-1-3#event-keys)).
+
+#### What a migration keeps and moves
+
+`relkit migrate` moves a whole service to the name form. Words stay. Only the spelling of some
+stored IDs changes, and the preview lists each one.
+
+| Kind                                                                         | On migration                                                                                                   |
+| ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Function, constants, prompt, email, PDF                                      | Stored ID becomes the name: `orders.create-order` → `orders.createOrder`.                                      |
+| Task, job, event, event function, cache, bucket, channel, error, agent, tool | Keeps its stored ID. `orders.prices` becomes no `id` or the word; `orders.rate-limits` keeps its `id`, listed. |
+
+Steps: [upgrade to 1.3](https://relkit.dev/guides/upgrade/relkit-1-3#service-name-lists).
+
+#### Rename a descriptor
+
+```sh title="Terminal — application root"
+bun run relkit rename function orders.getOrder orders.fetchOrder
+bun run relkit rename function orders.getOrder orders.fetchOrder --write
+```
+
+The first prints the edits. `--write` applies them: the file or `id`, the export, imports, service
+lists and maps, `dependencies` lists, handler context paths, an event's `event` field and handle
+paths. A failed edit restores every file.
+
+| Refused with             | When                                                                                                     |
+| ------------------------ | -------------------------------------------------------------------------------------------------------- |
+| `RELKIT_RENAME_TAKEN`    | Another descriptor of the kind has the new name.                                                         |
+| `RELKIT_RENAME_SERVICE`  | The new name is in another service. Move the file instead.                                               |
+| `RELKIT_RENAME_IDENTITY` | A task, job, event, event function, cache, bucket, channel or error, without `--accept-identity-change`. |
+
+Flags: [`relkit rename`](https://relkit.dev/docs/api/cli/rename).
+
 ### Naming and discovery rules
 
-| Item           | Rule                                                                                             |
-| -------------- | ------------------------------------------------------------------------------------------------ |
-| Domain name    | Lowercase, starts with a letter; letters, digits, hyphens. `orders`, `customer-support`.         |
-| Reserved names | `functions`, `events`, `tools` and other layer names (legacy roots).                             |
-| `service.ts`   | Default-exports exactly one service. No barrel.                                                  |
-| Service ID     | The domain folder name. An explicit ID must match it.                                            |
-| Descriptor IDs | Start with the domain prefix, `orders.`. Inferred IDs per capability guide.                      |
-| Member names   | Non-empty, normalized, unique across maps. Not `id`, `ref`, `functions`, `events`, `handler`.    |
-| Flat → grouped | `src/orders` → `src/services/orders` keeps IDs; no `services.` prefix. Paths show the real file. |
-| Other moves    | Can change inferred IDs. Review as a contract change.                                            |
+| Item           | Rule                                                                                                                                 |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Domain name    | Lowercase, starts with a letter; letters, digits, hyphens. `orders`, `customer-support`.                                             |
+| Reserved names | `functions`, `events`, `tools` and other layer names (legacy roots).                                                                 |
+| `service.ts`   | Exports one service under the folder's word: `export const orders`. No barrel.                                                       |
+| Service ID     | The domain folder name. An explicit ID must match it.                                                                                |
+| Descriptor IDs | Start with the domain prefix, `orders.`. [Names and IDs](https://relkit.dev/docs/build/services/naming-and-discovery#names-and-ids). |
+| Exports        | Named for the word. `export default` warns `RELKIT_EXPORT_DEFAULT`; another name `RELKIT_EXPORT_NAME`.                               |
+| Service lists  | Names of the service's own descriptors: `"orders.createOrder"`.                                                                      |
+| Flat → grouped | `src/orders` → `src/services/orders` keeps IDs; no `services.` prefix. Paths show the real file.                                     |
+| Other moves    | Can change inferred IDs. Review as a contract change.                                                                                |
 
 Full checks: [Services API](https://relkit.dev/docs/api/services).
 
@@ -120,6 +371,8 @@ Full checks: [Services API](https://relkit.dev/docs/api/services).
 | Platform           | Other Platform modules, not domains or routes.               |
 | `relkit.config.ts` | Platform support, not domains or routes.                     |
 
+- Use another descriptor by its name, never by importing it: `functions: ["billing.charge"]` in
+  `dependencies`, `target: "orders.getOrder"` on a tool or route.
 - `@app/*` maps to `src/*`. Keep `.js` in imports.
 - A service import records a `depends-on-service` edge. No `imports` option, no container.
 - A service exposes only its **own** functions and events. Never re-export another domain's.
@@ -137,8 +390,8 @@ not wait. Need the result now? Call a function instead.
 import { defineEvent } from "relkit/events";
 import { z } from "zod";
 
-const orderCreated = defineEvent({
-  id: "orders.created",
+export const created = defineEvent({
+  id: "created",
   version: 1,
   input: z.object({
     orderId: z.string().min(1),
@@ -146,13 +399,11 @@ const orderCreated = defineEvent({
     totalCents: z.number().int().nonnegative(),
   }),
 });
-
-export default orderCreated;
 ```
 
-`defineEvent` names it and its data. A `defineFunction` with it in `dependencies.events` calls
-`context.events.orderCreated.publish(data)`. A `defineEventFunction` with
-`event: "orders.created"` runs on each publish.
+`defineEvent` names it and its data. A `defineFunction` that lists `"orders.created"` in
+`dependencies.events` calls `context.events.orders.created.publish(data)`. A
+`defineEventFunction` with `event: "orders.created"` runs on each publish.
 
 ### Good to know
 
@@ -177,8 +428,8 @@ Use `defineEvent`. Replace the scaffolded data:
 import { defineEvent } from "relkit/events";
 import { z } from "zod";
 
-const orderCreated = defineEvent({
-  id: "orders.created",
+export const created = defineEvent({
+  id: "created",
   version: 1,
   input: z.object({
     orderId: z.string().min(1),
@@ -186,30 +437,27 @@ const orderCreated = defineEvent({
     totalCents: z.number().int().nonnegative(),
   }),
 });
-
-export default orderCreated;
 ```
 
-| Option    | Does                                          |
-| --------- | --------------------------------------------- |
-| `id`      | Unique name. Publishers and consumers use it. |
-| `input`   | Schema of the data the event carries.         |
-| `version` | Optional. Default `1`.                        |
+| Option    | Does                                                                                  |
+| --------- | ------------------------------------------------------------------------------------- |
+| `id`      | One word. The service adds itself: `orders.created`. Publishers and consumers use it. |
+| `input`   | Schema of the data the event carries.                                                 |
+| `version` | Optional. Default `1`.                                                                |
 
 ### Publish from a function
 
 ```ts title="src/services/orders/functions/create-order.function.ts"
-import orderCreated from "../events/order-created.event.js";
-  dependencies: { events: { orderCreated } },
-  handler: async (input, context) => {
-    const order = { orderId: input.orderId, sku: input.sku, totalCents: input.quantity * 100 };
-    await context.events.orderCreated.publish(order);
-    return order;
-  },
+dependencies: { events: ["orders.created"] },
+handler: async (input, context) => {
+  const order = { orderId: input.orderId, sku: input.sku, totalCents: input.quantity * 100 };
+  await context.events.orders.created.publish(order);
+  return order;
+},
 ```
 
-The key in `dependencies.events` gives `context.events.orderCreated`. Only declared events are
-there. The data must match `input`. A `defineEventFunction` publishes the same way.
+`"orders.created"` in `dependencies.events` gives `context.events.orders.created`. Only listed
+events are there. The data must match `input`. A `defineEventFunction` publishes the same way.
 
 ```sh title="Terminal"
 bun run check
@@ -229,28 +477,23 @@ bun run relkit add error receipt-rejected --service orders
 Creates `src/services/orders/errors/receipt-rejected.error.ts` with `{ message: string }` data and
 `retry: "never"`. Swap in your own fields:
 
-```ts title="src/services/orders/errors/order-not-found.error.ts"
-/** Carries the missing order identity from lookup to an HTTP 404 with the established one-second retry hint. */
+```ts title="src/services/orders/errors/not-found.error.ts"
+/** An order that does not exist. Its name, and the code callers branch on, is orders.notFound. */
 import { defineError } from "relkit/functions";
 import { z } from "zod";
 
-const orderNotFound = defineError({
-  id: "orders.not-found",
-  data: z.object({
-    /** Requested order identity preserved in the public failure message and payload. */
-    orderId: z.string(),
-  }),
+export const notFound = defineError({
+  id: "notFound",
+  data: z.object({ orderId: z.string() }),
   message: ({ orderId }) => `Order ${orderId} was not found`,
   http: { status: 404 },
   retry: { kind: "later", afterMs: 1_000 },
 });
-
-export default orderNotFound;
 ```
 
 | Field         | Does                                                                           |
 | ------------- | ------------------------------------------------------------------------------ |
-| `id`          | Stable code callers branch on.                                                 |
+| `id`          | One word. The code callers branch on is the name: `orders.notFound`.           |
 | `data`        | Schema of the data sent with the error.                                        |
 | `message`     | Text for people, built from `data`.                                            |
 | `http.status` | Status on a route. `500` when left out.                                        |
@@ -261,13 +504,16 @@ What each field means: [Errors](https://relkit.dev/docs/concepts/errors). All fl
 
 ### Return the error from a function
 
-List it in `errors`. Return it from the handler:
+List it in `errors` by name. Return `context.fail` from the handler:
 
 ```ts title="src/services/orders/functions/get-order.function.ts"
-const getOrder = defineFunction({
-  errors: [orderNotFound],
-  handler: async (input, context) => {
-    if (input.orderId === "missing") return new orderNotFound(input);
+export const getOrder = defineFunction({
+  input: z.object({ orderId: z.string().min(1) }),
+  output: z.object({ orderId: z.string(), status: z.string() }),
+  errors: ["orders.notFound"],
+  handler: async ({ orderId }, context) => {
+    if (orderId === "missing") return context.fail("orders.notFound", { orderId });
+    return { orderId, status: "placed" };
   },
 });
 ```

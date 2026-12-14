@@ -56,11 +56,11 @@ import { defineDatabase } from "relkit/database";
 import { User } from "./entities/user.entity.js";
 import { Membership } from "./entities/membership.entity.js";
 
-export default defineDatabase({ entities: { users: User, memberships: Membership } });
+export const database = defineDatabase({ entities: { users: User, memberships: Membership } });
 ```
 
-Every function now has `context.database.users`. No browser API: a [route](https://relkit.dev/docs/build/routes)
-exposes the functions callers may run.
+A function that lists `databases: ["database"]` reads `context.database.users`. No browser API: a
+[route](https://relkit.dev/docs/build/routes) exposes the functions callers may run.
 
 ### Set up
 
@@ -128,7 +128,7 @@ Signatures: [Database API](https://relkit.dev/docs/api/database).
 import { defineFunction } from "relkit/functions";
 import { z } from "zod";
 
-export default defineFunction({
+export const registerMember = defineFunction({
   input: z.object({ email: z.string().email(), organizationId: z.string().min(1) }),
   output: z.object({ userId: z.number(), membershipId: z.number() }),
   handler: async ({ email, organizationId }, context) =>
@@ -186,19 +186,20 @@ Needs: [Set up Better Auth](https://relkit.dev/docs/build/auth/better-auth).
 ```ts title="src/services/auth/service.ts"
 /** Serves the application's Better Auth instance at /api/auth against the default database service. */
 import { defineBetterAuthService } from "@relkit/better-auth";
-import { auth } from "./better-auth.js";
+import { auth as betterAuth } from "./better-auth.js";
 
-export default defineBetterAuthService({ auth });
+export const auth = defineBetterAuthService({ auth: betterAuth });
 ```
 
 A route that sets `auth: "required"` answers `401` until the caller signs in:
 
 ```ts title="src/routes/account/profile/route.ts"
 /** Maps protected profile GET requests to the account service's native session observation. */
-import { defineRoute } from "relkit/routes";
-import account from "@app/services/account/service.js";
+import { defineRoutes } from "relkit/routes";
 
-export const GET = defineRoute({ target: account.session, auth: "required" });
+export const routes = defineRoutes({
+  GET: { target: "account.session", auth: "required" },
+});
 ```
 
 The browser calls the auth endpoints with Better Auth's own client.
@@ -223,10 +224,11 @@ Set `auth: "required"` on each function route that needs a signed-in caller:
 
 ```ts title="src/routes/account/profile/route.ts"
 /** Maps protected profile GET requests to the account service's native session observation. */
-import { defineRoute } from "relkit/routes";
-import account from "@app/services/account/service.js";
+import { defineRoutes } from "relkit/routes";
 
-export const GET = defineRoute({ target: account.session, auth: "required" });
+export const routes = defineRoutes({
+  GET: { target: "account.session", auth: "required" },
+});
 ```
 
 No session: `401` [problem](https://relkit.dev/docs/build/routes/responses#read-an-error-response), before middleware
@@ -263,8 +265,7 @@ slightly old result is fine.
 import { defineCache } from "relkit/cache";
 import { z } from "zod";
 
-const prices = defineCache({
-  id: "orders.prices",
+export const prices = defineCache({
   connection: "requests",
   key: z.object({ sku: z.string() }),
   value: z.number().int().nonnegative(),
@@ -272,12 +273,10 @@ const prices = defineCache({
   defaultTtlMs: 60_000,
   maxTtlMs: 300_000,
 });
-
-export default prices;
 ```
 
-A price in cents, kept one minute. A function with the cache in `dependencies.cache` reads
-`context.cache.prices`. No browser API: a frontend reads through a route.
+A price in cents, kept one minute. A function that lists `cache: ["orders.prices"]` reads
+`context.cache.orders.prices`. No browser API: a frontend reads through a route.
 
 ### Good to know
 
@@ -297,15 +296,13 @@ Store files, such as product images and invoices. A function reads and writes th
 /** Declares private JSON/image assets with a five-million-byte limit for validated upload handlers. */
 import { defineBucket } from "relkit/buckets";
 
-const assets = defineBucket({
-  id: "assets.objects",
+export const objects = defineBucket({
+  id: "objects",
   connection: "assets",
   visibility: "private",
   maxObjectBytes: 5_000_000,
   allowedContentTypes: ["application/json", "image/*"],
 });
-
-export default assets;
 ```
 
 `connection` picks the `storage` entry that holds the files. No browser API: a frontend uploads

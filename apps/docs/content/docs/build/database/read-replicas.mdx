@@ -22,7 +22,7 @@ Needs: the [database service](/docs/build/database/define).
 </include>
 
 ```ts illustrative="true" title="src/services/orders/functions/list-orders.function.ts"
-export default defineFunction({
+export const listOrders = defineFunction({
   databaseAccess: "read",
   input: s.object({}),
   output: s.array(s.object({ id: s.number(), number: s.string() })),

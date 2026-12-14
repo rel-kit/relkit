@@ -2,7 +2,7 @@
 import { defineFunction } from "relkit/functions";
 import { z } from "zod";
 
-export default defineFunction({
+export const accountSession = defineFunction({
   input: z.object({}),
   output: z.object({ authenticated: z.boolean(), userId: z.string().optional() }),
   handler: async (_input, context) => {

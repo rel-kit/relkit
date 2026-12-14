@@ -1,7 +1,7 @@
 [
   {
     "code": "RELKIT_PROVIDER_PROFILE_UNKNOWN",
-    "column": 17,
+    "column": 24,
     "descriptorId": "archive.objects",
     "file": "src/archive/buckets/archive.bucket.ts",
     "line": 3,

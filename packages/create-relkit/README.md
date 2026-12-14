@@ -13,10 +13,11 @@ relkit.config.ts of the minimal template:
 ```ts
 /** Declares backend defaults; inspection remains disabled unless explicitly enabled. */
 import { defineApp } from "relkit/config";
-import env from "@app/platform/env.js";
+import { env } from "@app/platform/env.js";
 
 export default defineApp({
   env,
+  check: { deprecated: "error" },
   telemetry: { redaction: { mode: "development-redacted", maxBytes: 65_536 } },
   server: { port: 3000, maxBodyBytes: 1_048_576, apiDocs: { ui: "scalar" } },
 });

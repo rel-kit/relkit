@@ -55,6 +55,24 @@ npx vitest run tests/unit/orders.function.test.ts
 </Tab>
 </Tabs>
 
+### Pass fake clients [#fake-clients]
+
+Pass a fake for each client the function lists, by kind, service and name:
+
+<include
+  source="apps/docs/examples/names/tests/get-price.function.test.ts#clients"
+  lang="ts"
+  meta='title="tests/unit/get-price.function.test.ts"'
+>
+  /_snippets/source/apps/docs/examples/names/tests/get-price.function.test--clients.ts
+</include>
+
+`cache: ["orders.prices"]` in `dependencies` takes `{ cache: { orders: { prices } } }` in `clients`.
+
+A listed client the test did not pass fails with
+[`RELKIT_DEPENDENCY_NOT_CONFIGURED`](/docs/errors/relkit-dependency-not-configured), naming it:
+`cache.orders.prices`. No manifest needed: the fake serves the name.
+
 ## Test the application boundary
 
 Use `createTestApplication` for discovered routes, mapped input, function invocation, and provider wiring.
@@ -78,11 +96,34 @@ const { id } = await response.json();
 
 The type is not checked: assert with `expect`. Failed requests return `TestProblemResponse`.
 
-## Replace provider profiles explicitly [#replace-provider-profiles-explicitly]
+## Fake every entry [#replace-provider-profiles-explicitly]
 
-Every capability and profile the graph needs gets a replacement: `createTestCacheFake`,
-`createTestBucketFake`, or the test utilities for events, jobs and agents. Full shape:
-[commerce HTTP test](https://github.com/rel-kit/relkit/blob/main/examples/commerce/tests/http.test.ts).
+<include
+  source="apps/docs/examples/orders-e2e/tests/integration/orders.e2e.test.ts#fakes"
+  lang="ts"
+  meta='title="tests/integration/orders.e2e.test.ts"'
+>
+  /_snippets/source/apps/docs/examples/orders-e2e/tests/integration/orders.e2e.test--fakes.ts
+</include>
+
+Replace one entry with `replace`, keyed as `defineApp` is. Under `providers`, add the category:
+
+```ts illustrative="true" title="tests/integration/orders.route.test.ts"
+const app = await createTestApplication(config, {
+  fakes: "all",
+  replace: { storage: { assets: createTestBucketFake() } },
+});
+const marketing = app.fakes.providers.email.marketing;
+```
+
+| Option         | Does                                                                                                      |
+| -------------- | --------------------------------------------------------------------------------------------------------- |
+| `fakes: "all"` | Every entry gets its fake: storage, cache, events, jobs, channels, agent state.                           |
+| `replace`      | Your fake for one entry: `{ cache: { default: fake } }`, `{ providers: { email: { marketing: fake } } }`. |
+
+Read each fake at `app.fakes.<key>.<entry>`, such as `app.fakes.storage.assets`. Fakes:
+`createTestCacheFake`, `createTestBucketFake`, and the test utilities for events, jobs and agents.
+Full shape: [commerce HTTP test](https://github.com/rel-kit/relkit/blob/main/examples/commerce/tests/http.test.ts).
 
 ## Run route tests against a running server [#run-route-tests-against-a-running-server]
 
@@ -109,12 +150,15 @@ RELKIT_TEST_SERVER_URL=http://127.0.0.1:3000 npx vitest run tests/integration
 
 ## Good to know
 
-- `RELKIT_ENV=test` picks no fakes on its own. Pass each one.
+- `RELKIT_ENV=test` picks no fakes on its own. Pass `fakes: "all"` or each one.
+- A model has no fake. Under `fakes: "all"`, an agent's model entry fails the start until `replace`
+  gives it one. The 1.2 options still work and warn `RELKIT_DEPRECATED_TEST_PROVIDERS`:
+  [upgrade guide](/guides/upgrade/relkit-1-3#test-fakes).
 - In process: invalid input gives `422`, `access` rules apply. Middleware, rate limits, OpenAPI and
   RPC transport do not run: test those on a running server.
-- Close the app in `afterAll`, or state leaks into the next test.
 - Each database service opens on a fresh test database. Auth: `@relkit/testing/better-auth`.
   Agents: `@relkit/langchain/testing` with a fixed model, no live calls.
-- Running-server mode: members like `testApp.fakes` throw. Run unit tests without it.
+- Close the app in `afterAll`, or state leaks into the next test. Running-server mode: members like
+  `testApp.fakes` throw. Run unit tests without it.
 
 <include>/_snippets/generated/related/docs-operate-testing.mdx</include>

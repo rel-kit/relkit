@@ -5,6 +5,7 @@ import { validate, type StandardSchemaV1 } from "../schema/index.js";
 import { createHash } from "node:crypto";
 import { requireClientAuthorization } from "./client-authorization.js";
 import { resolveClientIdentity } from "./client-identity.js";
+import { guardContext } from "./realtime-guard-context.js";
 import { getEntry, isRecord } from "./materialize-routes-utils.js";
 import type { RouteMaterializationOptions } from "./materialize-routes.js";
 import type { SubscribeInput } from "./realtime-rpc-support.types.js";
@@ -47,7 +48,17 @@ export async function channelContext(
       ...(context.auth === undefined ? {} : { auth: context.auth }),
     });
     await requireClientAuthorization(
-      () => descriptor.client!.authorize!(parsed.value, trusted),
+      () =>
+        descriptor.client!.authorize!(
+          parsed.value,
+          guardContext({
+            channelId: node.id,
+            descriptor,
+            trusted,
+            request: context.hono.req.raw,
+            auth: context.auth,
+          }),
+        ),
       "channel",
     );
   }

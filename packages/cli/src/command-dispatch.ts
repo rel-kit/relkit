@@ -1,6 +1,7 @@
 /** Selects lazy command domains and supplies only their invocation-owned capabilities. */
 import { Cause, Effect, Layer } from "effect";
 import { runMigrateEffect } from "./commands/migrate.js";
+import { runRenameEffect } from "./commands/rename.js";
 import { runDbEffect } from "./commands/db.js";
 import { runAuthEffect } from "./commands/auth.js";
 import { authStaleGate, projectRootOf } from "./auth/auth-stale-gate.js";
@@ -8,6 +9,7 @@ import { processLayer } from "./services/process.service.js";
 import { fileSystemLayer } from "./services/filesystem.service.js";
 import { layoutMigrationLayer } from "./migration/layout-migration.service.js";
 import { codeMigrationLayer } from "./migration/code-migration.service.js";
+import { layoutFilesLayer } from "./migration/layout-files.service.js";
 import { executeProjectEffect } from "./command-project.js";
 import { executeStartEffect } from "./command-start.js";
 import { runDevCommandEffect } from "./commands/dev-command.js";
@@ -148,6 +150,10 @@ function selectCommandEffect(invocation: CliInvocation, context: CliCommandConte
     case "migrate":
       return runMigrateEffect(args, context).pipe(
         Effect.provide(Layer.merge(layoutMigrationLayer, codeMigrationLayer)),
+      );
+    case "rename":
+      return runRenameEffect(args, context).pipe(
+        Effect.provide(Layer.mergeAll(layoutFilesLayer, fileSystemLayer, processLayer)),
       );
     case "db":
       return runDbEffect(args, context).pipe(

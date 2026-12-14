@@ -2,12 +2,10 @@
 import { getRelkit } from "relkit";
 import { defineMiddleware } from "relkit/routes";
 
-const orderAuth = defineMiddleware("/orders/*", async (context, next) => {
+export const orderAuth = defineMiddleware("/orders/*", async (context, next) => {
   const result = await getRelkit().functions.orders.authorizeOrder({
     authorization: context.req.header("authorization") ?? "",
   });
   if (!result.allowed) return context.json({ error: "unauthorized" }, 401);
   await next();
 });
-
-export default orderAuth;

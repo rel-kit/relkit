@@ -64,6 +64,7 @@ it("keeps Effect forms out of the root and in relkit/effect", () => {
     "defineMiddlewareEffect",
     "definePromptEffect",
     "defineRouteEffect",
+    "defineRoutesEffect",
     "defineServiceEffect",
     "defineServiceRoutesEffect",
     "defineTaskEffect",

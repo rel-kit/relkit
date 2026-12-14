@@ -35,7 +35,12 @@ export const createCodeReceipt = Effect.fn("Migration.code.receipt.create")(func
   yield* fs.mkdir(directory);
   yield* fs.chmod(directory, 0o700);
   const created = edits
-    .filter((edit) => edit.before === undefined)
+    .filter(
+      (
+        edit,
+      ): edit is CodeReceiptEditRecord & { after: NonNullable<CodeReceiptEditRecord["after"]> } =>
+        edit.before === undefined && edit.after !== undefined,
+    )
     .map((edit) => ({ before: edit.after, after: edit.after }));
   const receipt: CodeReceiptRecord = {
     version: 1,

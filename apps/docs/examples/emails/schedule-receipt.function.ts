@@ -1,15 +1,13 @@
 /** Schedules a receipt, reads its status, moves it and cancels it. */
 import { defineFunction } from "relkit/functions";
 import { z } from "zod";
-import orderReceipt from "./order-receipt.email.js";
 
-export default defineFunction({
-  id: "orders.schedule-receipt",
+export const scheduleReceipt = defineFunction({
   input: z.object({ customerEmail: z.string(), orderId: z.string() }),
   output: z.object({ status: z.string() }),
-  dependencies: { emails: { orderReceipt } },
+  dependencies: { emails: ["orders.receipt"] },
   handler: async ({ customerEmail, orderId }, context) => {
-    const receipt = context.emails.orderReceipt;
+    const receipt = context.emails.orders.receipt;
     // #region schedule
     const { id } = await receipt.send({
       to: customerEmail,

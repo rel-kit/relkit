@@ -172,7 +172,7 @@ questions:
     question: How do I declare typed environment variables, mark a secret, and which names can I not use?
     routes: /docs/concepts/environment
     expected:
-      - env.secret() marks a value as sensitive
+      - envVar.secret() marks a value as sensitive
       - PORT and RELKIT_ENV are reserved for RelKit; defineEnv rejects them as custom fields
       - Declaring the contract does not read environment values; RelKit resolves them when starting the runtime
 

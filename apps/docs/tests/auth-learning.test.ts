@@ -87,6 +87,6 @@ test("teaches a migrated existing-app flow without hard-coded server secrets", a
     "secret:",
   );
   expect(readFileSync(resolve(example, "relkit.config.ts"), "utf8")).toContain(
-    "BETTER_AUTH_SECRET: env.secret()",
+    "BETTER_AUTH_SECRET: envVar.secret()",
   );
 });

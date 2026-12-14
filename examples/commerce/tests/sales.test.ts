@@ -2,7 +2,7 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { sql } from "relkit/database";
 import { createTestDatabase, type TestDatabase } from "@relkit/testing";
-import databaseService from "../src/services/database/service.js";
+import { database as databaseService } from "../src/services/database/service.js";
 import { customerRevenue } from "../src/services/sales/helpers/customer-revenue.js";
 
 let open: TestDatabase<typeof databaseService>;

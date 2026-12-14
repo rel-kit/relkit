@@ -5,7 +5,7 @@
  */
 
 // Application and configuration
-export { defineApp, defineConstants, definePrompt, defineEnv, env } from "./app/index.js";
+export { defineApp, defineConstants, definePrompt, defineEnv, env, envVar } from "./app/index.js";
 export type {
   ApplicationDescriptor,
   ConstantsDescriptor,
@@ -57,7 +57,13 @@ export type {
 
 // Services
 export { defineService } from "./app/index.js";
-export type { DefineServiceOptions, ServiceDescriptor, ServiceRef } from "./app/index.js";
+export type {
+  DefineServiceListOptions,
+  DefineServiceOptions,
+  ListServiceDescriptor,
+  ServiceDescriptor,
+  ServiceRef,
+} from "./app/index.js";
 
 // Routes and middleware
 export {

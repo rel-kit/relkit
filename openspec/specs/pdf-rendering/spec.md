@@ -1,6 +1,7 @@
 # pdf-rendering Specification
 
 ## Purpose
+
 Define how a RelKit application declares and renders PDFs: PDF descriptors rendered with takumi-pdf, the pdfcn block registry, fonts and coverage diagnostics, previews in the Inspector, and attaching PDFs to emails. PDFs are a Labs feature.
 
 ## Requirements
@@ -148,8 +149,7 @@ input.
 
 #### Scenario: A file name from the input
 
-- **WHEN** `filename` is `({ orderId }) => \`invoice-${orderId}.pdf\`` and a PDF is rendered with
-  `orderId: "ord_1042"`
+- **WHEN** `filename` is `({ orderId }) => \`invoice-${orderId}.pdf\``and a PDF is rendered with`orderId: "ord_1042"`
 - **THEN** the result's `filename` is `invoice-ord_1042.pdf`
 
 #### Scenario: A page size

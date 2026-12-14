@@ -15,9 +15,11 @@ Import from `relkit/agents`. The [subpath index](/docs/api/agents) lists the oth
 ## Signature
 
 ```ts
-type AgentToolReferences<Tools extends readonly ToolRefAny[]> = {
-  readonly [Index in keyof Tools]: Pick<Tools[Index], "ref">;
+type AgentToolReferences<Tools extends readonly AgentToolEntry[]> = {
+  readonly [Index in keyof Tools]: Tools[Index] extends ToolRefAny
+    ? Pick<Tools[Index], "ref">
+    : { readonly ref: { readonly kind: "tool"; readonly id: string } };
 };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agents/define-agent.types.ts#L45)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agents/define-agent.types.ts#L48)

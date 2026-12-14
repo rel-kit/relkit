@@ -25,6 +25,7 @@ const KNOWN_FACTORIES = new Set([
   "defineError",
   "defineRoute",
   "defineServiceRoutes",
+  "defineRoutes",
   "defineTask",
   "defineJob",
   "defineEvent",

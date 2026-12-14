@@ -70,184 +70,108 @@ import * as __relkit_module_65 from "../../src/services/users/functions/database
 import * as __relkit_module_66 from "../../src/services/users/service.ts";
 
 __relkit_bindDescriptorIdentity(__relkit_module_0["default"], "commerce-api");
-__relkit_bindDescriptorIdentity(__relkit_module_1["GET"], "route.get.account.profile");
-__relkit_bindDescriptorIdentity(__relkit_module_1["GET"]["target"], "account.account-session");
-__relkit_bindDescriptorIdentity(__relkit_module_2["GET"], "route.get.announcements");
-__relkit_bindDescriptorIdentity(__relkit_module_2["GET"]["target"], "announcements.get-announcements");
-__relkit_bindDescriptorIdentity(__relkit_module_2["POST"], "route.post.announcements");
-__relkit_bindDescriptorIdentity(__relkit_module_2["POST"]["target"], "announcements.post-announcement");
-__relkit_bindDescriptorIdentity(__relkit_module_2["POST"]["target"]["dependencies"]["channels"]["announcements"], "announcements.feed");
-__relkit_bindDescriptorIdentity(__relkit_module_3["GET"], "route.get.database.users");
-__relkit_bindDescriptorIdentity(__relkit_module_3["GET"]["target"], "users.database-users");
-__relkit_bindDescriptorIdentity(__relkit_module_4["GET"], "route.get.docs.optional-catch-all-parts");
-__relkit_bindDescriptorIdentity(__relkit_module_4["GET"]["target"], "navigation.browse-path");
-__relkit_bindDescriptorIdentity(__relkit_module_5["GET"], "route.get.files.catch-all-parts");
-__relkit_bindDescriptorIdentity(__relkit_module_5["GET"]["target"], "navigation.browse-path");
-__relkit_bindDescriptorIdentity(__relkit_module_6["default"], "order-auth");
-__relkit_bindDescriptorIdentity(__relkit_module_7["default"]["DELETE"], "route.delete.orders.by-order-id");
-__relkit_bindDescriptorIdentity(__relkit_module_7["default"]["DELETE"]["target"], "orders.delete-order");
-__relkit_bindDescriptorIdentity(__relkit_module_7["default"]["GET"], "route.get.orders.by-order-id");
-__relkit_bindDescriptorIdentity(__relkit_module_7["default"]["GET"]["target"], "orders.get-order");
-__relkit_bindDescriptorIdentity(__relkit_module_7["default"]["GET"]["target"]["errors"][0], "orders.not-found");
-__relkit_bindDescriptorIdentity(__relkit_module_7["default"]["HEAD"], "route.head.orders.by-order-id");
-__relkit_bindDescriptorIdentity(__relkit_module_7["default"]["HEAD"]["target"], "orders.get-order");
-__relkit_bindDescriptorIdentity(__relkit_module_7["default"]["HEAD"]["target"]["errors"][0], "orders.not-found");
-__relkit_bindDescriptorIdentity(__relkit_module_7["default"]["OPTIONS"], "route.options.orders.by-order-id");
-__relkit_bindDescriptorIdentity(__relkit_module_7["default"]["OPTIONS"]["target"], "orders.get-order");
-__relkit_bindDescriptorIdentity(__relkit_module_7["default"]["OPTIONS"]["target"]["errors"][0], "orders.not-found");
-__relkit_bindDescriptorIdentity(__relkit_module_7["default"]["PATCH"], "route.patch.orders.by-order-id");
-__relkit_bindDescriptorIdentity(__relkit_module_7["default"]["PATCH"]["target"], "orders.update-order");
-__relkit_bindDescriptorIdentity(__relkit_module_7["default"]["PATCH"]["target"]["dependencies"]["channels"]["orderUpdates"], "orders.updates");
-__relkit_bindDescriptorIdentity(__relkit_module_7["default"]["PUT"], "route.put.orders.by-order-id");
-__relkit_bindDescriptorIdentity(__relkit_module_7["default"]["PUT"]["target"], "orders.update-order");
-__relkit_bindDescriptorIdentity(__relkit_module_7["default"]["PUT"]["target"]["dependencies"]["channels"]["orderUpdates"], "orders.updates");
-__relkit_bindDescriptorIdentity(__relkit_module_8["POST"], "orders.export");
-__relkit_bindDescriptorIdentity(__relkit_module_9["default"]["GET"], "route.get.orders");
-__relkit_bindDescriptorIdentity(__relkit_module_9["default"]["GET"]["target"], "orders.search-orders");
-__relkit_bindDescriptorIdentity(__relkit_module_9["default"]["POST"], "route.post.orders");
-__relkit_bindDescriptorIdentity(__relkit_module_9["default"]["POST"]["target"], "orders.create-order");
-__relkit_bindDescriptorIdentity(__relkit_module_9["default"]["POST"]["target"]["dependencies"]["cache"]["prices"], "orders.prices");
-__relkit_bindDescriptorIdentity(__relkit_module_10["default"]["GET"], "route.get.orders.search");
-__relkit_bindDescriptorIdentity(__relkit_module_10["default"]["GET"]["target"], "orders.search-orders");
-__relkit_bindDescriptorIdentity(__relkit_module_11["GET"], "route.get.reports.by-report-id");
-__relkit_bindDescriptorIdentity(__relkit_module_11["GET"]["target"], "orders.stream-order-report");
-__relkit_bindDescriptorIdentity(__relkit_module_12["GET"], "route.get.stores.by-store-id.customers.revenue");
-__relkit_bindDescriptorIdentity(__relkit_module_12["GET"]["target"], "sales.customer-revenue");
-__relkit_bindDescriptorIdentity(__relkit_module_13["POST"], "route.post.stores.by-store-id.orders");
-__relkit_bindDescriptorIdentity(__relkit_module_13["POST"]["target"], "sales.place-order");
-__relkit_bindDescriptorIdentity(__relkit_module_14["GET"], "route.get.stores.by-store-id.sales");
-__relkit_bindDescriptorIdentity(__relkit_module_14["GET"]["target"], "sales.store-sales");
-__relkit_bindDescriptorIdentity(__relkit_module_15["default"], "orders.normalize-id");
-__relkit_bindDescriptorIdentity(__relkit_module_16["POST"], "route.post.uploads");
-__relkit_bindDescriptorIdentity(__relkit_module_16["POST"]["target"], "assets.upload-assets");
-__relkit_bindDescriptorIdentity(__relkit_module_16["POST"]["target"]["dependencies"]["buckets"]["assets"], "assets.objects");
-__relkit_bindDescriptorIdentity(__relkit_module_17["default"], "account.account-session");
-__relkit_bindDescriptorIdentity(__relkit_module_18["default"], "account");
-__relkit_bindDescriptorIdentity(__relkit_module_18["default"]["accountSession"], "account.account-session");
-__relkit_bindDescriptorIdentity(__relkit_module_19["default"], "announcements.feed");
-__relkit_bindDescriptorIdentity(__relkit_module_20["default"], "announcements.get-announcements");
-__relkit_bindDescriptorIdentity(__relkit_module_21["default"], "announcements.post-announcement");
-__relkit_bindDescriptorIdentity(__relkit_module_21["default"]["dependencies"]["channels"]["announcements"], "announcements.feed");
-__relkit_bindDescriptorIdentity(__relkit_module_22["default"], "announcements");
-__relkit_bindDescriptorIdentity(__relkit_module_22["default"]["getAnnouncements"], "announcements.get-announcements");
-__relkit_bindDescriptorIdentity(__relkit_module_22["default"]["postAnnouncement"], "announcements.post-announcement");
-__relkit_bindDescriptorIdentity(__relkit_module_22["default"]["postAnnouncement"]["dependencies"]["channels"]["announcements"], "announcements.feed");
-__relkit_bindDescriptorIdentity(__relkit_module_23["default"], "assets.objects");
-__relkit_bindDescriptorIdentity(__relkit_module_24["default"], "assets.upload-assets");
-__relkit_bindDescriptorIdentity(__relkit_module_24["default"]["dependencies"]["buckets"]["assets"], "assets.objects");
-__relkit_bindDescriptorIdentity(__relkit_module_25["default"], "assets");
-__relkit_bindDescriptorIdentity(__relkit_module_25["default"]["uploadAssets"], "assets.upload-assets");
-__relkit_bindDescriptorIdentity(__relkit_module_25["default"]["uploadAssets"]["dependencies"]["buckets"]["assets"], "assets.objects");
-__relkit_bindDescriptorIdentity(__relkit_module_26["default"], "auth");
-__relkit_bindDescriptorIdentity(__relkit_module_29["default"], "database");
-__relkit_bindDescriptorIdentity(__relkit_module_30["default"], "navigation.browse-path");
-__relkit_bindDescriptorIdentity(__relkit_module_31["default"], "navigation");
-__relkit_bindDescriptorIdentity(__relkit_module_31["default"]["browsePath"], "navigation.browse-path");
-__relkit_bindDescriptorIdentity(__relkit_module_32["default"], "orders.order-deep");
-__relkit_bindDescriptorIdentity(__relkit_module_32["default"]["backend"], "orders.agent-workspace");
-__relkit_bindDescriptorIdentity(__relkit_module_32["default"]["subagents"][0], "inventory-specialist");
-__relkit_bindDescriptorIdentity(__relkit_module_33["default"], "orders.order-review");
-__relkit_bindDescriptorIdentity(__relkit_module_34["default"], "orders.order-support");
-__relkit_bindDescriptorIdentity(__relkit_module_35["default"], "orders.agent-workspace");
-__relkit_bindDescriptorIdentity(__relkit_module_36["default"], "orders.prices");
-__relkit_bindDescriptorIdentity(__relkit_module_37["default"], "orders.rate-limits");
-__relkit_bindDescriptorIdentity(__relkit_module_38["default"], "orders.updates");
-__relkit_bindDescriptorIdentity(__relkit_module_39["default"], "orders.receipt");
-__relkit_bindDescriptorIdentity(__relkit_module_40["default"], "orders.not-found");
-__relkit_bindDescriptorIdentity(__relkit_module_41["default"], "orders.authorize-order");
-__relkit_bindDescriptorIdentity(__relkit_module_42["default"], "orders.create-order");
-__relkit_bindDescriptorIdentity(__relkit_module_42["default"]["dependencies"]["cache"]["prices"], "orders.prices");
-__relkit_bindDescriptorIdentity(__relkit_module_43["default"], "orders.delete-order");
-__relkit_bindDescriptorIdentity(__relkit_module_44["default"], "orders.get-order");
-__relkit_bindDescriptorIdentity(__relkit_module_44["default"]["errors"][0], "orders.not-found");
-__relkit_bindDescriptorIdentity(__relkit_module_45["default"], "orders.search-orders");
-__relkit_bindDescriptorIdentity(__relkit_module_46["default"], "orders.send-receipt");
-__relkit_bindDescriptorIdentity(__relkit_module_46["default"]["dependencies"]["emails"]["orderReceipt"], "orders.receipt");
-__relkit_bindDescriptorIdentity(__relkit_module_46["default"]["dependencies"]["pdfs"]["invoice"], "orders.invoice");
-__relkit_bindDescriptorIdentity(__relkit_module_46["default"]["errors"][0], "emails.send-failed");
-__relkit_bindDescriptorIdentity(__relkit_module_47["default"], "orders.stream-order-report");
-__relkit_bindDescriptorIdentity(__relkit_module_48["default"], "orders.update-order");
-__relkit_bindDescriptorIdentity(__relkit_module_48["default"]["dependencies"]["channels"]["orderUpdates"], "orders.updates");
-__relkit_bindDescriptorIdentity(__relkit_module_49["default"], "orders.cleanup");
-__relkit_bindDescriptorIdentity(__relkit_module_49["default"]["task"], "orders.cleanup");
-__relkit_bindDescriptorIdentity(__relkit_module_50["default"], "orders.export-orders");
-__relkit_bindDescriptorIdentity(__relkit_module_50["default"]["task"], "orders.export-orders");
-__relkit_bindDescriptorIdentity(__relkit_module_51["default"], "orders.invoice");
-__relkit_bindDescriptorIdentity(__relkit_module_52["default"], "orders");
-__relkit_bindDescriptorIdentity(__relkit_module_52["default"]["authorizeOrder"], "orders.authorize-order");
-__relkit_bindDescriptorIdentity(__relkit_module_52["default"]["cleanupOrders"], "orders.cleanup");
-__relkit_bindDescriptorIdentity(__relkit_module_52["default"]["cleanupOrders"]["task"], "orders.cleanup");
-__relkit_bindDescriptorIdentity(__relkit_module_52["default"]["cleanupOrdersTask"], "orders.cleanup");
-__relkit_bindDescriptorIdentity(__relkit_module_52["default"]["createOrder"], "orders.create-order");
-__relkit_bindDescriptorIdentity(__relkit_module_52["default"]["createOrder"]["dependencies"]["cache"]["prices"], "orders.prices");
-__relkit_bindDescriptorIdentity(__relkit_module_52["default"]["deleteOrder"], "orders.delete-order");
-__relkit_bindDescriptorIdentity(__relkit_module_52["default"]["exportOrders"], "orders.export-orders");
-__relkit_bindDescriptorIdentity(__relkit_module_52["default"]["exportOrders"]["task"], "orders.export-orders");
-__relkit_bindDescriptorIdentity(__relkit_module_52["default"]["exportOrdersTask"], "orders.export-orders");
-__relkit_bindDescriptorIdentity(__relkit_module_52["default"]["getOrder"], "orders.get-order");
-__relkit_bindDescriptorIdentity(__relkit_module_52["default"]["getOrder"]["errors"][0], "orders.not-found");
-__relkit_bindDescriptorIdentity(__relkit_module_52["default"]["searchOrders"], "orders.search-orders");
-__relkit_bindDescriptorIdentity(__relkit_module_52["default"]["sendReceipt"], "orders.send-receipt");
-__relkit_bindDescriptorIdentity(__relkit_module_52["default"]["sendReceipt"]["dependencies"]["emails"]["orderReceipt"], "orders.receipt");
-__relkit_bindDescriptorIdentity(__relkit_module_52["default"]["sendReceipt"]["dependencies"]["pdfs"]["invoice"], "orders.invoice");
-__relkit_bindDescriptorIdentity(__relkit_module_52["default"]["sendReceipt"]["errors"][0], "emails.send-failed");
-__relkit_bindDescriptorIdentity(__relkit_module_52["default"]["streamOrderReport"], "orders.stream-order-report");
-__relkit_bindDescriptorIdentity(__relkit_module_52["default"]["updateOrder"], "orders.update-order");
-__relkit_bindDescriptorIdentity(__relkit_module_52["default"]["updateOrder"]["dependencies"]["channels"]["orderUpdates"], "orders.updates");
-__relkit_bindDescriptorIdentity(__relkit_module_53["default"], "orders.cleanup");
-__relkit_bindDescriptorIdentity(__relkit_module_54["default"], "orders.export-orders");
-__relkit_bindDescriptorIdentity(__relkit_module_55["default"], "orders.cancel-order");
-__relkit_bindDescriptorIdentity(__relkit_module_55["default"]["target"], "orders.delete-order");
-__relkit_bindDescriptorIdentity(__relkit_module_56["default"], "orders.lookup-order");
-__relkit_bindDescriptorIdentity(__relkit_module_56["default"]["target"], "orders.get-order");
-__relkit_bindDescriptorIdentity(__relkit_module_56["default"]["target"]["errors"][0], "orders.not-found");
-__relkit_bindDescriptorIdentity(__relkit_module_57["default"], "receipts.objects");
-__relkit_bindDescriptorIdentity(__relkit_module_58["default"], "receipts.storage-unavailable");
-__relkit_bindDescriptorIdentity(__relkit_module_59["default"], "receipts.send-receipt");
-__relkit_bindDescriptorIdentity(__relkit_module_59["default"]["dependencies"]["buckets"]["receipts"], "receipts.objects");
-__relkit_bindDescriptorIdentity(__relkit_module_59["default"]["errors"][0], "receipts.storage-unavailable");
-__relkit_bindDescriptorIdentity(__relkit_module_60["default"], "receipts");
-__relkit_bindDescriptorIdentity(__relkit_module_60["default"]["sendReceipt"], "receipts.send-receipt");
-__relkit_bindDescriptorIdentity(__relkit_module_60["default"]["sendReceipt"]["dependencies"]["buckets"]["receipts"], "receipts.objects");
-__relkit_bindDescriptorIdentity(__relkit_module_60["default"]["sendReceipt"]["errors"][0], "receipts.storage-unavailable");
-__relkit_bindDescriptorIdentity(__relkit_module_61["default"], "sales.customer-revenue");
-__relkit_bindDescriptorIdentity(__relkit_module_62["default"], "sales.place-order");
-__relkit_bindDescriptorIdentity(__relkit_module_63["default"], "sales.store-sales");
-__relkit_bindDescriptorIdentity(__relkit_module_64["default"], "sales");
-__relkit_bindDescriptorIdentity(__relkit_module_64["default"]["customerRevenue"], "sales.customer-revenue");
-__relkit_bindDescriptorIdentity(__relkit_module_64["default"]["placeOrder"], "sales.place-order");
-__relkit_bindDescriptorIdentity(__relkit_module_64["default"]["storeSales"], "sales.store-sales");
-__relkit_bindDescriptorIdentity(__relkit_module_65["default"], "users.database-users");
-__relkit_bindDescriptorIdentity(__relkit_module_66["default"], "users");
-__relkit_bindDescriptorIdentity(__relkit_module_66["default"]["databaseUsers"], "users.database-users");
+__relkit_bindDescriptorIdentity(__relkit_module_1["routes"]["GET"], "route.get.account.profile");
+__relkit_bindDescriptorIdentity(__relkit_module_2["routes"]["GET"], "route.get.announcements");
+__relkit_bindDescriptorIdentity(__relkit_module_2["routes"]["POST"], "route.post.announcements");
+__relkit_bindDescriptorIdentity(__relkit_module_3["routes"]["GET"], "route.get.database.users");
+__relkit_bindDescriptorIdentity(__relkit_module_4["routes"]["GET"], "route.get.docs.optional-catch-all-parts");
+__relkit_bindDescriptorIdentity(__relkit_module_5["routes"]["GET"], "route.get.files.catch-all-parts");
+__relkit_bindDescriptorIdentity(__relkit_module_6["orderAuth"], "order-auth");
+__relkit_bindDescriptorIdentity(__relkit_module_7["routes"]["DELETE"], "route.delete.orders.by-order-id");
+__relkit_bindDescriptorIdentity(__relkit_module_7["routes"]["GET"], "route.get.orders.by-order-id");
+__relkit_bindDescriptorIdentity(__relkit_module_7["routes"]["HEAD"], "route.head.orders.by-order-id");
+__relkit_bindDescriptorIdentity(__relkit_module_7["routes"]["OPTIONS"], "route.options.orders.by-order-id");
+__relkit_bindDescriptorIdentity(__relkit_module_7["routes"]["PATCH"], "route.patch.orders.by-order-id");
+__relkit_bindDescriptorIdentity(__relkit_module_7["routes"]["PUT"], "route.put.orders.by-order-id");
+__relkit_bindDescriptorIdentity(__relkit_module_8["routes"]["POST"], "orders.export");
+__relkit_bindDescriptorIdentity(__relkit_module_9["routes"]["GET"], "route.get.orders");
+__relkit_bindDescriptorIdentity(__relkit_module_9["routes"]["POST"], "route.post.orders");
+__relkit_bindDescriptorIdentity(__relkit_module_10["routes"]["GET"], "route.get.orders.search");
+__relkit_bindDescriptorIdentity(__relkit_module_11["routes"]["GET"], "route.get.reports.by-report-id");
+__relkit_bindDescriptorIdentity(__relkit_module_12["routes"]["GET"], "route.get.stores.by-store-id.customers.revenue");
+__relkit_bindDescriptorIdentity(__relkit_module_13["routes"]["POST"], "route.post.stores.by-store-id.orders");
+__relkit_bindDescriptorIdentity(__relkit_module_14["routes"]["GET"], "route.get.stores.by-store-id.sales");
+__relkit_bindDescriptorIdentity(__relkit_module_15["normalizeId"], "orders.normalize-id");
+__relkit_bindDescriptorIdentity(__relkit_module_16["routes"]["POST"], "route.post.uploads");
+__relkit_bindDescriptorIdentity(__relkit_module_17["accountSession"], "account.accountSession");
+__relkit_bindDescriptorIdentity(__relkit_module_18["account"], "account");
+__relkit_bindDescriptorIdentity(__relkit_module_19["feed"], "announcements.feed");
+__relkit_bindDescriptorIdentity(__relkit_module_20["getAnnouncements"], "announcements.getAnnouncements");
+__relkit_bindDescriptorIdentity(__relkit_module_21["postAnnouncement"], "announcements.postAnnouncement");
+__relkit_bindDescriptorIdentity(__relkit_module_22["announcements"], "announcements");
+__relkit_bindDescriptorIdentity(__relkit_module_23["objects"], "assets.objects");
+__relkit_bindDescriptorIdentity(__relkit_module_24["uploadAssets"], "assets.uploadAssets");
+__relkit_bindDescriptorIdentity(__relkit_module_25["assets"], "assets");
+__relkit_bindDescriptorIdentity(__relkit_module_26["auth"], "auth");
+__relkit_bindDescriptorIdentity(__relkit_module_29["database"], "database");
+__relkit_bindDescriptorIdentity(__relkit_module_30["browsePath"], "navigation.browsePath");
+__relkit_bindDescriptorIdentity(__relkit_module_31["navigation"], "navigation");
+__relkit_bindDescriptorIdentity(__relkit_module_32["orderDeep"], "orders.order-deep");
+__relkit_bindDescriptorIdentity(__relkit_module_32["orderDeep"]["backend"], "orders.agent-workspace");
+__relkit_bindDescriptorIdentity(__relkit_module_32["orderDeep"]["subagents"][0], "inventory-specialist");
+__relkit_bindDescriptorIdentity(__relkit_module_33["orderReview"], "orders.order-review");
+__relkit_bindDescriptorIdentity(__relkit_module_34["orderSupport"], "orders.order-support");
+__relkit_bindDescriptorIdentity(__relkit_module_35["agentWorkspace"], "orders.agent-workspace");
+__relkit_bindDescriptorIdentity(__relkit_module_36["prices"], "orders.prices");
+__relkit_bindDescriptorIdentity(__relkit_module_37["rateLimits"], "orders.rate-limits");
+__relkit_bindDescriptorIdentity(__relkit_module_38["updates"], "orders.updates");
+__relkit_bindDescriptorIdentity(__relkit_module_39["receipt"], "orders.receipt");
+__relkit_bindDescriptorIdentity(__relkit_module_40["notFound"], "orders.not-found");
+__relkit_bindDescriptorIdentity(__relkit_module_41["authorizeOrder"], "orders.authorizeOrder");
+__relkit_bindDescriptorIdentity(__relkit_module_42["createOrder"], "orders.createOrder");
+__relkit_bindDescriptorIdentity(__relkit_module_43["deleteOrder"], "orders.deleteOrder");
+__relkit_bindDescriptorIdentity(__relkit_module_44["getOrder"], "orders.getOrder");
+__relkit_bindDescriptorIdentity(__relkit_module_45["searchOrders"], "orders.searchOrders");
+__relkit_bindDescriptorIdentity(__relkit_module_46["sendReceipt"], "orders.sendReceipt");
+__relkit_bindDescriptorIdentity(__relkit_module_46["sendReceipt"]["errors"][0], "emails.send-failed");
+__relkit_bindDescriptorIdentity(__relkit_module_47["streamOrderReport"], "orders.streamOrderReport");
+__relkit_bindDescriptorIdentity(__relkit_module_48["updateOrder"], "orders.updateOrder");
+__relkit_bindDescriptorIdentity(__relkit_module_49["cleanup"], "orders.cleanup");
+__relkit_bindDescriptorIdentity(__relkit_module_50["exportOrders"], "orders.export-orders");
+__relkit_bindDescriptorIdentity(__relkit_module_51["invoice"], "orders.invoice");
+__relkit_bindDescriptorIdentity(__relkit_module_52["orders"], "orders");
+__relkit_bindDescriptorIdentity(__relkit_module_53["cleanup"], "orders.cleanup");
+__relkit_bindDescriptorIdentity(__relkit_module_54["exportOrders"], "orders.export-orders");
+__relkit_bindDescriptorIdentity(__relkit_module_55["cancelOrder"], "orders.cancel-order");
+__relkit_bindDescriptorIdentity(__relkit_module_56["lookupOrder"], "orders.lookup-order");
+__relkit_bindDescriptorIdentity(__relkit_module_57["objects"], "receipts.objects");
+__relkit_bindDescriptorIdentity(__relkit_module_58["storageUnavailable"], "receipts.storage-unavailable");
+__relkit_bindDescriptorIdentity(__relkit_module_59["sendReceipt"], "receipts.sendReceipt");
+__relkit_bindDescriptorIdentity(__relkit_module_60["receipts"], "receipts");
+__relkit_bindDescriptorIdentity(__relkit_module_61["customerRevenue"], "sales.customerRevenue");
+__relkit_bindDescriptorIdentity(__relkit_module_62["placeOrder"], "sales.placeOrder");
+__relkit_bindDescriptorIdentity(__relkit_module_63["storeSales"], "sales.storeSales");
+__relkit_bindDescriptorIdentity(__relkit_module_64["sales"], "sales");
+__relkit_bindDescriptorIdentity(__relkit_module_65["databaseUsers"], "users.databaseUsers");
+__relkit_bindDescriptorIdentity(__relkit_module_66["users"], "users");
 
 export const manifestContractVersion = 11 as const;
 export const manifestGeneratorVersion = 7 as const;
-export const manifestGraphHash = "sha256:bdde1dd458d095901b422e3fcfd5222f11757280c8017be93c71398d267f0185" as const;
+export const manifestGraphHash = "sha256:a7b74491fd1c28f93cc1db705f3ab7946b25ca2bfbdf36bfbbb0a064842bbab7" as const;
 export const runtimeIntegrationsPlanReference = { version: 1, fileName: "runtime-integrations.plan.json", graphHash: manifestGraphHash } as const;
 export const runtimeManifest = {
   contractVersion: manifestContractVersion,
   generatorVersion: manifestGeneratorVersion,
   graphHash: manifestGraphHash,
   activationFingerprint: runtimeActivationFingerprint,
-  functions: { "account.account-session": __relkit_module_17["default"].handler, "announcements.get-announcements": __relkit_module_20["default"].handler, "announcements.post-announcement": __relkit_module_21["default"].handler, "assets.upload-assets": __relkit_module_24["default"].handler, "navigation.browse-path": __relkit_module_30["default"].handler, "orders.authorize-order": __relkit_module_41["default"].handler, "orders.create-order": __relkit_module_42["default"].handler, "orders.delete-order": __relkit_module_43["default"].handler, "orders.get-order": __relkit_module_44["default"].handler, "orders.search-orders": __relkit_module_45["default"].handler, "orders.send-receipt": __relkit_module_46["default"].handler, "orders.stream-order-report": __relkit_module_47["default"].handler, "orders.update-order": __relkit_module_48["default"].handler, "receipts.send-receipt": __relkit_module_59["default"].handler, "relkit.agent.orders.order-deep.invoke": __relkit_createGeneratedAgentFunction("orders.order-deep"), "relkit.agent.orders.order-review.invoke": __relkit_createGeneratedAgentFunction("orders.order-review"), "relkit.agent.orders.order-support.invoke": __relkit_createGeneratedAgentFunction("orders.order-support"), "sales.customer-revenue": __relkit_module_61["default"].handler, "sales.place-order": __relkit_module_62["default"].handler, "sales.store-sales": __relkit_module_63["default"].handler, "users.database-users": __relkit_module_65["default"].handler },
-  targets: { "account.account-session": __relkit_module_17["default"], "announcements.get-announcements": __relkit_module_20["default"], "announcements.post-announcement": __relkit_module_21["default"], "assets.upload-assets": __relkit_module_24["default"], "navigation.browse-path": __relkit_module_30["default"], "orders.authorize-order": __relkit_module_41["default"], "orders.create-order": __relkit_module_42["default"], "orders.delete-order": __relkit_module_43["default"], "orders.get-order": __relkit_module_44["default"], "orders.search-orders": __relkit_module_45["default"], "orders.send-receipt": __relkit_module_46["default"], "orders.stream-order-report": __relkit_module_47["default"], "orders.update-order": __relkit_module_48["default"], "receipts.send-receipt": __relkit_module_59["default"], "sales.customer-revenue": __relkit_module_61["default"], "sales.place-order": __relkit_module_62["default"], "sales.store-sales": __relkit_module_63["default"], "users.database-users": __relkit_module_65["default"] },
-  agents: { "orders.order-deep": __relkit_module_32["default"], "orders.order-review": __relkit_module_33["default"], "orders.order-support": __relkit_module_34["default"] },
-  channels: { "announcements.feed": __relkit_module_19["default"], "orders.updates": __relkit_module_38["default"] },
-  tools: { "orders.cancel-order": __relkit_module_55["default"], "orders.lookup-order": __relkit_module_56["default"] },
-  routes: { "orders.export": __relkit_module_8["POST"], "route.delete.orders.by-order-id": __relkit_module_7["default"]["DELETE"], "route.get.account.profile": __relkit_module_1["GET"], "route.get.announcements": __relkit_module_2["GET"], "route.get.database.users": __relkit_module_3["GET"], "route.get.docs.optional-catch-all-parts": __relkit_module_4["GET"], "route.get.files.catch-all-parts": __relkit_module_5["GET"], "route.get.orders": __relkit_module_9["default"]["GET"], "route.get.orders.by-order-id": __relkit_module_7["default"]["GET"], "route.get.orders.search": __relkit_module_10["default"]["GET"], "route.get.reports.by-report-id": __relkit_module_11["GET"], "route.get.stores.by-store-id.customers.revenue": __relkit_module_12["GET"], "route.get.stores.by-store-id.sales": __relkit_module_14["GET"], "route.head.orders.by-order-id": __relkit_module_7["default"]["HEAD"], "route.options.orders.by-order-id": __relkit_module_7["default"]["OPTIONS"], "route.patch.orders.by-order-id": __relkit_module_7["default"]["PATCH"], "route.post.announcements": __relkit_module_2["POST"], "route.post.orders": __relkit_module_9["default"]["POST"], "route.post.stores.by-store-id.orders": __relkit_module_13["POST"], "route.post.uploads": __relkit_module_16["POST"], "route.put.orders.by-order-id": __relkit_module_7["default"]["PUT"] },
+  functions: { "account.accountSession": __relkit_module_17["accountSession"].handler, "announcements.getAnnouncements": __relkit_module_20["getAnnouncements"].handler, "announcements.postAnnouncement": __relkit_module_21["postAnnouncement"].handler, "assets.uploadAssets": __relkit_module_24["uploadAssets"].handler, "navigation.browsePath": __relkit_module_30["browsePath"].handler, "orders.authorizeOrder": __relkit_module_41["authorizeOrder"].handler, "orders.createOrder": __relkit_module_42["createOrder"].handler, "orders.deleteOrder": __relkit_module_43["deleteOrder"].handler, "orders.getOrder": __relkit_module_44["getOrder"].handler, "orders.searchOrders": __relkit_module_45["searchOrders"].handler, "orders.sendReceipt": __relkit_module_46["sendReceipt"].handler, "orders.streamOrderReport": __relkit_module_47["streamOrderReport"].handler, "orders.updateOrder": __relkit_module_48["updateOrder"].handler, "receipts.sendReceipt": __relkit_module_59["sendReceipt"].handler, "relkit.agent.orders.order-deep.invoke": __relkit_createGeneratedAgentFunction("orders.order-deep"), "relkit.agent.orders.order-review.invoke": __relkit_createGeneratedAgentFunction("orders.order-review"), "relkit.agent.orders.order-support.invoke": __relkit_createGeneratedAgentFunction("orders.order-support"), "sales.customerRevenue": __relkit_module_61["customerRevenue"].handler, "sales.placeOrder": __relkit_module_62["placeOrder"].handler, "sales.storeSales": __relkit_module_63["storeSales"].handler, "users.databaseUsers": __relkit_module_65["databaseUsers"].handler },
+  targets: { "account.accountSession": __relkit_module_17["accountSession"], "announcements.getAnnouncements": __relkit_module_20["getAnnouncements"], "announcements.postAnnouncement": __relkit_module_21["postAnnouncement"], "assets.uploadAssets": __relkit_module_24["uploadAssets"], "navigation.browsePath": __relkit_module_30["browsePath"], "orders.authorizeOrder": __relkit_module_41["authorizeOrder"], "orders.createOrder": __relkit_module_42["createOrder"], "orders.deleteOrder": __relkit_module_43["deleteOrder"], "orders.getOrder": __relkit_module_44["getOrder"], "orders.searchOrders": __relkit_module_45["searchOrders"], "orders.sendReceipt": __relkit_module_46["sendReceipt"], "orders.streamOrderReport": __relkit_module_47["streamOrderReport"], "orders.updateOrder": __relkit_module_48["updateOrder"], "receipts.sendReceipt": __relkit_module_59["sendReceipt"], "sales.customerRevenue": __relkit_module_61["customerRevenue"], "sales.placeOrder": __relkit_module_62["placeOrder"], "sales.storeSales": __relkit_module_63["storeSales"], "users.databaseUsers": __relkit_module_65["databaseUsers"] },
+  agents: { "orders.order-deep": __relkit_module_32["orderDeep"], "orders.order-review": __relkit_module_33["orderReview"], "orders.order-support": __relkit_module_34["orderSupport"] },
+  channels: { "announcements.feed": __relkit_module_19["feed"], "orders.updates": __relkit_module_38["updates"] },
+  tools: { "orders.cancel-order": __relkit_module_55["cancelOrder"], "orders.lookup-order": __relkit_module_56["lookupOrder"] },
+  routes: { "orders.export": __relkit_module_8["routes"]["POST"], "route.delete.orders.by-order-id": __relkit_module_7["routes"]["DELETE"], "route.get.account.profile": __relkit_module_1["routes"]["GET"], "route.get.announcements": __relkit_module_2["routes"]["GET"], "route.get.database.users": __relkit_module_3["routes"]["GET"], "route.get.docs.optional-catch-all-parts": __relkit_module_4["routes"]["GET"], "route.get.files.catch-all-parts": __relkit_module_5["routes"]["GET"], "route.get.orders": __relkit_module_9["routes"]["GET"], "route.get.orders.by-order-id": __relkit_module_7["routes"]["GET"], "route.get.orders.search": __relkit_module_10["routes"]["GET"], "route.get.reports.by-report-id": __relkit_module_11["routes"]["GET"], "route.get.stores.by-store-id.customers.revenue": __relkit_module_12["routes"]["GET"], "route.get.stores.by-store-id.sales": __relkit_module_14["routes"]["GET"], "route.head.orders.by-order-id": __relkit_module_7["routes"]["HEAD"], "route.options.orders.by-order-id": __relkit_module_7["routes"]["OPTIONS"], "route.patch.orders.by-order-id": __relkit_module_7["routes"]["PATCH"], "route.post.announcements": __relkit_module_2["routes"]["POST"], "route.post.orders": __relkit_module_9["routes"]["POST"], "route.post.stores.by-store-id.orders": __relkit_module_13["routes"]["POST"], "route.post.uploads": __relkit_module_16["routes"]["POST"], "route.put.orders.by-order-id": __relkit_module_7["routes"]["PUT"] },
   constants: {  },
   prompts: {  },
-  services: { "account": __relkit_module_18["default"], "announcements": __relkit_module_22["default"], "assets": __relkit_module_25["default"], "auth": __relkit_module_26["default"], "database": __relkit_module_29["default"], "navigation": __relkit_module_31["default"], "orders": __relkit_module_52["default"], "receipts": __relkit_module_60["default"], "sales": __relkit_module_64["default"], "users": __relkit_module_66["default"] },
-  tasks: { "orders.cleanup": __relkit_module_53["default"], "orders.export-orders": __relkit_module_54["default"] },
-  jobs: { "orders.cleanup": __relkit_module_49["default"], "orders.export-orders": __relkit_module_50["default"] },
+  services: { "account": __relkit_module_18["account"], "announcements": __relkit_module_22["announcements"], "assets": __relkit_module_25["assets"], "auth": __relkit_module_26["auth"], "database": __relkit_module_29["database"], "navigation": __relkit_module_31["navigation"], "orders": __relkit_module_52["orders"], "receipts": __relkit_module_60["receipts"], "sales": __relkit_module_64["sales"], "users": __relkit_module_66["users"] },
+  tasks: { "orders.cleanup": __relkit_module_53["cleanup"], "orders.export-orders": __relkit_module_54["exportOrders"] },
+  jobs: { "orders.cleanup": __relkit_module_49["cleanup"], "orders.export-orders": __relkit_module_50["exportOrders"] },
   runtimeIntegrationsPlan: runtimeIntegrationsPlanReference,
-  middleware: { "order-auth": __relkit_module_6["default"] },
+  middleware: { "order-auth": __relkit_module_6["orderAuth"] },
   hooks: {  },
-  requestTransforms: { "orders.normalize-id": __relkit_module_15["default"].schema },
+  requestTransforms: { "orders.normalize-id": __relkit_module_15["normalizeId"].schema },
   application: __relkit_module_0["default"],
   databaseMigrations: { "database": [{ name: "Migration20261206044933_initial", module: __relkit_module_27 }, { name: "Migration20261209120912_stores", module: __relkit_module_28 }] },
   templates: { emails: { "orders.receipt": () => import("..\u002F..\u002Fsrc\u002Ftemplates\u002Femails\u002Forder-receipt.tsx") }, pdfs: { "orders.invoice": () => import("..\u002F..\u002Fsrc\u002Ftemplates\u002Fpdfs\u002Finvoice.tsx") } },
-  emails: { "orders.receipt": __relkit_module_39["default"] },
-  pdfs: { "orders.invoice": __relkit_module_51["default"] },
+  emails: { "orders.receipt": __relkit_module_39["receipt"] },
+  pdfs: { "orders.invoice": __relkit_module_51["invoice"] },
 } as const;

@@ -1,18 +1,16 @@
 /** Maps order methods to service members, normalizing GET identifiers and preserving the deletion 202 response. */
-import { defineServiceRoutes, http } from "relkit/routes";
-import orders from "../../../services/orders/service.js";
-import normalizeOrderId from "@app/routes/transforms/orders/normalize-id.transform.js";
+import { defineRoutes, http } from "relkit/routes";
 
-export default defineServiceRoutes(orders, {
+export const routes = defineRoutes({
   GET: {
-    member: "getOrder",
+    target: "orders.getOrder",
     request: http.input({
-      orderId: http.transform(normalizeOrderId, http.path("orderId")),
+      orderId: http.transform("orders.normalizeId", http.path("orderId")),
     }),
   },
-  HEAD: "getOrder",
-  PUT: "updateOrder",
-  PATCH: "updateOrder",
-  DELETE: { member: "deleteOrder", successStatus: 202 },
-  OPTIONS: "getOrder",
+  HEAD: "orders.getOrder",
+  PUT: "orders.updateOrder",
+  PATCH: "orders.updateOrder",
+  DELETE: { target: "orders.deleteOrder", successStatus: 202 },
+  OPTIONS: "orders.getOrder",
 });

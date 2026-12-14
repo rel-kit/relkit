@@ -3,7 +3,7 @@ import ts from "../../typescript-parser.js";
 import { Effect } from "effect";
 import { runDiscoverySync } from "./discovery-sync.js";
 import { factoryForEffect, membersForEffect } from "./source-facts-factory.js";
-import { serviceRouteMapExports } from "./source-facts-route-map.js";
+import { addRoutesMapExports, addServiceRouteMapExports } from "./source-facts-route-map.js";
 import {
   exportFactEffect,
   hasModifier,
@@ -131,6 +131,7 @@ export const readFactsEffect = Effect.fn("Discovery.readFacts")(
                   if (error !== undefined) errorBindings.push(Object.freeze(error));
                   if (hasModifier(statement, ts.SyntaxKind.ExportKeyword)) {
                     exports.set(declaration.name.text, yield* exportFactEffect(local));
+                    addRoutesMapExports(exports, declaration, factory, sourceFile);
                   }
                 }),
               { discard: true },
@@ -171,8 +172,7 @@ export const readFactsEffect = Effect.fn("Discovery.readFacts")(
                 ? { position, ...(factory === undefined ? {} : { factory }) }
                 : yield* exportFactEffect(local),
             );
-            for (const [method, fact] of serviceRouteMapExports(expression, factory, sourceFile))
-              if (!exports.has(method)) exports.set(method, fact);
+            addServiceRouteMapExports(exports, expression, factory, sourceFile);
           }
           if (!ts.isExportDeclaration(statement) || statement.isTypeOnly) return;
           const module =

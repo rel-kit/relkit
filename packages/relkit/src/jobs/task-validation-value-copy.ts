@@ -1,5 +1,7 @@
+import { isDeclaredErrorList } from "../functions/declared-error-names.js";
 import { isErrorDescriptor } from "../functions/index.js";
 import { isRef } from "../contracts/index.js";
+import { nameOfStoredId } from "../contracts/names.js";
 import type { ErrorDescriptorAny } from "../functions/index.js";
 import type { StandardSchemaV1 } from "../schema/index.js";
 import { assertJobName } from "./job-name.js";
@@ -30,9 +32,20 @@ export function copyDependencies<Dependencies extends TaskDependencies>(
     emails: "email",
     pdfs: "pdf",
   } as const;
-  if (Object.keys(value).some((category) => !(category in kinds))) {
+  const listOnly = new Set(["constants", "prompts"]);
+  if (Object.keys(value).some((category) => !(category in kinds) && !listOnly.has(category))) {
     throw new TypeError("Task dependencies contain an unsupported category");
   }
+  // The list form names its dependencies (design D3); the application resolves each when it binds.
+  const values = Object.values(value).filter((entry) => entry !== undefined);
+  const lists = values.filter(Array.isArray).length;
+  if (lists > 0 && lists < values.length)
+    throw new TypeError(
+      "Task dependencies mix lists of names and maps of descriptors; use lists for every kind",
+    );
+  if (lists > 0) return copyLists(value) as unknown as Dependencies;
+  if (Object.keys(value).some((category) => listOnly.has(category)))
+    throw new TypeError("Task dependencies list constants and prompts only in the list form");
   const result: Record<string, Readonly<Record<string, unknown>>> = {};
   for (const [category, kind] of Object.entries(kinds)) {
     const map = value[category];
@@ -56,12 +69,15 @@ export function copyDependencies<Dependencies extends TaskDependencies>(
  * @throws TypeError for invalid descriptors or duplicate IDs.
  * @example copyErrors([notFoundError]);
  */
+// A list may hold names (design D10); `defineNamedErrors` resolves them on the descriptor.
 export function copyErrors(value: unknown): readonly ErrorDescriptorAny[] | undefined {
   if (value === undefined) return undefined;
-  if (!Array.isArray(value) || value.some((entry) => !isErrorDescriptor(entry))) {
-    throw new TypeError("Task errors must be declared error descriptors");
+  if (!Array.isArray(value) || !isDeclaredErrorList(value, isErrorDescriptor)) {
+    throw new TypeError("Task errors must be declared error descriptors or their names");
   }
-  if (new Set(value.map((entry) => entry.id)).size !== value.length) {
+  // Compared as names: `"orders.notFound"` and an error whose stored ID is `orders.not-found` are one.
+  const keys = value.map((entry) => nameOfStoredId(typeof entry === "string" ? entry : entry.id));
+  if (new Set(keys).size !== value.length) {
     throw new TypeError("Task errors must have unique IDs");
   }
   return Object.freeze([...value]) as readonly ErrorDescriptorAny[];
@@ -80,6 +96,18 @@ export function copyStreams(value: unknown): TaskStreamSchemas | undefined {
     assertJobName(name, "task stream name");
     assertSchema(schema, `task stream "${name}"`);
     result[name] = schema;
+  }
+  return Object.freeze(result);
+}
+
+/** Copies the list form: each kind a list of non-empty names. */
+function copyLists(value: Record<string, unknown>): Readonly<Record<string, readonly string[]>> {
+  const result: Record<string, readonly string[]> = {};
+  for (const [kind, list] of Object.entries(value)) {
+    if (list === undefined) continue;
+    if (!Array.isArray(list) || !list.every((name) => typeof name === "string" && name !== ""))
+      throw new TypeError(`Task dependency list "${kind}" must list names`);
+    result[kind] = Object.freeze([...(list as readonly string[])]);
   }
   return Object.freeze(result);
 }

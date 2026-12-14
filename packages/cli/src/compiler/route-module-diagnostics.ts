@@ -26,8 +26,9 @@ export function routeModuleFindings(
     if ((symbol.flags & typescript.SymbolFlags.Value) === 0) return [];
     const node = entry.declarations?.find((node) => node.getSourceFile() === source) ?? source;
     const type = checker.getTypeOfSymbolAtLocation(symbol, node);
-    // A default export is a `defineServiceRoutes` map; each of its methods is a route.
-    if (entry.name !== "default") return [{ name: entry.name, node, type, inMap: false }];
+    // `routes`, or earlier the default export, is a `defineServiceRoutes` map; each method is a route.
+    if (entry.name !== "default" && entry.name !== "routes")
+      return [{ name: entry.name, node, type, inMap: false }];
     return type.getProperties().map((method) => ({
       name: method.name,
       node,

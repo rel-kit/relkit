@@ -164,7 +164,10 @@ export function ProviderDetail() {
         empty="No runtime binding values required."
         items={namedValues.map((value) => ({
           id: label(value.name),
-          label: label(value.name),
+          label:
+            typeof value.fallback === "string"
+              ? `${label(value.name)} or ${value.fallback}`
+              : label(value.name),
           detail: [label(value.field), label(value.type)].join(" · "),
           badge: value.sensitive === true ? "Sensitive" : "Plain",
         }))}

@@ -49,24 +49,25 @@ Flags: [`relkit add prompt`](/docs/api/cli#relkit-add-prompt-name).
   /_snippets/source/apps/docs/examples/agents/assistant.agent.ts
 </include>
 
-| Option                       | Does                                                                                                     |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `runtime`                    | The [adapter](/docs/build/agents/adapters) that runs it.                                                 |
-| `model: "default"`           | A [model profile](/docs/build/agents/adapters#bind-models-through-profiles) bound in `relkit.config.ts`. |
-| `input`, `output`            | Checked schemas. Output is checked for shape, not truth.                                                 |
-| `instructions`               | When to use each tool and how to answer.                                                                 |
-| `tools`                      | The only tools it may call. RelKit tools only.                                                           |
-| `client`, `chat`, `controls` | What the browser gets.                                                                                   |
-| `limits`                     | `maxSteps`, `maxToolCalls`, `timeoutMs`. All required positive integers.                                 |
+| Option                       | Does                                                                                                            |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `runtime`                    | The [adapter](/docs/build/agents/adapters) that runs it.                                                        |
+| `connection: "default"`      | The `providers.ai` entry that runs it. [Bind models](/docs/build/agents/adapters#bind-models-through-profiles). |
+| `model`                      | Optional, beside `connection`. A model name on that entry's provider, such as `gpt-5-mini`.                     |
+| `input`, `output`            | Checked schemas. Output is checked for shape, not truth.                                                        |
+| `instructions`               | When to use each tool and how to answer.                                                                        |
+| `tools`                      | The only tools it may call. RelKit tools only.                                                                  |
+| `client`, `chat`, `controls` | What the browser gets.                                                                                          |
+| `limits`                     | `maxSteps`, `maxToolCalls`, `timeoutMs`. All required positive integers.                                        |
 
 Over a limit, the run fails.
 
 ### Add LangChain-native tools and middleware [#add-langchain-native-tools-and-middleware]
 
-| Tool                                          | Goes in                  | RelKit                                                   |
-| --------------------------------------------- | ------------------------ | -------------------------------------------------------- |
-| RelKit tool, from `.asTool()` or `defineTool` | `tools` on `defineAgent` | Checks schemas, applies policy, serves MCP, any adapter. |
-| LangChain tool, from LangChain's `tool()`     | `langchain({ tools })`   | Passes it as is. This adapter only. Never on MCP.        |
+| Tool                                      | Goes in                  | RelKit                                                   |
+| ----------------------------------------- | ------------------------ | -------------------------------------------------------- |
+| RelKit tool, from `defineTool`            | `tools` on `defineAgent` | Checks schemas, applies policy, serves MCP, any adapter. |
+| LangChain tool, from LangChain's `tool()` | `langchain({ tools })`   | Passes it as is. This adapter only. Never on MCP.        |
 
 ## 3. Use this agent from the frontend [#use-this-agent-from-the-frontend]
 

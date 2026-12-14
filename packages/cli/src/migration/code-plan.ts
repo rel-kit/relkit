@@ -53,16 +53,23 @@ export const planCodeMigration = Effect.fn("Migration.code.plan")(
         ),
       ),
     );
-    const { changes, findings } = applyCodeRules(files, context, codeRules);
+    const { changes, findings } = applyCodeRules(
+      files,
+      options.acceptIdentityChange === true ? { ...context, acceptIdentityChange: true } : context,
+      codeRules,
+    );
     const snapshots = new Map(inventory.map((file) => [file.path, file]));
-    const edits: CodeReceiptEditRecord[] = changes.map((change) => {
+    // A removed file that was not there before has nothing to remove or restore.
+    const kept = changes.filter((change) => change.removed !== true || snapshots.has(change.path));
+    const edits: CodeReceiptEditRecord[] = kept.map((change) => {
       const before = snapshots.get(change.path);
+      if (change.removed === true && before !== undefined) return { path: change.path, before };
       const after = migrationFile(change.path, Buffer.from(change.after), before?.mode ?? 0o644);
       return before === undefined
         ? { path: change.path, after }
         : { path: change.path, before, after };
     });
-    const plan: CodeMigrationPlan = { root, changes, findings };
+    const plan: CodeMigrationPlan = { root, changes: kept, findings };
     return { plan, edits };
   },
   (effect) => observeCli("migration.code.plan", effect),

@@ -15,8 +15,8 @@ export function commerceAgentPlan(
     graphHash: "sha256:commerce-browser-agent",
     functions: [],
     httpTriggers: [
-      route("route.get.announcements", "GET", "announcements.get-announcements", "query"),
-      route("route.post.announcements", "POST", "announcements.post-announcement", "mutation"),
+      route("route.get.announcements", "GET", "announcements.getAnnouncements", "query"),
+      route("route.post.announcements", "POST", "announcements.postAnnouncement", "mutation"),
     ],
     queues: [],
     schedules: [],

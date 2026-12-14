@@ -1,7 +1,6 @@
 /** POST /orders creates an order and answers 201. */
-import { defineServiceRoutes } from "relkit/routes";
-import orders from "../../services/orders/service.js";
+import { defineRoutes } from "relkit/routes";
 
-export default defineServiceRoutes(orders, {
-  POST: { member: "createOrder", successStatus: 201 },
+export const routes = defineRoutes({
+  POST: { target: "orders.createOrder", successStatus: 201 },
 });

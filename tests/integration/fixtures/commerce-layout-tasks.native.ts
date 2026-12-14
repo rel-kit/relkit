@@ -1,5 +1,6 @@
 /** Executes the actual moved commerce task through native job admission, worker envelopes, build pinning and run observation. */
 import { expect, test } from "bun:test";
+import { getDescriptorIdentity } from "relkit/invocation";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { Effect, Schema } from "effect";
@@ -21,10 +22,12 @@ test(
               join(process.cwd(), "examples/commerce/.relkit/generated/jobs.manifest.json"),
             ).text(),
           ).pipe(Effect.flatMap(Schema.decodeUnknownEffect(Schema.fromJsonString(JobsManifest))));
+          // The job names its task, which it reads through a getter once the name is bound.
+          expect(job.task).toMatchObject({ version: "1", execution: "retryable" });
+          expect(getDescriptorIdentity(job.task)).toBe("orders.cleanup");
           expect(job).toMatchObject({
             id: "orders.cleanup",
             name: "cleanupOrders",
-            task: { id: "orders.cleanup", version: "1", execution: "retryable" },
             schedules: [
               { id: "dailyCleanup", cron: "0 0 * * *", timezone: "UTC", misfire: "skip" },
             ],
@@ -61,7 +64,12 @@ async function loadOriginalJob() {
     pathToFileURL(join(root, grouped ? "services/orders" : "orders", "jobs/cleanup-orders.job.ts"))
       .href
   );
-  const value = Reflect.get(namespace, "default");
+  // The job names its task; the generated manifest binds the name, as a started application does.
+  await import(
+    pathToFileURL(join(process.cwd(), "examples/commerce/.relkit/generated/runtime.manifest.ts"))
+      .href
+  );
+  const value = Reflect.get(namespace, "cleanup");
   if (!isJobDescriptor(value)) throw new Error("Original native job descriptor is missing");
   return value;
 }

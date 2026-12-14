@@ -33,7 +33,7 @@ entry reads `REDIS_URL`; `relkit docker` writes it for development.
 
 Model: start with the deterministic model of the
 [offline agent guide](/guides/ai/build-an-offline-agent). It needs no key. For a hosted model,
-declare its key as `env.secret()` in your `defineEnv`, pass it to the backend process and follow
+declare its key as `envVar.secret()` in your `defineEnv`, pass it to the backend process and follow
 the model's [native configuration](/docs/build/agents/agents). The declaration checks the key. It
 does not set up the model.
 

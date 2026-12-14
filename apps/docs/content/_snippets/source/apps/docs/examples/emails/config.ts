@@ -4,5 +4,5 @@ import { resend } from "@relkit/resend";
 
 export default defineApp({
   env: defineEnv({}),
-  providers: { email: resend({ from: "Shop <shop@example.com>" }) },
+  providers: { email: { default: resend({ from: "Shop <shop@example.com>" }) } },
 });

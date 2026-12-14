@@ -1,9 +1,8 @@
 /** Writes, reads and removes a cached price. */
-import { defineServiceRoutes } from "relkit/routes";
-import catalog from "@app/services/catalog/service.js";
+import { defineRoutes } from "relkit/routes";
 
-export default defineServiceRoutes(catalog, {
-  GET: "getPrice",
-  PUT: "setPrice",
-  DELETE: "dropPrice",
+export const routes = defineRoutes({
+  GET: "catalog.getPrice",
+  PUT: "catalog.setPrice",
+  DELETE: "catalog.dropPrice",
 });

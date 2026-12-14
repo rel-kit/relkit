@@ -6,12 +6,14 @@ import { frameworkTrace, unexpectedDefect } from "relkit/invocation";
 import { AgentRuntimeError } from "./runtime-errors.js";
 import { logAgentFailure } from "./runtime-failure-diagnostics.js";
 import { Effect } from "effect";
-import { observeAgent } from "relkit/agents/agent-telemetry";
-import { createAgentCapturePolicyEffect } from "relkit/agents/capture-policy";
+import {
+  observeAgent,
+  createAgentCapturePolicyEffect,
+  generatedAgentFunctionId,
+} from "relkit/agents/adapter";
 import { signalFailure, validateValue, withSignal } from "./runtime-utils.js";
 import { acquireExecutionSignalEffect, ExecutionSignalClockLive } from "./signal.js";
 import { agentInvocationFailure } from "./runtime-effect-error.js";
-import { generatedAgentFunctionId } from "relkit/agents/generated-function";
 import { isGraphDescriptor } from "./define-graph.js";
 import { AgentExecution, AgentExecutionLive } from "./runtime-service.js";
 import type { AgentInvocationOptions, AgentRuntime, AgentRuntimeOptions } from "./runtime.types.js";

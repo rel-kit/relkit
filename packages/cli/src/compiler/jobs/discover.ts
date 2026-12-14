@@ -11,6 +11,7 @@ import {
   type NormalizationWork,
 } from "../normalize-types.js";
 import { isCanonicalJobName } from "./names.js";
+import { reportTaskJobConflict, taskJobFields } from "./task-job.js";
 
 /**
  * Deduplicates evaluated aliases and creates private implicit jobs for uniquely named tasks.
@@ -45,7 +46,10 @@ export const discoverTaskJobsEffect = Effect.fn("Jobs.discoverTaskJobs")(
           const taskIds = yield* Effect.forEach(jobs, (job) =>
             taskReferenceIdEffect(isRecord(job.value) ? job.value.task : undefined),
           );
-          if (taskIds.some((id) => id === task.id)) return;
+          const bound = jobs.filter((_, index) => taskIds[index] === task.id);
+          if (reportTaskJobConflict(work, task, bound)) return;
+          // A task's `job` makes its own default job beside job files that are not its default.
+          if (bound.length > 0 && !(isRecord(task.value) && task.value.job !== undefined)) return;
           const names = [...(sourceNames.get(task.id) ?? new Set<string>())];
           if (names.length !== 1 || !isCanonicalJobName(names[0])) {
             add(
@@ -175,13 +179,15 @@ function taskName(task: NormalizedDescriptor): readonly string[] {
 }
 
 /**
- * Builds a private default binding for one uniquely named task.
+ * Builds the default binding for one uniquely named task, private unless the task's `job` gives
+ * it a client policy.
  * @param task - Normalized task descriptor being projected or checked.
  * @param name - Unique canonical export name for the implicit job.
  * @returns the implicit job descriptor preserving task provenance.
  */
 function implicitJob(task: NormalizedDescriptor, name: string): NormalizedDescriptor {
   const taskValue = isRecord(task.value) ? task.value : {};
+  const configured = taskJobFields(taskValue);
   const value = {
     kind: "job",
     id: task.id,
@@ -193,8 +199,9 @@ function implicitJob(task: NormalizedDescriptor, name: string): NormalizedDescri
     ...(taskValue.errors === undefined ? {} : { errors: taskValue.errors }),
     ...(taskValue.execution === undefined ? {} : { execution: taskValue.execution }),
     ...(taskValue.version === undefined ? {} : { version: taskValue.version }),
+    ...configured.fields,
     implicit: true,
-    private: true,
+    private: !configured.exposed,
     default: true,
   };
   return {

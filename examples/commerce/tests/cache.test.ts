@@ -1,8 +1,8 @@
 /** Exercises the tutorial's checked price function with a controlled cache clock, hits, expiry, deletion and invalid writes. */
 import { expect, test } from "bun:test";
 import { createTestCacheFake, invokeFunction } from "@relkit/testing";
-import prices from "../src/services/orders/cache/prices.cache.js";
-import getPrice from "./fixtures/get-price.function.js";
+import { prices } from "../src/services/orders/cache/prices.cache.js";
+import { getPrice } from "./fixtures/get-price.function.js";
 
 test("cached-price tutorial reads hits and reloads after expiry or deletion", async () => {
   let now = 0;
@@ -15,7 +15,7 @@ test("cached-price tutorial reads hits and reloads after expiry or deletion", as
     clock: () => now,
   });
   const key = { sku: "book" };
-  const clients = { cache: { prices: cache.provider } };
+  const clients = { cache: { orders: { prices: cache.provider } } };
 
   try {
     expect(await cache.get(key)).toBeUndefined();

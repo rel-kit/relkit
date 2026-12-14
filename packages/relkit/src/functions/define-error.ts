@@ -1,5 +1,6 @@
 import { FunctionInputError } from "./function-input-error.js";
 import { deepFreeze, normalizeId } from "../contracts/index.js";
+import { recordDescriptorName } from "../invocation/descriptor-names.js";
 import {
   createUnboundIdentity,
   getDescriptorIdentity,
@@ -177,6 +178,10 @@ export const defineErrorEffect = Effect.fn("functions.error.define")(
           Object.assign(DefinedError, descriptor);
           Object.freeze(DefinedError.prototype);
           Object.freeze(DefinedError);
+          // A dotted `id` is the stored ID already, so `errors: ["orders.notFound"]` finds the error
+          // without a manifest (design D10); the bind records it again with the same ID.
+          if (options.id !== undefined && String(id).includes("."))
+            recordDescriptorName(DefinedError, id);
           return DefinedError as unknown as ErrorDescriptor<
             Id,
             InferOutput<DataSchema>,

@@ -60,7 +60,21 @@ test("relkit migrate turns the guide's 0.8 example into its compiled 0.9 example
   }
   const written = await migrate("--project-root", root, "--write");
   expect(written.status).toBe("committed");
-  expect(written.findings).toEqual([]);
+  // One run brings the app to the current release, so the rules of later releases report what
+  // they changed or kept; none of it is left to change by hand.
+  for (const finding of written.findings as { rule: string; message: string }[])
+    expect(
+      finding.rule === "named-exports" ||
+        (finding.rule === "dependencies-by-name" &&
+          finding.message.startsWith("Named the dependencies in lists:")) ||
+        (finding.rule === "service-name-lists" &&
+          finding.message.startsWith("Listed the members by name.")) ||
+        (finding.rule === "route-map" &&
+          (finding.message.startsWith("Moved ") ||
+            finding.message.startsWith("Wrote the service's routes"))) ||
+        (finding.rule === "id-word" && finding.message.startsWith("Kept id ")),
+      finding.message,
+    ).toBe(true);
   const expected = (await files(join(example, "src"))).map((path) => `src/${path}`);
   expect(expected).toContain("src/services/auth/better-auth.ts");
   for (const path of expected) {

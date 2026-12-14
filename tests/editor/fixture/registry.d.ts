@@ -48,6 +48,17 @@ declare global {
       readonly "orders.updates": (typeof import("./order-updates.channel.js"))["default"];
     }
     interface HandleAgents {}
+    namespace Names {
+      interface Caches {
+        readonly "orders.prices": (typeof import("./prices.cache.js"))["default"];
+      }
+      interface Events {
+        readonly "orders.placed": (typeof import("./order-placed.event.js"))["default"];
+      }
+      interface Functions {
+        readonly "orders.create": (typeof import("./create-order.function.js"))["default"];
+      }
+    }
     interface EventRegistry {
       readonly "orders.placed": (typeof import("./order-placed.event.js"))["default"];
     }

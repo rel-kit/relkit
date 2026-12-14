@@ -1,5 +1,8 @@
+import type { DependencyNameValidation } from "../functions/dependency-names.types.js";
+import type { DeclaredError } from "../functions/reference-names.types.js";
 import { isDescriptor, normalizeId, type RejectUnknownOptions } from "../contracts/index.js";
 import { createFunctionDescriptor } from "../functions/descriptor-factory.js";
+import { createUnboundIdentity } from "../invocation/index.js";
 import { s } from "../schema/index.js";
 import { Effect, Option } from "effect";
 import type {
@@ -9,9 +12,9 @@ import type {
   EventFunctionDescriptorAny,
   EventFunctionCallOptions,
   EventFunctionValidation,
-  EventName,
   FunctionDependencies,
 } from "./define-event-function.types.js";
+import type { EventReference } from "./event-registry.js";
 import { EventDefinitionError } from "./event-errors.js";
 import { observeEvent, runEventSync } from "./event-observability.js";
 import {
@@ -58,15 +61,20 @@ import {
  */
 export function defineEventFunction<
   const Id extends string,
-  const Event extends EventName,
+  const Event extends EventReference,
   const Dependencies extends FunctionDependencies = {},
-  const Options extends EventFunctionCallOptions<Id, Event, Dependencies> =
-    EventFunctionCallOptions<Id, Event, Dependencies>,
+  const Errors extends readonly DeclaredError[] = readonly [],
+  const Options extends EventFunctionCallOptions<Id, Event, Dependencies, Errors> =
+    EventFunctionCallOptions<Id, Event, Dependencies, Errors>,
 >(
-  options: EventFunctionCallOptions<Id, Event, Dependencies> &
+  options: EventFunctionCallOptions<Id, Event, Dependencies, Errors> &
     Options &
     EventFunctionValidation<NoInfer<Options>> &
-    RejectUnknownOptions<NoInfer<Options>, keyof EventFunctionCallOptions<Id, Event, Dependencies>>,
+    DependencyNameValidation<NoInfer<Dependencies>> &
+    RejectUnknownOptions<
+      NoInfer<Options>,
+      keyof EventFunctionCallOptions<Id, Event, Dependencies, Errors>
+    >,
 ): EventFunctionDescriptor<Id, Event, Dependencies, ErrorListOf<Options>> {
   try {
     return runEventSync(defineEventFunctionEffect(options));
@@ -83,15 +91,20 @@ export function defineEventFunction<
  */
 export function defineEventFunctionEffect<
   const Id extends string,
-  const Event extends EventName,
+  const Event extends EventReference,
   const Dependencies extends FunctionDependencies = {},
-  const Options extends EventFunctionCallOptions<Id, Event, Dependencies> =
-    EventFunctionCallOptions<Id, Event, Dependencies>,
+  const Errors extends readonly DeclaredError[] = readonly [],
+  const Options extends EventFunctionCallOptions<Id, Event, Dependencies, Errors> =
+    EventFunctionCallOptions<Id, Event, Dependencies, Errors>,
 >(
-  options: EventFunctionCallOptions<Id, Event, Dependencies> &
+  options: EventFunctionCallOptions<Id, Event, Dependencies, Errors> &
     Options &
     EventFunctionValidation<NoInfer<Options>> &
-    RejectUnknownOptions<NoInfer<Options>, keyof EventFunctionCallOptions<Id, Event, Dependencies>>,
+    DependencyNameValidation<NoInfer<Dependencies>> &
+    RejectUnknownOptions<
+      NoInfer<Options>,
+      keyof EventFunctionCallOptions<Id, Event, Dependencies, Errors>
+    >,
 ): Effect.Effect<
   EventFunctionDescriptor<Id, Event, Dependencies, ErrorListOf<Options>>,
   EventDefinitionError
@@ -123,7 +136,7 @@ export function defineEventFunctionEffect<
         try: () =>
           createFunctionDescriptor({
             ...options,
-            id: options.id,
+            id: options.id ?? createUnboundIdentity(),
             invocationMode: "event-only",
             input: s.unknown(),
             output: s.void(),

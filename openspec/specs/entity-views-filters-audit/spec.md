@@ -1,6 +1,7 @@
 # entity-views-filters-audit Specification
 
 ## Purpose
+
 Defines the Labs entity capabilities of `relkit/database`: filters that decide which rows are visible (tenant filters first), read-only views, entity hooks, and an audit trail of changed field names, each moving to Core only by the stated rule.
 
 ## Requirements

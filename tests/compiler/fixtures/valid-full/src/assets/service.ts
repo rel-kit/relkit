@@ -1,3 +1,3 @@
 import { defineService } from "relkit";
 
-export default defineService({});
+export const assets = defineService({});

@@ -2,8 +2,7 @@
 import { defineTask } from "relkit/tasks";
 import { z } from "zod";
 
-export default defineTask({
-  id: "work.tick",
+export const tick = defineTask({
   version: "1",
   execution: "durable",
   input: z.object({}),

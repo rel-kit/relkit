@@ -21,7 +21,7 @@ export interface AgentDescriptor<
   Output,
   InputSchema extends StandardSchemaV1 = StandardSchemaV1,
   OutputSchema extends StandardSchemaV1 = StandardSchemaV1,
-  Tools extends readonly ToolRefAny[] = readonly ToolRefAny[],
+  Tools extends readonly AgentToolEntry[] = readonly ToolRefAny[],
   AdapterId extends string = string,
 >
   extends DescriptorBase<"agent", Id>, AgentRef<Id, InputSchema, OutputSchema> {
@@ -41,4 +41,4 @@ export interface AgentDescriptor<
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agents/define-agent.types.ts#L50)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agents/define-agent.types.ts#L55)

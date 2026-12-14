@@ -62,8 +62,8 @@ test("add, relkit docker, compose up, check, dev and build need no configuration
   for (const args of [
     ["cache", "Lookup", "--service", "hello"],
     ["bucket", "Uploads", "--service", "hello"],
-    ["task", "Export", "--service", "hello"],
-    ["job", "Export", "--service", "hello", "--target", "hello.export-task"],
+    ["task", "Export Orders", "--service", "hello"],
+    ["job", "Export Orders", "--service", "hello", "--target", "hello.export-orders"],
     ["event", "Updated", "--service", "hello"],
     ["database", "--driver", "postgres", "--no-install"],
   ])

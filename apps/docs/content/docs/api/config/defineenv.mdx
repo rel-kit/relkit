@@ -29,8 +29,8 @@ TypeError for a reserved name or invalid builder.
 ## Example
 
 ```ts
-import { defineEnv, env } from "relkit/config";
-const environment = defineEnv({ MODE: env.string().default("development") });
+import { defineEnv, envVar } from "relkit/config";
+const environment = defineEnv({ MODE: envVar.string().default("development") });
 ```
 
 ## Since

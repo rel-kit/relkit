@@ -13,11 +13,11 @@ sidebar:
 
 ## What happened
 
-Code uses a provider profile that does not exist or does not offer the needed feature, or several profiles exist and none is the default.
+Code names a provider profile with `connection` that does not exist or does not offer the needed feature. Since RelKit 1.3, a feature that names none while several entries can serve it is `RELKIT_CONNECTION_REQUIRED`.
 
 ## What to do
 
-Name an existing profile that offers the feature, or mark one profile as the default.
+Name an existing entry that offers the feature, or leave `connection` out to use the entry `default`.
 
 Reported by `@relkit/cli`, `relkit/diagnostics`, `relkit/engine`.
 

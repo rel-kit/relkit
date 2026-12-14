@@ -11,6 +11,7 @@ import type {
   HttpTransformMapping,
   HttpInputMapping,
   HttpNestedMapping,
+  HttpOverrideMapping,
 } from "./http-dsl.types.js";
 import { assertMappingValue } from "./http-dsl-mapping-validation.js";
 import { assertResponseValue } from "./http-dsl-response-validation.js";
@@ -26,6 +27,8 @@ import { RouteInputError } from "./route-observability.js";
 export const httpValue: HttpDsl = {
   input: (fields) => makeObject("input", fields) as HttpInputMapping<typeof fields>,
   nested: (fields) => makeObject("nested", fields) as HttpNestedMapping<typeof fields>,
+  override: ((fields: HttpMappingShape) =>
+    makeObject("override", fields) as HttpOverrideMapping) as HttpDsl["override"],
   path: ((name: string, options?: HttpSourceOptions) =>
     source("path", name, options)) as HttpDsl["path"],
   pathSegments: ((name: string, options?: HttpSourceOptions) =>
@@ -120,7 +123,10 @@ function response(
     ...(schema === undefined ? {} : { schema }),
   });
 }
-function makeObject<S extends HttpMappingShape>(kind: "input" | "nested", fields: S): object {
+function makeObject<S extends HttpMappingShape>(
+  kind: "input" | "nested" | "override",
+  fields: S,
+): object {
   if (!isRecordValue(fields) || Object.getOwnPropertySymbols(fields).length > 0)
     throw new RouteInputError("HTTP mapping fields must be an object");
   for (const [name, value] of Object.entries(fields)) {

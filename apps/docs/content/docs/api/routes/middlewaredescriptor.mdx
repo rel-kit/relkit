@@ -20,7 +20,9 @@ export interface MiddlewareDescriptor<
   Provided = never,
 > extends DescriptorBase<"middleware", Id> {
   readonly path: string;
-  readonly handler: MiddlewareHandler<any>;
+  readonly handler: MiddlewareHandler<any, any>;
+  /** Names whose clients the handler receives, when the middleware declares them. */
+  readonly dependencies?: DeclaredClientList;
   /** Schema of the data the middleware provides to `http.from`. */
   readonly provides?: StandardSchemaV1;
   /** Phantom type of the provided data, read by `http.from`. */
@@ -28,7 +30,7 @@ export interface MiddlewareDescriptor<
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/routes/define-middleware.types.ts#L51)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/routes/define-middleware.types.ts#L70)
 
 ## Example
 

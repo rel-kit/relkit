@@ -57,8 +57,9 @@ const DEFAULT_BASE_PATH = "/api/auth";
  * ```ts
  * import { betterAuth } from "better-auth";
  * import { defineBetterAuthService } from "@relkit/better-auth";
- * export const auth = betterAuth({ emailAndPassword: { enabled: true } });
- * export default defineBetterAuthService({ auth });
+ * // The instance usually lives in src/services/auth/better-auth.ts.
+ * const instance = betterAuth({ emailAndPassword: { enabled: true } });
+ * export const auth = defineBetterAuthService({ auth: instance });
  * ```
  * @category Services
  * @since 0.9.0

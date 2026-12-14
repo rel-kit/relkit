@@ -18,7 +18,7 @@ Import from `relkit`, `relkit/routes`. The [subpath index](/docs/api/routes) lis
 export interface FunctionRouteOptions<
   Id extends string,
   Target extends FunctionRefAny,
-  Request extends HttpRequestMapping | undefined = undefined,
+  Request extends HttpRouteRequest | undefined = undefined,
 > extends RouteSharedOptions<Id> {
   /** The function the route calls with the mapped request. */
   readonly target: Target;
@@ -49,7 +49,7 @@ export interface FunctionRouteOptions<
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/routes/route.types.ts#L34)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/routes/route.types.ts#L79)
 
 ## Example
 

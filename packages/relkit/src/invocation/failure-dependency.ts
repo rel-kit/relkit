@@ -20,7 +20,7 @@ export function dependencyNotConfiguredFailureEffect(
           kind: "provider",
           outcome: "provider-failure",
           code: "RELKIT_DEPENDENCY_NOT_CONFIGURED",
-          message: `Managed dependency "${cause.category}.${cause.dependencyName}" is not configured`,
+          message: `Dependency "${cause.category}.${cause.dependencyName}" has no client. Configure it, or in a test pass it in \`clients\`.`,
           capability: cause.category,
           profile: cause.dependencyName,
         },

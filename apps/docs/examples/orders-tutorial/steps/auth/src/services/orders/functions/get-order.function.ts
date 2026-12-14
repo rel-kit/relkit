@@ -1,7 +1,7 @@
 /** Reads a validated order ID only within the authenticated user's ownership and returns a concealed missing result otherwise. */
 import { defineFunction } from "relkit/functions";
 import { z } from "zod";
-export default defineFunction({
+export const getOrder = defineFunction({
   input: z.object({ orderId: z.string().min(1) }),
   output: z.object({
     found: z.boolean(),

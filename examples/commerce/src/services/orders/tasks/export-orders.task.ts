@@ -3,7 +3,7 @@ import { defineTask } from "relkit/tasks";
 import { z } from "zod";
 import { exportOrderCsv } from "../helpers/fake-business.js";
 
-const exportOrders = defineTask({
+export const exportOrders = defineTask({
   id: "orders.export-orders",
   version: "1",
   execution: "durable",
@@ -20,5 +20,3 @@ const exportOrders = defineTask({
     return { csv, exported: orderIds.length };
   },
 });
-
-export default exportOrders;

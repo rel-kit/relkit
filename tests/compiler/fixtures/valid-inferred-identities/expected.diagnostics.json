@@ -1,1 +1,102 @@
-[]
+[
+  {
+    "code": "RELKIT_EXPORT_DEFAULT",
+    "column": 19,
+    "descriptorId": "files.read-files",
+    "file": "src/files/functions/read-files.function.ts",
+    "line": 4,
+    "message": "This function is the file's default export.",
+    "severity": "warning",
+    "suggestion": "Export it by name: export const readFiles = …. relkit migrate rewrites the export and its imports."
+  },
+  {
+    "code": "RELKIT_EXPORT_DEFAULT",
+    "column": 16,
+    "descriptorId": "files",
+    "file": "src/files/service.ts",
+    "line": 4,
+    "message": "This service is the file's default export.",
+    "severity": "warning",
+    "suggestion": "Export it by name: export const files = …. relkit migrate rewrites the export and its imports."
+  },
+  {
+    "code": "RELKIT_EXPORT_DEFAULT",
+    "column": 16,
+    "descriptorId": "health.check",
+    "file": "src/health/functions/health.function.ts",
+    "line": 4,
+    "message": "This function is the file's default export.",
+    "severity": "warning",
+    "suggestion": "Export it by name: export const check = …. relkit migrate rewrites the export and its imports."
+  },
+  {
+    "code": "RELKIT_EXPORT_DEFAULT",
+    "column": 16,
+    "descriptorId": "health",
+    "file": "src/health/service.ts",
+    "line": 4,
+    "message": "This service is the file's default export.",
+    "severity": "warning",
+    "suggestion": "Export it by name: export const health = …. relkit migrate rewrites the export and its imports."
+  },
+  {
+    "code": "RELKIT_EXPORT_DEFAULT",
+    "column": 16,
+    "descriptorId": "orders.support",
+    "file": "src/orders/agents/support.agent.ts",
+    "line": 13,
+    "message": "This agent is the file's default export.",
+    "severity": "warning",
+    "suggestion": "Export it by name: export const support = …. relkit migrate rewrites the export and its imports."
+  },
+  {
+    "code": "RELKIT_EXPORT_DEFAULT",
+    "column": 19,
+    "descriptorId": "orders.authorize",
+    "file": "src/orders/functions/authorize.function.ts",
+    "line": 4,
+    "message": "This function is the file's default export.",
+    "severity": "warning",
+    "suggestion": "Export it by name: export const authorize = …. relkit migrate rewrites the export and its imports."
+  },
+  {
+    "code": "RELKIT_EXPORT_DEFAULT",
+    "column": 18,
+    "descriptorId": "orders.get-order",
+    "file": "src/orders/functions/get-order.function.ts",
+    "line": 12,
+    "message": "This function is the file's default export.",
+    "severity": "warning",
+    "suggestion": "Export it by name: export const getOrder = …. relkit migrate rewrites the export and its imports."
+  },
+  {
+    "code": "RELKIT_EXPORT_DEFAULT",
+    "column": 16,
+    "descriptorId": "orders",
+    "file": "src/orders/service.ts",
+    "line": 4,
+    "message": "This service is the file's default export.",
+    "severity": "warning",
+    "suggestion": "Export it by name: export const orders = …. relkit migrate rewrites the export and its imports."
+  },
+  {
+    "code": "RELKIT_EXPORT_DEFAULT",
+    "column": 16,
+    "descriptorId": "orders.lookup-order",
+    "file": "src/orders/tools/lookup-order.tool.ts",
+    "line": 4,
+    "message": "This tool is the file's default export.",
+    "severity": "warning",
+    "suggestion": "Export it by name: export const lookupOrder = …. relkit migrate rewrites the export and its imports."
+  },
+  {
+    "code": "RELKIT_EXPORT_DEFAULT",
+    "column": 16,
+    "descriptorId": "orders-auth",
+    "file": "src/routes/middleware/orders-auth.middleware.ts",
+    "line": 3,
+    "message": "This middleware is the file's default export.",
+    "severity": "warning",
+    "suggestion": "Export it by name: export const ordersAuth = …. relkit migrate rewrites the export and its imports."
+  }
+]

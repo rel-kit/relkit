@@ -31,8 +31,10 @@ export interface PdfClient<Input> {
  */
 export type PdfClientAny = PdfClient<unknown>;
 
-/** The client of a PDF descriptor type. */
-type PdfClientFor<Descriptor> = Descriptor extends { readonly input: infer Input }
+/** The client of a PDF descriptor type.
+ * @experimental PDFs are Labs and can change in any release.
+ */
+export type PdfClientFor<Descriptor> = Descriptor extends { readonly input: infer Input }
   ? Input extends StandardSchemaV1
     ? PdfClient<InferInput<Input>>
     : PdfClientAny

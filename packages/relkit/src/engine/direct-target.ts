@@ -2,6 +2,7 @@ import type { DirectFunctionRequest } from "./dependencies.js";
 import type { InvocationTarget, InvokeOptions } from "./invoke-types.js";
 import { canonicalTarget, unknownSchema } from "./invoke-utils.js";
 import { getDescriptorIdentity } from "../invocation/index.js";
+import { DependencyNotConfiguredError } from "./dependency-errors.js";
 
 /** Resolve a declared child against canonical generation targets and schemas.
  * @typeParam Context - Handler context carrying cancellation authority.
@@ -30,6 +31,9 @@ export function resolveDirectTarget<Context extends { readonly signal: AbortSign
   }
   const handler =
     typeof request.source === "function" ? request.source : registry?.get(request.functionId);
+  // A name-form dependency called without an application or a client has nothing to run.
+  if (handler === undefined && registry === undefined)
+    throw new DependencyNotConfiguredError("functions", request.name);
   if (handler === undefined)
     throw new TypeError(`Function handler is not registered: ${request.functionId}`);
   return {

@@ -9,9 +9,20 @@ import { customProvider } from "ai";
 import { MockLanguageModelV4, convertArrayToReadableStream } from "ai/test";
 import type { BrowserMessage } from "relkit/contracts";
 import { providers } from "./models.js";
-import refundOrder, { refunded } from "./refund-order.function.js";
-import refundTool from "./refund-order.tool.js";
-import support from "./support.agent.js";
+import { refund as refundOrder, refunded } from "./refund-order.function.js";
+import { refund } from "./refund-order.tool.js";
+import { defineTool } from "relkit/tools";
+import { support } from "./support.agent.js";
+
+// Outside a started app the names the agent and the tool hold are not bound, so the test gives
+// the tool its function itself, with the guide tool's options and the stored ID the app binds.
+const refundTool = defineTool({
+  id: "orders.refund",
+  target: refundOrder,
+  description: refund.description,
+  sideEffect: "write",
+  approval: "always",
+});
 
 const usage = {
   inputTokens: { total: 1, noCache: 1, cacheRead: undefined, cacheWrite: undefined },
@@ -64,10 +75,10 @@ test("the guide's agent refunds after approval and streams its answer, offline",
   const approvals: string[] = [];
   const messages: BrowserMessage[] = [];
   const output = await invokeAgentFunction({
-    agent: support,
+    agent: { ...support, tools: [refundTool] },
     input: { message: "Please refund order o1." },
     modelRegistry: createAiSdkModelRegistry({
-      connection: { model: String(providers.default.connection.model) },
+      connection: { model: String(providers.ai.default.connection.model) },
       profile: "default",
     }),
     tools: [refundTool],

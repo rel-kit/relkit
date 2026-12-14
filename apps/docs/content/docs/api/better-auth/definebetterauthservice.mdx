@@ -24,15 +24,16 @@ declare const defineBetterAuthService: <const Instance extends BetterAuthInstanc
 >;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/index.ts#L73)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/index.ts#L74)
 
 ## Example
 
 ```ts
 import { betterAuth } from "better-auth";
 import { defineBetterAuthService } from "@relkit/better-auth";
-export const auth = betterAuth({ emailAndPassword: { enabled: true } });
-export default defineBetterAuthService({ auth });
+// The instance usually lives in src/services/auth/better-auth.ts.
+const instance = betterAuth({ emailAndPassword: { enabled: true } });
+export const auth = defineBetterAuthService({ auth: instance });
 ```
 
 ### Backend and frontend example

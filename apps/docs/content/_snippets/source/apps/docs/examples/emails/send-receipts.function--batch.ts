@@ -1,4 +1,4 @@
-const results = await context.emails.orderReceipt.sendBatch(
+const results = await context.emails.orders.receipt.sendBatch(
   orders.map((order) => ({
     to: order.customerEmail,
     input: { customerName: order.customerName, orderId: order.orderId, totalCents: 0 },

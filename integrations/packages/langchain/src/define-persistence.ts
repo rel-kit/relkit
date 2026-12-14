@@ -3,7 +3,7 @@
 import type { BaseCheckpointSaver, BaseStore } from "@langchain/langgraph";
 import { normalizeId, type MaybePromise } from "relkit/contracts";
 import { Effect } from "effect";
-import { observeAgent } from "relkit/agents/agent-telemetry";
+import { observeAgent } from "relkit/agents/adapter";
 import { RELKIT_PERSISTENCE } from "./persistence-symbol.js";
 import { agentPersistenceFailure } from "./persistence-error.js";
 import type {

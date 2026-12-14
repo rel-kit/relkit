@@ -2,8 +2,7 @@
 
 import { isAgentDescriptor } from "./define-agent-validation.js";
 import { Effect } from "effect";
-import { observeAgent } from "relkit/agents/agent-telemetry";
-import { agentDefinitionFailure } from "relkit/agents/define-agent-error";
+import { observeAgent, agentDefinitionFailure } from "relkit/agents/adapter";
 import type { AgentSubagent, DeepAgentCapabilities } from "./define-agent-deep.types.js";
 
 export type * from "./define-agent-deep.types.js";

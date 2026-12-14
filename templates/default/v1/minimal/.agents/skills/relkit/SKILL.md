@@ -12,7 +12,7 @@ lockfile shows; do not infer it from a runner.
 
 ## Read the docs before you write RelKit code
 
-RelKit is not at 1.0, so its APIs change between releases and what you remember may be wrong.
+RelKit's APIs change between releases, and what you remember may be wrong.
 Read in this order and stop at the first source that answers the question:
 
 1. `node_modules/relkit/docs`, the docs of the installed version. Start at
@@ -81,9 +81,34 @@ Infer the kind of request; do not ask the user to classify it.
      transport concerns only. Rules every caller needs belong in the function.
    - `src/platform` holds environment contracts and explicitly imported configuration. It cannot
      import services or routes.
-   - Other services and routes import only a service's `service.ts`. Import RelKit APIs from
-     `relkit` and `relkit/*`; `@relkit/app` was removed in 1.0. Do not import compiler or runtime
-     internals or edit `.relkit/generated` and `.relkit/build`.
+   - Use another descriptor by its name, never by importing it:
+     `dependencies: { functions: ["billing.charge"] }`, read at
+     `context.functions.billing.charge`; a job's
+     `task: "orders.exportOrders"`; a tool's `target: "orders.getOrder"`; an agent's
+     `tools: ["orders.lookupOrder"]`. An import from another service or a route goes through that
+     service's `service.ts`. Import RelKit APIs from `relkit` and `relkit/*`; `@relkit/app` was
+     removed in 1.0. Do not import compiler or runtime internals or edit `.relkit/generated` and
+     `.relkit/build`.
+   - Name each descriptor `<service>.<word>`: a kebab-case file with its kind suffix, exported by
+     name under its camelCase word (`export const createOrder` in `create-order.function.ts`). The
+     word never ends with the kind (`orderCreated`, not `orderCreatedEvent`). A service exports
+     itself by name and lists members by name:
+     `export const orders = defineService({ functions: ["orders.createOrder"] })`. Descriptors may
+     leave out `id`; an `id` is one camelCase word, and an error needs one. See
+     [Names and IDs](https://relkit.dev/docs/build/services/naming-and-discovery#names-and-ids).
+   - A route file exports one map:
+     `export const routes = defineRoutes({ GET: "orders.getOrder" })`. A handler raises a
+     declared error with `context.fail("orders.notFound", data)` after listing it in
+     `errors: ["orders.notFound"]`.
+   - `relkit.config.ts` groups `providers` by category (`ai`, `jobs`, `email`), and a feature
+     names its entry with `connection`, such as an agent's `connection: "smart"`. Read variables
+     with `envVar` from `relkit/config`. `check: { deprecated: "error" }` fails on an older form.
+   - Rename with `bun run relkit rename <kind> <old> <new>`, then `--write`; never rename a
+     descriptor file by hand. Without `id`, a task, job, event, event function, cache, bucket,
+     channel or error takes its stored ID from its file name, and its runs, entries or objects stay
+     under the old ID. Pass `--accept-identity-change` only after the user agrees to that.
+     The editor plugin renames a name only where no file moves and no stored ID changes; it
+     refuses the rest with the `relkit rename` command to run.
    - A flat `src/<name>/service.ts` app keeps its layout; `relkit add` follows the layout it
      detects, and an empty project is grouped. Never mix layouts, nest services or add
      `src/services/service.ts`. Keep IDs, exposure, `connection` names and durable versions when
@@ -139,7 +164,8 @@ Auth needs a database service; add one first when the app has none. Read
 2. Open [Upgrade guides](https://relkit.dev/guides/upgrade) and work one release at a time,
    starting with the release after the installed one. Apply each Before and After change by hand.
    From 1.0, a breaking change of Core comes only in a major release, with a `relkit migrate`
-   rule. Releases before 1.0 had no deprecation window and no migration rule, except the 0.9
+   rule. A minor release can deprecate a form: it keeps working, `relkit check` warns with a
+   `RELKIT_DEPRECATED_*` or other coded warning, and `relkit migrate` rewrites it, as in 1.3. Releases before 1.0 had no deprecation window and no migration rule, except the 0.9
    guide, where `relkit migrate` rewrites most changes. Read
    [Versioning and upgrades](https://relkit.dev/docs/versioning) for the policy.
 3. Reinstall with the project's package manager, then run `bun run check`, `bun run typecheck`,

@@ -33,6 +33,19 @@ describe("event contract binding", () => {
     expect(bindFunctionEvents(consumer(), event)).not.toHaveProperty("sensitiveInputFields");
   });
 
+  test("an event function naming its event binds to the event its name stands for", () => {
+    const dotted = defineEvent({
+      id: "orders.order-created",
+      input: s.object({ orderId: s.string() }),
+    });
+    const byName = defineEventFunction({
+      id: "receipt.on-created",
+      event: "orders.orderCreated" as never,
+      handler: () => {},
+    });
+    expect(bindFunctionEvents(byName, dotted).input).toBe(dotted.input);
+  });
+
   test("binds the consumed contract without losing identity", () => {
     const bound = bindFunctionEvents(consumer(), event);
     expect(bound.input).toBe(event.input);

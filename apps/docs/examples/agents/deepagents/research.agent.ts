@@ -3,7 +3,7 @@ import { langchain } from "@relkit/langchain";
 import { defineAgent } from "relkit/agents";
 import { z } from "zod";
 import { checkpoints, memory } from "./support-checkpoints.js";
-import workspace from "./workspace.bucket.js";
+import { workspace } from "./workspace.bucket.js";
 
 const question = z.object({ message: z.string().min(1) });
 const answer = z.object({ answer: z.string() });
@@ -22,8 +22,7 @@ export const inventory = defineAgent({
 // #endregion subagent
 
 // #region agent
-export default defineAgent({
-  id: "support.research",
+export const research = defineAgent({
   runtime: langchain({
     subagents: [inventory],
     skills: ["/skills/"],
@@ -33,7 +32,7 @@ export default defineAgent({
     store: memory,
     interruptOn: { task: { allowedDecisions: ["approve", "reject"] } },
   }),
-  model: "default",
+  connection: "default",
   input: question,
   output: answer,
   instructions: "Delegate stock checks to the inventory agent. Keep what you learn in /AGENTS.md.",

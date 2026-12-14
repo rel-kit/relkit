@@ -20,7 +20,7 @@ declare const defineAppEffect: <
   const Database extends AppEntryInput | undefined = undefined,
   const Cache extends AppEntryInput | undefined = undefined,
   const Storage extends AppEntryInput | undefined = undefined,
-  const Providers extends AppEntryInput | undefined = undefined,
+  const Providers extends ProvidersInput | undefined = undefined,
   const Exporters extends TelemetryExporterMap = Readonly<
     Record<string, TelemetryExporterDescriptor<string, string, object>>
   >,
@@ -33,7 +33,7 @@ declare const defineAppEffect: <
 >;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/define-app.ts#L47)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/define-app.ts#L48)
 
 ## Example
 

@@ -67,7 +67,7 @@ The most-used APIs come first, then the rest by name. Each name opens its own pa
 | <a id="databaseclients-type-alias"></a><a id="databaseclients"></a><a id="databaseclients-1"></a>[DatabaseClients](/docs/api/functions/databaseclients) | Named database contexts projected from dependencies. |
 | <a id="databaseref"></a><a id="databaseref-type-alias"></a>[DatabaseRef](/docs/api/functions/databaseref) | Stable reference to a database service whose context the handler receives. |
 | <a id="databaserefany"></a><a id="databaserefany-type-alias"></a>[DatabaseRefAny](/docs/api/functions/databaserefany) | Broad database reference for heterogeneous collections. |
-| <a id="declarederror-class"></a>[DeclaredError](/docs/api/functions/declarederror) | Validated application error instance. |
+| <a id="declarederror-class"></a><a id="declarederror-type-alias"></a>[DeclaredError](/docs/api/functions/declarederror) | Validated application error instance. |
 | <a id="declarederrorof-type-alias"></a>[DeclaredErrorOf](/docs/api/functions/declarederrorof) | Instance type produced by one error descriptor. |
 | <a id="declarederrorsof-type-alias"></a>[DeclaredErrorsOf](/docs/api/functions/declarederrorsof) | Union of instances from an error descriptor list. |
 | <a id="defineerroreffect"></a>[defineErrorEffect](/docs/api/functions/defineerroreffect) | Defines a typed application error with safe data, transport metadata, and an optional retry hint. |
@@ -95,7 +95,7 @@ The most-used APIs come first, then the rest by name. Each name opens its own pa
 | <a id="functionclientfor-type-alias"></a><a id="functionclientfor"></a><a id="functionclientfor-1"></a>[FunctionClientFor](/docs/api/functions/functionclientfor) | Typed callable client for a function declared under `dependencies.functions`. |
 | <a id="functionclients-type-alias"></a><a id="functionclients"></a><a id="functionclients-1"></a>[FunctionClients](/docs/api/functions/functionclients) | Named function clients projected from dependencies. |
 | <a id="functioncontext"></a><a id="functioncontext-type-alias"></a>[FunctionContext](/docs/api/functions/functioncontext) | Handler context with declared resources and optional progress. |
-| <a id="functiondependencies"></a><a id="functiondependencies-interface"></a>[FunctionDependencies](/docs/api/functions/functiondependencies) | Everything a function may call, declared once; handlers reach each through `ctx.<kind>.<name>`. |
+| <a id="functiondependencies"></a><a id="functiondependencies-type-alias"></a>[FunctionDependencies](/docs/api/functions/functiondependencies) | Everything a function may use, declared once: lists of names, or the earlier maps (design D3). |
 | <a id="functiondescriptor"></a><a id="functiondescriptor-interface"></a>[FunctionDescriptor](/docs/api/functions/functiondescriptor) | Frozen callable descriptor for a defined function. |
 | <a id="functioneffectvalue-interface"></a>[FunctionEffectValue](/docs/api/functions/functioneffectvalue) | Structural Effect type accepted from a handler. |
 | <a id="functionfailure-interface"></a>[FunctionFailure](/docs/api/functions/functionfailure) | Tagged failure returned by a plain function handler. |

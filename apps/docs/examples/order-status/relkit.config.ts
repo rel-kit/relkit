@@ -1,7 +1,7 @@
 /** Adds the Redis cache entry that realtime channels use to the api template's configuration. */
 import { defineApp } from "relkit/config";
 import { redis } from "@relkit/redis";
-import env from "./src/platform/env.js";
+import { env } from "./src/platform/env.js";
 
 export default defineApp({
   id: "my-app",

@@ -10,7 +10,7 @@ search:
 
 Expected types for a route module's exports, used by generated module validators.
 Rejects untyped exports and requires at least one HTTP method: a named export, or a
-`defineServiceRoutes` map exported as the default.
+`defineRoutes` or `defineServiceRoutes` map exported as `routes` or, earlier, as the default.
 
 Import from `relkit/routes`. The [subpath index](/docs/api/routes) lists the other exports.
 
@@ -20,7 +20,7 @@ Import from `relkit/routes`. The [subpath index](/docs/api/routes) lists the oth
 type RouteModuleContract<Module, Parameters extends string = never> = keyof Module extends never
   ? { readonly __relkit_route_method_required: never }
   : {
-      readonly [Method in keyof Module]: Method extends "default"
+      readonly [Method in keyof Module]: Method extends "default" | "routes"
         ? CheckedMethods<Module[Method], Parameters>
         : Method extends RouteModuleMethod
           ? CheckedRoute<Module[Method], Method, Parameters>
@@ -28,8 +28,8 @@ type RouteModuleContract<Module, Parameters extends string = never> = keyof Modu
     };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/routes/route-module.types.ts#L49)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/routes/route-module.types.ts#L52)
 
 ## Example
 
-[A maintained usage in the repository](https://github.com/rel-kit/relkit/blob/main/tests/types/route-modules.ts) shows this type alias in context.
+[A maintained usage in the repository](https://github.com/rel-kit/relkit/blob/main/tests/types/registry-names/declared-clients.ts) shows this type alias in context.

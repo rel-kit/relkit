@@ -15,8 +15,10 @@ export interface AiSdkNativeFields {
   readonly model?: object | string;
 }
 
-/** Value returned by `aiSdk({ ... })`. */
-export type AiSdkRuntime = AgentRuntimeAdapter<"ai-sdk", AiSdkAgentOptions, AiSdkNativeFields>;
+/** Value returned by `aiSdk({ ... })`; `Model` is the language model its options hold, if any, so
+ * `defineAgent` can tell that such an agent names no `connection`. */
+export type AiSdkRuntime<Model extends object | undefined = object | undefined> =
+  AgentRuntimeAdapter<"ai-sdk", { readonly model?: Model }, AiSdkNativeFields>;
 
 /**
  * Selects the Vercel AI SDK to execute an agent.
@@ -43,7 +45,9 @@ export type AiSdkRuntime = AgentRuntimeAdapter<"ai-sdk", AiSdkAgentOptions, AiSd
  * @category Agents
  * @since 0.9.0
  */
-export function aiSdk(options: AiSdkAgentOptions = {}): AiSdkRuntime {
+export function aiSdk<const Model extends object | undefined = undefined>(
+  options: AiSdkAgentOptions & { readonly model?: Model } = {},
+): AiSdkRuntime<Model> {
   if (options === null || typeof options !== "object") {
     throw new TypeError("aiSdk() options must be an object");
   }
@@ -53,7 +57,7 @@ export function aiSdk(options: AiSdkAgentOptions = {}): AiSdkRuntime {
   ) {
     throw new TypeError("aiSdk() model must be an AI SDK language model");
   }
-  return defineAgentRuntime<"ai-sdk", AiSdkAgentOptions, AiSdkNativeFields>({
+  return defineAgentRuntime<"ai-sdk", { readonly model?: Model }, AiSdkNativeFields>({
     adapterId: "ai-sdk",
     integrationId: "ai-sdk",
     options,

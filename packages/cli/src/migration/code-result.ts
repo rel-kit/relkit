@@ -1,7 +1,8 @@
 /**
  * Projects code-migration plans and receipts into the result `relkit migrate` prints, and
- * renders its human summary: changed files with the rules that changed them, then every
- * finding as `file:line  message`, then the next commands. File bytes never appear.
+ * renders its human summary: changed files with the rules that changed them, then the findings
+ * that describe those edits, then those left to change by hand, each as `file:line  message`,
+ * then the next commands. File bytes never appear.
  */
 import { packageManagerCommands, projectPackageManager } from "create-relkit/package-manager";
 import type { CodeMigrationPlan, CodeMigrationResult } from "./code-migration.types.js";
@@ -35,6 +36,7 @@ export function codeMigrationResult(
     changes: plan.changes.map((change) => ({
       path: change.path,
       created: change.before === undefined,
+      ...(change.removed === true ? { removed: true } : {}),
       rules: change.rules,
     })),
     findings: plan.findings,
@@ -61,12 +63,21 @@ export function codeRollbackResult(
     changes: receipt.edits.map((edit) => ({
       path: edit.path,
       created: edit.before === undefined,
+      ...(edit.after === undefined ? { restored: true } : {}),
       rules: [],
     })),
     findings: [],
     receipt: path,
     nextSteps: nextSteps(root),
   };
+}
+
+/** The verb printed before a changed path. */
+function changeVerb(change: CodeMigrationResult["changes"][number]): string {
+  if (change.restored === true) return "restore";
+  if (change.created) return "create";
+  if (change.removed === true) return "remove";
+  return "update";
 }
 
 /**
@@ -83,13 +94,20 @@ export function renderCodeMigration(result: CodeMigrationResult): string {
     refused: "Migration refused.",
   }[result.status];
   const lines = [title];
-  for (const change of result.changes)
-    lines.push(
-      `  ${change.created ? "create" : "update"} ${change.path}${change.rules.length ? `  (${change.rules.join(", ")})` : ""}`,
-    );
-  if (result.findings.length > 0) {
-    lines.push("", `Change these by hand (${result.findings.length}):`);
-    for (const finding of result.findings)
+  for (const change of result.changes) {
+    const rules = change.rules.length > 0 ? `  (${change.rules.join(", ")})` : "";
+    lines.push(`  ${changeVerb(change)} ${change.path}${rules}`);
+  }
+  const done = result.findings.filter((finding) => finding.applied === true);
+  const manual = result.findings.filter((finding) => finding.applied !== true);
+  const heading = result.status === "committed" ? "Changed" : "Planned changes";
+  for (const [title, findings] of [
+    [heading, done],
+    ["Change these by hand", manual],
+  ] as const) {
+    if (findings.length === 0) continue;
+    lines.push("", `${title} (${findings.length}):`);
+    for (const finding of findings)
       lines.push(`  ${finding.file}:${finding.line}  ${finding.message}`);
   }
   if (result.receipt !== undefined) lines.push("", `Migration record: ${result.receipt}`);

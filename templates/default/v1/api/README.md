@@ -2,8 +2,8 @@
 
 A RelKit TypeScript/Bun API project with greeting, echo, and order routes.
 Functions own the application handlers; routes describe transport mapping and
-responses. Source-scoped IDs are inferred where safe, the order route targets a
-small service, and nested calls use descriptor `invoke`.
+responses. Each descriptor is named by its service and file, routes name the
+function they call, and `createOrder` calls `orders.priceOrder` by name.
 
 ## Commands
 

@@ -14,7 +14,7 @@ relkit.config.ts:
 ```ts
 /** Declares the Trigger.dev job service, which reads TRIGGER_API_URL, with inspection disabled until selected. */
 import { defineApp } from "relkit/config";
-import env from "@app/platform/env.js";
+import { env } from "@app/platform/env.js";
 import { trigger } from "@relkit/trigger";
 
 export default defineApp({
@@ -22,7 +22,7 @@ export default defineApp({
   env,
   server: { port: 3000, maxBodyBytes: 1_048_576, apiDocs: { ui: "scalar" } },
   telemetry: { redaction: { mode: "development-redacted", maxBytes: 65_536 } },
-  providers: { trigger: trigger() },
+  providers: { jobs: { default: trigger() } },
 });
 ```
 

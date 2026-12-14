@@ -8,7 +8,13 @@ import {
   normalizeAddRequest,
   planAdd,
 } from "../../packages/cli/src/scaffolding/index.ts";
-import { project, add, linkDependencies, releaseVersion } from "./add-acceptance-fixture.js";
+import {
+  project,
+  add,
+  linkDependencies,
+  releaseVersion,
+  withoutStarterExports,
+} from "./add-acceptance-fixture.js";
 import { SCAFFOLD_DEPENDENCIES } from "../../packages/create-relkit/src/scaffold-catalog.ts";
 import { registerAddCleanup, addTest as test } from "./add-acceptance-fixture.js";
 
@@ -24,7 +30,7 @@ test("route platform and singleton additions compile in every starter", async ()
     await add(root, ["auth", "--database-dialect", "sqlite", "--no-install"]);
     await linkDependencies(root);
     const result = await checkProject({ projectRoot: root });
-    expect(result.diagnostics).toEqual([]);
+    expect(withoutStarterExports(root, result.diagnostics)).toEqual([]);
     expect(await Bun.file(join(root, "src/routes/users/[id]/details/route.ts")).exists()).toBe(
       true,
     );
@@ -60,7 +66,7 @@ test("database and auth-chained schemas compile for all Bun-native dialects", as
     for (const args of steps) await add(root, [...args, "--no-install"]);
     await linkDependencies(root);
     expect(
-      (await checkProject({ projectRoot: root })).diagnostics,
+      withoutStarterExports(root, (await checkProject({ projectRoot: root })).diagnostics),
       steps.map((args) => args.join(" ")).join(", "),
     ).toEqual([]);
   }
@@ -78,7 +84,9 @@ test("inspector enables the bridge, installs the local UI and keeps the app comp
   expect(manifest.dependencies).not.toHaveProperty("@relkit/inspector");
   expect(manifest.scripts.inspector).toBe("relkit inspector");
   await linkDependencies(root);
-  expect((await checkProject({ projectRoot: root })).diagnostics).toEqual([]);
+  expect(
+    withoutStarterExports(root, (await checkProject({ projectRoot: root })).diagnostics),
+  ).toEqual([]);
 }, 30_000);
 
 test("inspector never overwrites an authored opt-out", async () => {

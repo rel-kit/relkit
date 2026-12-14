@@ -1,7 +1,13 @@
-import { GENERATOR_VERSION, GRAPH_VERSION, MANIFEST_VERSION } from "../contracts/index.js";
+import {
+  GENERATOR_VERSION,
+  GRAPH_VERSION,
+  MANIFEST_VERSION,
+  nameOfStoredId,
+} from "../contracts/index.js";
 import { isEventFunctionDescriptor } from "../events/index.js";
 import type { ApplicationGraph } from "../graph/index.js";
 import { getDescriptorIdentity } from "../invocation/index.js";
+import { descriptorsNamed } from "../invocation/descriptor-names.js";
 import type { InvocationTarget } from "./invoke-types.js";
 import { artifactIssues } from "./registry-artifacts.js";
 import type { HandlerEntry } from "./registry-validation.types.js";
@@ -179,7 +185,7 @@ export function validateTargets(
               trigger.kind === "trigger" &&
               trigger.triggerType === "event" &&
               trigger.targetFunctionId === node.id &&
-              (trigger.config as Record<string, unknown>).eventId === target.event,
+              eventMatches((trigger.config as Record<string, unknown>).eventId, target.event),
           ))) ||
       !isRecord(target.input) ||
       !isRecord(target.output) ||
@@ -203,12 +209,27 @@ export function validateTargets(
  */
 function declaredPublications(target: Record<string, unknown>): readonly string[] {
   const events = isRecord(target.dependencies) ? target.dependencies.events : undefined;
-  const dependencyIds = Object.values(isRecord(events) ? events : {}).flatMap((event) =>
-    isRecord(event) && isRecord(event.ref) && typeof event.ref.id === "string"
-      ? [event.ref.id]
-      : [],
+  const entries = Array.isArray(events) ? events : Object.values(isRecord(events) ? events : {});
+  const owner = getDescriptorIdentity(target);
+  // An event without `id` has no static `ref.id`; the manifest binds its stored ID (design D1). A
+  // listed name gives the events bound under it (design D3).
+  const dependencyIds = entries.flatMap((event) =>
+    typeof event === "string"
+      ? descriptorsNamed("event", event, owner).map(([, bound]) => getDescriptorIdentity(bound))
+      : isRecord(event) && isRecord(event.ref)
+        ? [getDescriptorIdentity(event)]
+        : [],
   );
   return [...new Set(dependencyIds)].sort();
+}
+
+/** Whether an event function's `event`, a stored ID or (from 1.3) a name, is the trigger's event.
+ * @param eventId - The trigger's stored event ID.
+ * @param event - The function's `event`.
+ * @returns True when they name one event.
+ */
+function eventMatches(eventId: unknown, event: unknown): boolean {
+  return typeof eventId === "string" && (event === eventId || event === nameOfStoredId(eventId));
 }
 
 /** Recognize non-null object records before reading native fields.

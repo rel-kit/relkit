@@ -23,22 +23,19 @@ const files = {
   "relkit.config.ts": `import { defineApp, defineEnv } from "relkit/config";
 export default defineApp({ env: defineEnv({}), server: { port: 3000 } });
 `,
-  "src/services/hello/functions/hello.function.ts": `import { defineFunction } from "relkit/functions";
+  "src/services/hello/functions/greet.function.ts": `import { defineFunction } from "relkit/functions";
 import { z } from "zod";
-export default defineFunction({
-  id: "hello.greet",
+export const greet = defineFunction({
   input: z.object({ name: z.string().min(1) }),
   output: z.object({ message: z.string() }),
   handler: async ({ name }) => ({ message: \`Hello, \${name}!\` }),
 });
 `,
   "src/services/hello/service.ts": `import { defineService } from "relkit/services";
-import greet from "./functions/hello.function.js";
-export default defineService({ functions: { greet } });
+export const hello = defineService({ functions: ["hello.greet"] });
 `,
-  "src/routes/hello/route.ts": `import { defineRoute } from "relkit/routes";
-import hello from "@app/services/hello/service.js";
-export const GET = defineRoute({ target: hello.greet });
+  "src/routes/hello/route.ts": `import { defineRoutes } from "relkit/routes";
+export const routes = defineRoutes({ GET: "hello.greet" });
 `,
 };
 

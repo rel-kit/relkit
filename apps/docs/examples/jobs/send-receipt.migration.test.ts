@@ -1,13 +1,13 @@
 /** Checks a planned change to a deployed job with `diagnoseJobMigration` before it ships. */
 import { expect, test } from "bun:test";
 import { diagnoseJobMigration, type JobMigrationSnapshot } from "relkit/jobs";
-import sendReceiptJob, { sendReceiptTask } from "./send-receipt.job.js";
+import { send, sendReceipt } from "./send-receipt.job.js";
 
 // The job as it runs in production today, with accepted runs on record.
 const deployed: JobMigrationSnapshot = {
   name: "sendReceipt",
-  id: "receipts.send-job",
-  idSource: "explicit",
+  id: "receipts.sendReceipt",
+  idSource: "name",
   taskId: "receipts.send",
   taskVersion: "1",
   binding: "explicit",
@@ -17,10 +17,11 @@ const deployed: JobMigrationSnapshot = {
 test("the job in source keeps the deployed identity", () => {
   const next: JobMigrationSnapshot = {
     ...deployed,
-    name: sendReceiptJob.name,
-    id: sendReceiptJob.id,
-    taskId: sendReceiptTask.ref.id,
-    taskVersion: sendReceiptTask.version,
+    // RelKit adds the service to each word when the app starts.
+    name: sendReceipt.name,
+    id: `receipts.${sendReceipt.id}`,
+    taskId: `receipts.${send.ref.id}`,
+    taskVersion: send.version,
   };
   expect(diagnoseJobMigration(deployed, next)).toEqual([]);
 });

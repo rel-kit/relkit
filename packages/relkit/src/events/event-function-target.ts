@@ -1,4 +1,4 @@
-import { deepFreeze } from "../contracts/index.js";
+import { deepFreeze, nameOfStoredId } from "../contracts/index.js";
 import { Effect } from "effect";
 import {
   bindDescriptorIdentity,
@@ -54,9 +54,13 @@ export function bindFunctionEventsEffect<T extends FunctionWithEvents>(
         return yield* new EventBindingError({
           message: `Invalid event function "${descriptor.id}"`,
         });
+      // `event` holds the event's stored ID or, from 1.3, its name.
       if (
         descriptor.invocationMode === "event-only" &&
-        (consumed === undefined || descriptor.event !== consumed.id)
+        (consumed === undefined ||
+          (descriptor.event !== consumed.id &&
+            descriptor.event !== getDescriptorIdentity(consumed) &&
+            descriptor.event !== nameOfStoredId(getDescriptorIdentity(consumed))))
       ) {
         return yield* new EventBindingError({
           message: `Event function "${descriptor.id}" has no matching event contract`,

@@ -1,4 +1,4 @@
-import { defineApp, defineEnv, env as binding } from "relkit/config";
+import { defineApp, defineEnv, envVar } from "relkit/config";
 import { otlp } from "@relkit/otlp";
 import { sentry } from "@relkit/sentry";
 
@@ -9,8 +9,8 @@ export default defineApp({
     localRetention: { maxRecords: 2_000, maxAgeMs: 3_600_000 },
     exportSampling: { traceRate: 0.25, minimumLogLevel: "info" },
     exporters: {
-      errors: sentry({ dsn: binding.secret("SENTRY_DSN") }),
-      traces: otlp({ endpoint: binding.url("OTLP_ENDPOINT") }),
+      errors: sentry({ dsn: envVar.secret("SENTRY_DSN") }),
+      traces: otlp({ endpoint: envVar.url("OTLP_ENDPOINT") }),
     },
   },
 });

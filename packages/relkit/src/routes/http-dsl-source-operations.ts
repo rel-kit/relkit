@@ -1,5 +1,10 @@
 import { Effect } from "effect";
-import type { HttpMappingShape, HttpSourceOptions } from "./http-dsl.types.js";
+import type {
+  HttpMappingShape,
+  HttpOverrideMapping,
+  HttpSourceOptions,
+  UncheckedOverrideInput,
+} from "./http-dsl.types.js";
 import { httpValue } from "./http-dsl-values.js";
 import { routeTry } from "./route-observability.js";
 
@@ -14,6 +19,18 @@ export const httpSourceEffects = {
    */
   input: Effect.fn("routes.dsl.input")(<const S extends HttpMappingShape>(fields: S) =>
     routeTry("dsl.input", () => httpValue.input(fields)),
+  ),
+  /** Builds a request mapping of the listed fields, the others inferred. Its keys are checked by
+   * the route it is given to.
+   * @param fields - Serializable field mappings.
+   * @returns Effect yielding an override mapping or RouteOperationError.
+   * @example Effect.runSync(httpSourceEffects.override({ id: http.header("x-id") }));
+   */
+  override: Effect.fn("routes.dsl.override")(<const S extends HttpMappingShape>(fields: S) =>
+    routeTry(
+      "dsl.override",
+      () => httpValue.override(fields) as HttpOverrideMapping<UncheckedOverrideInput, S>,
+    ),
   ),
   /** Builds a nested field mapping.
    * @param fields - Serializable field mappings.

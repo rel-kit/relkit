@@ -18,11 +18,11 @@ Import from `relkit`, `relkit/routes`. The [subpath index](/docs/api/routes) lis
 type RouteDescriptor<
   Id extends string,
   Target extends FunctionRefAny = FunctionRefAny,
-  Request extends HttpRequestMapping | undefined = HttpRequestMapping | undefined,
+  Request extends HttpRouteRequest | undefined = HttpRouteRequest | undefined,
 > = FunctionRouteDescriptor<Id, Target, Request> | RawRouteDescriptor<Id>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/routes/route.types.ts#L152)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/routes/route.types.ts#L206)
 
 ## Example
 

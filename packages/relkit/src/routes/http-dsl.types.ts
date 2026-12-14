@@ -43,7 +43,10 @@ export interface HttpTransformDescriptor<
 /** Output type inferred from a transform schema.
  * @example type Output = TransformOutput<typeof transform>;
  */
-export type TransformOutput<T> = T extends { readonly schema: infer Schema }
+export type TransformOutput<T> = T extends string
+  ? SchemaOutput<import("../functions/reference-names.types.js").TransformOfName<T>>
+  : SchemaOutput<T>;
+type SchemaOutput<T> = T extends { readonly schema: infer Schema }
   ? Schema extends StandardSchemaV1
     ? InferOutput<Schema>
     : unknown

@@ -3,14 +3,12 @@
  * and rate-limit policies. The rate-limit reference addresses the declared cache
  * by its stable identity without importing a private service implementation.
  */
-import { defineServiceRoutes, http } from "relkit/routes";
-import { z } from "zod";
-import orders from "../../services/orders/service.js";
+import { defineRoutes, http } from "relkit/routes";
 
-export default defineServiceRoutes(orders, {
-  GET: "searchOrders",
+export const routes = defineRoutes({
+  GET: "orders.searchOrders",
   POST: {
-    member: "createOrder",
+    target: "orders.createOrder",
     request: http.input({
       orderId: http.header("idempotency-key"),
       customerEmail: http.header("x-customer-email"),
@@ -21,11 +19,7 @@ export default defineServiceRoutes(orders, {
       limit: 20,
       windowMs: 60_000,
       key: http.header("x-customer-email"),
-      store: {
-        ref: { kind: "cache", id: "orders.rate-limits" },
-        key: z.string(),
-        value: z.number().int().nonnegative(),
-      },
+      store: "orders.rateLimits",
     },
     successStatus: 201,
     response: (order) => ({ headers: { location: `/orders/${order.orderId}` } }),

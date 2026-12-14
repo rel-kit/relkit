@@ -41,6 +41,9 @@ export const CONFIG_CODES = Object.freeze({
   legacy: "RELKIT_CONFIG_LEGACY_KEY",
 } as const);
 
+/** The level of one `relkit check` rule. */
+const CheckLevelSchema = Schema.Literals(["off", "warn", "error"]);
+
 /** Accepted tooling input, before defaults and cross-field checks are applied. */
 export const ToolingConfigInputSchema = Schema.Struct({
   server: Schema.optionalKey(
@@ -65,7 +68,9 @@ export const ToolingConfigInputSchema = Schema.Struct({
     }),
   ),
   inspector: Schema.optionalKey(InspectorConfigurationInputSchema),
-  check: Schema.optionalKey(Schema.Struct({ unusedErrors: Schema.optionalKey(Schema.Boolean) })),
+  check: Schema.optionalKey(
+    Schema.Record(Schema.String, Schema.Union([CheckLevelSchema, Schema.Boolean])),
+  ),
 });
 
 /** Fully defaulted data-only tooling configuration produced by the parser. */
@@ -88,7 +93,21 @@ export const LoadedToolingConfigSchema = Schema.Struct({
     agUi: Schema.optionalKey(Schema.Boolean),
   }),
   inspector: InspectorConfigurationSchema,
-  check: Schema.optionalKey(Schema.Struct({ unusedErrors: Schema.Boolean })),
+  check: Schema.optionalKey(
+    Schema.Struct({
+      unusedErrors: Schema.Boolean,
+      levels: Schema.Struct({
+        deprecated: CheckLevelSchema,
+        idFormat: CheckLevelSchema,
+        nameCollision: CheckLevelSchema,
+        unusedErrors: CheckLevelSchema,
+        dependencyUnused: CheckLevelSchema,
+        handleInHandler: CheckLevelSchema,
+        handleOutsideStartup: CheckLevelSchema,
+      }),
+      booleanUnusedErrors: Schema.optionalKey(Schema.Literal(true)),
+    }),
+  ),
 });
 
 /** Configuration issue evidence kept in declaration order. */

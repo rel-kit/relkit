@@ -23,7 +23,9 @@ import {
   ToolOperationFailure,
   toolAttempt,
 } from "./tool-observability.js";
-import type { DefineToolOptions, ToolDescriptor } from "./define-tool.types.js";
+import type { DefineToolOptions, ToolDescriptor, ToolTargetOf } from "./define-tool.types.js";
+import { defineNamedTarget } from "./define-named-tool.js";
+import type { FunctionName } from "../functions/reference-names.types.js";
 import type { FunctionRefAny } from "../functions/index.js";
 
 export type * from "./define-tool.types.js";
@@ -48,9 +50,9 @@ export {
  * @example Effect.runSync(defineToolEffect({ id: "orders.lookup", target, description: "Read order", sideEffect: "read", approval: "never" }));
  */
 export const defineToolEffect = Effect.fn("tools.define")(
-  <const Id extends string, const Target extends FunctionRefAny>(
+  <const Id extends string, const Target extends FunctionRefAny | FunctionName>(
     options: DefineToolOptions<Id, Target>,
-  ) =>
+  ): Effect.Effect<ToolDescriptor<Id, ToolTargetOf<Target>>, ToolOperationFailure> =>
     observeTool(
       "define",
       Effect.gen(function* () {
@@ -60,7 +62,11 @@ export const defineToolEffect = Effect.fn("tools.define")(
           if (Object.prototype.hasOwnProperty.call(options, "handler"))
             throw new TypeError("Tools cannot own handlers");
         });
-        const target = yield* copyFunctionTargetEffect(options.target);
+        const named = typeof options.target === "string" ? options.target : undefined;
+        const target =
+          named === undefined
+            ? yield* copyFunctionTargetEffect(options.target as FunctionRefAny)
+            : undefined;
         const description = yield* requiredTextEffect(options.description, "Tool description");
         const sideEffect = yield* validateSideEffectEffect(options.sideEffect);
         const approval = yield* validateApprovalEffect(options.approval);
@@ -82,9 +88,17 @@ export const defineToolEffect = Effect.fn("tools.define")(
             : options.id;
         const base = yield* toolAttempt("define", () => createDescriptorBase("tool", id, options));
         return yield* toolAttempt("define", () => {
-          const descriptor = {
+          const policy = {
+            id,
+            sideEffect,
+            approval,
+            ...(options.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }),
+            ...hooks,
+          };
+          const descriptor: Record<string, unknown> = {
             ...base,
-            target,
+            ...(target === undefined ? {} : { target }),
+            ...(named === undefined ? {} : { targetName: named }),
             description,
             sideEffect,
             approval,
@@ -92,23 +106,19 @@ export const defineToolEffect = Effect.fn("tools.define")(
             ...(options.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }),
             ...hooks,
           };
-          Object.defineProperty(descriptor, "invoke", {
-            value: createFunctionToolInvoker(
-              options.target,
-              {
-                id,
-                sideEffect,
-                approval,
-                ...(options.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }),
-                ...hooks,
-              },
-              descriptor,
-            ),
-            enumerable: false,
-            writable: false,
-            configurable: false,
-          });
-          return deepFreeze(descriptor) as ToolDescriptor<Id, Target>;
+          if (named === undefined)
+            Object.defineProperty(descriptor, "invoke", {
+              value: createFunctionToolInvoker(
+                options.target as FunctionRefAny,
+                policy,
+                descriptor,
+              ),
+              enumerable: false,
+              writable: false,
+              configurable: false,
+            });
+          else defineNamedTarget(descriptor, named, policy);
+          return deepFreeze(descriptor) as unknown as ToolDescriptor<Id, ToolTargetOf<Target>>;
         });
       }),
     ),
@@ -134,8 +144,9 @@ export const defineToolEffect = Effect.fn("tools.define")(
  * @category Tools
  * @since 0.1.0
  */
-export function defineTool<const Id extends string, const Target extends FunctionRefAny>(
-  options: DefineToolOptions<Id, Target>,
-): ToolDescriptor<Id, Target> {
+export function defineTool<
+  const Id extends string,
+  const Target extends FunctionRefAny | FunctionName,
+>(options: DefineToolOptions<Id, Target>): ToolDescriptor<Id, ToolTargetOf<Target>> {
   return runToolSync(defineToolEffect(options));
 }

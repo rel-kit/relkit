@@ -56,19 +56,12 @@ One price per SKU, kept one minute.
 
 ## 4. Expose a price endpoint [#expose-a-price-endpoint]
 
-Import the function in `src/services/orders/service.ts` and add `getPrice` to `functions`:
-
-```ts illustrative="true" title="src/services/orders/service.ts — new import"
-import getPrice from "./functions/get-price.function.js";
-```
+Add `"orders.getPrice"` to `functions` in `src/services/orders/service.ts`, then map the route:
 
 ```ts illustrative="true" title="src/routes/prices/route.ts"
-import { defineServiceRoutes } from "relkit/routes";
-import orders from "@app/services/orders/service.js";
+import { defineRoutes } from "relkit/routes";
 
-export default defineServiceRoutes(orders, {
-  GET: { member: "getPrice" },
-});
+export const routes = defineRoutes({ GET: "orders.getPrice" });
 ```
 
 ## 5. Try a miss and a hit [#try-a-miss-and-a-hit]

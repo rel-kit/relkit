@@ -72,7 +72,13 @@ export const buildGraphEdgesEffect = Effect.fn("Compiler.buildGraphEdges")(
               }
             }
           }
-          if (descriptor.kind === "task") {
+          // Middleware, raw routes and channel guards declare their clients by name (design D9).
+          if (
+            descriptor.kind === "task" ||
+            descriptor.kind === "middleware" ||
+            descriptor.kind === "channel" ||
+            (descriptor.kind === "route" && value.raw === true)
+          ) {
             addDependencyEdges(add, descriptor, value.dependencies, work);
           }
           if (
@@ -162,7 +168,7 @@ function addServiceEdges(
   let eventOrder = 0;
   let taskOrder = 0;
   let jobOrder = 0;
-  for (const [member, target] of serviceEntries(value, descriptor)) {
+  for (const [member, target] of serviceEntries(value, descriptor, work)) {
     const targetId = refId(target);
     const kind = isRecord(target) && isRecord(target.ref) ? target.ref.kind : undefined;
     if (targetId !== undefined && kind === "function") {

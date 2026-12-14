@@ -18,6 +18,15 @@ import { PROBE_PRELUDE, PROBE_PRELUDE_SOURCE } from "./probe-prelude.js";
 import type { CheckProbePlan } from "./probe.types.js";
 import { planRouteModule } from "./route-probes.js";
 import { unusedErrorFindings } from "./unused-errors.js";
+import { handlerFindings } from "./handler-checks.js";
+import { handleOutsideFindings } from "./handle-outside-checks.js";
+import { errorInstanceFindings } from "./error-instance-checks.js";
+import { routeExportFindings } from "./route-export-deprecation.js";
+import { referenceImportFindings } from "./reference-import-deprecation.js";
+import { envBuilderFindings } from "./env-builder-deprecation.js";
+import { agentModelFindings } from "./agent-model-deprecation.js";
+import { agentSubpathFindings } from "./agent-subpath-deprecation.js";
+import { handleKeyFindings } from "./handle-key-deprecation.js";
 
 /**
  * Plans the check of one project and writes its probe files.
@@ -55,6 +64,23 @@ export function planProjectCheck(
   if (rules.unusedErrors === true)
     for (const source of authored.files.values())
       builder.diagnostics.push(...unusedErrorFindings(source, authored, projectRoot));
+  // check.dependencyUnused, check.handleInHandler and check.handleOutsideStartup: their levels are
+  // applied to the findings.
+  // check.deprecated: `new <error>(...)` and the `fail` helper in handlers, `defineRoute` and
+  // `defineServiceRoutes`, references written as imports where a name goes, `env`, and handle reads
+  // by stored ID, an agent's string `model` without `connection`, and per-file agents paths.
+  for (const source of authored.files.values())
+    builder.diagnostics.push(
+      ...handlerFindings(source, authored, projectRoot),
+      ...handleOutsideFindings(source, authored, projectRoot),
+      ...errorInstanceFindings(source, authored, projectRoot),
+      ...routeExportFindings(source, authored, projectRoot),
+      ...referenceImportFindings(source, authored, projectRoot),
+      ...envBuilderFindings(source, projectRoot),
+      ...handleKeyFindings(source, projectRoot),
+      ...agentModelFindings(source, projectRoot),
+      ...agentSubpathFindings(source, projectRoot),
+    );
   builder.finish();
   const projectConfigPath = checkConfigPath(configPath, parsed, routeChecks);
   const { probes, findings, pathInputs, handlers, diagnostics, files } = builder;

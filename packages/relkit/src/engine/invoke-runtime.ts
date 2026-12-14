@@ -100,7 +100,12 @@ export async function runHandler<
         );
         return createContext(base, {
           ownerId: target.id,
+          // A task target's ID is `task.<stored ID>`; its own service is read from the stored ID.
+          ...(options.taskMetadata?.taskId === undefined
+            ? {}
+            : { listOwnerId: options.taskMetadata.taskId }),
           ...(target.dependencies === undefined ? {} : { dependencies: target.dependencies }),
+          ...(target.declaredErrors === undefined ? {} : { declaredErrors: target.declaredErrors }),
           ...(options.clients === undefined ? {} : { clients: options.clients }),
           bridge,
           signal: () => signalRef.current,

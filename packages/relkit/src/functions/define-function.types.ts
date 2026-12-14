@@ -17,6 +17,8 @@ import type {
   FunctionUnknownOptions,
   ToolMetadataOf,
 } from "./define-function-inference.types.js";
+import type { DependencyNameValidation } from "./dependency-names.types.js";
+import type { DeclaredError } from "./reference-names.types.js";
 import type { FunctionOperationError } from "./function-observability.js";
 import type { FunctionDependencies, FunctionDescriptor } from "./types.js";
 
@@ -39,14 +41,24 @@ export interface DefineFunction {
     const Dependencies extends FunctionDependencies = {},
     const ProgressSchema extends StandardSchemaV1 | undefined = undefined,
     const Access extends "read" | "write" = "write",
+    const Errors extends readonly DeclaredError[] = readonly [],
     const Options extends FunctionCallOptions<
       Id,
       InputSchema,
       OutputSchema,
       Dependencies,
       ProgressSchema,
-      Access
-    > = FunctionCallOptions<Id, InputSchema, OutputSchema, Dependencies, ProgressSchema, Access>,
+      Access,
+      Errors
+    > = FunctionCallOptions<
+      Id,
+      InputSchema,
+      OutputSchema,
+      Dependencies,
+      ProgressSchema,
+      Access,
+      Errors
+    >,
   >(
     options: FunctionCallOptions<
       Id,
@@ -54,10 +66,12 @@ export interface DefineFunction {
       OutputSchema,
       Dependencies,
       ProgressSchema,
-      Access
+      Access,
+      Errors
     > &
       Options &
       FunctionCallValidation<NoInfer<Options>, InferOutput<OutputSchema>> &
+      DependencyNameValidation<NoInfer<Dependencies>> &
       FunctionUnknownOptions<
         NoInfer<Options>,
         keyof FunctionCallOptions<
@@ -66,7 +80,8 @@ export interface DefineFunction {
           OutputSchema,
           Dependencies,
           ProgressSchema,
-          Access
+          Access,
+          Errors
         >
       >,
   ): FunctionDescriptor<
@@ -91,14 +106,24 @@ export interface DefineFunctionEffect {
     const Dependencies extends FunctionDependencies = {},
     const ProgressSchema extends StandardSchemaV1 | undefined = undefined,
     const Access extends "read" | "write" = "write",
+    const Errors extends readonly DeclaredError[] = readonly [],
     const Options extends FunctionCallOptions<
       Id,
       InputSchema,
       OutputSchema,
       Dependencies,
       ProgressSchema,
-      Access
-    > = FunctionCallOptions<Id, InputSchema, OutputSchema, Dependencies, ProgressSchema, Access>,
+      Access,
+      Errors
+    > = FunctionCallOptions<
+      Id,
+      InputSchema,
+      OutputSchema,
+      Dependencies,
+      ProgressSchema,
+      Access,
+      Errors
+    >,
   >(
     options: FunctionCallOptions<
       Id,
@@ -106,10 +131,12 @@ export interface DefineFunctionEffect {
       OutputSchema,
       Dependencies,
       ProgressSchema,
-      Access
+      Access,
+      Errors
     > &
       Options &
       FunctionCallValidation<NoInfer<Options>, InferOutput<OutputSchema>> &
+      DependencyNameValidation<NoInfer<Dependencies>> &
       FunctionUnknownOptions<
         NoInfer<Options>,
         keyof FunctionCallOptions<
@@ -118,7 +145,8 @@ export interface DefineFunctionEffect {
           OutputSchema,
           Dependencies,
           ProgressSchema,
-          Access
+          Access,
+          Errors
         >
       >,
   ): Effect.Effect<

@@ -7,7 +7,7 @@ import { StoreSales } from "./entities/store-sales.view.js";
 import { User } from "./entities/user.entity.js";
 import { authEntities } from "./entities/auth.entities.js";
 
-export default defineDatabase({
+export const database = defineDatabase({
   entities: {
     ...authEntities,
     users: User,
