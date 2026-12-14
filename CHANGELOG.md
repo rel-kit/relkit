@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 1.3.1 (2026-12-14)
+
+### Fixed
+
+- Publishes the 1.3.0 changes. 1.3.0 itself was never published to npm: CI on its version commit ran out of time on every attempt.
+
 ## 1.3.0 (2026-12-14)
 
 ### New
