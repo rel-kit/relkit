@@ -199,18 +199,19 @@ export const cancelOrder = defineFunction({
   test("a RelKit hook that throws returns the host's result and logs why", () => {
     const logs: string[] = [];
     // RelKit's part reads the program; the host's own methods do not go through this one.
+    // The host's own file rename takes about 15 s on this fixture, so a marker stands in for it.
+    const hostEdits = [{ fileName: "host", textChanges: [] }];
     const broken = {
       ...editor.host,
       getProgram: () => {
         throw new Error("RelKit part failed");
       },
+      getEditsForFileRename: () => hostEdits,
     };
     const plugin = editor.pluginOver(broken, logs);
     const from = fixture(`${ORDERS}/get-order.function.ts`);
     const to = fixture(`${ORDERS}/fetch-order.function.ts`);
-    expect(plugin.getEditsForFileRename(from, to, {}, {})).toEqual(
-      editor.host.getEditsForFileRename(from, to, {}, {}),
-    );
+    expect(plugin.getEditsForFileRename(from, to, {}, {})).toEqual(hostEdits);
     const file = fixture(`${ORDERS}/create-order.function.ts`);
     expect(plugin.getSuggestionDiagnostics(file)).toEqual(
       editor.host.getSuggestionDiagnostics(file),

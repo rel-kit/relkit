@@ -279,7 +279,9 @@ jobs:
     # A change to documents alone runs only the unit tests, several of which read the root guides.
     needs: scope
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    # The editor type tests run TypeScript's language service over a fixture app; the job takes
+    # about 4.5 minutes on a hosted runner.
+    timeout-minutes: 8
     permissions:
       contents: read
     steps:
