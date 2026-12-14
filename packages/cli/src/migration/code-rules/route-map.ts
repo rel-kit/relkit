@@ -6,7 +6,14 @@
  * why: a file has `routes` or named methods, never both.
  */
 import { codeSyntax as ts, parseCodeSource, type CodeSource } from "../code-parser.js";
-import { applyTextEdits, findingAt, replaceNode, walk, type TextEdit } from "../code-edits.js";
+import {
+  applied,
+  applyTextEdits,
+  findingAt,
+  replaceNode,
+  walk,
+  type TextEdit,
+} from "../code-edits.js";
 import type { CodeFinding, CodeRule, CodeRuleContext } from "../code-migration.types.js";
 import { relkitLocals } from "./rule-support.js";
 import { deriver, effectCalls, routeEntry, serviceMapEdits } from "./route-map-entries.js";
@@ -49,7 +56,7 @@ export const routeMapRule: CodeRule = {
     for (const node of planned.within)
       walk(node, (child) => void (ts.isIdentifier(child) && bindings.add(child.text)));
     const imports = routeFactoryImports(source, factories, bindings, planned.within);
-    findings.push(findingAt(source, planned.at, RULE, planned.summary));
+    findings.push(applied(findingAt(source, planned.at, RULE, planned.summary)));
     for (const { node, message } of planned.notes)
       findings.push(findingAt(source, node, RULE, message));
     return { text: applyTextEdits(file.text, [...planned.edits, ...imports]), findings };

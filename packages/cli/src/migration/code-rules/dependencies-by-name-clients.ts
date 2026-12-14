@@ -19,7 +19,12 @@ import {
 /** Edits and the calls left as they are. */
 export interface ClientEdits {
   readonly edits: readonly TextEdit[];
-  readonly findings: readonly { readonly node: ts.Node; readonly message: string }[];
+  /** `done` marks a finding that describes an edit made. */
+  readonly findings: readonly {
+    readonly node: ts.Node;
+    readonly message: string;
+    readonly done?: true;
+  }[];
 }
 
 /**
@@ -30,7 +35,7 @@ export interface ClientEdits {
  */
 export function clientEdits(source: CodeSource, context: CodeRuleContext): ClientEdits {
   const edits: TextEdit[] = [];
-  const findings: { node: ts.Node; message: string }[] = [];
+  const findings: { node: ts.Node; message: string; done?: true }[] = [];
   const done = new Set<ts.Node>();
   const imports: ChildImport[] = [];
   let rewrote = false;
@@ -50,6 +55,7 @@ export function clientEdits(source: CodeSource, context: CodeRuleContext): Clien
         findings.push({
           node,
           message: `Passed ${missing.names.join(", ")} in \`clients\`; the map form ran it inline.`,
+          done: true,
         });
       }
       return;

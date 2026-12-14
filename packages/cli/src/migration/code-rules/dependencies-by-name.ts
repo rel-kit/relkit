@@ -5,7 +5,7 @@
  * cannot follow keeps its maps, and the finding says where.
  */
 import { codeSyntax as ts, parseCodeSource } from "../code-parser.js";
-import { applyTextEdits, findingAt, type TextEdit } from "../code-edits.js";
+import { applied, applyTextEdits, findingAt, type TextEdit } from "../code-edits.js";
 import type { CodeFinding, CodeRule } from "../code-migration.types.js";
 import { handlerSites } from "./handler-context.js";
 import { planDefinition } from "./dependencies-by-name-plan.js";
@@ -43,11 +43,13 @@ export const dependenciesByNameRule: CodeRule = {
       maps.push(...planned.maps);
       for (const binding of planned.bindings) bindings.add(binding);
       findings.push(
-        findingAt(
-          source,
-          site.definition.call,
-          RULE,
-          `Named the dependencies in lists: ${planned.summary}.`,
+        applied(
+          findingAt(
+            source,
+            site.definition.call,
+            RULE,
+            `Named the dependencies in lists: ${planned.summary}.`,
+          ),
         ),
       );
     }
@@ -55,7 +57,10 @@ export const dependenciesByNameRule: CodeRule = {
     const clients = clientEdits(source, context);
     edits.push(...clients.edits);
     findings.push(
-      ...clients.findings.map(({ node, message }) => findingAt(source, node, RULE, message)),
+      ...clients.findings.map(({ node, message, done }) => {
+        const finding = findingAt(source, node, RULE, message);
+        return done === true ? applied(finding) : finding;
+      }),
     );
     return { text: applyTextEdits(file.text, edits), findings };
   },

@@ -8,6 +8,7 @@
 import { codeSyntax as ts, parseCodeSource, type CodeSource } from "../code-parser.js";
 import {
   applyTextEdits,
+  applied,
   findingAt,
   insertFirst,
   replaceNode,
@@ -60,6 +61,8 @@ function ownEdits(options: OwnEditsOptions): TextEdit[] {
   if (found === undefined) return [];
   const { statement, binding } = found;
   const say = (message: string) => findings.push(findingAt(source, statement, RULE, message, path));
+  const did = (message: string) =>
+    findings.push(applied(findingAt(source, statement, RULE, message, path)));
   const renamed = binding !== undefined && binding !== change.word;
   const edits: TextEdit[] = [];
   if (binding !== change.word && declares(source, change.word)) {
@@ -91,7 +94,7 @@ function ownEdits(options: OwnEditsOptions): TextEdit[] {
   const argument = found.call.arguments[0];
   if (change.id !== undefined && argument !== undefined && ts.isObjectLiteralExpression(argument))
     edits.push(insertFirst(source, argument, `id: ${JSON.stringify(change.id)}`));
-  say(
+  did(
     change.id === undefined
       ? `Exported as ${change.word}.`
       : `Exported as ${change.word}; wrote id "${change.id}", so its stored ID stays the same.`,

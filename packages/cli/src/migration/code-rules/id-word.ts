@@ -9,6 +9,7 @@
 import { camelCaseSegment, descriptorWord } from "relkit/contracts";
 import { codeSyntax as ts, parseCodeSource } from "../code-parser.js";
 import {
+  applied,
   applyTextEdits,
   findingAt,
   literalText,
@@ -87,7 +88,16 @@ export const idWordRule: CodeRule = {
       const moves = MOVES[callee];
       if (moves !== undefined) {
         write();
-        report(`The ${moves} ${current} is stored as ${target}.`);
+        findings.push(
+          applied(
+            findingAt(
+              source,
+              property,
+              "id-word",
+              `The ${moves} ${current} is stored as ${target}.`,
+            ),
+          ),
+        );
         continue;
       }
       const [kind, keyed] = KEEPS[callee] ?? ["descriptor", "what is stored under it"];

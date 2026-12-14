@@ -6,6 +6,7 @@
  */
 import { codeSyntax as ts, parseCodeSource, type CodeSource } from "../code-parser.js";
 import {
+  applied,
   applyTextEdits,
   findingAt,
   insertFirst,
@@ -65,13 +66,15 @@ function serviceEdits(
   edits.push(...importRemovals(source, bindings, [options]));
   const moved = plan.moves.map(([before, after]) => `${before} becomes ${after}`);
   findings.push(
-    findingAt(
-      source,
-      call,
-      RULE,
-      moved.length === 0
-        ? "Listed the members by name; every stored ID stays the same."
-        : `Listed the members by name. These stored IDs change in spelling: ${moved.join(", ")}.`,
+    applied(
+      findingAt(
+        source,
+        call,
+        RULE,
+        moved.length === 0
+          ? "Listed the members by name; every stored ID stays the same."
+          : `Listed the members by name. These stored IDs change in spelling: ${moved.join(", ")}.`,
+      ),
     ),
   );
 }
@@ -91,13 +94,15 @@ function idEdits(source: CodeSource, id: string, edits: TextEdit[], findings: Co
   else if (objectProperty(options, "id") !== undefined) return;
   else edits.push(insertFirst(source, options, `id: ${JSON.stringify(id)}`));
   findings.push(
-    findingAt(
-      source,
-      found.call,
-      RULE,
-      id.includes(".")
-        ? `Wrote id "${id}", so its stored ID stays the same in the name form.`
-        : `Wrote id "${id}": its member key, so its name and client path stay the same.`,
+    applied(
+      findingAt(
+        source,
+        found.call,
+        RULE,
+        id.includes(".")
+          ? `Wrote id "${id}", so its stored ID stays the same in the name form.`
+          : `Wrote id "${id}": its member key, so its name and client path stay the same.`,
+      ),
     ),
   );
 }

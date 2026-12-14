@@ -9,6 +9,7 @@
  */
 import { codeSyntax as ts, parseCodeSource, type CodeSource } from "../code-parser.js";
 import {
+  applied,
   applyTextEdits,
   findingAt,
   objectProperty,
@@ -86,7 +87,9 @@ export const referencesByNameRule: CodeRule = {
         text: file.text,
         findings: [...findings, ...wrote.map(({ node }) => findingAt(source, node, RULE, kept))],
       };
-    findings.push(...wrote.map(({ node, message }) => findingAt(source, node, RULE, message)));
+    findings.push(
+      ...wrote.map(({ node, message }) => applied(findingAt(source, node, RULE, message))),
+    );
     const within = [...replaced, ...tools.within];
     edits.push(...importRemovals(source, identifiersIn(within), within), ...tools.imports);
     return { text: applyTextEdits(file.text, edits), findings };

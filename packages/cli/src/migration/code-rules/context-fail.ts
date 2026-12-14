@@ -4,7 +4,13 @@
  * definition lists the errors by name. A use the rule cannot follow stays, and the finding says where.
  */
 import { codeSyntax as ts, parseCodeSource, type CodeSource } from "../code-parser.js";
-import { applyTextEdits, findingAt, objectProperty, type TextEdit } from "../code-edits.js";
+import {
+  applied,
+  applyTextEdits,
+  findingAt,
+  objectProperty,
+  type TextEdit,
+} from "../code-edits.js";
 import type { CodeFinding, CodeRule, CodeRuleContext } from "../code-migration.types.js";
 import { handlerSites, type HandlerSite } from "./handler-context.js";
 import { nameOfBinding } from "./dependencies-by-name-names.js";
@@ -37,11 +43,13 @@ export const contextFailRule: CodeRule = {
       within.push(...planned.within);
       for (const binding of planned.bindings) bindings.add(binding);
       findings.push(
-        findingAt(
-          source,
-          site.definition.call,
-          RULE,
-          `Raised the declared errors with context.fail and listed them by name: ${planned.names.join(", ")}.`,
+        applied(
+          findingAt(
+            source,
+            site.definition.call,
+            RULE,
+            `Raised the declared errors with context.fail and listed them by name: ${planned.names.join(", ")}.`,
+          ),
         ),
       );
     }

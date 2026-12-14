@@ -1,7 +1,8 @@
 /**
  * Projects code-migration plans and receipts into the result `relkit migrate` prints, and
- * renders its human summary: changed files with the rules that changed them, then every
- * finding as `file:line  message`, then the next commands. File bytes never appear.
+ * renders its human summary: changed files with the rules that changed them, then the findings
+ * that describe those edits, then those left to change by hand, each as `file:line  message`,
+ * then the next commands. File bytes never appear.
  */
 import { packageManagerCommands, projectPackageManager } from "create-relkit/package-manager";
 import type { CodeMigrationPlan, CodeMigrationResult } from "./code-migration.types.js";
@@ -97,9 +98,16 @@ export function renderCodeMigration(result: CodeMigrationResult): string {
     const rules = change.rules.length > 0 ? `  (${change.rules.join(", ")})` : "";
     lines.push(`  ${changeVerb(change)} ${change.path}${rules}`);
   }
-  if (result.findings.length > 0) {
-    lines.push("", `Change these by hand (${result.findings.length}):`);
-    for (const finding of result.findings)
+  const done = result.findings.filter((finding) => finding.applied === true);
+  const manual = result.findings.filter((finding) => finding.applied !== true);
+  const heading = result.status === "committed" ? "Changed" : "Planned changes";
+  for (const [title, findings] of [
+    [heading, done],
+    ["Change these by hand", manual],
+  ] as const) {
+    if (findings.length === 0) continue;
+    lines.push("", `${title} (${findings.length}):`);
+    for (const finding of findings)
       lines.push(`  ${finding.file}:${finding.line}  ${finding.message}`);
   }
   if (result.receipt !== undefined) lines.push("", `Migration record: ${result.receipt}`);

@@ -66,6 +66,15 @@ export function findingAt(
 }
 
 /**
+ * Marks a finding as describing an edit the rule made, not code left to change by hand.
+ * @param finding - The finding.
+ * @returns The finding with `applied: true`.
+ */
+export function applied(finding: CodeFinding): CodeFinding {
+  return { ...finding, applied: true };
+}
+
+/**
  * Visits every node depth-first.
  * @param node - Root node.
  * @param visit - Callback for each node, parents before children.

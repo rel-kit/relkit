@@ -11,12 +11,14 @@ export interface CodeFile {
   readonly text: string;
 }
 
-/** Code a rule saw but could not change, located for the person running the migration. */
+/** Code a rule saw, located for the person running the migration. */
 export interface CodeFinding {
   readonly file: string;
   readonly line: number;
   readonly rule: string;
   readonly message: string;
+  /** Describes an edit the rule made (in a preview, would make); nothing is left to change by hand. */
+  readonly applied?: true;
 }
 
 /** A rule's output for one file; `created` files must not exist yet. */
