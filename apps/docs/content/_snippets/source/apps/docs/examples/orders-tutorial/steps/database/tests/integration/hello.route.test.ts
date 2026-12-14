@@ -4,7 +4,7 @@ import { createTestApplication } from "@relkit/testing";
 import config from "../../relkit.config.js";
 
 // The database service opens on a fresh in-memory test database with every entity's table.
-const testApp = await createTestApplication(config, { resourceProviders: "fake" });
+const testApp = await createTestApplication(config, { fakes: "all" });
 
 test("GET /hello", async () => {
   const response = await testApp.http.get("/hello?name=Mustafa");

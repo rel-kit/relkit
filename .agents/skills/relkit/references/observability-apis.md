@@ -24,12 +24,12 @@ telemetry: {
   exportSampling: { traceRate: 0.25, minimumLogLevel: "info" },
   exporters: {
     errors: sentry({
-      dsn: binding.secret("SENTRY_DSN"),
-      environment: binding.string("SENTRY_ENVIRONMENT"),
+      dsn: envVar.secret("SENTRY_DSN"),
+      environment: envVar.string("SENTRY_ENVIRONMENT"),
     }),
     traces: otlp({
-      endpoint: binding.url("OTLP_ENDPOINT"),
-      headers: { authorization: binding.secret("OTLP_AUTHORIZATION") },
+      endpoint: envVar.url("OTLP_ENDPOINT"),
+      headers: { authorization: envVar.secret("OTLP_AUTHORIZATION") },
       serviceName: "commerce-api",
     }),
   },
@@ -62,7 +62,7 @@ Routes, functions, client calls, jobs, events, tools and agents get spans alread
 const unitPrice = await context.trace.span(
   "pricing.calculate",
   { attributes: { "pricing.strategy": "catalog" } },
-  () => context.cache.prices.getOrSet({ sku: input.sku }, async () => 1_000),
+  () => context.cache.orders.prices.getOrSet({ sku: input.sku }, async () => 1_000),
 );
 context.trace.event("pricing.calculated", { "pricing.unit_cents": unitPrice });
 context.trace.setAttributes({ "pricing.quantity": input.quantity });

@@ -19,7 +19,8 @@ export interface TestApplication {
   readonly runtime: TestRuntime;
   readonly http: TestHttpClient;
   readonly clock: TestClock;
-  readonly fakes: TestFakes;
+  /** Fake sources, and each entry's fake by configuration key: `fakes.storage.assets`. */
+  readonly fakes: TestApplicationFakes;
   /** Every email the application sent, kept in memory and never sent. */
   readonly emails: import("./application-emails.js").TestEmails;
   readonly observability: TestObservability;
@@ -27,7 +28,7 @@ export interface TestApplication {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application.types.ts#L26)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application.types.ts#L38)
 
 ## Example
 

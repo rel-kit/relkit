@@ -13,9 +13,12 @@ Import from `relkit/effect`. The [subpath index](/docs/api/effect) lists the oth
 ## Signature
 
 ```ts
-declare const defineToolEffect: <const Id extends string, const Target extends FunctionRefAny>(
+declare const defineToolEffect: <
+  const Id extends string,
+  const Target extends FunctionRefAny | FunctionName,
+>(
   options: DefineToolOptions<Id, Target>,
-) => Effect<ToolDescriptor<Id, Target>, ToolOperationFailure, never>;
+) => Effect<ToolDescriptor<Id, ToolTargetOf<Target>>, ToolOperationFailure, never>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/effect.ts#L30)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/effect.ts#L31)

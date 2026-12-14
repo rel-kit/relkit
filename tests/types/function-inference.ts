@@ -225,9 +225,10 @@ defineFunction({
   output: z.object({}),
   dependencies: {
     functions: {
+      // @ts-expect-error a function dependency must reference a function; with the list form beside
+      // it, the one error is on the entry's key rather than on `kind`
       wrong: {
         ref: {
-          // @ts-expect-error a function dependency must reference a function
           kind: "task",
           id: "types.inference-cache",
         },

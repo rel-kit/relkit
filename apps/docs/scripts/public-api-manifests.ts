@@ -2,10 +2,13 @@
 import { existsSync, readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { Schema } from "effect";
-import { firstPartyExports } from "../../../scripts/first-party-exports.js";
+import { deprecatedExports, firstPartyExports } from "../../../scripts/first-party-exports.js";
 import { workspacePackageDirectories } from "../../../scripts/workspace-packages.js";
 import { PublicApiManifest } from "./public-api.schemas.js";
 import type { PublicImport } from "./public-api.types.js";
+
+/** Deprecated export paths and what to import instead, for the API inventory. */
+export { deprecatedExports };
 
 /** Resolves declaration targets to authored TS/TSX, including explicit source exports.
  * @param directory - Absolute package directory. @param target - Manifest declaration target.

@@ -1,13 +1,12 @@
 /** Inserts a validated announcement, removes older demo rows and publishes its posted event before acknowledgement. */
 import { defineFunction } from "relkit/functions";
 import { z } from "zod";
-import announcements from "../channels/announcements.channel.js";
 
 // #region publish
-const postAnnouncement = defineFunction({
+export const postAnnouncement = defineFunction({
   input: z.object({ message: z.string().min(1) }),
   output: z.object({ accepted: z.literal(true) }),
-  dependencies: { channels: { announcements } },
+  dependencies: { channels: ["announcements.feed"], databases: ["database"] },
   handler: async ({ message }, context) => {
     // #endregion publish
     await context.database.announcements.insert({
@@ -22,7 +21,7 @@ const postAnnouncement = defineFunction({
       await context.database.announcements.delete({ where: { id } });
     }
     // #region publish
-    await context.channels.announcements.trigger({}, "posted", {
+    await context.channels.announcements.feed.trigger({}, "posted", {
       message,
       postedAt: new Date().toISOString(),
     });
@@ -30,5 +29,3 @@ const postAnnouncement = defineFunction({
   },
 });
 // #endregion publish
-
-export default postAnnouncement;

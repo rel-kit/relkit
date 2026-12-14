@@ -34,7 +34,7 @@ export const renderCacheEffect = Effect.fn("Scaffold.renderCache")(
     GeneratorFileSystem
   > {
     const artifact = domainArtifact(target, request.name, "cache", "cache", "cache");
-    assertAvailableId(builder, artifact.id);
+    assertAvailableId(builder, artifact);
     const profile = yield* ensureProviderProfileEffect(builder, "cache", {
       requested: request.profile,
       provider: request.provider,
@@ -64,7 +64,7 @@ export const renderBucketEffect = Effect.fn("Scaffold.renderBucket")(
     GeneratorFileSystem
   > {
     const artifact = domainArtifact(target, request.name, "buckets", "bucket", "bucket");
-    assertAvailableId(builder, artifact.id);
+    assertAvailableId(builder, artifact);
     // Several buckets may share one storage entry; keys stay apart by their own names.
     const profile = yield* ensureProviderProfileEffect(builder, "bucket", {
       requested: request.profile,

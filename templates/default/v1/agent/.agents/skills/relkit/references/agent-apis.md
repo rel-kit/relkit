@@ -6,6 +6,7 @@ A quick reference generated from these pages of the RelKit docs. The docs are au
 
 - [Agents and tools](https://relkit.dev/docs/build/agents)
 - [Define a tool](https://relkit.dev/docs/build/agents/tools)
+- [Choose an agent adapter](https://relkit.dev/docs/build/agents/adapters)
 
 ## Agents and tools
 
@@ -14,20 +15,19 @@ client, call one of your functions. Steps known up front, such as a total or sav
 function.
 
 ```ts title="src/services/hello/agents/assistant.agent.ts"
-/** Answers greeting questions with one RelKit tool, on the model profile bound in relkit.config.ts. */
+/** Answers greeting questions with one RelKit tool, on the `providers.ai` entry `default`. */
 import { defineAgent } from "relkit/agents";
 import { langchain } from "@relkit/langchain";
 import { z } from "zod";
-import lookup from "./lookup.tool.js";
 
-export default defineAgent({
-  id: "hello.assistant",
-  runtime: langchain({ model: "default" }),
+export const assistant = defineAgent({
+  runtime: langchain(),
+  connection: "default",
 
   input: z.object({ message: z.string().min(1) }),
   output: z.object({ answer: z.string() }),
   instructions: "Answer greeting questions. Use the lookup tool to read the greeting for a name.",
-  tools: [lookup],
+  tools: ["hello.lookup"],
 
   client: { public: true },
   chat: { input: "message", output: "answer" },
@@ -112,13 +112,12 @@ Reference: [`useAgent`](https://relkit.dev/docs/api/client#useagent). Next: [str
 | Pick the SDK that runs an agent         | [Adapters](https://relkit.dev/docs/build/agents/adapters)                     |
 | Follow a full example with no model key | [Build an offline agent](https://relkit.dev/guides/ai/build-an-offline-agent) |
 
-| API                 | Use                                                      |
-| ------------------- | -------------------------------------------------------- |
-| `defineAgent`       | Model, tools, limits and client behavior of an agent.    |
-| `defineGraph`       | A typed LangGraph workflow and its public result.        |
-| `defineGraphNode`   | Checks a node's state updates, routes and human replies. |
-| `defineTool`        | A tool name, description and policy for a function.      |
-| `function.asTool()` | Turns a function into a tool directly.                   |
+| API               | Use                                                      |
+| ----------------- | -------------------------------------------------------- |
+| `defineAgent`     | Model, tools, limits and client behavior of an agent.    |
+| `defineGraph`     | A typed LangGraph workflow and its public result.        |
+| `defineGraphNode` | Checks a node's state updates, routes and human replies. |
+| `defineTool`      | A tool name, description and policy for a function.      |
 
 ### Good to know
 
@@ -143,8 +142,8 @@ Reference: [`useAgent`](https://relkit.dev/docs/api/client#useagent). Next: [str
 import { defineFunction } from "relkit/functions";
 import { z } from "zod";
 
-const hello = defineFunction({
-  id: "hello.greet",
+export const greet = defineFunction({
+  id: "greet",
 
   input: z.object({ name: z.string().min(1).default("world") }),
   output: z.object({ message: z.string() }),
@@ -161,45 +160,32 @@ const hello = defineFunction({
     return { message: `Hello, ${name}!` };
   },
 });
-
-export default hello;
 ```
 
 Use `defineFunction`: an event-only function made with `defineEventFunction` cannot become a tool.
 
 ### Turn it into a tool
 
-**Function .asTool()**
+`target` is the function's name, `<service>.<word>`. Here, `orders.getOrder`:
 
-```ts title="src/services/hello/tools/lookup.tool.ts"
-/** Exposes the hello function as a read-only greeting tool with its existing two-second timeout. */
-import hello from "@app/services/hello/functions/hello.function.js";
+```ts title="src/services/orders/tools/lookup-order.tool.ts"
+/** Lets an agent read one order, naming the function instead of importing it. */
+import { defineTool } from "relkit/tools";
 
-export default hello.asTool({
-  id: "hello.lookup",
-  description: "Read a greeting for a supplied name",
-
+export const lookupOrder = defineTool({
+  target: "orders.getOrder",
+  description: "Look up an order by ID",
   sideEffect: "read",
   approval: "never",
   timeoutMs: 2_000,
 });
 ```
 
-**defineTool**
+An agent lists the tool by name:
 
-```ts title="src/services/hello/tools/lookup.tool.ts"
-/** Checks lookup.tool.ts through the supported public RelKit APIs. */
-import { defineTool } from "relkit/tools";
-import hello from "@app/services/hello/functions/hello.function.js";
-
-export default defineTool({
-  id: "hello.lookup",
-  target: hello,
-  description: "Read a greeting for a supplied name",
-
-  sideEffect: "read",
-  approval: "never",
-  timeoutMs: 2_000,
+```ts title="src/services/orders/agents/assistant.agent.ts"
+export const assistant = defineAgent({
+  tools: ["orders.lookupOrder"],
 });
 ```
 
@@ -208,6 +194,7 @@ another function.
 
 | Option        | Does                                                                                                                   |
 | ------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `target`      | The function's name, such as `"orders.getOrder"`.                                                                      |
 | `id`          | Stable tool name.                                                                                                      |
 | `description` | What it does, when to use it, what it returns. "Look up an order by ID", not "Handle orders".                          |
 | `sideEffect`  | `none`, `read`, `write` or `external`.                                                                                 |
@@ -217,3 +204,49 @@ another function.
 
 `bun run check` passes when the tool targets a function in the same app. Else:
 [`RELKIT_TOOL_TARGET_INCOMPATIBLE`](https://relkit.dev/docs/errors/relkit-tool-target-incompatible).
+
+## Choose an agent adapter
+
+### Bind models through profiles
+
+Each entry of `providers.ai` binds one model:
+
+```ts title="relkit.config.ts"
+export default defineApp({
+  env,
+  cache: { default: redis() },
+  providers: {
+    ai: {
+      smart: langchainModel({ model: "openai:gpt-5" }),
+      fast: langchainModel({ model: "openai:gpt-5-mini" }),
+    },
+    jobs: { default: inngest() },
+    email: { default: resend(), marketing: resend() },
+  },
+});
+```
+
+The agent names its entry with `connection`:
+
+```ts title="src/services/orders/agents/assistant.agent.ts"
+export const assistant = defineAgent({
+  runtime: langchain(),
+  connection: "smart",
+  model: "gpt-5-mini",
+});
+```
+
+| On the agent                               | Runs on                                                                            |
+| ------------------------------------------ | ---------------------------------------------------------------------------------- |
+| `connection: "smart"`                      | The model `smart` binds. Rebind it to move every agent on it.                      |
+| `connection: "smart", model: "gpt-5-mini"` | `smart`'s provider, with another model name.                                       |
+| No `connection`                            | `default`, else the only entry. Two, none `default`: `RELKIT_CONNECTION_REQUIRED`. |
+| A model object in `langchain({ model })`   | That model. No `connection` beside it: a type error.                               |
+
+AI SDK agents bind with `aiSdkModel` from `@relkit/ai-sdk`. Each adapter reads its own SDK's model
+IDs.
+
+`bun run check` passes when each adapter package is in its supported range. Above the tested range:
+warning [`RELKIT_DEPENDENCY_VERSION_UNTESTED`](https://relkit.dev/docs/errors/relkit-dependency-version-untested).
+Outside the range: fails with
+[`RELKIT_DEPENDENCY_VERSION_UNSUPPORTED`](https://relkit.dev/docs/errors/relkit-dependency-version-unsupported).

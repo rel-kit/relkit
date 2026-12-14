@@ -1,5 +1,6 @@
 /** Maps GET to the users service's database listing with its inferred request and response contract. */
-import { defineRoute } from "relkit/routes";
-import users from "../../../services/users/service.js";
+import { defineRoutes } from "relkit/routes";
 
-export const GET = defineRoute({ target: users.databaseUsers });
+export const routes = defineRoutes({
+  GET: "users.databaseUsers",
+});

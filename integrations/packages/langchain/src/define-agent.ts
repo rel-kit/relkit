@@ -2,7 +2,7 @@
  * `defineAgent` from `relkit` and `runtime: langchain({ ... })`. */
 
 export { assertAgentDescriptor, isAgentDescriptor } from "./define-agent-validation.js";
-export { copyAgentLimits, copyAgentLimitsEffect } from "relkit/agents/define-agent-limits";
+export { copyAgentLimits, copyAgentLimitsEffect } from "relkit/agents/adapter";
 export type {
   AgentClientStateKey,
   AgentMiddleware,
@@ -12,7 +12,7 @@ export type {
   AgentTool,
   NativeAgentTool,
 } from "./define-agent-native.types.js";
-export type { AgentChatMapping, AgentClientPolicy, AgentControl } from "relkit/agents/agent-client";
+export type { AgentChatMapping, AgentClientPolicy, AgentControl } from "relkit/agents/adapter";
 export type {
   AgentFilesystemBackend,
   AgentSubagent,

@@ -18,10 +18,12 @@ Import from `relkit/routes`. The [subpath index](/docs/api/routes) lists the oth
 export interface TypedMiddlewareOptions<Schema extends StandardSchemaV1> {
   readonly provides: Schema;
   readonly handler: MiddlewareHandler<InferInput<Schema>>;
+  /** Set in the options form with clients, `MiddlewareOptions`. */
+  readonly dependencies?: never;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/routes/define-middleware.types.ts#L43)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/routes/define-middleware.types.ts#L44)
 
 ## Example
 

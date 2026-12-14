@@ -1,5 +1,5 @@
 import type { JsonValue } from "../contracts/index.js";
-import { makeContext } from "../invocation/index.js";
+import { getDescriptorIdentityEffect, makeContext } from "../invocation/index.js";
 import {
   assertRfc3339Instant,
   createTaskProgressEmitter,
@@ -104,8 +104,11 @@ export const materializeTaskContextEffect = Effect.fn("Engine.materializeTaskCon
       Object.keys(withStreams).length === 0
         ? withDurableControls
         : { ...withDurableControls, streams: Object.freeze(withStreams) };
+    // The stored ID, not the authored `id`, which may be the task's word (design D1): a list entry
+    // naming the task's own service, and every edge and call `from`, need the full ID.
+    const ownerId = yield* getDescriptorIdentityEffect(options.task);
     return yield* createContextEffect(enriched as TaskContextBase, {
-      ownerId: options.task.id,
+      ownerId,
       ...(options.task.dependencies === undefined
         ? {}
         : {
@@ -114,6 +117,7 @@ export const materializeTaskContextEffect = Effect.fn("Engine.materializeTaskCon
           }),
       ...(options.clients === undefined ? {} : { clients: options.clients }),
       ...(options.invokeTask === undefined ? {} : { invokeTask: options.invokeTask }),
+      ...declaredErrorsOf(options.task),
     });
   },
   (effect) => observeExecution("engine", "materializeTaskContext", effect),
@@ -159,4 +163,10 @@ function durableSleepUntil(
   if (options.binding.sleep?.sleepUntil === undefined)
     throw new JobsCapabilityError("durable-sleep-until");
   return options.binding.sleep.sleepUntil(key, instant);
+}
+
+/** The task's error list as written, when it names errors, for `context.fail` (design D11). */
+function declaredErrorsOf(task: object): { readonly declaredErrors?: readonly unknown[] } {
+  const declared = (task as { readonly declaredErrors?: readonly unknown[] }).declaredErrors;
+  return declared === undefined ? {} : { declaredErrors: declared };
 }

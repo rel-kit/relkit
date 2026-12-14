@@ -148,7 +148,7 @@ const verifyDeclaredError = Effect.fn("CommerceEvents.declaredError")(function* 
     await expect(
       invoke({
         registry,
-        functionId: "receipts.send-receipt",
+        functionId: "receipts.sendReceipt",
         input: { orderId: "one", receiptKey: "one.json" },
         clients: {
           buckets: {
@@ -170,7 +170,7 @@ const verifyDeclaredError = Effect.fn("CommerceEvents.declaredError")(function* 
     await expect(
       invoke({
         registry,
-        functionId: "receipts.send-receipt",
+        functionId: "receipts.sendReceipt",
         input: { orderId: 1, receiptKey: "invalid" },
       }),
     ).rejects.toMatchObject({ code: "RELKIT_INPUT_VALIDATION" });

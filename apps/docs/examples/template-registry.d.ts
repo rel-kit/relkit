@@ -1,6 +1,6 @@
 /** What the generated context registry declares for the docs' email and PDF examples. */
-import type orderReceipt from "./emails/order-receipt.email.js";
-import type invoice from "./pdfs/invoice.pdf.js";
+import type { orderReceipt } from "./emails/order-receipt.email.js";
+import type { invoice } from "./pdfs/invoice.pdf.js";
 
 declare global {
   namespace Relkit {

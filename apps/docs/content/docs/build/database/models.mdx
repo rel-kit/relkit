@@ -31,7 +31,7 @@ name, such as `findOne`, [replaces it](/docs/build/database/overrides). Call it 
 [auth entities](/docs/build/auth/better-auth#add-the-authentication-tables):
 
 ```ts illustrative="true" title="src/services/database/service.ts"
-export default defineDatabase({
+export const database = defineDatabase({
   entities: { ...authEntities },
   extend: {
     authUsers: (repo) => ({ byEmail: (email: string) => repo.findOne({ where: { email } }) }),

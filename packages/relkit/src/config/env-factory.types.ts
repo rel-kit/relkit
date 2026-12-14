@@ -4,18 +4,18 @@ import type { JsonValue } from "./env-json.types.js";
 
 /** Public overloads for field builders and named binding references.
  * Calling without a name declares a field; passing a name creates a binding reference.
- * @example const mode = env.string(); const cache = env.secret("CACHE_URL");
+ * @example const mode = envVar.string(); const cache = envVar.secret("CACHE_URL");
  */
 export interface EnvBuilderFactory {
   /** Declare a string field.
    * @returns A string builder.
-   * @example env.string();
+   * @example envVar.string();
    */
   string(): EnvBuilder<string>;
   /** Reference a named string binding.
    * @param name - Binding environment name.
    * @returns A value-free string binding reference.
-   * @example env.string("MODE");
+   * @example envVar.string("MODE");
    */
   string<const Name extends string>(name: Name): BindingValueRef<Name, string, "string">;
   /** Declare a finite number field.
@@ -62,13 +62,13 @@ export interface EnvBuilderFactory {
   ): EnvBuilder<Values[number]>;
   /** Declare a URL field.
    * @returns A URL builder.
-   * @example env.url();
+   * @example envVar.url();
    */
   url(): EnvBuilder<URL>;
   /** Reference a named URL binding.
    * @param name - Binding environment name.
    * @returns A URL binding reference.
-   * @example env.url("ORIGIN");
+   * @example envVar.url("ORIGIN");
    */
   url<const Name extends string>(name: Name): BindingValueRef<Name, URL, "url">;
   /** Declare a JSON field.
@@ -84,13 +84,13 @@ export interface EnvBuilderFactory {
   json<const Name extends string>(name: Name): BindingValueRef<Name, JsonValue, "json">;
   /** Declare a sensitive string field.
    * @returns A secret string builder.
-   * @example env.secret();
+   * @example envVar.secret();
    */
   secret(): EnvBuilder<string>;
   /** Reference a named secret binding.
    * @param name - Binding environment name.
    * @returns A secret binding reference.
-   * @example env.secret("API_TOKEN");
+   * @example envVar.secret("API_TOKEN");
    */
   secret<const Name extends string>(name: Name): BindingValueRef<Name, string, "secret-string">;
 }

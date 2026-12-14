@@ -2,8 +2,7 @@
 import { defineFunction } from "relkit/functions";
 import { z } from "zod";
 
-export default defineFunction({
-  id: "totals.total",
+export const total = defineFunction({
   input: z.object({ quantity: z.number().int().positive() }),
   output: z.object({ totalCents: z.number().int() }),
   handler: async ({ quantity }, context) => {

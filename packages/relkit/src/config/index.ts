@@ -1,4 +1,4 @@
-export { defineEnv, defineEnvEffect, env, isEnvRef } from "./env.js";
+export { defineEnv, defineEnvEffect, env, envVar, isEnvRef } from "./env.js";
 export { isEnvRefEffect, createEnvRefEffect } from "./env-ref.js";
 export { ConfigTelemetry, ConfigTelemetryLive } from "./config-observability.js";
 export type { ConfigOperation, ConfigTelemetryService } from "./config-observability.js";

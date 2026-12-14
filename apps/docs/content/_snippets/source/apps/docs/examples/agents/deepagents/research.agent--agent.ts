@@ -1,5 +1,4 @@
-export default defineAgent({
-  id: "support.research",
+export const research = defineAgent({
   runtime: langchain({
     subagents: [inventory],
     skills: ["/skills/"],
@@ -9,7 +8,7 @@ export default defineAgent({
     store: memory,
     interruptOn: { task: { allowedDecisions: ["approve", "reject"] } },
   }),
-  model: "default",
+  connection: "default",
   input: question,
   output: answer,
   instructions: "Delegate stock checks to the inventory agent. Keep what you learn in /AGENTS.md.",

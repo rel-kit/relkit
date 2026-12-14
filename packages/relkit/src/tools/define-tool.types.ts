@@ -45,19 +45,31 @@ export type ToolDescriptor<
   Target extends FunctionRefAny = FunctionRefAny,
 > = FunctionToolDescriptor<Id, Target>;
 
+/** The function a tool's `target` stands for: the descriptor itself, or the function a name has. */
+export type ToolTargetOf<Target> = Target extends string
+  ? import("../functions/reference-names.types.js").NamedDescriptor<
+      Relkit.Names.Functions,
+      Target,
+      FunctionRefAny
+    >
+  : Target extends FunctionRefAny
+    ? Target
+    : FunctionRefAny;
+
 /** Authoring options for a handler-free tool view.
- * @example const options: DefineToolOptions<"orders.lookup", typeof target> = { id: "orders.lookup", target, description: "Read an order", sideEffect: "read", approval: "never" };
+ * @example const options: DefineToolOptions<"orders.lookup", "orders.getOrder"> = { target: "orders.getOrder", description: "Read an order", sideEffect: "read", approval: "never" };
  */
 export interface DefineToolOptions<
   Id extends string,
-  Target extends FunctionRefAny,
+  Target extends FunctionRefAny | import("../functions/reference-names.types.js").FunctionName,
 > extends FunctionToolMetadata {
   readonly id?: Id;
+  /** The function the tool calls: its name, such as `"orders.getOrder"`, or the imported function. */
   readonly target: Target;
   readonly onBefore?: import("../functions/index.js").FunctionToolHook<
-    import("../schema/index.js").InferInput<Target["input"]>
+    import("../schema/index.js").InferInput<ToolTargetOf<Target>["input"]>
   >;
   readonly onAfter?: import("../functions/index.js").FunctionToolHook<
-    import("../schema/index.js").InferOutput<Target["output"]>
+    import("../schema/index.js").InferOutput<ToolTargetOf<Target>["output"]>
   >;
 }

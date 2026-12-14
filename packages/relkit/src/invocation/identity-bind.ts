@@ -6,6 +6,7 @@ import {
   identityOperation,
   runIdentitySync,
 } from "./identity-state.js";
+import { recordDescriptorName } from "./descriptor-names.js";
 import { isUnboundIdentityValue, readDeclaredId } from "./identity-resolve.js";
 import type { DescriptorIdentitySource } from "./identity-bind.types.js";
 
@@ -28,11 +29,20 @@ export function bindDescriptorIdentityEffect<T extends object>(
         `Descriptor identity is already bound to ${JSON.stringify(existing)}`,
       );
     const declared = readDeclaredId(descriptor);
-    if (declared !== undefined && !isUnboundIdentityValue(declared) && declared !== canonical)
+    // In a name-form service a one-word `id` is the word; the compiler adds the service.
+    const word =
+      declared !== undefined && !declared.includes(".") && canonical.endsWith(`.${declared}`);
+    if (
+      declared !== undefined &&
+      !isUnboundIdentityValue(declared) &&
+      declared !== canonical &&
+      !word
+    )
       throw new DescriptorIdentityError(
         `Descriptor identity ${JSON.stringify(declared)} does not match ${JSON.stringify(canonical)}`,
       );
     store.canonical.set(descriptor, canonical);
+    recordDescriptorName(descriptor, canonical);
     return descriptor;
   });
 }

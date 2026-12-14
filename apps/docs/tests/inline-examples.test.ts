@@ -6,7 +6,7 @@ import { Membership } from "../examples/inline/membership.entity.js";
 import protectMcp from "../examples/inline/protect-mcp.config.js";
 import readReplicas from "../examples/inline/read-replicas.config.js";
 import { Project } from "../examples/inline/project.entity.js";
-import tenant from "../examples/inline/tenant.middleware.js";
+import { tenant } from "../examples/inline/tenant.middleware.js";
 import unusedErrors from "../examples/inline/unused-errors.config.js";
 
 test("pages that include examples/inline show descriptors that load", () => {

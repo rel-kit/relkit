@@ -2,10 +2,8 @@
 import { defineFunction } from "relkit/functions";
 import { orderSearchInput, orderSearchOutput } from "../../../platform/schemas.js";
 
-const searchOrders = defineFunction({
+export const searchOrders = defineFunction({
   input: orderSearchInput,
   output: orderSearchOutput,
   handler: async ({ status }) => ({ status: status ?? "all", count: 1 }),
 });
-
-export default searchOrders;

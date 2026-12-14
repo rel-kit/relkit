@@ -10,9 +10,17 @@ import {
 } from "create-relkit/generator-errors";
 import { runGeneratorPromise } from "create-relkit/generator-runtime";
 import { routePathToFilePath } from "../compiler/index.js";
-import { ADD_FAILURE_CODES, AddScaffoldError, type AddRequest } from "create-relkit/add-types";
+import {
+  ADD_FAILURE_CODES,
+  AddScaffoldError,
+  type AddRequest,
+  type RouteMethod,
+} from "create-relkit/add-types";
+import { camelCaseSegment, nameOfStoredId } from "relkit/contracts";
 import { normalizeArtifactName } from "./add-name.js";
 import type { DomainTarget } from "./domain-planning.js";
+import { resolveArtifact, wordOf } from "./domain-artifact.js";
+import { referenceName } from "./scaffold-names.js";
 import { PlanBuilder } from "./plan-builder.js";
 import {
   middlewareSource,
@@ -40,15 +48,33 @@ export const renderRouteEffect = Effect.fn("Scaffold.renderRoute")(
       return;
     }
     if (!target) usage("A service route requires a service.");
+    // A route names the function each method calls (design D8): a member of a service with member
+    // maps by its key, a function of a service in the name form by its word or name.
     const members = target.service && new Set(target.service.members.map((member) => member.name));
-    for (const member of Object.values(request.maps)) {
+    const maps: Partial<Record<RouteMethod, string>> = {};
+    for (const [method, member] of Object.entries(request.maps) as [RouteMethod, string][]) {
+      if (target.nameForm) {
+        maps[method] = referenceName(
+          target.domain,
+          resolveArtifact(builder, target, "function", member),
+        );
+        continue;
+      }
       if (members && !members.has(member))
         usage(`Service ${target.domain.fileStem} has no public member ${member}.`);
+      // A function with its own ID is named by it; an ID-less one by its member key (design D7).
+      const binding = target.service?.members.find((item) => item.name === member)?.targetBinding;
+      const id = builder.artifacts.find(
+        (item) =>
+          item.domain === target.domain.fileStem &&
+          item.kind === "function" &&
+          item.binding === binding,
+      )?.id;
+      maps[method] = id?.includes(".")
+        ? nameOfStoredId(id)
+        : `${target.domain.identifier}.${camelCaseSegment(member)}`;
     }
-    yield* builder.createEffect(
-      path,
-      serviceRouteSource(target.domain.fileStem, request.maps, target.servicePath),
-    );
+    yield* builder.createEffect(path, serviceRouteSource(maps));
   },
   (effect) => observeExecution("generator", "planning.renderRoute", scaffoldErrors(effect)),
 );
@@ -65,10 +91,10 @@ export const renderMiddlewareEffect = Effect.fn("Scaffold.renderMiddleware")(
     request: Extract<AddRequest, { kind: "middleware" }>,
   ): Effect.fn.Return<void, GeneratorDomainError | GeneratorIoError, GeneratorFileSystem> {
     if (!middlewarePath(request.path)) usage(`Invalid middleware path: ${request.path}`);
-    const name = normalizeArtifactName(request.name);
+    const name = wordOf(normalizeArtifactName(request.name), "middleware");
     yield* builder.createEffect(
       `src/routes/middleware/${name.fileStem}.middleware.ts`,
-      middlewareSource(request.path),
+      middlewareSource(request.path, name.identifier),
     );
   },
   (effect) => observeExecution("generator", "planning.renderMiddleware", scaffoldErrors(effect)),
@@ -85,10 +111,10 @@ export const renderTransformEffect = Effect.fn("Scaffold.renderTransform")(
     builder: PlanBuilder,
     request: Extract<AddRequest, { kind: "transform" }>,
   ): Effect.fn.Return<void, GeneratorDomainError | GeneratorIoError, GeneratorFileSystem> {
-    const name = normalizeArtifactName(request.name);
+    const name = wordOf(normalizeArtifactName(request.name), "transform");
     yield* builder.createEffect(
       `src/routes/transforms/${name.fileStem}.transform.ts`,
-      transformSource(),
+      transformSource(name.identifier),
     );
   },
   (effect) => observeExecution("generator", "planning.renderTransform", scaffoldErrors(effect)),

@@ -4,10 +4,12 @@ import { resolve } from "node:path";
 import { createTestApplication, type TestProblemResponse } from "@relkit/testing";
 import config from "../../relkit.config.js";
 
+// #region fakes
 const testApp = await createTestApplication(config, {
   projectRoot: resolve(import.meta.dir, "../.."),
-  resourceProviders: "fake",
+  fakes: "all",
 });
+// #endregion fakes
 
 afterAll(() => testApp.close());
 

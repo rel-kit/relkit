@@ -113,10 +113,12 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_CONFIG_PORT_INVALID`](/docs/errors/relkit-config-port-invalid)                                                   | Port is out of range                                                 |
 | [`RELKIT_CONFIG_ROOT_INVALID`](/docs/errors/relkit-config-root-invalid)                                                   | Project folder or config is invalid                                  |
 | [`RELKIT_CONFIG_SOURCE_INVALID`](/docs/errors/relkit-config-source-invalid)                                               | Source setting is invalid                                            |
+| [`RELKIT_CONNECTION_REQUIRED`](/docs/errors/relkit-connection-required)                                                   | A feature needs a connection                                         |
 | [`RELKIT_CONVENTION_DIRECTORY`](/docs/errors/relkit-convention-directory)                                                 | Definition is outside its usual folder                               |
-| [`RELKIT_CONVENTION_EXPORT`](/docs/errors/relkit-convention-export)                                                       | Definition file has no default export                                |
+| [`RELKIT_CONVENTION_EXPORT`](/docs/errors/relkit-convention-export)                                                       | File has no default export                                           |
 | [`RELKIT_CONVENTION_ID_STYLE`](/docs/errors/relkit-convention-id-style)                                                   | ID does not use the recommended style                                |
 | [`RELKIT_CONVENTION_MULTIPLE_KINDS`](/docs/errors/relkit-convention-multiple-kinds)                                       | File defines several kinds of things                                 |
+| [`RELKIT_CONVENTION_NAME`](/docs/errors/relkit-convention-name)                                                           | Name does not follow the conventions                                 |
 | [`RELKIT_CONVENTION_SUFFIX`](/docs/errors/relkit-convention-suffix)                                                       | File name lacks the recommended suffix                               |
 | [`RELKIT_CREATE_API_UNAVAILABLE`](/docs/errors/relkit-create-api-unavailable)                                             | Project generator could not be loaded                                |
 | [`RELKIT_CREATE_CANCELLED`](/docs/errors/relkit-create-cancelled)                                                         | Project creation was cancelled                                       |
@@ -170,14 +172,30 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_DB_WHERE_OPERATOR`](/docs/errors/relkit-db-where-operator)                                                       | A where uses an operator RelKit does not declare                     |
 | [`RELKIT_DB_WRITE_KEY`](/docs/errors/relkit-db-write-key)                                                                 | Update and delete need a unique key                                  |
 | [`RELKIT_DEPENDENCY_ADAPTER_MISSING`](/docs/errors/relkit-dependency-adapter-missing)                                     | Integration package is not installed                                 |
+| [`RELKIT_DEPENDENCY_CYCLE`](/docs/errors/relkit-dependency-cycle)                                                         | Functions call each other in a cycle                                 |
 | [`RELKIT_DEPENDENCY_INITIALIZATION_FAILED`](/docs/errors/relkit-dependency-initialization-failed)                         | Integration package failed to start                                  |
 | [`RELKIT_DEPENDENCY_MISSING`](/docs/errors/relkit-dependency-missing)                                                     | Required package is not installed                                    |
 | [`RELKIT_DEPENDENCY_NOT_CONFIGURED`](/docs/errors/relkit-dependency-not-configured)                                       | Dependency is not configured                                         |
+| [`RELKIT_DEPENDENCY_PRIVATE`](/docs/errors/relkit-dependency-private)                                                     | A dependency is internal to another service                          |
+| [`RELKIT_DEPENDENCY_UNUSED`](/docs/errors/relkit-dependency-unused)                                                       | A declared dependency is never used                                  |
 | [`RELKIT_DEPENDENCY_VERSION_UNSUPPORTED`](/docs/errors/relkit-dependency-version-unsupported)                             | Installed package version is not supported                           |
 | [`RELKIT_DEPENDENCY_VERSION_UNTESTED`](/docs/errors/relkit-dependency-version-untested)                                   | Installed package version has not been tested                        |
+| [`RELKIT_DEPRECATED_AGENT_MODEL`](/docs/errors/relkit-deprecated-agent-model)                                             | Agent selects its model with model                                   |
+| [`RELKIT_DEPRECATED_AGENT_SUBPATHS`](/docs/errors/relkit-deprecated-agent-subpaths)                                       | Code imports a per-file agents path                                  |
 | [`RELKIT_DEPRECATED_APP_PACKAGE`](/docs/errors/relkit-deprecated-app-package)                                             | @relkit/app was removed                                              |
 | [`RELKIT_DEPRECATED_BETTER_AUTH_OPTIONS`](/docs/errors/relkit-deprecated-better-auth-options)                             | Better Auth options were removed                                     |
+| [`RELKIT_DEPRECATED_CHECK_BOOLEAN`](/docs/errors/relkit-deprecated-check-boolean)                                         | check.unusedErrors takes a level                                     |
+| [`RELKIT_DEPRECATED_DEPENDENCY_IMPORTS`](/docs/errors/relkit-deprecated-dependency-imports)                               | Dependencies are maps of imported descriptors                        |
+| [`RELKIT_DEPRECATED_ENV_BUILDER`](/docs/errors/relkit-deprecated-env-builder)                                             | Configuration uses env                                               |
+| [`RELKIT_DEPRECATED_ERROR_INSTANCES`](/docs/errors/relkit-deprecated-error-instances)                                     | Handler builds its declared error                                    |
+| [`RELKIT_DEPRECATED_EVENT_ID`](/docs/errors/relkit-deprecated-event-id)                                                   | Event function names its event by stored ID                          |
+| [`RELKIT_DEPRECATED_HANDLE_KEYS`](/docs/errors/relkit-deprecated-handle-keys)                                             | Handle reads a client by stored ID                                   |
+| [`RELKIT_DEPRECATED_PROVIDER_MAP`](/docs/errors/relkit-deprecated-provider-map)                                           | providers is a flat map                                              |
+| [`RELKIT_DEPRECATED_REFERENCE_IMPORTS`](/docs/errors/relkit-deprecated-reference-imports)                                 | Reference is an imported descriptor                                  |
+| [`RELKIT_DEPRECATED_ROUTE_EXPORTS`](/docs/errors/relkit-deprecated-route-exports)                                         | Route file uses defineRoute or defineServiceRoutes                   |
+| [`RELKIT_DEPRECATED_SERVICE_MEMBER_MAPS`](/docs/errors/relkit-deprecated-service-member-maps)                             | Service maps its members by key                                      |
 | [`RELKIT_DEPRECATED_TASK_LOGGING`](/docs/errors/relkit-deprecated-task-logging)                                           | logging of a task was removed                                        |
+| [`RELKIT_DEPRECATED_TEST_PROVIDERS`](/docs/errors/relkit-deprecated-test-providers)                                       | Test uses resourceProviders or providers                             |
 | [`RELKIT_DESCRIPTOR_IDENTITY_CONFLICT`](/docs/errors/relkit-descriptor-identity-conflict)                                 | Definition has conflicting IDs                                       |
 | [`RELKIT_DESCRIPTOR_INVALID`](/docs/errors/relkit-descriptor-invalid)                                                     | Definition is invalid                                                |
 | [`RELKIT_DEV_COMPILE_FAILED`](/docs/errors/relkit-dev-compile-failed)                                                     | Project has errors at dev startup                                    |
@@ -248,6 +266,8 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_EVENT_ROUTER_STATE_INVALID`](/docs/errors/relkit-event-router-state-invalid)                                     | Local event delivery state is damaged                                |
 | [`RELKIT_EVENT_TARGET_INCOMPATIBLE`](/docs/errors/relkit-event-target-incompatible)                                       | Event trigger targets a regular function                             |
 | [`RELKIT_EVENT_TRIGGER_ID_COLLISION`](/docs/errors/relkit-event-trigger-id-collision)                                     | Event trigger ID is already taken                                    |
+| [`RELKIT_EXPORT_DEFAULT`](/docs/errors/relkit-export-default)                                                             | Definition is a default export                                       |
+| [`RELKIT_EXPORT_NAME`](/docs/errors/relkit-export-name)                                                                   | Export is not named for its word                                     |
 | [`RELKIT_FUNCTION_ERROR_UNUSED`](/docs/errors/relkit-function-error-unused)                                               | Function declares an error it never raises                           |
 | [`RELKIT_GENERATED_FUNCTION_UNBOUND`](/docs/errors/relkit-generated-function-unbound)                                     | Agent function has no runtime                                        |
 | [`RELKIT_GRAPH_FAILED`](/docs/errors/relkit-graph-failed)                                                                 | relkit graph could not finish                                        |
@@ -261,8 +281,12 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_GRAPH_NOT_FOUND`](/docs/errors/relkit-graph-not-found)                                                           | Application graph file not found                                     |
 | [`RELKIT_GRAPH_USAGE`](/docs/errors/relkit-graph-usage)                                                                   | Invalid relkit graph arguments                                       |
 | [`RELKIT_GRAPH_VERSION_UNSUPPORTED`](/docs/errors/relkit-graph-version-unsupported)                                       | Application graph version is not supported                           |
+| [`RELKIT_HANDLE_IN_HANDLER`](/docs/errors/relkit-handle-in-handler)                                                       | A handler takes the application handle                               |
+| [`RELKIT_HANDLE_UNDECLARED`](/docs/errors/relkit-handle-undeclared)                                                       | Middleware or a raw route takes the application handle               |
+| [`RELKIT_ID_FORMAT`](/docs/errors/relkit-id-format)                                                                       | id is not one word                                                   |
 | [`RELKIT_ID_INFERENCE_AMBIGUOUS`](/docs/errors/relkit-id-inference-ambiguous)                                             | ID cannot be worked out from the source                              |
 | [`RELKIT_ID_INVALID`](/docs/errors/relkit-id-invalid)                                                                     | ID is not valid                                                      |
+| [`RELKIT_IDENTITY_MOVED`](/docs/errors/relkit-identity-moved)                                                             | A stored ID changed with a file name                                 |
 | [`RELKIT_INNGEST_EVENT_INVALID`](/docs/errors/relkit-inngest-event-invalid)                                               | Inngest event is missing RelKit data                                 |
 | [`RELKIT_INNGEST_SCHEDULE_DEFINITION_INVALID`](/docs/errors/relkit-inngest-schedule-definition-invalid)                   | Inngest schedule is incomplete                                       |
 | [`RELKIT_INPUT_VALIDATION`](/docs/errors/relkit-input-validation)                                                         | Input is invalid                                                     |
@@ -415,6 +439,7 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_MODEL_PROVIDER_UNKNOWN`](/docs/errors/relkit-model-provider-unknown)                                             | Model provider is not configured                                     |
 | [`RELKIT_MODEL_PROVIDER_UNSUPPORTED`](/docs/errors/relkit-model-provider-unsupported)                                     | Model provider is not supported                                      |
 | [`RELKIT_MODEL_SELECTOR_INVALID`](/docs/errors/relkit-model-selector-invalid)                                             | Model selector is invalid                                            |
+| [`RELKIT_NAME_COLLISION`](/docs/errors/relkit-name-collision)                                                             | Two IDs share one name                                               |
 | [`RELKIT_NATIVE_SUSPENSION`](/docs/errors/relkit-native-suspension)                                                       | Execution paused by the provider                                     |
 | [`RELKIT_NORMALIZATION_FAILED`](/docs/errors/relkit-normalization-failed)                                                 | Checking the app failed unexpectedly                                 |
 | [`RELKIT_OBSERVABILITY_INTERNAL`](/docs/errors/relkit-observability-internal)                                             | Observability endpoint error                                         |
@@ -448,6 +473,7 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_PROJECT_CLI_VERSION`](/docs/errors/relkit-project-cli-version)                                                   | The project's CLI version differs from relkit                        |
 | [`RELKIT_PROJECT_REQUIRED`](/docs/errors/relkit-project-required)                                                         | The command was run outside a project                                |
 | [`RELKIT_PROVIDER_ABORTED`](/docs/errors/relkit-provider-aborted)                                                         | Provider startup was cancelled                                       |
+| [`RELKIT_PROVIDER_CATEGORY`](/docs/errors/relkit-provider-category)                                                       | A providers entry is in the wrong place                              |
 | [`RELKIT_PROVIDER_CONFIGURATION_INVALID`](/docs/errors/relkit-provider-configuration-invalid)                             | Provider connection settings are invalid                             |
 | [`RELKIT_PROVIDER_CONSTRUCTION_FAILED`](/docs/errors/relkit-provider-construction-failed)                                 | Provider failed to start                                             |
 | [`RELKIT_PROVIDER_ENV_INCOMPLETE`](/docs/errors/relkit-provider-env-incomplete)                                           | A store has only some of its variables                               |
@@ -465,6 +491,13 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_RATE_LIMIT_STORE_REQUIRED`](/docs/errors/relkit-rate-limit-store-required)                                       | Rate limit needs a shared store                                      |
 | [`RELKIT_RATE_LIMIT_STORE_UNAVAILABLE`](/docs/errors/relkit-rate-limit-store-unavailable)                                 | Rate-limit store is not usable                                       |
 | [`RELKIT_RECURSION_DENIED`](/docs/errors/relkit-recursion-denied)                                                         | Function called itself in a loop                                     |
+| [`RELKIT_RENAME_IDENTITY`](/docs/errors/relkit-rename-identity)                                                           | The rename changes a stored ID                                       |
+| [`RELKIT_RENAME_INVALID`](/docs/errors/relkit-rename-invalid)                                                             | The new name is not a name                                           |
+| [`RELKIT_RENAME_MAP_SERVICE`](/docs/errors/relkit-rename-map-service)                                                     | A map service names its functions by key                             |
+| [`RELKIT_RENAME_SERVICE`](/docs/errors/relkit-rename-service)                                                             | A rename keeps the service                                           |
+| [`RELKIT_RENAME_TAKEN`](/docs/errors/relkit-rename-taken)                                                                 | The new name is taken                                                |
+| [`RELKIT_RENAME_UNKNOWN`](/docs/errors/relkit-rename-unknown)                                                             | No descriptor has that name                                          |
+| [`RELKIT_RENAME_USAGE`](/docs/errors/relkit-rename-usage)                                                                 | relkit rename needs a kind and two names                             |
 | [`RELKIT_RETRY_INVALID`](/docs/errors/relkit-retry-invalid)                                                               | Retry settings are invalid                                           |
 | [`RELKIT_ROUTE_AUTH_UNAVAILABLE`](/docs/errors/relkit-route-auth-unavailable)                                             | A route requires a session, but the app has no Better Auth service   |
 | [`RELKIT_ROUTE_COLLISION`](/docs/errors/relkit-route-collision)                                                           | Two routes use the same path                                         |

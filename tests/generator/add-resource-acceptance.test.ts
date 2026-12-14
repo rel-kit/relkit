@@ -8,12 +8,18 @@ import {
   planAdd,
 } from "../../packages/cli/src/scaffolding/index.ts";
 import { project, add, linkDependencies } from "./add-acceptance-fixture.js";
-import { registerAddCleanup, addTest as test } from "./add-acceptance-fixture.js";
+import {
+  addedDiagnostics,
+  registerAddCleanup,
+  starterFiles,
+  addTest as test,
+} from "./add-acceptance-fixture.js";
 
 registerAddCleanup();
 
 test("reused entries keep the configuration and --source is unknown", async () => {
   const root = await project("minimal");
+  const starter = starterFiles(root);
   await add(root, ["service", "Orders", "--full"]);
   for (const args of [
     ["cache", "Lookup", "--service", "orders", "--profile", "default"],
@@ -33,5 +39,7 @@ test("reused entries keep the configuration and --source is unknown", async () =
   ).toThrow(expect.objectContaining({ code: ADD_FAILURE_CODES.usage }));
   await add(root, ["service", "Billing", "--full"]);
   await linkDependencies(root);
-  expect((await checkProject({ projectRoot: root })).diagnostics).toEqual([]);
+  expect(
+    addedDiagnostics((await checkProject({ projectRoot: root })).diagnostics, starter),
+  ).toEqual([]);
 });

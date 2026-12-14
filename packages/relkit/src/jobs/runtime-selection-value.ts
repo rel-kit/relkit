@@ -1,4 +1,5 @@
 import type { JobRefAny, TaskRefAny } from "../contracts/jobs.js";
+import { getDescriptorIdentity, isDescriptorIdentityBound } from "../invocation/index.js";
 import type { JobsManifestLike, JobsRuntimeBinding, JobsRuntimeOptions } from "./runtime.types.js";
 import type { JobDescriptorAny } from "./job.types.js";
 /** Selects a task's job from the runtime manifest and validates its build binding.
@@ -14,13 +15,13 @@ export function resolveBindingValue(
   selector: JobRefAny | undefined,
   options: JobsRuntimeOptions,
 ): JobsRuntimeBinding {
-  const taskId = task.ref.id;
+  const taskId = taskIdOf(task);
   const selected = selector === undefined ? undefined : jobFromSelector(selector);
   const manifestJobs = options.manifest?.jobs?.filter((job) => job.taskId === taskId) ?? [];
   if (selected !== undefined && selected.taskId !== "" && selected.taskId !== taskId) {
     throw new TypeError(`Job selector "${selected.jobId}" targets task "${selected.taskId}"`);
   }
-  const configuredJobs = (options.jobs ?? []).filter((job) => job.task.ref.id === taskId);
+  const configuredJobs = (options.jobs ?? []).filter((job) => taskIdOf(job.task) === taskId);
   const candidates = manifestJobs.length > 0 ? manifestJobs : configuredJobs;
   const selectedJob =
     selected === undefined ? undefined : candidates.find((job) => job.id === selected.jobId);
@@ -93,7 +94,7 @@ function jobFromSelector(value: JobRefAny): JobsRuntimeBinding {
   return {
     taskId:
       typeof task?.ref === "object" && task.ref !== null && "id" in task.ref
-        ? String((task.ref as { readonly id: string }).id)
+        ? taskIdOf(task as { readonly ref: { readonly id: string } })
         : "",
     taskVersion: typeof task?.version === "string" ? task.version : "",
     jobId: candidate.ref.id,
@@ -161,4 +162,9 @@ function taskSchemaHash(
   if (hashes === null || typeof hashes !== "object" || Array.isArray(hashes)) return undefined;
   const value = (hashes as Record<string, unknown>)["input:input"];
   return typeof value === "string" ? value : undefined;
+}
+
+/** A task's stored ID: the one the manifest bound, else its reference's ID. */
+function taskIdOf(task: { readonly ref: { readonly id: string } }): string {
+  return isDescriptorIdentityBound(task) ? getDescriptorIdentity(task) : task.ref.id;
 }

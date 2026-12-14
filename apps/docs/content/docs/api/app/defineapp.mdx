@@ -20,7 +20,7 @@ declare const defineApp: <
   const Database extends AppEntryInput | undefined = undefined,
   const Cache extends AppEntryInput | undefined = undefined,
   const Storage extends AppEntryInput | undefined = undefined,
-  const Providers extends AppEntryInput | undefined = undefined,
+  const Providers extends ProvidersInput | undefined = undefined,
   const Exporters extends TelemetryExporterMap = Readonly<
     Record<string, TelemetryExporterDescriptor<string, string, object>>
   >,
@@ -29,7 +29,7 @@ declare const defineApp: <
 ) => ApplicationDescriptor<Shape, AppEntries<Database, Cache, Storage, Providers>, Exporters>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/define-app.ts#L118)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/define-app.ts#L119)
 
 ## Throws
 

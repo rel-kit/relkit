@@ -55,8 +55,8 @@ export const triggerIntegration = integration;
 export const triggerConnectionContract = connectionContract;
 /** @experimental */
 
-/** The variables an entry of `providers` reads for the fields no option gives, with no key
- * prefix. `TRIGGER_API_URL` is required. @experimental */
+/** The variables an entry of `providers` reads for the fields no option gives: `<KEY>_<NAME>`,
+ * then `<NAME>`, and the entry `default` `<NAME>` only. `TRIGGER_API_URL` is required. @experimental */
 export const triggerVariables = {
   baseUrl: { name: "TRIGGER_API_URL", type: "string" },
   projectRef: { name: "TRIGGER_PROJECT_REF", type: "string" },

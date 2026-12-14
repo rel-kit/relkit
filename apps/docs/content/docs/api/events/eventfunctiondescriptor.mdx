@@ -17,7 +17,7 @@ Import from `relkit`, `relkit/events`. The [subpath index](/docs/api/events) lis
 ```ts
 export interface EventFunctionDescriptor<
   Id extends string = string,
-  Event extends EventName = EventName,
+  Event extends EventReference = EventName,
   Dependencies extends FunctionDependencies = {},
   Errors extends readonly ErrorDescriptorAny[] = readonly ErrorDescriptorAny[],
 > extends DescriptorBase<"function", Id> {
@@ -39,7 +39,7 @@ export interface EventFunctionDescriptor<
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/event-function.types.ts#L137)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/event-function.types.ts#L144)
 
 ## Example
 

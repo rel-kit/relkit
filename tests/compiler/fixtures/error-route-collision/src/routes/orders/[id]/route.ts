@@ -1,9 +1,12 @@
-import { defineRoute, http } from "relkit";
-import collision from "../../../collision/service.js";
+import { http } from "relkit";
+import { s } from "relkit/schema";
+import { defineRoutes } from "relkit/routes";
 
-export const GET = defineRoute({
-  id: "collision.first",
-  target: collision.getOrder,
-  request: http.input({ id: http.path("id") }),
-  responses: [http.success(200, collision.getOrder.output)],
+export const routes = defineRoutes({
+  GET: {
+    id: "collision.first",
+    target: "collision.get",
+    request: http.input({ id: http.path("id") }),
+    responses: [http.success(200, s.object({ id: s.string() }))],
+  },
 });

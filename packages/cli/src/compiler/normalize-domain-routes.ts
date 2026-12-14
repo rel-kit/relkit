@@ -148,7 +148,9 @@ function validateServiceRouteBindings(work: NormalizationWork, file: string, tex
         severity: "error",
         message: finding.message,
         location: { file, line: position.line + 1, column: position.character + 1 },
-        suggestion: "Write `export default defineServiceRoutes(service, { GET: ... })`.",
+        suggestion:
+          finding.suggestion ??
+          "Write `export const routes = defineServiceRoutes(service, { GET: ... })`.",
       }),
     );
   }

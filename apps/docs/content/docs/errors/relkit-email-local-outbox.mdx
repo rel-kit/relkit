@@ -17,7 +17,7 @@ The application defines an email. `relkit dev` stores every email in the local o
 
 ## What to do
 
-Nothing, if development should not send. To send for real, add an email entry such as `providers: { email: resend() }` and run `relkit dev --send-emails`.
+Nothing, if development should not send. To send for real, add an email entry such as `providers: { email: { default: resend() } }` and run `relkit dev --send-emails`.
 
 Reported by `@relkit/cli`, `relkit/diagnostics`.
 

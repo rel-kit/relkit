@@ -1,4 +1,5 @@
 /** Conflicts between `defineApp` entries that `relkit check` reports. */
+import type { ProviderEntrySource } from "./app-provider-categories.js";
 import { upperSnake } from "./app-entry-stores.js";
 
 const CONFLICT = "RELKIT_APP_ENTRY_NAME_CONFLICT";
@@ -32,7 +33,10 @@ export function entryKeyConflicts(store: string, keys: readonly string[]): void 
 export function jobEntryConflicts(
   entries: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>,
 ): void {
-  for (const [key, capabilities] of Object.entries(entries.providers ?? {}))
+  const services = ["providers", "providers.jobs"].flatMap((group) =>
+    Object.entries(entries[group] ?? {}),
+  );
+  for (const [key, capabilities] of services)
     if (capabilities.includes("job") && entries.database?.[key]?.includes("job") === true)
       throw new TypeError(
         `${CONFLICT}: database.${key} and providers.${key} both run jobs. Rename providers.${key}, for example to "${key === "inngest" ? "jobs" : "inngest"}".`,
@@ -40,18 +44,17 @@ export function jobEntryConflicts(
 }
 
 /**
- * Rejects two `providers` entries of one function that read the same variables, because
- * neither has an option that names its own.
- * @param providers - The authored `providers` entries.
- * @throws TypeError naming both entries.
+ * Rejects two `providers` entries of one function without options whose keys give one variable
+ * prefix, such as `live-feed` and `live_feed`. Other entries of one function read their own
+ * `<KEY>_<NAME>` variables first, so they no longer clash. The prefix is the entry's key, never its
+ * category, so the check runs over the entries of every category together.
+ * @param sources - The authored `providers` entries, located.
+ * @throws TypeError coded `RELKIT_APP_ENTRY_NAME_CONFLICT` naming both entries.
  */
-export function sharedVariableConflicts(providers: unknown): void {
-  if (providers === null || typeof providers !== "object") return;
+export function sharedVariableConflicts(sources: readonly ProviderEntrySource[]): void {
   const seen = new Map<string, string>();
-  for (const [key, entry] of Object.entries(providers).sort(([left], [right]) =>
-    left.localeCompare(right),
-  )) {
-    const adapter = entry as {
+  for (const { where, key, entry } of sources) {
+    const adapter = (entry ?? {}) as {
       readonly adapterId?: string;
       readonly connection?: object;
       readonly variables?: object;
@@ -60,12 +63,13 @@ export function sharedVariableConflicts(providers: unknown): void {
       (field) => !Object.hasOwn(adapter.connection ?? {}, field),
     );
     if (unnamed.length === 0) continue;
-    const identity = `${adapter.adapterId}:${unnamed.sort().join(",")}`;
+    const prefix = key === "default" ? "" : upperSnake(key);
+    const identity = `${adapter.adapterId}:${prefix}:${unnamed.sort().join(",")}`;
     const other = seen.get(identity);
     if (other !== undefined)
       throw new TypeError(
-        `${CONFLICT}: providers.${other} and providers.${key} read the same variables. Pass the names of one as options.`,
+        `${CONFLICT}: ${other} and ${where} both read ${prefix}_* variables. Rename one.`,
       );
-    seen.set(identity, key);
+    seen.set(identity, where);
   }
 }

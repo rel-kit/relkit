@@ -122,25 +122,6 @@ export function recommendedPattern(rule: KindRule): string {
 }
 
 /**
- * Checks whether a descriptor lacks the recommended export form.
- * @param input - Compiler input and source provenance.
- * @returns True when the descriptor lacks its recommended default export.
- */
-export function hasExportWarning(input: ConventionCheckInput): boolean {
-  if (input.descriptor.kind === "task") return false;
-  if (input.exports !== undefined) {
-    return !input.exports.some(
-      (entry) => entry.isDefault ?? entry.defaultExport ?? entry.name === "default",
-    );
-  }
-  if (input.isDefaultExport !== undefined) return !input.isDefaultExport;
-  if (input.defaultExport !== undefined) return !input.defaultExport;
-  if (input.exportKind !== undefined) return input.exportKind !== "default";
-  if (input.exportName !== undefined) return input.exportName !== "default";
-  return false;
-}
-
-/**
  * Collects distinct runtime descriptor kinds declared by one source file.
  * @param input - Compiler input and source provenance.
  * @param descriptor - Normalized descriptor whose identity and metadata are inspected.

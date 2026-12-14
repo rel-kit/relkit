@@ -21,14 +21,14 @@ type ConnectionNamesOf<Entries extends AppEntries> = {
   readonly realtime: NamesFor<Entries["cache"], "realtime">;
   readonly "agent-state": NamesFor<Entries["cache"], "agent-state">;
   readonly event: NamesFor<Entries["database"], "event">;
-  readonly job: NamesFor<Entries["providers"], "job"> | NamesFor<Entries["database"], "job">;
-  readonly model: NamesFor<Entries["providers"], "model">;
+  readonly job: ProviderNames<Entries["providers"], "job"> | NamesFor<Entries["database"], "job">;
+  readonly model: ProviderNames<Entries["providers"], "model">;
   readonly database: NamesFor<Entries["database"], "database">;
-  readonly email: NamesFor<Entries["providers"], "email">;
+  readonly email: ProviderNames<Entries["providers"], "email">;
 };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L93)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L163)
 
 ## Example
 

@@ -14,20 +14,20 @@ An environment contract turns process values, always text, into typed settings.
 [defineApp](/docs/api/app#defineapp) as `env`.
 
 <include
-  source="templates/default/v1/api/src/platform/env.ts"
+  source="apps/docs/examples/names/platform/env.ts"
   lang="ts"
   meta='title="src/platform/env.ts"'
 >
-  /_snippets/source/templates/default/v1/api/src/platform/env.ts
+  /_snippets/source/apps/docs/examples/names/platform/env.ts
 </include>
 
-| [Builder](/docs/api/config#env)                 | Accepts                          |
-| ----------------------------------------------- | -------------------------------- |
-| `env.string()`, `env.url()`, `env.json()`       | Text, a URL, JSON.               |
-| `env.number()`, `env.port()`, `env.boolean()`   | A number, a port, true or false. |
-| `env.literal(...)`                              | One of the listed values.        |
-| `env.secret()`                                  | Text marked as sensitive.        |
-| `.default()`, `.optional()`, `.requiredIn(...)` | Change when a value must be set. |
+| [Builder](/docs/api/config#envvar)                     | Accepts                          |
+| ------------------------------------------------------ | -------------------------------- |
+| `envVar.string()`, `envVar.url()`, `envVar.json()`     | Text, a URL, JSON.               |
+| `envVar.number()`, `envVar.port()`, `envVar.boolean()` | A number, a port, true or false. |
+| `envVar.literal(...)`                                  | One of the listed values.        |
+| `envVar.secret()`                                      | Text marked as sensitive.        |
+| `.default()`, `.optional()`, `.requiredIn(...)`        | Change when a value must be set. |
 
 Handlers read the values on `context.env`. Declaring the contract does not read environment
 values; RelKit resolves them when starting the runtime. A missing or bad value fails before any
@@ -35,8 +35,9 @@ handler runs.
 
 ## Binding references [#separate-environment-from-binding-references]
 
-An integration entry reads its own variables, named after its key, or binding references such as
-`binding.string(...)` and `binding.secret(...)`. Those wire an adapter. They reach `context.env`
+An integration entry reads its own variables, named after its key, or binding references: a
+builder given a name, such as `envVar.string("MAIL_URL")` or `envVar.secret("MAIL_KEY")`. Those
+wire an adapter. They reach `context.env`
 only if the contract declares them too.
 
 ## How it ties to its neighbours [#neighbours]
@@ -51,9 +52,11 @@ only if the contract declares them too.
 ## Good to know
 
 - Never put resolved credentials in source, graphs, manifests, deployment plans or test snapshots.
-- `env.secret()` marks a value as sensitive, so output, diagnostics, telemetry and Inspector
+- `envVar.secret()` marks a value as sensitive, so output, diagnostics, telemetry and Inspector
   payloads redact it. Still never log it.
 - No placeholder defaults for credentials. Let a missing one fail.
+- `env` from `relkit/config` is the same builder. It still works and warns
+  `RELKIT_DEPRECATED_ENV_BUILDER`.
 - `PORT` and `RELKIT_ENV` are reserved for RelKit; `defineEnv` rejects them as custom fields.
 
 <include>/_snippets/generated/related/docs-concepts-environment.mdx</include>

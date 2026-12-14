@@ -16,9 +16,8 @@ test("route type failures retain the last valid manifest and recover after the e
   const original = await readFile(manifest, "utf8");
   const route = join(root, "src/routes/users/route.ts");
   await mkdir(join(root, "src/routes/users"));
-  const source = `import hello from "@app/services/hello/service.js";
-import { defineServiceRoutes as expose } from "relkit/routes";
-export const GET = expose(hello, { GET: "hello" });\n`;
+  const source = `import { defineRoutes as expose } from "relkit/routes";
+export const GET = expose({ GET: "hello.greet" });\n`;
   await writeFile(route, source);
   const failed = await checkProject({ projectRoot: root });
   expect(failed.ok).toBe(false);
@@ -27,7 +26,7 @@ export const GET = expose(hello, { GET: "hello" });\n`;
     expect.objectContaining({
       code: "RELKIT_ROUTE_EXPORT_METHOD",
       file: "src/routes/users/route.ts",
-      line: 3,
+      line: 2,
       column: 14,
     }),
   );
@@ -36,7 +35,7 @@ export const GET = expose(hello, { GET: "hello" });\n`;
   expect(await readFile(join(root, ".relkit/generated/route-module-checks.ts"), "utf8")).toContain(
     "src/routes/users/route.ts",
   );
-  await writeFile(route, source.replace("export const GET", "export const { GET }"));
+  await writeFile(route, source.replace("export const GET", "export const routes"));
   const recovered = await checkProject({ projectRoot: root });
   expect(recovered.ok, JSON.stringify(recovered.diagnostics)).toBe(true);
   expect(recovered.activatable).toBe(true);

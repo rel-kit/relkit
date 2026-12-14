@@ -12,7 +12,7 @@ sidebar:
 
 Find a package below, then use its **All exported APIs** table to jump to any value or type.
 
-The export-map audit covers **41 supported packages**, **98 import paths**, and **2747 distinct declarations**. Aliases point to the same declaration.
+The export-map audit covers **41 supported packages**, **98 import paths**, and **2793 distinct declarations**. Aliases point to the same declaration.
 
 | Reference                                                     | Supported imports                                                                                                                                                                                                                                                                                                                                                                                | Start here                                                    |
 | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------- |
@@ -93,34 +93,11 @@ The following packages are explicitly described as internal or empty compatibili
 - `create-relkit/scaffold-catalog`
 - `create-relkit/scaffold-catalog.types`
 - `create-relkit/validate-paths`
-- `relkit/agents/agent-client`
-- `relkit/agents/agent-telemetry`
-- `relkit/agents/agent-validation`
-- `relkit/agents/agent-validation-schema`
-- `relkit/agents/agent-validation-value`
-- `relkit/agents/approval`
-- `relkit/agents/capture`
-- `relkit/agents/capture-policy`
-- `relkit/agents/client-contract-schema.types`
-- `relkit/agents/define-agent-error`
-- `relkit/agents/define-agent-limits`
-- `relkit/agents/define-agent-support`
-- `relkit/agents/generated-function`
-- `relkit/agents/model-selection`
-- `relkit/agents/observability`
-- `relkit/agents/runtime-events`
-- `relkit/agents/state-control-requests.types`
-- `relkit/agents/state-provider.types`
-- `relkit/agents/state-receipts.types`
-- `relkit/agents/state-thread-requests.types`
-- `relkit/agents/state.types`
-- `relkit/agents/thread-transition`
+- `relkit/agents/adapter`
 - `relkit/app`
-- `relkit/config/resolution`
 - `relkit/contracts`
 - `relkit/diagnostics`
 - `relkit/engine`
-- `relkit/functions/descriptor-factory`
 - `relkit/graph`
 - `relkit/host`
 - `relkit/inspector-api`
@@ -131,3 +108,36 @@ The following packages are explicitly described as internal or empty compatibili
 - `relkit/runtime`
 - `relkit/runtime-effect`
 - `relkit/runtime-hono`
+
+## Deprecated subpaths [#deprecated]
+
+These paths still work. None is removed before RelKit 2.0. [Upgrade to RelKit 1.3](/guides/upgrade/relkit-1-3#deprecated-paths).
+
+| Path                                         | Import instead          |
+| -------------------------------------------- | ----------------------- |
+| `relkit/agents/agent-client`                 | `relkit/agents/adapter` |
+| `relkit/agents/agent-telemetry`              | `relkit/agents/adapter` |
+| `relkit/agents/agent-validation`             | `relkit/agents/adapter` |
+| `relkit/agents/agent-validation-schema`      | `relkit/agents/adapter` |
+| `relkit/agents/agent-validation-value`       | `relkit/agents/adapter` |
+| `relkit/agents/approval`                     | `relkit/agents/adapter` |
+| `relkit/agents/capture`                      | None needed.            |
+| `relkit/agents/capture-policy`               | `relkit/agents/adapter` |
+| `relkit/agents/client-contract-schema.types` | `relkit/agents/adapter` |
+| `relkit/agents/define-agent-error`           | `relkit/agents/adapter` |
+| `relkit/agents/define-agent-limits`          | `relkit/agents/adapter` |
+| `relkit/agents/define-agent-support`         | `relkit/agents/adapter` |
+| `relkit/agents/generated-function`           | `relkit/agents/adapter` |
+| `relkit/agents/model-selection`              | `relkit/agents/adapter` |
+| `relkit/agents/observability`                | `relkit/agents/adapter` |
+| `relkit/agents/runtime-events`               | `relkit/agents/adapter` |
+| `relkit/agents/state-control-requests.types` | None needed.            |
+| `relkit/agents/state-provider.types`         | None needed.            |
+| `relkit/agents/state-receipts.types`         | None needed.            |
+| `relkit/agents/state-thread-requests.types`  | None needed.            |
+| `relkit/agents/state.types`                  | `relkit/agents/adapter` |
+| `relkit/agents/thread-transition`            | None needed.            |
+| `relkit/config/resolution`                   | None needed.            |
+| `relkit/functions/descriptor-factory`        | None needed.            |
+| `relkit/observability/local`                 | None needed.            |
+| `relkit/observability/local/queue`           | None needed.            |

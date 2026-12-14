@@ -2,8 +2,7 @@
 import { defineCache } from "relkit/cache";
 import { z } from "zod";
 
-export default defineCache({
-  id: "catalog.prices",
+export const prices = defineCache({
   key: z.object({ sku: z.string() }),
   value: z.number().int().nonnegative(),
   defaultTtlMs: 500,

@@ -1,7 +1,6 @@
 import { defineEventFunction } from "relkit/events";
 
-const idempotentConfirmation = defineEventFunction({
-  id: "orders.idempotent-confirmation",
+export const idempotentConfirmation = defineEventFunction({
   event: "orders.created",
   delivery: "durable",
   handler: async (order, context) => {
@@ -20,5 +19,3 @@ const idempotentConfirmation = defineEventFunction({
     if (!response.ok) throw new Error(`Confirmation failed with status ${response.status}`);
   },
 });
-
-export default idempotentConfirmation;

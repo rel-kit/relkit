@@ -70,9 +70,22 @@ describe("deprecated", () => {
   it("documents every deprecation code", () => {
     const codes = DIAGNOSTIC_CODES.filter(({ code }) => code.startsWith("RELKIT_DEPRECATED_"));
     expect(codes.map(({ code }) => code)).toEqual([
+      "RELKIT_DEPRECATED_AGENT_MODEL",
+      "RELKIT_DEPRECATED_AGENT_SUBPATHS",
       "RELKIT_DEPRECATED_APP_PACKAGE",
       "RELKIT_DEPRECATED_BETTER_AUTH_OPTIONS",
+      "RELKIT_DEPRECATED_CHECK_BOOLEAN",
+      "RELKIT_DEPRECATED_DEPENDENCY_IMPORTS",
+      "RELKIT_DEPRECATED_ENV_BUILDER",
+      "RELKIT_DEPRECATED_ERROR_INSTANCES",
+      "RELKIT_DEPRECATED_EVENT_ID",
+      "RELKIT_DEPRECATED_HANDLE_KEYS",
+      "RELKIT_DEPRECATED_PROVIDER_MAP",
+      "RELKIT_DEPRECATED_REFERENCE_IMPORTS",
+      "RELKIT_DEPRECATED_ROUTE_EXPORTS",
+      "RELKIT_DEPRECATED_SERVICE_MEMBER_MAPS",
       "RELKIT_DEPRECATED_TASK_LOGGING",
+      "RELKIT_DEPRECATED_TEST_PROVIDERS",
     ]);
     for (const { fix } of codes) expect(fix.length).toBeGreaterThan(0);
   });

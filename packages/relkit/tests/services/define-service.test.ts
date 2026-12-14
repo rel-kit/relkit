@@ -168,7 +168,7 @@ describe("service authoring", () => {
   });
 
   test("rejects malformed category maps and duplicate names in order", () => {
-    expect(() => defineService({ id: "bad", events: [] as never })).toThrow(
+    expect(() => defineService({ id: "bad", events: "created" as never })).toThrow(
       "events must be an object",
     );
     expect(() => defineService({ id: "bad", tasks: { run: {} as never } })).toThrow(

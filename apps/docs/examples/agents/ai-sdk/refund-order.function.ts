@@ -4,8 +4,8 @@ import { z } from "zod";
 
 export const refunded: string[] = [];
 
-export default defineFunction({
-  id: "orders.refund",
+export const refund = defineFunction({
+  id: "refund",
   input: z.object({ orderId: z.string() }),
   output: z.object({ refunded: z.boolean() }),
   handler: async ({ orderId }) => {

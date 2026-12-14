@@ -1,4 +1,4 @@
 import { defineBetterAuthService } from "@relkit/better-auth";
-import { auth } from "./better-auth.js";
+import { auth as authImport } from "./better-auth.js";
 
-export default defineBetterAuthService({ auth });
+export const auth = defineBetterAuthService({ auth: authImport });

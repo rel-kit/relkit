@@ -1,4 +1,3 @@
 import { defineService } from "relkit";
-import warningSuffix from "./functions/wrong-suffix.js";
 
-export default defineService({ functions: { warningSuffix } });
+export const warning = defineService({ functions: ["warning.suffix"] });

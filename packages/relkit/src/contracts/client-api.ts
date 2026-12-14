@@ -1,4 +1,5 @@
 import type { ClientApiRouteSource } from "./client-api.types.js";
+import { camelCaseSegment as camelCase } from "./names.js";
 export type {
   ClientApiRouteSource,
   ClientRouteEntry,
@@ -92,18 +93,6 @@ function staticSuffix(path: string, service: string | undefined): string {
     .map(camelCase);
   const named = segments[0] === service ? segments.slice(1) : segments;
   return named.length === 0 ? "Route" : named.map(pascalCase).join("");
-}
-
-/**
- * Converts a kebab, snake or spaced identifier to camelCase.
- * @param value - Identifier segment.
- * @returns The camelCase form.
- */
-function camelCase(value: string): string {
-  const words = value.split(/[^A-Za-z0-9]+/).filter((word) => word !== "");
-  if (words.length === 0) return "route";
-  const [first, ...rest] = words;
-  return `${first!.charAt(0).toLowerCase()}${first!.slice(1)}${rest.map(pascalCase).join("")}`;
 }
 
 /**

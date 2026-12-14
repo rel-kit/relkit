@@ -15,10 +15,10 @@ Import from `relkit/events`. The [subpath index](/docs/api/events) lists the oth
 ## Signature
 
 ```ts
-type EventVersionByName<Name extends EventName> = EventDescriptorByName<Name>["version"];
+type EventVersionByName<Name extends EventReference> = EventDescriptorByName<Name>["version"];
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/event-registry.ts#L37)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/event-registry.ts#L50)
 
 ## Example
 

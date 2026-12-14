@@ -2,8 +2,6 @@
 import { emailSendFailed } from "relkit/emails";
 import { defineFunction } from "relkit/functions";
 import { z } from "zod";
-import invoice from "../pdfs/invoice.pdf.js";
-import orderReceipt from "./order-receipt.email.js";
 
 const line = z.object({
   description: z.string(),
@@ -11,8 +9,7 @@ const line = z.object({
   unitPriceCents: z.number().int().nonnegative(),
 });
 
-export default defineFunction({
-  id: "orders.send-receipt",
+export const sendReceipt = defineFunction({
   input: z.object({
     orderId: z.string(),
     customerName: z.string(),
@@ -24,11 +21,11 @@ export default defineFunction({
   errors: [emailSendFailed],
   // #endregion failures
   // #region dependencies
-  dependencies: { emails: { orderReceipt }, pdfs: { invoice } },
+  dependencies: { emails: ["orders.receipt"], pdfs: ["orders.invoice"] },
   // #endregion dependencies
   handler: async (input, context) => {
     // #region render-pdf
-    const pdf = await context.pdfs.invoice.render({
+    const pdf = await context.pdfs.orders.invoice.render({
       orderId: input.orderId,
       customerName: input.customerName,
       lines: input.lines,
@@ -41,7 +38,7 @@ export default defineFunction({
     // #region failures
     try {
       // #region send
-      const sent = await context.emails.orderReceipt.send({
+      const sent = await context.emails.orders.receipt.send({
         to: input.customerEmail,
         input: { customerName: input.customerName, orderId: input.orderId, totalCents },
         attachments: [pdf],

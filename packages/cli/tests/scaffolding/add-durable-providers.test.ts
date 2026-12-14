@@ -45,7 +45,7 @@ for (const kind of ["jobs", "events"] as const) {
       await applyScaffoldPlan(plan, { commandRunner: succeed });
       const config = await readFile(join(root, "relkit.config.ts"), "utf8");
       expect(config).toContain(`import { postgres } from "@relkit/postgres";`);
-      expect(config).toContain(`database: { "default": postgres() }`);
+      expect(config).toContain(`database: { default: postgres() }`);
       expect(config).not.toContain("defaults");
       // The entry reads DATABASE_URL; it is listed blank, not added as a required env field.
       const environment = await readFile(join(root, "src/platform/env.ts"), "utf8");

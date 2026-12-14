@@ -2,14 +2,15 @@
 
 import { createDescriptorBase, normalizeId } from "relkit/contracts";
 import type { InferInput, InferOutput, StandardSchemaV1 } from "relkit/schema";
-import { copyAgentInstructions } from "relkit/agents/define-agent-support";
-import { agentClientContractMetadata } from "./client-contract-metadata.js";
-import { assertAgentSchema } from "relkit/agents/agent-validation";
 import {
+  copyAgentInstructions,
+  assertAgentSchema,
   copyAgentChat,
   copyAgentClientPolicy,
   copyAgentControls,
-} from "relkit/agents/agent-client";
+  copyAgentLimits,
+} from "relkit/agents/adapter";
+import { agentClientContractMetadata } from "./client-contract-metadata.js";
 import {
   copyAgentMiddleware,
   copyAgentTools,
@@ -19,7 +20,6 @@ import {
 } from "./define-agent-native.js";
 import { normalizeAgentModel } from "./define-agent-validation.js";
 import { copyDeepAgentCapabilities } from "./define-agent-deep.js";
-import { copyAgentLimits } from "relkit/agents/define-agent-limits";
 import type { AgentDescriptor, DefineAgentOptions } from "./define-agent.types.js";
 
 /** Validates agent options and returns an assembler for a resolved identity.

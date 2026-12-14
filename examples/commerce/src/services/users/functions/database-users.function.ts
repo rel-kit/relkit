@@ -2,7 +2,7 @@
 import { defineFunction } from "relkit/functions";
 import { z } from "zod";
 
-export default defineFunction({
+export const databaseUsers = defineFunction({
   input: z.object({}),
   output: z.array(z.object({ id: z.number(), email: z.string() })),
   handler: (_input, context) => context.database.users.findMany(),

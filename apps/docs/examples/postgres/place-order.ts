@@ -6,7 +6,7 @@
  */
 import { sql } from "relkit/database";
 import { outbox, type OutboxDatabase } from "@relkit/postgres";
-import orderCreated from "../events/order-created.event.js";
+import { created as orderCreated } from "../events/order-created.event.js";
 
 /**
  * Places an order and publishes its event atomically.

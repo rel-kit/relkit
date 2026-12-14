@@ -7,6 +7,7 @@ A quick reference generated from these pages of the RelKit docs. The docs are au
 - [Application and config](https://relkit.dev/docs/concepts/application)
 - [Environment](https://relkit.dev/docs/concepts/environment)
 - [Verify a config change](https://relkit.dev/docs/operate/verify-config-change)
+- [What relkit check runs and blocks](https://relkit.dev/docs/operate/cli/check)
 
 ## Application and config
 
@@ -19,10 +20,11 @@ this file.
 ```ts title="templates/default/v1/minimal/relkit.config.ts"
 /** Declares backend defaults; inspection remains disabled unless explicitly enabled. */
 import { defineApp } from "relkit/config";
-import env from "@app/platform/env.js";
+import { env } from "@app/platform/env.js";
 
 export default defineApp({
   env,
+  check: { deprecated: "error" },
   telemetry: { redaction: { mode: "development-redacted", maxBytes: 65_536 } },
   server: { port: 3000, maxBodyBytes: 1_048_576, apiDocs: { ui: "scalar" } },
 });
@@ -32,6 +34,62 @@ Set `id` to give the application a stable name in graphs and telemetry. Every ke
 [configuration file reference](https://relkit.dev/docs/api/configuration-file). Add stores through
 [integration packages](https://relkit.dev/docs/integrations).
 
+### Name your stores
+
+`database`, `cache`, `storage` and `providers` take named entries. `providers` groups them by
+category.
+
+```ts title="relkit.config.ts"
+export default defineApp({
+  env,
+  cache: { default: redis() },
+  providers: {
+    ai: {
+      smart: langchainModel({ model: "openai:gpt-5" }),
+      fast: langchainModel({ model: "openai:gpt-5-mini" }),
+    },
+    jobs: { default: inngest() },
+    email: { default: resend(), marketing: resend() },
+  },
+});
+```
+
+| `providers` category | Holds                              |
+| -------------------- | ---------------------------------- |
+| `ai`                 | Models, such as `aiSdkModel()`     |
+| `jobs`               | Job services, such as `inngest()`  |
+| `email`              | Email services, such as `resend()` |
+
+An adapter in the wrong category is a type error and `RELKIT_PROVIDER_CATEGORY`. Entry keys are
+camelCase; a key with `-`, `_` or `.` still works and warns `RELKIT_ID_FORMAT`.
+
+#### Variables
+
+| Entry key                       | Reads                                                                                         |
+| ------------------------------- | --------------------------------------------------------------------------------------------- |
+| `default`                       | Plain names: `RESEND_API_KEY`.                                                                |
+| Any other: `marketing`          | Its own prefix first, then the plain name: `MARKETING_RESEND_API_KEY`, then `RESEND_API_KEY`. |
+| An option that names a variable | That variable only.                                                                           |
+
+The prefix is the key in upper case, every other character `_`: `liveFeed` gives `LIVEFEED_`. The
+category is never part of it.
+
+#### Pick an entry with `connection`
+
+A feature names its entry with `connection`, such as `defineBucket({ connection: "archive", … })`
+or an agent's `connection: "smart"`. A wrong name is a type error that lists the valid names.
+
+| Entries that can serve the feature | Without `connection`, it uses                                                |
+| ---------------------------------- | ---------------------------------------------------------------------------- |
+| One                                | That one.                                                                    |
+| Two or more, one keyed `default`   | `default`.                                                                   |
+| Two or more, none keyed `default`  | None. `relkit check` fails with `RELKIT_CONNECTION_REQUIRED` and lists them. |
+
+The same rule holds for `database`, `cache`, `storage` and each `providers` category. Above, an agent
+needs `connection`: `smart` and `fast` can both serve it. Jobs add one rule: a job service in
+`providers.jobs` runs every job with no `connection`, even beside a Postgres `database`
+([jobs](https://relkit.dev/docs/build/jobs#bindings)).
+
 ## Environment
 
 An environment contract turns process values, always text, into typed settings.
@@ -39,20 +97,22 @@ An environment contract turns process values, always text, into typed settings.
 [defineApp](https://relkit.dev/docs/api/app#defineapp) as `env`.
 
 ```ts title="src/platform/env.ts"
-import { defineEnv, env } from "relkit/config";
+/** The app's environment contract: a log level with a default and an API key marked as sensitive. */
+import { defineEnv, envVar } from "relkit/config";
 
-export default defineEnv({
-  LOG_LEVEL: env.literal("trace", "debug", "info", "warn", "error").default("info"),
+export const env = defineEnv({
+  LOG_LEVEL: envVar.literal("trace", "debug", "info", "warn", "error").default("info"),
+  PAYMENTS_API_KEY: envVar.secret().optional(),
 });
 ```
 
-| [Builder](https://relkit.dev/docs/api/config#env) | Accepts                          |
-| ------------------------------------------------- | -------------------------------- |
-| `env.string()`, `env.url()`, `env.json()`         | Text, a URL, JSON.               |
-| `env.number()`, `env.port()`, `env.boolean()`     | A number, a port, true or false. |
-| `env.literal(...)`                                | One of the listed values.        |
-| `env.secret()`                                    | Text marked as sensitive.        |
-| `.default()`, `.optional()`, `.requiredIn(...)`   | Change when a value must be set. |
+| [Builder](https://relkit.dev/docs/api/config#envvar)   | Accepts                          |
+| ------------------------------------------------------ | -------------------------------- |
+| `envVar.string()`, `envVar.url()`, `envVar.json()`     | Text, a URL, JSON.               |
+| `envVar.number()`, `envVar.port()`, `envVar.boolean()` | A number, a port, true or false. |
+| `envVar.literal(...)`                                  | One of the listed values.        |
+| `envVar.secret()`                                      | Text marked as sensitive.        |
+| `.default()`, `.optional()`, `.requiredIn(...)`        | Change when a value must be set. |
 
 Handlers read the values on `context.env`. Declaring the contract does not read environment
 values; RelKit resolves them when starting the runtime. A missing or bad value fails before any
@@ -90,3 +150,38 @@ bun run relkit graph print
 - A missing store variable stops the next start with `RELKIT_PROVIDER_ENV_MISSING` and names it.
 - `compose.yaml` is for dev. In production, your host supplies the stores.
 - What the file holds: [Application and config](https://relkit.dev/docs/concepts/application).
+
+## What relkit check runs and blocks
+
+### Check levels
+
+Set how loud each rule is, in `check` of `defineApp`:
+
+```ts title="relkit.config.ts"
+/** Sets the level of each `relkit check` rule; a rule left out keeps its default. */
+import { defineApp, defineEnv } from "relkit/config";
+
+export default defineApp({
+  env: defineEnv({}),
+  check: {
+    deprecated: "error",
+    idFormat: "warn",
+    nameCollision: "error",
+    unusedErrors: "warn",
+  },
+});
+```
+
+Each rule takes `"off"`, `"warn"` or `"error"`.
+
+| Rule                   | Reports                                                                                                                                                                                                                  | Default              |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------- |
+| `deprecated`           | An older form that still works: every `RELKIT_DEPRECATED_*`, [`RELKIT_EXPORT_DEFAULT`](https://relkit.dev/docs/errors/relkit-export-default), [`RELKIT_EXPORT_NAME`](https://relkit.dev/docs/errors/relkit-export-name). | `"warn"`             |
+| `idFormat`             | [`RELKIT_ID_FORMAT`](https://relkit.dev/docs/errors/relkit-id-format): an `id` that is not one word, or an entry key, event key or schedule ID with `-`, `_` or `.`.                                                     | Same as `deprecated` |
+| `nameCollision`        | [`RELKIT_NAME_COLLISION`](https://relkit.dev/docs/errors/relkit-name-collision): two IDs of one kind with one name.                                                                                                      | `"warn"`             |
+| `unusedErrors`         | [`RELKIT_FUNCTION_ERROR_UNUSED`](https://relkit.dev/docs/errors/relkit-function-error-unused): a declared error the handler never raises.                                                                                | `"off"`              |
+| `dependencyUnused`     | [`RELKIT_DEPENDENCY_UNUSED`](https://relkit.dev/docs/errors/relkit-dependency-unused): a listed dependency the handler never reads.                                                                                      | `"warn"`             |
+| `handleInHandler`      | [`RELKIT_HANDLE_IN_HANDLER`](https://relkit.dev/docs/errors/relkit-handle-in-handler): `getRelkit()` in a function, task or event-function handler.                                                                      | `"warn"`             |
+| `handleOutsideStartup` | [`RELKIT_HANDLE_UNDECLARED`](https://relkit.dev/docs/errors/relkit-handle-undeclared): `getRelkit()` in a middleware or raw-route handler written inline. Never `server.onStart` or scripts.                             | `"off"`              |
+
+`"error"` makes check exit `1`. `"off"` drops the finding.

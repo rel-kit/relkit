@@ -7,7 +7,7 @@ import { Config, Layer } from "effect";
 import type { TraitsConfig } from "traits";
 
 const layerOpenRouterClient = OpenRouterClient.layerConfig({
-  apiKey: Config.redacted("OPENROUTER_API_KEY"),
+  apiKey: Config.Redacted("OPENROUTER_API_KEY"),
 });
 
 export default {

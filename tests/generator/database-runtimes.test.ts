@@ -14,6 +14,7 @@ import {
   linkDependencies,
   project,
   registerAddCleanup,
+  withoutStarterExports,
 } from "./add-acceptance-fixture.js";
 import { runOn } from "./database-runtimes.fixture.js";
 
@@ -44,7 +45,7 @@ for (const driver of ["sqlite", "postgres"] as const) {
     for (const runtime of ["node", "bun"] as const) {
       const result = await runOn(runtime, root, ["check", "--project-root", root, "--json"], env);
       expect(result.code, `${runtime}: ${result.stdout}${result.stderr}`).toBe(0);
-      expect(JSON.parse(result.stdout).diagnostics).toEqual([]);
+      expect(withoutStarterExports(root, JSON.parse(result.stdout).diagnostics)).toEqual([]);
     }
     const service = await readFile(join(root, "src/services/database/service.ts"), "utf8");
     expect(service).not.toMatch(/["'](?:bun|bun:[^"']+|node:[^"']+)["']/u);

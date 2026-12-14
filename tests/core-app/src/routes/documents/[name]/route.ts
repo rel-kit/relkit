@@ -1,9 +1,8 @@
 /** Stores, reads and removes a document. */
-import { defineServiceRoutes } from "relkit/routes";
-import documents from "@app/services/documents/service.js";
+import { defineRoutes } from "relkit/routes";
 
-export default defineServiceRoutes(documents, {
-  GET: "getDocument",
-  PUT: "putDocument",
-  DELETE: "deleteDocument",
+export const routes = defineRoutes({
+  GET: "documents.get",
+  PUT: "documents.put",
+  DELETE: "documents.deleteDocument",
 });

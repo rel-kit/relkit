@@ -9,6 +9,7 @@ import { bindTestRealtime } from "./application-realtime.js";
 import { createApplicationRequest } from "./application-request.js";
 import { resolveRuntimeEnv, validateRuntimeTimeout } from "./runtime-options.js";
 import { copyTestProviderReplacements } from "./provider-replacements.js";
+import { testProviderPlan, warnEarlierTestOptions } from "./application-test-providers.js";
 import { TestApplicationHarness, TestApplicationPlatform } from "./application-platform.js";
 import { cleanup } from "./application-cleanup.js";
 import type { TestApplicationOptions } from "./application.types.js";
@@ -21,14 +22,31 @@ function validate(app: { readonly env: object }, options: TestRuntimeOptions): v
   copyTestProviderReplacements(options.providers);
 }
 
+/** Validates the switch that gives every entry its fake. */
+function validateFakes(fakes: TestApplicationOptions["fakes"]): void {
+  if (fakes !== undefined && fakes !== "all") throw new TypeError('fakes must be "all".');
+}
+
 /** Loads the declaration graph before native service acquisition. */
 const load = Effect.fn("Testing.application.load")(function* (
   app: { readonly env: object },
   options: TestApplicationOptions,
 ) {
   const platform = yield* TestApplicationPlatform;
-  const { projectRoot, bindingValues, resourceProviders, services, ...runtimeOptions } = options;
-  yield* Effect.try({ try: () => validate(app, runtimeOptions), catch: (cause) => cause });
+  const {
+    projectRoot,
+    bindingValues,
+    resourceProviders,
+    services,
+    fakes,
+    replace,
+    ...runtimeOptions
+  } = options;
+  yield* Effect.try({
+    try: () => (validate(app, runtimeOptions), validateFakes(fakes)),
+    catch: (cause) => cause,
+  });
+  warnEarlierTestOptions(options);
   const root = projectRoot ?? process.cwd();
   const artifacts = yield* Effect.tryPromise({
     try: () => platform.artifacts(root),
@@ -44,7 +62,9 @@ const load = Effect.fn("Testing.application.load")(function* (
     artifacts,
     routes,
     bindingValues,
-    resourceProviders,
+    fakeAll: fakes === "all" || resourceProviders === "fake",
+    strictFakes: fakes === "all",
+    replace,
     services,
     runtimeOptions,
   };
@@ -57,7 +77,7 @@ const acquireRuntime = Effect.fn("Testing.application.runtime")(function* (
   context: Record<string, unknown>,
   failures: unknown[],
 ) {
-  const { artifacts, runtimeOptions, platform, bindingValues, resourceProviders } = loaded;
+  const { artifacts, runtimeOptions, platform, bindingValues } = loaded;
   const registry = runtimeOptions.registry ?? artifacts?.registry;
   const runtime = yield* Effect.acquireRelease(
     Effect.try({
@@ -73,21 +93,28 @@ const acquireRuntime = Effect.fn("Testing.application.runtime")(function* (
     (value, exit) =>
       cleanup(() => value.close({ failed: Exit.isFailure(exit) }), failures, Exit.isFailure(exit)),
   );
+  const plan = yield* Effect.try({
+    try: () => testProviderPlan(app, artifacts, runtime.fakes, loaded),
+    catch: (cause) => cause,
+  });
   const providers = yield* Effect.acquireRelease(
     Effect.tryPromise({
       try: () =>
         platform.providers(
           artifacts,
-          runtime.providers,
+          plan.replacements,
           bindingValues,
           runtime.fakes,
-          resourceProviders === "fake",
+          loaded.fakeAll,
         ),
       catch: (cause) => cause,
     }),
     (value, exit) => cleanup(() => value?.release(), failures, Exit.isFailure(exit)),
   );
-  return bindTestRealtime(runtime, artifacts, providers, runtimeOptions.environment ?? "test");
+  return {
+    runtime: bindTestRealtime(runtime, artifacts, providers, runtimeOptions.environment ?? "test"),
+    fakes: plan.fakes(providers),
+  };
 });
 
 /** Native application work shares one scope and reverse-order cleanup policy. */
@@ -96,7 +123,8 @@ export const acquireApplication = Effect.fn("Testing.application.acquire")(
     const loaded = yield* load(app, options);
     const context: Record<string, unknown> = {};
     const cleanupFailures: unknown[] = [];
-    const runtime = yield* acquireRuntime(app, loaded, context, cleanupFailures);
+    const acquired = yield* acquireRuntime(app, loaded, context, cleanupFailures);
+    const runtime = acquired.runtime;
     const services = yield* Effect.acquireRelease(
       Effect.tryPromise({
         try: () =>
@@ -124,7 +152,7 @@ export const acquireApplication = Effect.fn("Testing.application.acquire")(
         runtime,
         http,
         clock: runtime.clock,
-        fakes: runtime.fakes,
+        fakes: acquired.fakes,
         emails: bindTestEmails(loaded.artifacts, runtime.fakes),
         observability: createTestObservability(),
       }),

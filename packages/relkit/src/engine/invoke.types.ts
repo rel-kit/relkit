@@ -60,6 +60,8 @@ export interface InvocationTarget<
   Context extends { readonly signal: AbortSignal } = InvocationContext,
 > extends SharedInvocationTarget<Input, Output, Context> {
   readonly dependencies?: DependencyDeclarations;
+  /** The error list as written, when it names errors; names give the context `fail` (design D11). */
+  readonly declaredErrors?: readonly unknown[];
   /** Who may call the target; checked before its handler for every invocation source. */
   readonly access?: import("../contracts/index.js").AccessRule<never, unknown>;
 }

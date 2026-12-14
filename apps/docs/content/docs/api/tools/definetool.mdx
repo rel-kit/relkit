@@ -15,12 +15,15 @@ Import from `relkit`, `relkit/tools`. The [subpath index](/docs/api/tools) lists
 ## Signature
 
 ```ts
-declare const defineTool: <const Id extends string, const Target extends FunctionRefAny>(
+declare const defineTool: <
+  const Id extends string,
+  const Target extends FunctionRefAny | FunctionName,
+>(
   options: DefineToolOptions<Id, Target>,
-) => ToolDescriptor<Id, Target>;
+) => ToolDescriptor<Id, ToolTargetOf<Target>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/tools/define-tool.ts#L137)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/tools/define-tool.ts#L147)
 
 ## Throws
 

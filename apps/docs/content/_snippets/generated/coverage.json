@@ -418,7 +418,7 @@
     {
       "path": "docs/concepts/context",
       "api": ["functions"],
-      "examples": ["apps/docs/examples/context/create-order.function.ts"]
+      "examples": ["apps/docs/examples/names/orders/functions/create-order.function.ts"]
     },
     { "path": "docs/concepts/runtime-handle", "api": ["functions"], "examples": [] },
     {
@@ -1361,6 +1361,7 @@
       "api": ["services", "functions"],
       "examples": ["packages/cli/tests/migration/layout.probe.ts"]
     },
+    { "path": "guides/upgrade/relkit-1-3", "api": ["services", "cli-api"], "examples": [] },
     { "path": "guides/upgrade/relkit-1-0", "api": ["app"], "examples": [] },
     { "path": "guides/upgrade/relkit-0-14", "api": ["app"], "examples": [] }
   ]

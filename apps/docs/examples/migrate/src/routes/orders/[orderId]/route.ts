@@ -1,5 +1,6 @@
 /** GET /orders/:orderId reads the path parameter into the function's input. */
-import { defineRoute } from "relkit/routes";
-import orders from "../../../services/orders/service.js";
+import { defineRoutes } from "relkit/routes";
 
-export const GET = defineRoute({ target: orders.getOrder });
+export const routes = defineRoutes({
+  GET: "orders.getOrder",
+});

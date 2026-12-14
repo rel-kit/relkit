@@ -6,8 +6,10 @@ A quick reference generated from these pages of the RelKit docs. The docs are au
 
 - [Routes](https://relkit.dev/docs/build/routes)
 - [Define a route](https://relkit.dev/docs/build/routes/define)
+- [Map request input](https://relkit.dev/docs/build/routes/requests)
 - [Route file conventions](https://relkit.dev/docs/build/routes/file-conventions)
 - [Mount a raw handler](https://relkit.dev/docs/build/routes/raw-handlers)
+- [Add HTTP middleware](https://relkit.dev/docs/build/routes/middleware)
 
 ## Routes
 
@@ -15,11 +17,10 @@ A route maps an HTTP method and URL to a public function of a [service](https://
 
 ```ts title="src/routes/orders/route.ts"
 /** Maps the HTTP endpoint to its owning service's public member. */
-import { defineServiceRoutes } from "relkit/routes";
-import orders from "@app/services/orders/service.js";
+import { defineRoutes } from "relkit/routes";
 
-export default defineServiceRoutes(orders, {
-  POST: { member: "createOrder", successStatus: 201 },
+export const routes = defineRoutes({
+  POST: { target: "orders.createOrder", successStatus: 201 },
 });
 ```
 
@@ -70,19 +71,43 @@ and serves it. The browser calls it with the [typed client](https://relkit.dev/d
 
 ### Expose one public function
 
-```ts title="src/routes/echo/route.ts"
-/** Maps the HTTP endpoint to its owning service's public member. */
-import { defineRoute } from "relkit/routes";
-import echo from "@app/services/echo/service.js";
+A route file exports one `routes` map. Each method names a public function.
 
-export const POST = defineRoute({
-  target: echo.echo,
+```ts title="src/routes/orders/route.ts"
+import { defineRoutes, http } from "relkit/routes";
+
+export const routes = defineRoutes({
+  GET: "orders.getOrder",
+  POST: {
+    target: "orders.createOrder",
+    successStatus: 201,
+  },
 });
 ```
 
-`POST /echo`. Plain JSON needs no `request` or `responses`.
+`GET /orders` and `POST /orders`. A name infers everything; `{ target, …options }` adds options.
+
+| Entry                              | Gives                                                                                                                 |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `"orders.getOrder"`                | A function route. Input and output from the function.                                                                 |
+| `{ target: "orders.getOrder", … }` | A function route with [options](https://relkit.dev/docs/build/routes/define#add-only-the-transport-options-you-need). |
+| `{ handler, … }`                   | A [raw route](https://relkit.dev/docs/build/routes/raw-handlers).                                                     |
+
+Keys: `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`, `OPTIONS`, and `ALL` for a handler only.
+`defineRoutes` is in `relkit/routes`; `defineRoutesEffect` in `relkit/effect`.
 
 #### Use from the frontend
+
+The `api` template's echo route:
+
+```ts title="src/routes/echo/route.ts"
+/** Maps the HTTP endpoint to its owning service's public member. */
+import { defineRoutes } from "relkit/routes";
+
+export const routes = defineRoutes({
+  POST: "echo.echo",
+});
+```
 
 Call `POST /echo` with its domain input. Needs: [frontend install, contract pull and provider](https://relkit.dev/guides/frontend/connect-react).
 The route targets the function `echo.echo`, so React and TypeScript both call `api.echo.echo`.
@@ -171,11 +196,10 @@ Reference: [`useRouteMutation`](https://relkit.dev/docs/api/client#useroutemutat
 
 ```ts title="src/routes/hello/route.ts"
 /** Maps the HTTP endpoint to its owning service's public member. */
-import { defineRoute } from "relkit/routes";
-import hello from "@app/services/hello/service.js";
+import { defineRoutes } from "relkit/routes";
 
-export const GET = defineRoute({
-  target: hello.hello,
+export const routes = defineRoutes({
+  GET: "hello.greet",
 });
 ```
 
@@ -214,8 +238,8 @@ export default function App() {
 }
 ```
 
-The route's `target` is the service member `hello.hello`. The `api` name comes from the ID of the
-function behind it, `hello.greet`, in `src/services/hello/functions/hello.function.ts`. `name` and
+The route names the function `hello.greet`, in `src/services/hello/functions/hello.function.ts`.
+The `api` name comes from that name. `name` and
 `data.message` are inferred from that function's schemas.
 
 Function calls and service imports stay on the backend. A function or service needs a
@@ -225,6 +249,17 @@ state. Where this goes in Next.js: [Frontend guide](https://relkit.dev/guides/fr
 Reference: [`useRoute`](https://relkit.dev/docs/api/client#useroute),
 [`RelkitClientProvider`](https://relkit.dev/docs/api/client#relkitclientprovider).
 
+## Map request input
+
+### Map some fields, infer the rest
+
+```ts title="src/routes/orders/route.ts"
+request: http.override({ sku: http.query("sku") }),
+```
+
+Every field you leave out is inferred: here `quantity` comes from the body. A key that is not an
+input field is a type error.
+
 ## Route file conventions
 
 ### Export the methods you support
@@ -233,22 +268,20 @@ Function routes take `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD` and `OPTION
 
 ```ts title="src/routes/orders/[orderId]/route.ts"
 /** Maps order methods to service members, normalizing GET identifiers and preserving the deletion 202 response. */
-import { defineServiceRoutes, http } from "relkit/routes";
-import orders from "../../../services/orders/service.js";
-import normalizeOrderId from "@app/routes/transforms/orders/normalize-id.transform.js";
+import { defineRoutes, http } from "relkit/routes";
 
-export default defineServiceRoutes(orders, {
+export const routes = defineRoutes({
   GET: {
-    member: "getOrder",
+    target: "orders.getOrder",
     request: http.input({
-      orderId: http.transform(normalizeOrderId, http.path("orderId")),
+      orderId: http.transform("orders.normalizeId", http.path("orderId")),
     }),
   },
-  HEAD: "getOrder",
-  PUT: "updateOrder",
-  PATCH: "updateOrder",
-  DELETE: { member: "deleteOrder", successStatus: 202 },
-  OPTIONS: "getOrder",
+  HEAD: "orders.getOrder",
+  PUT: "orders.updateOrder",
+  PATCH: "orders.updateOrder",
+  DELETE: { target: "orders.deleteOrder", successStatus: 202 },
+  OPTIONS: "orders.getOrder",
 });
 ```
 
@@ -267,23 +300,90 @@ export default defineServiceRoutes(orders, {
 ### Mount an HTTP integration
 
 ```ts title="src/routes/orders/export/route.ts"
-/**
- * Accepts an order export through the public orders service and returns its durable
- * run receipt. The service owns the job descriptor; this route owns HTTP transport.
- */
-import { defineRoute } from "relkit/routes";
-import orders from "../../../services/orders/service.js";
+/** Starts an order export from a raw handler that lists the job it triggers, and answers 202 with the run. */
+import { defineRoutes } from "relkit/routes";
 
-export const POST = defineRoute({
-  id: "orders.export",
-  handler: async (request) => {
-    const input = (await request.json()) as { readonly orderIds: string[] };
-    const run = await orders.exportOrders.trigger(input);
-    return Response.json(run, { status: 202 });
+export const routes = defineRoutes({
+  POST: {
+    dependencies: { jobs: ["orders.exportOrders"] },
+    handler: async (request, relkit) => {
+      const input = (await request.json()) as { readonly since: string };
+      const run = await relkit.jobs.orders.exportOrders.trigger(input);
+      return Response.json(run, { status: 202 });
+    },
   },
 });
 ```
 
-It returns `202` with the started run. To call a function:
-`getRelkit().functions.orders.getOrder(...)` from `relkit`. It throws
+It returns `202` with the started run.
+
+### Call what the handler uses
+
+List it in `dependencies`. The clients come as the handler's second argument.
+
+```ts title="src/routes/orders/[orderId]/receipt/route.ts"
+/** Serves an order's plain-text receipt from a raw handler that lists the function it calls. */
+import { defineRoutes } from "relkit/routes";
+
+export const routes = defineRoutes({
+  GET: {
+    dependencies: { functions: ["orders.getOrder"] },
+    handler: async (request, relkit) => {
+      const orderId = new URL(request.url).pathname.split("/")[2] ?? "";
+      const order = await relkit.functions.orders.getOrder({ orderId });
+      return new Response(`Order ${order.orderId}: ${order.status}`);
+    },
+  },
+});
+```
+
+`GET /orders/o-1/receipt` answers `Order o-1: placed`.
+
+| `dependencies` names                          | Rule                                                   |
+| --------------------------------------------- | ------------------------------------------------------ |
+| A function, event, task or job                | Its service must list it.                              |
+| A cache, bucket, channel, agent, email or PDF | Any service's.                                         |
+| A service, such as `"orders"`                 | What that service lists.                               |
+| Constants, prompts                            | Not here. Import them from the service's `service.ts`. |
+
+Calls run as `system`, on the running app. No `dependencies`: the handler takes the request alone.
+`getRelkit()` still works; it throws
 [`RELKIT_APPLICATION_NOT_RUNNING`](https://relkit.dev/docs/errors/relkit-application-not-running) outside the app.
+
+## Add HTTP middleware
+
+### Define path-scoped policy
+
+```ts title="src/routes/middleware/order-auth.middleware.ts"
+/** Asks the orders service whether a request may reach /orders; a denial returns 401. */
+import { defineMiddleware } from "relkit/routes";
+
+export const orderAuth = defineMiddleware("/orders/*", {
+  dependencies: { functions: ["orders.authorizeOrder"] },
+  handler: async (context, next, relkit) => {
+    const result = await relkit.functions.orders.authorizeOrder({
+      authorization: context.req.header("authorization") ?? "",
+    });
+    if (!result.allowed) return context.json({ error: "unauthorized" }, 401);
+    await next();
+  },
+});
+```
+
+`dependencies` lists what the handler calls; its clients come on the third argument. Same names
+and rules as a [raw route](https://relkit.dev/docs/build/routes/raw-handlers#declare-dependencies). Calls run as
+`system`. Without `dependencies`, pass the handler alone: `defineMiddleware(path, handler)`.
+`getRelkit()` still works there; `getRelkit()` works only inside the running application.
+
+| Pattern            | Intended scope         |
+| ------------------ | ---------------------- |
+| `*`                | Global middleware      |
+| `/orders`          | The collection path    |
+| `/orders/:orderId` | A named path parameter |
+| `/orders/*`        | An Orders path subtree |
+
+| Handler gets | Holds                                                                                   |
+| ------------ | --------------------------------------------------------------------------------------- |
+| `context`    | The Hono context.                                                                       |
+| `next`       | Runs the next step.                                                                     |
+| `relkit`     | `signal`, `env`, `auth`, `log`, `time`, and a client per `dependencies` name. No input. |

@@ -1,0 +1,19 @@
+/** Codes `relkit check` reports for the dependency lists of functions, tasks and event functions. */
+import type { DiagnosticCodeEntry } from "./codes.types.js";
+
+export const dependencyCodes = [
+  {
+    code: "RELKIT_DEPENDENCY_PRIVATE",
+    title: "A dependency is internal to another service",
+    happened:
+      "A function, task or event function lists a name of another service that the service does not list, such as `orders.priceOrder` when `orders` lists only `orders.createOrder`. A service shares only the functions, events, tasks and jobs it lists. Its caches, buckets, channels, agents, emails, PDFs, constants and prompts stay inside it, named one by one or as a whole service.",
+    fix: "Add the name to the other service's list in its `service.ts`, at the line the message gives, or call a function that service lists.",
+  },
+  {
+    code: "RELKIT_DEPENDENCY_CYCLE",
+    title: "Functions call each other in a cycle",
+    happened:
+      "A function reaches itself through the functions it lists by name, such as `orders.ping` listing `orders.pong` and `orders.pong` listing `orders.ping`, or a function listing itself. A whole-service entry counts as a call to every function it gives. The message shows the shortest path. It is always an error.",
+    fix: "Move the shared work into a function both call, or leave one call out. Where a whole-service entry is on the path, name the functions one by one and leave one call out.",
+  },
+] as const satisfies readonly DiagnosticCodeEntry[];

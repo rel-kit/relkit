@@ -1,3 +1,5 @@
+import type { DependencyNameValidation } from "../functions/dependency-names.types.js";
+import type { DeclaredError, ResolvedErrors } from "../functions/reference-names.types.js";
 import type { ErrorDescriptorAny } from "../functions/index.js";
 import type { StandardSchemaV1 } from "../schema/index.js";
 import { Effect, Result, Schema } from "effect";
@@ -33,7 +35,7 @@ export const defineTaskEffect = Effect.fn("Jobs.defineTask")(
     const InputSchema extends StandardSchemaV1,
     const OutputSchema extends StandardSchemaV1,
     const Dependencies extends TaskDependencies = {},
-    const Errors extends readonly ErrorDescriptorAny[] = readonly [],
+    const Errors extends readonly DeclaredError[] = readonly [],
     const ProgressSchema extends StandardSchemaV1 | undefined = undefined,
     const Streams extends TaskStreamSchemas = {},
     const Execution extends TaskExecution = TaskExecution,
@@ -62,7 +64,7 @@ export const defineTaskEffect = Effect.fn("Jobs.defineTask")(
               InputSchema,
               OutputSchema,
               Dependencies,
-              Errors,
+              ResolvedErrors<Errors>,
               ProgressSchema,
               Streams,
               TaskForm<Execution>
@@ -94,7 +96,7 @@ export function defineTask<
   const InputSchema extends StandardSchemaV1,
   const OutputSchema extends StandardSchemaV1,
   const Dependencies extends TaskDependencies = {},
-  const Errors extends readonly ErrorDescriptorAny[] = readonly [],
+  const Errors extends readonly DeclaredError[] = readonly [],
   const ProgressSchema extends StandardSchemaV1 | undefined = undefined,
   const Streams extends TaskStreamSchemas = {},
   const Execution extends TaskExecution = TaskExecution,
@@ -109,14 +111,15 @@ export function defineTask<
     ProgressSchema,
     Streams,
     Execution
-  >,
+  > &
+    DependencyNameValidation<NoInfer<Dependencies>>,
 ): TaskDescriptor<
   Id,
   Version,
   InputSchema,
   OutputSchema,
   Dependencies,
-  Errors,
+  ResolvedErrors<Errors>,
   ProgressSchema,
   Streams,
   TaskForm<Execution>

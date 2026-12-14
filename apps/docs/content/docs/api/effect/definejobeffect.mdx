@@ -15,11 +15,11 @@ Import from `relkit/effect`. The [subpath index](/docs/api/effect) lists the oth
 ```ts
 declare const defineJobEffect: <
   const Name extends string,
-  const Task extends TaskDescriptorAny,
+  const Task extends TaskDescriptorAny | TaskName,
   const Id extends string = Name,
 >(
   options: DefineJobOptions<Name, Task, Id>,
-) => Effect<JobDescriptor<Name, Id, Task>, JobDefinitionFailure, never>;
+) => Effect<JobDescriptor<Name, Id, JobTask<Task>>, JobDefinitionFailure, never>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/effect.ts#L26)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/effect.ts#L27)

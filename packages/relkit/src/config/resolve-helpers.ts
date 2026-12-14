@@ -4,7 +4,7 @@ import type { EnvIssue, EnvSource, ResolveEnvOptions } from "./resolve.types.js"
 /** Check the declaration shape before reading field callbacks.
  * @param value - Candidate declaration.
  * @returns A stable message or undefined when valid.
- * @example definitionIssue(defineEnv({ MODE: env.string() }));
+ * @example definitionIssue(defineEnv({ MODE: envVar.string() }));
  */
 export function definitionIssue(value: unknown): string | undefined {
   if (!isRecord(value) || value.kind !== "env-definition" || !isRecord(value.shape)) {
@@ -49,7 +49,7 @@ export function optionsIssue(options: ResolveEnvOptions): string | undefined {
  * @param values - Mutable result accumulator.
  * @param issues - Mutable ordered issue accumulator.
  * @returns Nothing; updates the provided accumulators.
- * @example resolveField("MODE", env.string(), { MODE: "test" }, "test", values, issues);
+ * @example resolveField("MODE", envVar.string(), { MODE: "test" }, "test", values, issues);
  */
 export function resolveField(
   name: string,

@@ -3,16 +3,10 @@
 import { toJsonSchema } from "@langchain/core/utils/json_schema";
 import type { JsonValue } from "relkit/contracts";
 import { Effect, Metric } from "effect";
-import { observeAgent } from "relkit/agents/agent-telemetry";
-import type {
-  ClientSchemaMetadata,
-  ClientTypeField,
-} from "relkit/agents/client-contract-schema.types";
+import { observeAgent } from "relkit/agents/adapter";
+import type { ClientSchemaMetadata, ClientTypeField } from "relkit/agents/adapter";
 
-export type {
-  ClientSchemaMetadata,
-  ClientTypeField,
-} from "relkit/agents/client-contract-schema.types";
+export type { ClientSchemaMetadata, ClientTypeField } from "relkit/agents/adapter";
 
 /** Marker for a schema that cannot be represented in the client contract. */
 export const dynamicClientSchema = Object.freeze({ kind: "dynamic" as const });

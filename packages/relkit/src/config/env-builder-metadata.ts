@@ -26,7 +26,7 @@ export function metadata(
  * @param value - Existing metadata.
  * @param changes - Fields to replace.
  * @returns Frozen copy of the metadata.
- * @example updateMetadata(env.string().metadata, { optional: true });
+ * @example updateMetadata(envVar.string().metadata, { optional: true });
  */
 export function updateMetadata(value: EnvMetadata, changes: Record<string, unknown>): EnvMetadata {
   return freezeMetadata({ ...value, ...changes } as EnvMetadata);

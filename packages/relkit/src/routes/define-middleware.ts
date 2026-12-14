@@ -1,9 +1,13 @@
 import { createDescriptorBase, deepFreeze, isDescriptor } from "../contracts/index.js";
 import { Effect } from "effect";
 import type { StandardSchemaV1 } from "../schema/index.js";
+import type { DependencyNameValidation } from "../functions/dependency-names.types.js";
+import type { DeclaredClientList } from "./declared-clients.types.js";
+import { declaredClientList } from "./declared-clients.js";
 import type {
   MiddlewareDescriptor,
   MiddlewareHandler,
+  MiddlewareOptions,
   MiddlewareServices,
   ProvidedData,
   TypedMiddlewareOptions,
@@ -22,10 +26,12 @@ export type {
   MiddlewareContext,
   MiddlewareDescriptor,
   MiddlewareHandler,
+  MiddlewareOptions,
   MiddlewareServices,
   ProvidedData,
   TypedMiddlewareOptions,
 } from "./define-middleware.types.js";
+export type { DeclaredClientList, DeclaredClients } from "./declared-clients.types.js";
 
 /** Defines path-scoped middleware through a typed Effect.
  * @param path - Absolute pattern or wildcard.
@@ -36,7 +42,7 @@ export type {
 export const defineMiddlewareEffect = Effect.fn("routes.middleware.define")(
   (
     path: string,
-    definition: MiddlewareHandler | TypedMiddlewareOptions<StandardSchemaV1>,
+    definition: MiddlewareHandler | MiddlewareDefinition,
   ): Effect.Effect<MiddlewareDescriptor<string, any>, RouteOperationError> =>
     measureRoute(
       "middleware.define",
@@ -48,17 +54,21 @@ export const defineMiddlewareEffect = Effect.fn("routes.middleware.define")(
         const normalizedPath = yield* routeAttempt("middleware.define", () => {
           if (typeof handler !== "function")
             throw new RouteInputError("Middleware handler must be a function");
-          if (typed !== undefined && !isSchema(typed.provides))
+          if (typed !== undefined && !validProvides(typed))
             throw new RouteInputError("Middleware provides must be a Standard Schema");
           return middlewarePath(path);
         });
+        const dependencies = yield* routeAttempt("middleware.define", () =>
+          typed?.dependencies === undefined ? undefined : declaredClientList(typed.dependencies),
+        );
         const id = yield* routeIdentity("middleware.define");
         return yield* routeAttempt("middleware.define", () =>
           deepFreeze({
             ...createDescriptorBase("middleware", id),
             path: normalizedPath,
             handler,
-            ...(typed === undefined ? {} : { provides: typed.provides }),
+            ...(typed?.provides === undefined ? {} : { provides: typed.provides }),
+            ...(dependencies === undefined ? {} : { dependencies }),
           }),
         );
       }),
@@ -72,7 +82,7 @@ export const defineMiddlewareEffect = Effect.fn("routes.middleware.define")(
  * ```ts
  * import { defineMiddleware } from "relkit/routes"
  *
- * export default defineMiddleware("/orders/*", async (context, next) => {
+ * export const orderAuth = defineMiddleware("/orders/*", async (context, next) => {
  *   if (context.req.header("authorization") === undefined) {
  *     return context.json({ error: "unauthorized" }, 401)
  *   }
@@ -101,11 +111,40 @@ export function defineMiddleware<const Schema extends StandardSchemaV1>(
   path: string,
   options: TypedMiddlewareOptions<Schema>,
 ): MiddlewareDescriptor<string, ProvidedData<Schema>>;
+/** Defines middleware whose handler receives the clients it declares in `dependencies`, as names,
+ * bound to the running application and calling as `system` (design D9).
+ * @param path - Absolute pattern or wildcard.
+ * @param options - `dependencies`, an optional `provides` schema and the handler.
+ * @returns Frozen descriptor carrying the provided data type.
+ * @throws TypeError for an invalid path, handler, schema or list.
+ * @example defineMiddleware("/orders/*", { dependencies: { functions: ["orders.authorizeOrder"] }, handler });
+ */
+export function defineMiddleware<
+  const Dependencies extends DeclaredClientList,
+  const Schema extends StandardSchemaV1 | undefined = undefined,
+>(
+  path: string,
+  options: MiddlewareOptions<Schema, Dependencies> &
+    DependencyNameValidation<NoInfer<Dependencies>>,
+): MiddlewareDescriptor<string, Schema extends StandardSchemaV1 ? ProvidedData<Schema> : never>;
 export function defineMiddleware(
   path: string,
-  definition: MiddlewareHandler | TypedMiddlewareOptions<StandardSchemaV1>,
+  definition: MiddlewareHandler | MiddlewareDefinition,
 ): MiddlewareDescriptor<string, any> {
   return runRouteSync(defineMiddlewareEffect(path, definition));
+}
+
+/** Any options form: `provides`, `dependencies` or both, with the handler. */
+type MiddlewareDefinition = {
+  readonly provides?: StandardSchemaV1;
+  readonly dependencies?: DeclaredClientList;
+  readonly handler: MiddlewareHandler<any, any>;
+};
+
+/** Whether the options give a valid `provides`: a schema, or none beside `dependencies`. */
+function validProvides(options: MiddlewareDefinition): boolean {
+  if (options.provides === undefined) return options.dependencies !== undefined;
+  return isSchema(options.provides);
 }
 
 function isSchema(value: unknown): value is StandardSchemaV1 {

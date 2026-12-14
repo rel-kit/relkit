@@ -19,7 +19,7 @@ export type {
  * @param definition - Value-free field declaration.
  * @param options - Environment name and explicit source.
  * @returns Effect with immutable values or ConfigValidationError or EnvResolutionError.
- * @example Effect.runSync(resolveEnvEffect(defineEnv({ MODE: env.string() }), { environment: "test", source: { MODE: "ready" } }));
+ * @example Effect.runSync(resolveEnvEffect(defineEnv({ MODE: envVar.string() }), { environment: "test", source: { MODE: "ready" } }));
  */
 export function resolveEnvEffect<S extends EnvShape>(
   definition: EnvDefinition<S>,
@@ -57,7 +57,7 @@ export function resolveEnvEffect<S extends EnvShape>(
  * @param options - Environment name and explicit source.
  * @returns Immutable inferred values.
  * @throws TypeError for invalid inputs; EnvResolutionError for field issues.
- * @example resolveEnv(defineEnv({ MODE: env.string() }), { environment: "test", source: { MODE: "ready" } });
+ * @example resolveEnv(defineEnv({ MODE: envVar.string() }), { environment: "test", source: { MODE: "ready" } });
  */
 export function resolveEnv<S extends EnvShape>(
   definition: EnvDefinition<S>,
@@ -69,7 +69,7 @@ export function resolveEnv<S extends EnvShape>(
 /** Project sorted, JSON-safe metadata without source values.
  * @param definition - Value-free field declaration.
  * @returns Effect with frozen metadata or ConfigValidationError.
- * @example Effect.runSync(projectEnvEffect(defineEnv({ MODE: env.string() })));
+ * @example Effect.runSync(projectEnvEffect(defineEnv({ MODE: envVar.string() })));
  */
 export function projectEnvEffect<S extends EnvShape>(
   definition: EnvDefinition<S>,
@@ -92,7 +92,7 @@ export function projectEnvEffect<S extends EnvShape>(
  * @param definition - Value-free field declaration.
  * @returns Frozen, sorted metadata.
  * @throws TypeError for a malformed definition.
- * @example projectEnv(defineEnv({ MODE: env.string() }));
+ * @example projectEnv(defineEnv({ MODE: envVar.string() }));
  */
 export function projectEnv<S extends EnvShape>(
   definition: EnvDefinition<S>,

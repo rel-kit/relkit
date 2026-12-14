@@ -1,4 +1,3 @@
 import { defineService } from "relkit";
-import sendReceipt from "./functions/send-receipt.function.js";
 
-export default defineService({ functions: { sendReceipt } });
+export const receipts = defineService({ functions: ["receipts.send"] });

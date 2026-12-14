@@ -1,11 +1,11 @@
-export default defineAgent({
-  id: "orders.support",
+export const support = defineAgent({
+  id: "support",
   runtime: aiSdk(),
-  model: "default",
+  connection: "default",
   input: z.object({ message: z.string().min(1) }),
   output: z.object({ answer: z.string() }),
   instructions: "Help with refunds. Refund an order only when the customer asks for it.",
-  tools: [refundOrder],
+  tools: ["orders.refund"],
 
   state: "default",
   client: { public: true },

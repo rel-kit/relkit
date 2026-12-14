@@ -2,12 +2,15 @@
 import { expect, test } from "bun:test";
 import { invokeFunction, type InvocationCompletion, type InvocationContext } from "relkit/engine";
 import { bindDescriptorIdentity } from "relkit/invocation";
-import createOrder from "../../../examples/commerce/src/services/orders/functions/create-order.function.ts";
-import getOrder from "../../../examples/commerce/src/services/orders/functions/get-order.function.ts";
+import { createOrder } from "../../../examples/commerce/src/services/orders/functions/create-order.function.ts";
+import { getOrder } from "../../../examples/commerce/src/services/orders/functions/get-order.function.ts";
+import { notFound } from "../../../examples/commerce/src/services/orders/errors/order-not-found.error.ts";
 import { s } from "relkit/schema";
 
-bindDescriptorIdentity(createOrder, "orders.create-order");
-bindDescriptorIdentity(getOrder, "orders.get-order");
+bindDescriptorIdentity(createOrder, "orders.createOrder");
+bindDescriptorIdentity(getOrder, "orders.getOrder");
+// getOrder lists its error by name, which resolves once the error is bound, as the manifest does.
+bindDescriptorIdentity(notFound, "orders.not-found");
 
 const orderInput = {
   orderId: "order-1",
@@ -22,8 +25,9 @@ test("invokes cache clients and applies function limits", async () => {
   const result = await invokeFunction(createOrder, orderInput, {
     now: () => startTime,
     clients: {
+      // A dependency listed by name takes its client under that name.
       cache: {
-        prices: { getOrSet: async () => 1_000 },
+        "orders.prices": { getOrSet: async () => 1_000 },
       },
     },
     hooks: {

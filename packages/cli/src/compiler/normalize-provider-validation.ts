@@ -8,6 +8,7 @@ import {
   type NormalizedDescriptor,
   type NormalizationWork,
 } from "./normalize-types.js";
+import { connectionRequired, entryNames } from "./normalize-stores.js";
 import { isRecord } from "./normalize-utils.js";
 
 /**
@@ -102,6 +103,15 @@ export const validateProviderProfileEffect = Effect.fn("Compiler.validateProvide
       typeof requested === "string" ? requested : undefined,
     );
     if (selected !== undefined && profiles.get(selected)?.includes(capability)) return;
+    if (requested === undefined && entryNames(application, capability).length > 1) {
+      add(
+        work,
+        descriptor,
+        NORMALIZE_CODES.connectionRequired,
+        connectionRequired(descriptor, application, capability),
+      );
+      return;
+    }
     add(
       work,
       descriptor,

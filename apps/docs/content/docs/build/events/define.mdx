@@ -21,8 +21,8 @@ Needs: an app from the [Quickstart](/docs/learn/create-an-app) with an `orders` 
 bun run relkit add event order-created --service orders
 ```
 
-Creates `src/services/orders/events/order-created.event.ts`: ID `orders.order-created-event`,
-version 1, a string `value`. Exposed through the service.
+Creates `src/services/orders/events/order-created.event.ts`: `export const orderCreated`, name
+`orders.orderCreated`, version 1, a string `value`. Exposed through the service.
 
 | Flag           | Does                                                                    |
 | -------------- | ----------------------------------------------------------------------- |
@@ -44,17 +44,17 @@ Use `defineEvent`. Replace the scaffolded data:
   /_snippets/source/apps/docs/examples/events/order-created.event.ts
 </include>
 
-| Option    | Does                                          |
-| --------- | --------------------------------------------- |
-| `id`      | Unique name. Publishers and consumers use it. |
-| `input`   | Schema of the data the event carries.         |
-| `version` | Optional. Default `1`.                        |
+| Option    | Does                                                                                  |
+| --------- | ------------------------------------------------------------------------------------- |
+| `id`      | One word. The service adds itself: `orders.created`. Publishers and consumers use it. |
+| `input`   | Schema of the data the event carries.                                                 |
+| `version` | Optional. Default `1`.                                                                |
 
 ## 3. Mark sensitive fields [#mark-sensitive-fields]
 
 ```ts illustrative="true" title="src/services/orders/events/order-created.event.ts"
-export default defineEvent({
-  id: "orders.created",
+export const created = defineEvent({
+  id: "created",
   input: z.object({ orderId: z.string(), cardNumber: z.string(), customer: customerSchema }),
   sensitiveFields: ["cardNumber", "customer.email"],
 });
@@ -77,8 +77,8 @@ Traces, the Inspector and telemetry exporters show `[REDACTED]` for those fields
   /_snippets/source/apps/docs/examples/events/create-order.function--publish.ts
 </include>
 
-The key in `dependencies.events` gives `context.events.orderCreated`. Only declared events are
-there. The data must match `input`. A `defineEventFunction` publishes the same way.
+`"orders.created"` in `dependencies.events` gives `context.events.orders.created`. Only listed
+events are there. The data must match `input`. A `defineEventFunction` publishes the same way.
 
 ```sh title="Terminal"
 bun run check

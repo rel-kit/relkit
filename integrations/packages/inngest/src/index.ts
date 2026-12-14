@@ -63,8 +63,8 @@ export const inngestIntegration = integration;
 /** @experimental */
 export const inngestConnectionContract = connectionContract;
 
-/** The variables an entry of `providers` reads for the fields no option gives, with no key
- * prefix. `INNGEST_BASE_URL` is required. @experimental */
+/** The variables an entry of `providers` reads for the fields no option gives: `<KEY>_<NAME>`,
+ * then `<NAME>`, and the entry `default` `<NAME>` only. `INNGEST_BASE_URL` is required. @experimental */
 export const inngestVariables = {
   baseUrl: { name: "INNGEST_BASE_URL", type: "string" },
   eventKey: { name: "INNGEST_EVENT_KEY", type: "secret-string" },

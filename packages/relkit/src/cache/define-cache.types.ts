@@ -36,7 +36,7 @@ export interface DefineCacheOptions<
   ValueSchema extends StandardSchemaV1,
 > extends DescriptorMetadata {
   /** Stable, unique name of the cache. */
-  readonly id: Id;
+  readonly id?: Id;
   /** The \`cache\` entry that serves this feature: the entry \`default\`, or the only one, when
    * omitted. */
   readonly connection?: ConnectionName<"cache">;

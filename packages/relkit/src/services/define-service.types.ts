@@ -118,6 +118,64 @@ export interface DefineServiceOptions<
   readonly jobs?: Jobs;
 }
 
+/** The names of one kind, or any string before `relkit check` first writes the registry. */
+type NameOf<Registry> = [keyof Registry] extends [never] ? string : Extract<keyof Registry, string>;
+
+/** The word of a name: `"orders.exportOrders"` gives `"exportOrders"`. */
+type WordOf<Name extends string> = Name extends `${string}.${infer Rest}` ? WordOf<Rest> : Name;
+
+/** The descriptors a list names, keyed by word, as a map would key them. */
+type Listed<Names extends readonly string[], Registry, Member> = {
+  readonly [Name in Names[number] as WordOf<Name>]: Name extends keyof Registry
+    ? Extract<Registry[Name], Member>
+    : never;
+};
+
+/** Options of a service whose members are name lists (design D7).
+ * @example const options: DefineServiceListOptions<"orders"> = { functions: ["orders.createOrder"] };
+ */
+export interface DefineServiceListOptions<
+  Id extends string,
+  Functions extends readonly NameOf<Relkit.Names.Functions>[] = readonly [],
+  Events extends readonly NameOf<Relkit.Names.Events>[] = readonly [],
+  Tasks extends readonly NameOf<Relkit.Names.Tasks>[] = readonly [],
+  Jobs extends readonly NameOf<Relkit.Names.Jobs>[] = readonly [],
+> extends DescriptorMetadata {
+  /** Name of the service; inferred from its directory, and must equal it when set. */
+  readonly id?: Id;
+  /** The functions routes and other services may use, by name. */
+  readonly functions?: Functions;
+  /** The events the service makes public, by name. */
+  readonly events?: Events;
+  /** The tasks the service makes public, by name. */
+  readonly tasks?: Tasks;
+  /** The jobs the service makes public, by name. */
+  readonly jobs?: Jobs;
+}
+
+/** A service whose members are name lists: it carries the lists and exposes no members, and its
+ * type records the listed descriptors by word for the runtime handle.
+ * @example type Orders = ListServiceDescriptor<"orders", readonly ["orders.createOrder"]>;
+ */
+export type ListServiceDescriptor<
+  Id extends string,
+  Functions extends readonly string[] = readonly [],
+  Events extends readonly string[] = readonly [],
+  Tasks extends readonly string[] = readonly [],
+  Jobs extends readonly string[] = readonly [],
+> = DescriptorBase<"service", Id> & {
+  readonly functions?: Functions;
+  readonly events?: Events;
+  readonly tasks?: Tasks;
+  readonly jobs?: Jobs;
+  readonly [serviceTypes]: {
+    readonly functions: Listed<Functions, Relkit.Names.Functions, FunctionRefAny>;
+    readonly events: Listed<Events, Relkit.Names.Events, EventDescriptorAny>;
+    readonly tasks: Listed<Tasks, Relkit.Names.Tasks, TaskDescriptorAny>;
+    readonly jobs: Listed<Jobs, Relkit.Names.Jobs, JobDescriptorAny>;
+  };
+};
+
 /** Generic synchronous service factory preserving member inference.
  * @param options - Service metadata and named members.
  * @returns A frozen identity-preserving descriptor.
@@ -125,6 +183,16 @@ export interface DefineServiceOptions<
  * @example const orders = defineService({ id: "orders", functions: { lookup } });
  */
 export interface DefineService {
+  /** A service whose members are name lists; it exposes no members of its own. */
+  <
+    const Id extends string,
+    const Functions extends readonly NameOf<Relkit.Names.Functions>[] = readonly [],
+    const Events extends readonly NameOf<Relkit.Names.Events>[] = readonly [],
+    const Tasks extends readonly NameOf<Relkit.Names.Tasks>[] = readonly [],
+    const Jobs extends readonly NameOf<Relkit.Names.Jobs>[] = readonly [],
+  >(
+    options: DefineServiceListOptions<Id, Functions, Events, Tasks, Jobs>,
+  ): ListServiceDescriptor<Id, Functions, Events, Tasks, Jobs>;
   <
     const Id extends string,
     const Functions extends ServiceFunctionMap = Readonly<Record<never, never>>,

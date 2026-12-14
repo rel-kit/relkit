@@ -1,5 +1,5 @@
 POST: {
-  member: "createOrder",
+  target: "orders.createOrder",
   request: http.input({
     orderId: http.header("idempotency-key"),
     customerEmail: http.header("x-customer-email"),

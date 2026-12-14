@@ -21,9 +21,14 @@ test("check emits activatable success and portable structured diagnostics on fai
   expect(await readFile(join(valid.generatedDirectory, "event-registry.d.ts"), "utf8")).toContain(
     "interface EventRegistry",
   );
-  expect(JSON.parse(await readFile(join(valid.generatedDirectory, "diagnostics.json")))).toEqual(
-    [],
-  );
+  // valid-minimal keeps the 1.x default exports, so it passes with their deprecation warnings only.
+  const written = JSON.parse(
+    await readFile(join(valid.generatedDirectory, "diagnostics.json"), "utf8"),
+  ) as readonly { readonly code: string; readonly severity: string }[];
+  expect(written.map(({ code, severity }) => [code, severity])).toEqual([
+    ["RELKIT_EXPORT_DEFAULT", "warning"],
+    ["RELKIT_EXPORT_DEFAULT", "warning"],
+  ]);
 
   const stdout: string[] = [];
   expect(
@@ -32,7 +37,8 @@ test("check emits activatable success and portable structured diagnostics on fai
       installSignalHandlers: false,
     }),
   ).toBe(0);
-  expect(stdout).toEqual([`Checked ${validRoot}`]);
+  expect(stdout).toHaveLength(1);
+  expect(stdout[0]).toEndWith(`Checked ${validRoot}`);
 
   const invalidRoot = await copyProject("tests/compiler/fixtures/error-duplicate-id");
   const invalid = await checkProject({ projectRoot: invalidRoot });

@@ -1,0 +1,61 @@
+{
+  "ids": [
+    {
+      "kind": "function",
+      "id": "echo.echo"
+    },
+    {
+      "kind": "function",
+      "id": "hello.hello"
+    },
+    {
+      "kind": "function",
+      "id": "orders.create-order"
+    },
+    {
+      "kind": "function",
+      "id": "orders.price-order"
+    },
+    {
+      "kind": "service",
+      "id": "echo"
+    },
+    {
+      "kind": "service",
+      "id": "hello"
+    },
+    {
+      "kind": "service",
+      "id": "orders"
+    }
+  ],
+  "features": [],
+  "routes": [
+    {
+      "route": "route.get.hello",
+      "selector": "GET /hello",
+      "target": "hello.hello"
+    },
+    {
+      "route": "route.post.echo",
+      "selector": "POST /echo",
+      "target": "echo.echo"
+    },
+    {
+      "route": "route.post.orders",
+      "selector": "POST /orders",
+      "target": "orders.create-order"
+    }
+  ],
+  "openapi": [
+    "GET /hello route.get.hello",
+    "POST /echo route.post.echo",
+    "POST /orders route.post.orders"
+  ],
+  "clientNames": [],
+  "jobs": [],
+  "entries": [],
+  "channelEvents": [],
+  "schedules": [],
+  "resolved": []
+}

@@ -7,6 +7,7 @@ import { requestedProviderProfile, selectedProviderProfile } from "./normalize-g
 import type { NormalizedDescriptor, NormalizationWork } from "./normalize-types.js";
 import { isRecord, refId } from "./normalize-utils.js";
 import { graphIdForDescriptor, graphIdForReference } from "./normalize-graph-id.js";
+import { listedEntries, listOwnerId } from "./dependency-lists.js";
 
 const dependencyEdges: Readonly<Record<string, string>> = {
   functions: "calls-function",
@@ -112,6 +113,16 @@ export function addDependencyEdges(
   work: NormalizationWork,
 ): void {
   if (!isRecord(dependencies)) return;
+  const listed = listedEntries(dependencies, work, listOwnerId(descriptor));
+  if (listed !== undefined) {
+    for (const { kind: list, targets } of listed) {
+      const kind = descriptor.kind === "task" ? taskDependencyEdge(list) : dependencyEdges[list];
+      if (kind === undefined) continue;
+      for (const target of targets)
+        add(kind, graphIdForDescriptor(descriptor), graphIdForDescriptor(target));
+    }
+    return;
+  }
   for (const [name, refs] of Object.entries(dependencies)) {
     const kind = descriptor.kind === "task" ? taskDependencyEdge(name) : dependencyEdges[name];
     if (kind === undefined || !isRecord(refs)) continue;

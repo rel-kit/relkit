@@ -19,14 +19,23 @@ Use `invokeFunction` for input and output validation, declared errors, nested in
 /** Checks orders.function through the supported public RelKit APIs. */
 import { expect, test } from "bun:test";
 import { invokeFunction } from "@relkit/testing";
-import orders from "@app/services/orders/service.js";
+import { createOrder } from "@app/services/orders/functions/create-order.function.js";
+import { priceOrder } from "@app/services/orders/functions/price-order.function.js";
 
 test("createOrder invokes pricing", async () => {
-  const result = await invokeFunction(orders.createOrder, {
-    orderId: "order-1",
-    sku: "book",
-    quantity: 3,
-  });
+  const result = await invokeFunction(
+    createOrder,
+    { orderId: "order-1", sku: "book", quantity: 3 },
+    {
+      clients: {
+        functions: {
+          orders: {
+            priceOrder: (input: { quantity: number }) => invokeFunction(priceOrder, input),
+          },
+        },
+      },
+    },
+  );
 
   expect(result).toEqual({ orderId: "order-1", sku: "book", totalCents: 300 });
 });
@@ -50,6 +59,25 @@ import { expect, test } from "vitest";
 npx vitest run tests/unit/orders.function.test.ts
 ```
 
+#### Pass fake clients
+
+Pass a fake for each client the function lists, by kind, service and name:
+
+```ts title="tests/unit/get-price.function.test.ts"
+const prices = { get: async ({ sku }: { sku: string }) => (sku === "tea" ? 700 : undefined) };
+const price = await invokeFunction(
+  getPrice,
+  { sku: "tea" },
+  { clients: { cache: { orders: { prices } } } },
+);
+```
+
+`cache: ["orders.prices"]` in `dependencies` takes `{ cache: { orders: { prices } } }` in `clients`.
+
+A listed client the test did not pass fails with
+[`RELKIT_DEPENDENCY_NOT_CONFIGURED`](https://relkit.dev/docs/errors/relkit-dependency-not-configured), naming it:
+`cache.orders.prices`. No manifest needed: the fake serves the name.
+
 ### Test the application boundary
 
 Use `createTestApplication` for discovered routes, mapped input, function invocation, and provider wiring.
@@ -59,7 +87,7 @@ import { afterAll, expect, test } from "bun:test";
 import { createTestApplication } from "@relkit/testing";
 import config from "../../relkit.config.js";
 
-const testApp = await createTestApplication(config, { resourceProviders: "fake" });
+const testApp = await createTestApplication(config, { fakes: "all" });
 
 test("POST /orders", async () => {
   const response = await testApp.http.request("/orders", {
@@ -89,11 +117,33 @@ const { id } = await response.json();
 
 The type is not checked: assert with `expect`. Failed requests return `TestProblemResponse`.
 
-### Replace provider profiles explicitly
+### Fake every entry
 
-Every capability and profile the graph needs gets a replacement: `createTestCacheFake`,
-`createTestBucketFake`, or the test utilities for events, jobs and agents. Full shape:
-[commerce HTTP test](https://github.com/rel-kit/relkit/blob/main/examples/commerce/tests/http.test.ts).
+```ts title="tests/integration/orders.e2e.test.ts"
+const testApp = await createTestApplication(config, {
+  projectRoot: resolve(import.meta.dir, "../.."),
+  fakes: "all",
+});
+```
+
+Replace one entry with `replace`, keyed as `defineApp` is. Under `providers`, add the category:
+
+```ts title="tests/integration/orders.route.test.ts"
+const app = await createTestApplication(config, {
+  fakes: "all",
+  replace: { storage: { assets: createTestBucketFake() } },
+});
+const marketing = app.fakes.providers.email.marketing;
+```
+
+| Option         | Does                                                                                                      |
+| -------------- | --------------------------------------------------------------------------------------------------------- |
+| `fakes: "all"` | Every entry gets its fake: storage, cache, events, jobs, channels, agent state.                           |
+| `replace`      | Your fake for one entry: `{ cache: { default: fake } }`, `{ providers: { email: { marketing: fake } } }`. |
+
+Read each fake at `app.fakes.<key>.<entry>`, such as `app.fakes.storage.assets`. Fakes:
+`createTestCacheFake`, `createTestBucketFake`, and the test utilities for events, jobs and agents.
+Full shape: [commerce HTTP test](https://github.com/rel-kit/relkit/blob/main/examples/commerce/tests/http.test.ts).
 
 ## Test jobs
 
@@ -105,7 +155,7 @@ Needs: `@relkit/testing` as a dev dependency. Every template has it; else
 ### Test a function that triggers a job
 
 `invokeFunction` runs one function, with input and output checks, and no server. Put a stand-in
-under `clients.jobs`, keyed by the dependency name:
+under `clients.jobs`, by service and name, as the function lists it:
 
 ```ts title="apps/docs/examples/jobs/queue-receipt.function.test.ts"
 test("triggers the job once with the function's input", async () => {
@@ -119,7 +169,7 @@ test("triggers the job once with the function's input", async () => {
   const result = await invokeFunction(
     queueReceipt,
     { orderId: "order-1", receiptKey: "receipt-1" },
-    { clients: { jobs: { sendReceipt } } },
+    { clients: { jobs: { receipts: { sendReceipt } } } },
   );
   expect(result).toEqual({ accepted: true, runId: "run-1" });
   expect(triggered).toEqual([{ orderId: "order-1", receiptKey: "receipt-1" }]);

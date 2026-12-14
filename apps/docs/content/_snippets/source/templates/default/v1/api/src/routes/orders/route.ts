@@ -1,7 +1,6 @@
 /** Maps the HTTP endpoint to its owning service's public member. */
-import { defineServiceRoutes } from "relkit/routes";
-import orders from "@app/services/orders/service.js";
+import { defineRoutes } from "relkit/routes";
 
-export default defineServiceRoutes(orders, {
-  POST: { member: "createOrder", successStatus: 201 },
+export const routes = defineRoutes({
+  POST: { target: "orders.createOrder", successStatus: 201 },
 });

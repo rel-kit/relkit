@@ -105,6 +105,6 @@ async function assertSelectedProfiles(root: string) {
   );
   expect(full.profiles).not.toContainEqual({ capability: "cache", name: "sessions" });
   expect(
-    full.operations.find((operation) => operation.path.endsWith("example.cache.ts"))?.content,
+    full.operations.find((operation) => operation.path.endsWith("example-state.cache.ts"))?.content,
   ).toContain('connection: "shared"');
 }

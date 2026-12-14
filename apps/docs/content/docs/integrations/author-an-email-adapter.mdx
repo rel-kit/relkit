@@ -62,8 +62,9 @@ Check: a stub test per field, against a local HTTP server.
 
 ## 3. Give every variable an option [#variables]
 
-Each variable the adapter reads needs an option that takes an environment binding. Without one, two
-entries of the adapter read the same variable, so an app cannot declare both. Resend's:
+Each variable the adapter reads needs an option that takes an environment binding. For an option
+left out, an entry reads `<KEY>_<NAME>`, then `<NAME>`; the entry `default` reads `<NAME>` only.
+Resend's:
 
 <include
   source="integrations/packages/resend/src/resend.ts#variables"
@@ -73,9 +74,9 @@ entries of the adapter read the same variable, so an app cannot declare both. Re
   /_snippets/source/integrations/packages/resend/src/resend--variables.ts
 </include>
 
-A secret option takes `env.secret(...)` only, so no key lands in the graph.
+A secret option takes `envVar.secret(...)` only, so no key lands in the graph.
 
-Check: `providers: { email: myAdapter(), news: myAdapter({ apiKey: env.secret("NEWS_KEY") }) }`
+Check: `providers: { email: { default: myAdapter(), news: myAdapter({ apiKey: envVar.secret("NEWS_KEY") }) } }`
 starts, and each entry authenticates with its own key.
 
 ## 4. Declare capabilities [#capabilities]
@@ -133,7 +134,7 @@ import { myEmail } from "relkit-my-email";
 
 export default defineApp({
   env: defineEnv({}),
-  providers: { email: myEmail() },
+  providers: { email: { default: myEmail() } },
 });
 ```
 

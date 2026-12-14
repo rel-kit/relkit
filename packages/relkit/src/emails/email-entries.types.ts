@@ -43,19 +43,25 @@ type ProvidersOf<Application> = Application extends { readonly "~entries"?: infe
     : never
   : never;
 
+type EmailsOf<Entries> = {
+  readonly [Key in keyof Entries as [EntryOf<Entries[Key]>] extends [never] ? never : Key]: EntryOf<
+    Entries[Key]
+  >;
+};
+
+// The `email` category of the category form; a flat entry keyed `email` is an adapter, not one.
+type EmailCategoryOf<Providers> = Providers extends { readonly email: infer Entries }
+  ? Entries extends { readonly kind: string }
+    ? {}
+    : EmailsOf<Entries>
+  : {};
+
 /** The email entries of an application, from the type of its descriptor: each `providers` entry
- * whose adapter serves email, keyed by its name. The generated registry uses it.
+ * whose adapter serves email, keyed by its name, in the flat form or under `providers.email`. The
+ * generated registry uses it.
  * @example interface EmailEntries extends EmailEntriesOf<typeof app> {}
  * @experimental Emails are Labs and can change in any release.
  */
 export type EmailEntriesOf<Application> = [ProvidersOf<Application>] extends [never]
   ? {}
-  : {
-      readonly [
-        Key in keyof ProvidersOf<Application> as [EntryOf<ProvidersOf<Application>[Key]>] extends [
-          never,
-        ]
-          ? never
-          : Key
-      ]: EntryOf<ProvidersOf<Application>[Key]>;
-    };
+  : EmailsOf<ProvidersOf<Application>> & EmailCategoryOf<ProvidersOf<Application>>;

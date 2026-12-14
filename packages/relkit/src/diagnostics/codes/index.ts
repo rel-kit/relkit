@@ -7,6 +7,7 @@ import { checkRuleCodes } from "./check-rules.js";
 import { cliCodes } from "./cli.js";
 import { cliInvocationCodes } from "./cli-invocation.js";
 import { deprecatedCodes } from "./deprecated.js";
+import { dependencyCodes } from "./dependencies.js";
 import { dockerCodes } from "./docker.js";
 import { handleCodes } from "./handle.js";
 import { compilerCodes } from "./compiler.js";
@@ -19,6 +20,7 @@ import { jobsCodes } from "./jobs.js";
 import { launcherCodes } from "./launcher.js";
 import { mcpCodes } from "./mcp.js";
 import { migrateCodes } from "./migrate.js";
+import { renameCodes } from "./rename.js";
 import { runtimeCodes } from "./runtime.js";
 import { templateCodes } from "./templates.js";
 
@@ -37,6 +39,7 @@ export const DIAGNOSTIC_CODES: readonly DiagnosticCodeEntry[] = Object.freeze(
     ...compilerCodes,
     ...appConfigCodes,
     ...checkRuleCodes,
+    ...dependencyCodes,
     ...authCodes,
     ...runtimeCodes,
     ...handleCodes,
@@ -47,6 +50,7 @@ export const DIAGNOSTIC_CODES: readonly DiagnosticCodeEntry[] = Object.freeze(
     ...inspectorCodes,
     ...mcpCodes,
     ...migrateCodes,
+    ...renameCodes,
     ...templateCodes,
     ...emailCodes,
     ...pdfCodes,
@@ -65,6 +69,7 @@ export const RELKIT_NON_CODE_NAMES: ReadonlySet<string> = new Set([
   "RELKIT_CHECK_STAGE",
   "RELKIT_CLIENT_PULL_TOKEN",
   "RELKIT_DEFERRED_INTEGRITY_HASH",
+  "RELKIT_DEPRECATED_",
   "RELKIT_DESCRIPTOR",
   "RELKIT_DEV_LOGS",
   "RELKIT_DRAIN_TIMEOUT_MS",

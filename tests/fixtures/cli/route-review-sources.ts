@@ -4,15 +4,13 @@
 export const routeReviewFunction = `
 import { defineFunction } from "relkit/functions";
 import { s } from "relkit/schema";
-export default defineFunction({ id: "users.example", input: s.object({ value: s.string() }),
+export const example = defineFunction({ input: s.object({ value: s.string() }),
   output: s.object({ value: s.string() }), handler: async ({ value }) => ({ value }) });`;
 
-/** One public service boundary exposing the original native function descriptor. */
+/** One public service boundary listing the function by name. */
 export const routeReviewService = `
 import { defineService } from "relkit/services";
-import example from "./functions/example.function.js";
-export default defineService({ id: "users", functions: { example } });`;
+export const users = defineService({ functions: ["users.example"] });`;
 
-/** Native route imports retain the real grouped service path and the SDK request-mapping type. */
-export const routeReviewPrefix = `import service from "@app/services/users/service.js";
-import { defineServiceRoutes, http, type ServiceRouteOptions } from "relkit/routes";`;
+/** Route imports: the route map factory and the SDK request-mapping type. */
+export const routeReviewPrefix = `import { defineRoutes, http, type RouteMapOptions } from "relkit/routes";`;

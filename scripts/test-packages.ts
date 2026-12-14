@@ -29,10 +29,13 @@ export function packageTestFiles(repositoryRoot: string): string[] {
 export async function runPackageTests(environment: NodeJS.ProcessEnv = process.env): Promise<void> {
   const files = packageTestFiles(root);
   if (files.length === 0) throw new Error("No package tests were discovered.");
-  const importsVitest = await Promise.all(
-    files.map(async (file) =>
-      /from ["'](?:vitest|@effect\/vitest)["']/.test(await Bun.file(resolve(root, file)).text()),
-    ),
+  const sources = await Promise.all(files.map((file) => Bun.file(resolve(root, file)).text()));
+  const importsVitest = sources.map((source) =>
+    /from ["'](?:vitest|@effect\/vitest)["']/.test(source),
+  );
+  // `mock.module` replaces a module for the rest of the process, so such a file runs alone.
+  const mocksModules = new Set(
+    files.filter((_, index) => sources[index]?.includes("mock.module(")),
   );
   const vitestFiles = files.filter((_, index) => importsVitest[index]);
   const generatorVitestFiles = ownedFiles(vitestFiles, "packages/create-relkit/");
@@ -46,8 +49,9 @@ export async function runPackageTests(environment: NodeJS.ProcessEnv = process.e
   const compilerProbes = new Set(compilerProbeFiles);
   const otherNodeVitestFiles = nodeVitestFiles.filter((file) => !compilerProbes.has(file));
   const bunFiles = files.filter((_, index) => !importsVitest[index]);
-  const cliFiles = bunFiles.filter((file) => file.startsWith("packages/cli/"));
-  const otherFiles = bunFiles.filter((file) => !file.startsWith("packages/cli/"));
+  const sharedBunFiles = bunFiles.filter((file) => !mocksModules.has(file));
+  const cliFiles = sharedBunFiles.filter((file) => file.startsWith("packages/cli/"));
+  const otherFiles = sharedBunFiles.filter((file) => !file.startsWith("packages/cli/"));
   console.log(
     `Running ${vitestFiles.length} Vitest (${nativeBunFiles.size} native Bun) and ${bunFiles.length} Bun package test files.`,
   );
@@ -70,9 +74,19 @@ export async function runPackageTests(environment: NodeJS.ProcessEnv = process.e
     [...compilerProbeFiles.map((file) => [file]), otherNodeVitestFiles],
     testEnvironment,
   );
-  for (const group of [cliFiles, otherFiles])
+  // `bun test` reads a bare argument as a name filter and scans the whole checkout, holding one
+  // descriptor per directory it found; that starved the CLI suites' child processes of pipes.
+  // A `./` path runs just that file.
+  for (const group of [
+    cliFiles,
+    otherFiles,
+    ...bunFiles.filter((file) => mocksModules.has(file)).map((file) => [file]),
+  ])
     if (group.length > 0)
-      await runTests([process.execPath, "test", "--reporter=dot", ...group], testEnvironment);
+      await runTests(
+        [process.execPath, "test", "--reporter=dot", ...group.map((file) => `./${file}`)],
+        testEnvironment,
+      );
 }
 
 function ownedFiles(files: readonly string[], owner: string): string[] {

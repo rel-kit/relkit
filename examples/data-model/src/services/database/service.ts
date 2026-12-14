@@ -3,4 +3,4 @@ import { defineDatabase } from "relkit/database";
 import { User } from "./entities/user.entity.js";
 import { Membership } from "./entities/membership.entity.js";
 
-export default defineDatabase({ entities: { users: User, memberships: Membership } });
+export const database = defineDatabase({ entities: { users: User, memberships: Membership } });

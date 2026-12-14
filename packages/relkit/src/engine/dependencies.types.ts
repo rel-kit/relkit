@@ -27,7 +27,9 @@ export interface DependencyRefLike {
   readonly allowedContentTypes?: readonly string[];
   readonly profile?: string;
   readonly errors?: readonly InvocationErrorDefinition[];
-  readonly dependencies?: DependencyDeclarations;
+  /** A function's maps, or the lists of names a function or a channel guard declares. */
+  readonly dependencies?:
+    DependencyDeclarations | Readonly<Partial<Record<string, readonly string[]>>>;
   readonly timeoutMs?: number;
   readonly concurrency?: number;
   readonly invocationMode?: "callable" | "event-only";

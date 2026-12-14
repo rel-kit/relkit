@@ -5,6 +5,7 @@ import type { PathParameter } from "./normalize-route-inference.types.js";
 import { schemaPropertiesEffect, schemaEffect } from "./normalize-compat.js";
 import { add } from "./normalize-pass-utils.js";
 import { isErrorDescriptorLike, isRecord } from "./normalize-utils.js";
+import { isOverrideRequest, mergeOverride, overridePathNames } from "./normalize-route-override.js";
 import {
   NORMALIZE_CODES,
   type NormalizedDescriptor,
@@ -32,6 +33,11 @@ export const inferRouteContractEffect = Effect.fn("Compiler.inferRouteContract")
     const target = isRecord(value.target) ? value.target : {};
     if (value.request === undefined)
       value.request = yield* inferRequestEffect(work, descriptor, value, target);
+    else if (isOverrideRequest(value.request)) {
+      const mapped = overridePathNames(value.request);
+      const inferred = yield* inferRequestEffect(work, descriptor, value, target, mapped);
+      value.request = mergeOverride(inferred, value.request);
+    }
     if (value.responses === undefined) value.responses = yield* inferResponsesEffect(value, target);
   },
   (effect, work, descriptor, value) =>
@@ -64,6 +70,7 @@ export function inferRouteContract(
  * @param descriptor - Normalized descriptor whose identity and metadata are inspected.
  * @param route - Route descriptor being checked or projected.
  * @param target - Target contract or metadata being checked.
+ * @param mapped - Path parameters an override reads, which inference leaves to it.
  * @returns A lazy effect that derives request field mappings from target schema and route parameters; unexpected access failures remain defects.
  */
 const inferRequestEffect = Effect.fn("Compiler.inferRequest")(function* (
@@ -71,6 +78,7 @@ const inferRequestEffect = Effect.fn("Compiler.inferRequest")(function* (
   descriptor: NormalizedDescriptor,
   route: Record<string, any>,
   target: Record<string, any>,
+  mapped: ReadonlySet<string> = new Set(),
 ) {
   const projection = yield* schemaPropertiesEffect(target.input);
   if (projection === undefined) {
@@ -85,6 +93,7 @@ const inferRequestEffect = Effect.fn("Compiler.inferRequest")(function* (
   const fields: Record<string, unknown> = {};
   const parameters = pathParameters(String(route.path ?? ""));
   for (const parameter of parameters) {
+    if (mapped.has(parameter.name)) continue;
     const property = projection.properties[parameter.name];
     if (property === undefined) {
       add(

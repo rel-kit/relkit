@@ -109,11 +109,32 @@ function collectNested(
   }
   const record = value as Record<string, unknown>;
   for (const key of Object.keys(record).sort()) {
+    if (resolvedByName(record, key)) continue;
     path.push(key);
     collectNested(record[key], path, module, exportName, entries, active);
     path.pop();
   }
   active.delete(value);
+}
+
+/** The fields a job copies from the task it names. */
+const TASK_FIELDS = new Set(
+  "task input output errors progress streams execution observation".split(" "),
+);
+
+/**
+ * Whether a field holds what a name gave (design D10): a target, task, error list or rate-limit store
+ * the compiler resolved by name. At runtime the field is a getter, or still the name, that resolves
+ * once the named descriptor is bound in its own module, so a binding through it could run first.
+ * @param record - The declaring value: a route, tool, job, function or rate limit.
+ * @param key - The field.
+ * @returns True when the field must not be bound through.
+ */
+function resolvedByName(record: Record<string, unknown>, key: string): boolean {
+  if (key === "target") return typeof record.targetName === "string";
+  if (key === "store") return typeof record.storeName === "string";
+  if (key === "errors" && Array.isArray(record.declaredErrors)) return true;
+  return typeof record.taskName === "string" && TASK_FIELDS.has(key);
 }
 
 /**

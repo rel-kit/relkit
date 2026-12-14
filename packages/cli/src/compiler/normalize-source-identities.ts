@@ -14,6 +14,9 @@ import {
   addNestedErrorIdentitiesEffect,
 } from "./normalize-source-identities-members.js";
 import { rewriteIdentityRef, rewriteIdentityValues } from "./normalize-identity-rewrite.js";
+import { claimNameForm, nameFormServices } from "./normalize-name-form.js";
+import { reportIdFormat } from "./normalize-id-format.js";
+import { claimJobWord, withJobWordName } from "./normalize-job-word.js";
 import {
   NORMALIZE_CODES,
   type NormalizedDescriptor,
@@ -45,11 +48,16 @@ export const normalizeSourceIdentitiesEffect = Effect.fn("Compiler.normalizeSour
   function* (work: NormalizationWork, descriptors: readonly NormalizedDescriptor[]) {
     const candidates = descriptors.map(candidate);
     const identities = new Map<string, string>();
+    const objects = new Map<object, string>();
+    const services = nameFormServices(descriptors);
     yield* Effect.forEach(
       candidates,
       (entry) =>
         Effect.gen(function* () {
-          if (!entry.inferred) return;
+          reportIdFormat(work, entry, services);
+          if (claimNameForm(entry, services, identities, objects)) return;
+          if (claimJobWord(entry, identities)) return;
+          if (!entry.inferred) return requireId(work, entry.descriptor);
           const resolved = yield* deriveEffect(entry.descriptor, work);
           if (entry.descriptor.kind === "error")
             reportErrorIdRequired(work, entry.descriptor, resolved);
@@ -86,7 +94,7 @@ export const normalizeSourceIdentitiesEffect = Effect.fn("Compiler.normalizeSour
     return descriptors.map((descriptor, index) => {
       const entry = candidates[index]!;
       const resolved = entry.resolved ?? descriptor.id;
-      const rewritten = rewriteIdentityValues(descriptor.value, identities, new Set());
+      const rewritten = rewriteIdentityValues(descriptor.value, identities, new Set(), objects);
       const value =
         isRecord(rewritten) && entry.resolved !== undefined
           ? {
@@ -98,8 +106,12 @@ export const normalizeSourceIdentitiesEffect = Effect.fn("Compiler.normalizeSour
       return {
         ...descriptor,
         id: resolved,
-        identity: entry.inferred ? ("inferred" as const) : ("explicit" as const),
-        value,
+        identity:
+          entry.inferred ||
+          (entry.resolved !== undefined && entry.originalId.startsWith("unbound."))
+            ? ("inferred" as const)
+            : ("explicit" as const),
+        value: withJobWordName({ ...descriptor, id: resolved }, value),
         ...(descriptor.reference === undefined
           ? {}
           : { reference: { ...descriptor.reference, descriptorId: resolved } }),
@@ -156,6 +168,26 @@ function reportErrorIdRequired(
 }
 
 /**
+ * Reports a descriptor that has no `id` outside a name-form service, where its kind needs one.
+ * @param work - Invocation-owned normalization state, indexes, and diagnostics.
+ * @param descriptor - Descriptor whose identity is still unbound.
+ * @returns Nothing; appends at most one diagnostic.
+ */
+function requireId(work: NormalizationWork, descriptor: NormalizedDescriptor): void {
+  if (descriptor.exportFact?.factory?.idOptional !== false) return;
+  if (!descriptor.id.startsWith("unbound.")) return;
+  add(
+    work,
+    descriptor,
+    NORMALIZE_CODES.identityAmbiguous,
+    `This ${descriptor.kind} has no id, and its service declares member maps.`,
+    "error",
+    undefined,
+    "Add an id, or move the service to the name form: export it by name and list its members.",
+  );
+}
+
+/**
  * Marks an identity as explicit or eligible for source inference.
  * @param descriptor - Normalized descriptor whose identity and metadata are inspected.
  * @returns Identity evidence marked explicit or eligible for source inference.
@@ -166,7 +198,7 @@ function candidate(descriptor: NormalizedDescriptor): IdentityCandidate {
   const inferred =
     SOURCE_SCOPED_KINDS.has(descriptor.kind) &&
     (presence === "omitted" ||
-      ((presence === undefined || descriptor.kind === "middleware") &&
+      ((presence !== "explicit" || descriptor.kind === "middleware") &&
         descriptor.id.startsWith("unbound.")));
   return { descriptor, originalId: descriptor.id, inferred };
 }

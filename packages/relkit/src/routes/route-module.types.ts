@@ -1,4 +1,4 @@
-import type { RawRouteDescriptor, RouteDescriptor } from "./route.types.js";
+import type { RawRouteDescriptor, RawRouteHandler, RouteDescriptor } from "./route.types.js";
 import type {
   ServiceRouteMethod,
   ServiceRouteMethodMarker,
@@ -25,18 +25,21 @@ type RenamedServiceRoute<Value, Method> =
       : Bound
     : never;
 
+/** A raw route whose handler may take declared clients as its second argument (design D9). */
+type AnyRawRoute = RawRouteDescriptor<string, RawRouteHandler>;
+
 type CheckedRoute<Value, Method, Parameters extends string> = 0 extends 1 & Value
   ? never
   : [MissingPathInput<Value, Parameters>] extends [never]
     ? [RenamedServiceRoute<Value, Method>] extends [never]
       ? Method extends "ALL"
-        ? RawRouteDescriptor<string>
-        : RouteDescriptor<string>
+        ? AnyRawRoute
+        : RouteDescriptor<string> | AnyRawRoute
       : { readonly __relkit_service_route_method: RenamedServiceRoute<Value, Method> }
     : { readonly __relkit_missing_path_input: MissingPathInput<Value, Parameters> };
 
 type CheckedMethods<Methods, Parameters extends string> = {
-  readonly [Method in keyof Methods]: Method extends ServiceRouteMethod
+  readonly [Method in keyof Methods]: Method extends RouteModuleMethod
     ? CheckedRoute<Methods[Method], Method, Parameters>
     : never;
 };
@@ -44,7 +47,7 @@ type CheckedMethods<Methods, Parameters extends string> = {
 /**
  * Expected types for a route module's exports, used by generated module validators.
  * Rejects untyped exports and requires at least one HTTP method: a named export, or a
- * `defineServiceRoutes` map exported as the default.
+ * `defineRoutes` or `defineServiceRoutes` map exported as `routes` or, earlier, as the default.
  */
 export type RouteModuleContract<
   Module,
@@ -52,7 +55,7 @@ export type RouteModuleContract<
 > = keyof Module extends never
   ? { readonly __relkit_route_method_required: never }
   : {
-      readonly [Method in keyof Module]: Method extends "default"
+      readonly [Method in keyof Module]: Method extends "default" | "routes"
         ? CheckedMethods<Module[Method], Parameters>
         : Method extends RouteModuleMethod
           ? CheckedRoute<Module[Method], Method, Parameters>

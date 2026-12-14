@@ -1,11 +1,10 @@
 /** Schedules the cleanup task daily at midnight UTC with the established input and skip-misfire policy. */
 import { defineJob } from "relkit/jobs";
-import cleanupOrders from "../tasks/cleanup-orders.task.js";
 
-const cleanupOrdersJob = defineJob({
+export const cleanup = defineJob({
   name: "cleanupOrders",
   id: "orders.cleanup",
-  task: cleanupOrders,
+  task: "orders.cleanup",
   schedules: [
     {
       id: "dailyCleanup",
@@ -16,5 +15,3 @@ const cleanupOrdersJob = defineJob({
     },
   ],
 });
-
-export default cleanupOrdersJob;

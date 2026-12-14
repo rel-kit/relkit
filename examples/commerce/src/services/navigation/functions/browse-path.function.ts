@@ -2,10 +2,8 @@
 import { defineFunction } from "relkit/functions";
 import { pathInput, pathOutput } from "../../../platform/schemas.js";
 
-const browsePath = defineFunction({
+export const browsePath = defineFunction({
   input: pathInput,
   output: pathOutput,
   handler: async ({ parts }) => ({ path: `/${parts?.join("/") ?? ""}` }),
 });
-
-export default browsePath;

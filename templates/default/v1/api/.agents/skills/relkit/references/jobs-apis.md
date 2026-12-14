@@ -17,51 +17,28 @@ imports: work a caller should not wait for.
 The task holds the work: schemas, retry policy, limits.
 
 ```ts title="src/services/orders/tasks/export-orders.task.ts"
-/** Produces demonstration CSV through the ordinary order helper and emits validated progress around the durable export. */
-import { defineTask } from "relkit/tasks";
+/** Exports orders placed since a date and returns how many it wrote. */
+import { defineTask } from "relkit/jobs";
 import { z } from "zod";
-import { exportOrderCsv } from "../helpers/fake-business.js";
 
-const exportOrders = defineTask({
-  id: "orders.export-orders",
+export const exportOrders = defineTask({
   version: "1",
-  execution: "durable",
-  input: z.object({ orderIds: z.array(z.string()) }),
-  output: z.object({ csv: z.string(), exported: z.number().int().nonnegative() }),
-  progress: z.object({
-    completed: z.number().int().nonnegative(),
-    total: z.number().int().positive(),
-  }),
-  handler: async ({ orderIds }, context) => {
-    await context.progress.emit({ completed: 0, total: orderIds.length });
-    const csv = exportOrderCsv(orderIds);
-    await context.progress.emit({ completed: orderIds.length, total: orderIds.length });
-    return { csv, exported: orderIds.length };
-  },
+  input: z.object({ since: z.string() }),
+  output: z.object({ exported: z.number().int().nonnegative() }),
+  handler: async () => ({ exported: 0 }),
 });
-
-export default exportOrders;
 ```
 
 The job holds the public name, checks, schedules and what clients may do:
 
 ```ts title="src/services/orders/jobs/export-orders.job.ts"
-/** Registers the export task as a public job exposing trigger, get, list and watch with progress/output fields. */
+/** Exposes the export task to callers as a job, naming the task instead of importing it. */
 import { defineJob } from "relkit/jobs";
-import exportOrders from "../tasks/export-orders.task.js";
 
-const exportOrdersJob = defineJob({
-  name: "exportOrders",
-  id: "orders.export-orders",
-  task: exportOrders,
-  client: {
-    public: true,
-    operations: ["trigger", "get", "list", "watch"],
-    fields: ["status", "progress", "output"],
-  },
+export const exportOrders = defineJob({
+  task: "orders.exportOrders",
+  client: { public: true, operations: ["trigger", "get"], fields: ["status", "output"] },
 });
-
-export default exportOrdersJob;
 ```
 
 RelKit stores each run, retries failures and reports progress. A browser triggers it through the
@@ -72,7 +49,7 @@ generated client: [Job clients](https://relkit.dev/docs/build/jobs/clients).
 Jobs and schedules run on a Postgres `database` entry. The server runs the workers and the
 scheduler; every server on the same database shares the work. A job service such as
 [Inngest](https://relkit.dev/docs/integrations/inngest) or [Trigger.dev](https://relkit.dev/docs/integrations/trigger) goes under
-`providers` instead. Compare them: [Job providers](https://relkit.dev/docs/build/jobs#job-providers).
+`providers.jobs` instead. Compare them: [Job providers](https://relkit.dev/docs/build/jobs#job-providers).
 
 1. **Install Postgres jobs**
 
@@ -97,7 +74,7 @@ scheduler; every server on the same database shares the work. A job service such
    ```
 
    Reads `DATABASE_URL`: no new `defineEnv` secrets. The same entry stores durable events. With one
-   job service under `providers` beside it, that service runs the jobs that name no `connection`;
+   job service under `providers.jobs` beside it, that service runs the jobs that name no `connection`;
    `relkit check` prints which.
 
 3. **Check and start after registering the task and job**
@@ -143,13 +120,77 @@ scheduler; every server on the same database shares the work. A job service such
 - At least once: a handler can run again after a retry or a crash. Charges, emails: make them
   safe to repeat. [Retry jobs safely](https://relkit.dev/docs/build/jobs/retry).
 - Local: Postgres jobs need only the `db` service from `relkit docker`; state stays in its volume.
-  A job service under `providers` brings its own dev server: run it, set its variable, such as
+  A job service under `providers.jobs` brings its own dev server: run it, set its variable, such as
   `INNGEST_BASE_URL`.
 - Run input and output: 1 MiB each. Progress or stream item: 64 KiB.
 - Default retry: three attempts, 1 s first delay, 30 s max, factor 2, no jitter.
 - Run lists: 25 runs by default, 100 at most. Reference: [Jobs API](https://relkit.dev/docs/api/jobs).
 
 ## Define tasks and jobs
+
+### Expose a job
+
+`--target` is the task's name:
+
+```sh title="Terminal"
+bun run relkit add job export-orders --service orders --target orders.exportOrders
+```
+
+Creates `src/services/orders/jobs/export-orders.job.ts` and registers it. All flags:
+[CLI reference](https://relkit.dev/docs/api/cli#relkit-add-job-name).
+
+```ts title="src/services/orders/jobs/export-orders.job.ts"
+/** Exposes the export task to callers as a job, naming the task instead of importing it. */
+import { defineJob } from "relkit/jobs";
+
+export const exportOrders = defineJob({
+  task: "orders.exportOrders",
+  client: { public: true, operations: ["trigger", "get"], fields: ["status", "output"] },
+});
+```
+
+`task` is the task's name. The job's input, output and schedules are typed from that task.
+
+`name` defaults to the job's word: the last segment of `id`, else the file name
+(`export-orders.job.ts` gives `exportOrders`). A declared `name` that differs warns
+`RELKIT_CONVENTION_NAME`.
+
+`client` sets which operations callers may use and which run fields they see.
+
+```sh title="Terminal"
+bun run check
+```
+
+Checks the graph; starts nothing. Fails when the binding lacks the task's execution mode.
+
+### Or configure the task's own job
+
+A task with no job file still runs as a job. Give it `job` to set that job's options:
+
+```ts title="src/services/orders/tasks/cleanup-orders.task.ts"
+export const cleanupOrders = defineTask({
+  version: "1",
+  input: z.object({ before: z.string() }),
+  output: z.object({ removed: z.number().int().nonnegative() }),
+  job: {
+    schedules: [
+      { id: "dailyCleanup", cron: "0 0 * * *", timezone: "UTC", input: { before: "30 days ago" } },
+    ],
+  },
+  handler: async () => ({ removed: 0 }),
+});
+```
+
+| `job` option | Does                                                           |
+| ------------ | -------------------------------------------------------------- |
+| `schedules`  | Start runs on a cron rule or an interval.                      |
+| `client`     | What callers may do and see. Omit = private.                   |
+| `admission`  | Accepts a past start time; names the input field to dedupe on. |
+| `connection` | The job service that runs it.                                  |
+
+The job keeps the name and durable ID the task gives it. `job` on a task whose default job is a job
+file (its only one, or one with `default: true`) fails `relkit check` with
+`RELKIT_JOB_BINDING_INVALID`.
 
 ### Keep the identity stable
 
@@ -161,43 +202,40 @@ client fingerprint are saved with each job, so checks reject an accidental chang
 
 ### Declare the schedule on the job
 
-```ts title="src/services/orders/jobs/cleanup-orders.job.ts"
-/** Schedules the cleanup task daily at midnight UTC with the established input and skip-misfire policy. */
+```ts title="src/services/orders/jobs/nightly-export.job.ts"
+/** A second job for the export task: it runs the export every night at midnight UTC. */
 import { defineJob } from "relkit/jobs";
-import cleanupOrders from "../tasks/cleanup-orders.task.js";
 
-const cleanupOrdersJob = defineJob({
-  name: "cleanupOrders",
-  id: "orders.cleanup",
-  task: cleanupOrders,
+export const nightlyExport = defineJob({
+  task: "orders.exportOrders",
   schedules: [
     {
-      id: "dailyCleanup",
+      id: "nightly",
       cron: "0 0 * * *",
       timezone: "UTC",
-      input: { before: "30 days ago" },
+      input: { since: "yesterday" },
       misfire: "skip",
     },
   ],
 });
-
-export default cleanupOrdersJob;
 ```
 
 | Field                 | Does                                               |
 | --------------------- | -------------------------------------------------- |
-| `id`                  | Schedule name. Required.                           |
+| `id`                  | Schedule name, camelCase. Required.                |
 | `input`               | Task input for each run. Same checks as a trigger. |
 | `cron` and `timezone` | When it runs. Or set an interval instead.          |
 | `misfire`             | What to do with a missed run. Provider-dependent.  |
+
+A task with no job file takes the same `schedules` in its `job` option:
+[configure the task's own job](https://relkit.dev/docs/build/jobs/define#task-job).
 
 ## Retry jobs safely
 
 ### Set the retry policy on the task
 
-```ts title="src/services/orders/jobs/charge-order.job.ts"
-export const chargeOrderTask = defineTask({
-  id: "orders.charge",
+```ts title="src/services/orders/tasks/charge-order.task.ts"
+export const chargeOrder = defineTask({
   retry: { maxAttempts: 5, initialDelay: "1 second", maxDelay: "30 seconds", factor: 2 },
 });
 ```

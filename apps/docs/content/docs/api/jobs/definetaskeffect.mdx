@@ -21,7 +21,7 @@ declare const defineTaskEffect: <
   const InputSchema extends StandardSchemaV1,
   const OutputSchema extends StandardSchemaV1,
   const Dependencies extends TaskDependencies = {},
-  const Errors extends readonly ErrorDescriptorAny[] = readonly [],
+  const Errors extends readonly DeclaredError[] = readonly [],
   const ProgressSchema extends StandardSchemaV1 | undefined = undefined,
   const Streams extends Readonly<Record<string, StandardSchemaV1<unknown, unknown>>> = {},
   const Execution extends TaskExecution = TaskExecution,
@@ -44,7 +44,14 @@ declare const defineTaskEffect: <
     InputSchema,
     OutputSchema,
     Dependencies,
-    Errors,
+    Extract<
+      {
+        readonly [I in keyof Errors]: Errors[I] extends string
+          ? NamedDescriptor<Relkit.Names.Errors, Errors[I], ErrorDescriptorAny>
+          : Errors[I];
+      },
+      ReadonlyArray<ErrorDescriptorAny>
+    >,
     ProgressSchema,
     Streams,
     TaskForm<Execution>
@@ -54,7 +61,7 @@ declare const defineTaskEffect: <
 >;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/define-task.ts#L29)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/define-task.ts#L31)
 
 ## Example
 

@@ -20,9 +20,9 @@ not wait. Need the result now? Call a function instead.
   /_snippets/source/apps/docs/examples/events/order-created.event.ts
 </include>
 
-`defineEvent` names it and its data. A `defineFunction` with it in `dependencies.events` calls
-`context.events.orderCreated.publish(data)`. A `defineEventFunction` with
-`event: "orders.created"` runs on each publish.
+`defineEvent` names it and its data. A `defineFunction` that lists `"orders.created"` in
+`dependencies.events` calls `context.events.orders.created.publish(data)`. A
+`defineEventFunction` with `event: "orders.created"` runs on each publish.
 
 <include>/_setup/events.mdx</include>
 

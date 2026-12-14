@@ -15,15 +15,15 @@ Import from `relkit`, `relkit/events`. The [subpath index](/docs/api/events) lis
 ## Signature
 
 ```ts
-export interface EventFunctionContext<
-  Event extends EventName,
+type EventFunctionContext<
+  Event extends EventReference,
   Dependencies extends FunctionDependencies = {},
-> extends FunctionContext<Dependencies> {
+> = FunctionContext<Dependencies> & {
   readonly trigger: EventFunctionTrigger<Event>;
-}
+};
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/event-function.types.ts#L58)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/event-function.types.ts#L64)
 
 ## Example
 

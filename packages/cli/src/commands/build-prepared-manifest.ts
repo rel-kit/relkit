@@ -144,7 +144,11 @@ function deferredFunctionIds(graph: ApplicationGraph, routes: ReturnType<typeof 
     )
       candidates.delete(node.targetFunctionId);
   }
-  for (const edge of graph.edges) if (edge.kind === "publishes-event") candidates.delete(edge.from);
+  for (const edge of graph.edges) {
+    if (edge.kind === "publishes-event") candidates.delete(edge.from);
+    // A function another names in a list is found by its bound identity, so it loads eagerly.
+    if (edge.kind === "calls-function") candidates.delete(edge.to);
+  }
   return candidates;
 }
 

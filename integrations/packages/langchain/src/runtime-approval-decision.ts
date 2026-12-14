@@ -7,7 +7,7 @@ import {
   approveApprovalEffect,
   denyApprovalEffect,
   type PendingApproval,
-} from "relkit/agents/approval";
+} from "relkit/agents/adapter";
 import { agentInvocationFailure } from "./runtime-effect-error.js";
 import type { AgentApprovalHandler } from "./runtime.types.js";
 

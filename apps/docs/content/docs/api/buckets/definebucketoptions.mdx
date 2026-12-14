@@ -17,7 +17,7 @@ Import from `relkit`, `relkit/buckets`. The [subpath index](/docs/api/buckets) l
 ```ts
 export interface DefineBucketOptions<Id extends string> extends DescriptorMetadata {
   /** Stable, unique name of the bucket; keep it when the file moves or is renamed. */
-  readonly id: Id;
+  readonly id?: Id;
   /** The \`storage\` entry that serves this feature: the entry \`default\`, or the only one, when
    * omitted. */
   readonly connection?: ConnectionName<"bucket">;

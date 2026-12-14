@@ -1,3 +1,4 @@
+import { defineNamedErrors, hasErrorNames, isDeclaredErrorList } from "./declared-error-names.js";
 import { FunctionInputError } from "./function-input-error.js";
 import { createDescriptorBase, deepFreeze } from "../contracts/index.js";
 import { Effect } from "effect";
@@ -70,6 +71,7 @@ export const createFunctionDescriptorEffect = Effect.fn("functions.function.crea
         ...(options.onAfter === undefined ? {} : { onAfter: options.onAfter }),
         handler: options.handler,
       };
+      if (hasErrorNames(errors)) defineNamedErrors(descriptor, errors ?? []);
       if (options.invocationMode === "callable") addCallableMethods(descriptor, tool);
       return deepFreeze(descriptor);
     }),
@@ -128,7 +130,8 @@ function copyErrors(
   errors: readonly ErrorDescriptorAny[] | undefined,
 ): readonly ErrorDescriptorAny[] | undefined {
   if (errors === undefined) return undefined;
-  if (!errors.every(isErrorDescriptor))
-    throw new FunctionInputError("Function errors must be declared errors");
+  // A list may hold names (design D10); `defineNamedErrors` resolves them on the descriptor.
+  if (!isDeclaredErrorList(errors, isErrorDescriptor))
+    throw new FunctionInputError("Function errors must be declared errors or their names");
   return Object.freeze([...errors]);
 }

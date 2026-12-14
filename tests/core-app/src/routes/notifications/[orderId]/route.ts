@@ -1,5 +1,6 @@
 /** Reads one notification. */
-import { defineRoute } from "relkit/routes";
-import notifications from "@app/services/notifications/service.js";
+import { defineRoutes } from "relkit/routes";
 
-export const GET = defineRoute({ target: notifications.getNotification });
+export const routes = defineRoutes({
+  GET: "notifications.get",
+});

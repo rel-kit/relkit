@@ -10,6 +10,9 @@ import {
   type NormalizationWork,
 } from "./normalize-types.js";
 import { validateRateLimitStoreEffect } from "./normalize-rate-limit.js";
+import { checkDependencyCycles } from "./dependency-cycles.js";
+import { checkDependencyLists } from "./dependency-list-checks.js";
+import { isOutsideServices } from "./dependency-lists.js";
 
 /**
  * Checks graph-visible references against the authoritative indexes.
@@ -42,6 +45,8 @@ export const passReferencesEffect = Effect.fn("Compiler.passReferences")(
           if (descriptor.kind === "function" || descriptor.kind === "task") {
             yield* validateDependenciesEffect(work, descriptor, value.dependencies);
           }
+          if (isOutsideServices(descriptor))
+            checkDependencyLists(work, descriptor, value.dependencies);
           if (descriptor.kind === "agent") validateAgentBackend(work, descriptor, value.backend);
           if (descriptor.kind === "route") {
             collectTransforms(work, descriptor, value.request);
@@ -52,6 +57,7 @@ export const passReferencesEffect = Effect.fn("Compiler.passReferences")(
       { discard: true },
     );
 
+    checkDependencyCycles(work);
     for (const descriptor of work.descriptors.filter((entry) => entry.kind === "transform")) {
       if (!work.transformReferences.has(descriptor.id)) {
         add(work, descriptor, NORMALIZE_CODES.missingTransform, "Named transform is not indexed.");

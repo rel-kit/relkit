@@ -18,12 +18,15 @@ Import from `@relkit/langchain`. The [subpath index](/docs/api/integrations/lang
 declare const langchain: <
   const Middleware extends readonly AgentMiddleware[] = readonly [],
   const Tools extends readonly AgentTool[] = readonly [],
+  const Model extends AgentModel | undefined = undefined,
 >(
-  options?: LangchainAgentOptions<Middleware, Tools>,
-) => LangchainRuntime<Middleware, Tools>;
+  options?: LangchainAgentOptions<Middleware, Tools> & {
+    readonly model?: Model;
+  },
+) => LangchainRuntime<Middleware, Tools, Model>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/adapter.ts#L91)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/adapter.ts#L93)
 
 ## Example
 

@@ -1,7 +1,7 @@
 import { isStableId } from "../contracts/index.js";
 import { Effect } from "effect";
 import { RouteInputError, routeTry, runRouteSync } from "./route-observability.js";
-import type { HttpMappingNode, HttpRequestMapping } from "./http-dsl.types.js";
+import type { HttpMappingNode, HttpRequestMapping, HttpRouteRequest } from "./http-dsl.types.js";
 import { isJsonValue, isRecordValue, ownKeys } from "./http-dsl-value-validation.js";
 
 /** Checks a serializable mapping through Effect.
@@ -141,6 +141,20 @@ export function assertRequestMapping(value: unknown): asserts value is HttpReque
 export function assertRequestMappingValue(value: unknown): asserts value is HttpRequestMapping {
   if (!isRequestValue(value))
     throw new RouteInputError("Route request must be a serializable HTTP input mapping");
+}
+/** Checks a route's `request`: an input mapping, or an override of some of its fields.
+ * @param value - Candidate route request.
+ * @returns Nothing when valid.
+ * @throws RouteInputError for anything else.
+ * @example assertRouteRequestValue(http.override({ id: http.header("x-id") }));
+ */
+export function assertRouteRequestValue(value: unknown): asserts value is HttpRouteRequest {
+  const override =
+    isRecordValue(value) &&
+    value.kind === "override" &&
+    ownKeys(value, "kind", "fields") &&
+    isFields(value.fields);
+  if (!override) assertRequestMappingValue(value);
 }
 /** Checks a non-root mapping during recursive validation.
  * @param value - Candidate nested mapping.

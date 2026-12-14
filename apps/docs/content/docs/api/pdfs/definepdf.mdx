@@ -31,8 +31,7 @@ an unknown page size or a malformed field.
 ## Example
 
 ```ts
-export default definePdf({
-  id: "orders.invoice",
+export const invoice = definePdf({
   input: z.object({ orderId: z.string() }),
   size: "a4",
   filename: ({ orderId }) => `invoice-${orderId}.pdf`,

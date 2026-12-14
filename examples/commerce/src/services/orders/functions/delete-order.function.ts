@@ -2,10 +2,8 @@
 import { defineFunction } from "relkit/functions";
 import { orderDeleteInput, orderDeleteOutput } from "../../../platform/schemas.js";
 
-const deleteOrder = defineFunction({
+export const deleteOrder = defineFunction({
   input: orderDeleteInput,
   output: orderDeleteOutput,
   handler: async ({ orderId }) => ({ orderId, deleted: true }),
 });
-
-export default deleteOrder;

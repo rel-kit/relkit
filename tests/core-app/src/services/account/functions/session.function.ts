@@ -2,13 +2,13 @@
 import { defineFunction } from "relkit/functions";
 import { z } from "zod";
 
-export default defineFunction({
+export const session = defineFunction({
   input: z.object({}),
   output: z.object({ authenticated: z.boolean(), userId: z.string().optional() }),
   handler: async (_input, context) => {
-    const session = await context.auth.getSession();
-    return session === null
+    const current = await context.auth.getSession();
+    return current === null
       ? { authenticated: false }
-      : { authenticated: true, userId: session.user.id };
+      : { authenticated: true, userId: current.user.id };
   },
 });

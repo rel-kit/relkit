@@ -42,7 +42,7 @@ export const verifyOrderReads = Effect.fn("test.commerce.http.reads")(function* 
     status: "confirmed",
     count: 1,
   });
-  expect(invocations.at(-1)?.functionId).toBe("orders.search-orders");
+  expect(invocations.at(-1)?.functionId).toBe("orders.searchOrders");
   expect((yield* Effect.tryPromise(() => client.get("/orders?status=open"))).status).toBe(200);
 });
 /**

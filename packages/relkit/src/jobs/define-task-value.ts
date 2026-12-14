@@ -1,4 +1,6 @@
+import { defineNamedErrors, hasErrorNames } from "../functions/declared-error-names.js";
 import { createDescriptorBase, deepFreeze, isDescriptor } from "../contracts/index.js";
+import { createUnboundIdentity } from "../invocation/index.js";
 import type { ErrorDescriptorAny } from "../functions/index.js";
 import type { InferInput, StandardSchemaV1 } from "../schema/index.js";
 import {
@@ -28,6 +30,7 @@ import type {
   PublishedEventName,
 } from "./task-types.js";
 import { submitTask } from "./submission.js";
+import { copyTaskJob } from "./task-job-options.js";
 const unsupportedTaskFields = ["invoke", "target"] as const;
 /**
  * Declares a typed task with an immutable execution contract and handler.
@@ -91,7 +94,7 @@ export function defineTaskValue<
   assertCanonicalSchemaSupport(options.output, "Task output", true);
   if (options.inputWire !== undefined) assertSchema(options.inputWire, "Task inputWire");
   assertInputWireSupport(options.input, options.inputWire);
-  const id = String(normalizeVersion(options.id)) as Id;
+  const id = String(normalizeVersion(options.id ?? createUnboundIdentity())) as Id;
   const version = String(normalizeVersion(options.version)) as Version;
   const execution = options.execution ?? "durable";
   if (execution !== "durable" && execution !== "retryable") {
@@ -122,6 +125,12 @@ export function defineTaskValue<
       "`logging` was removed in 1.0.0; it never had an effect. Remove it from the task, and list a key in `telemetry.redaction.redactKeys` of `defineApp` to keep it out of telemetry",
     );
   const tags = copyTaskTags(options.tags);
+  const job = copyTaskJob(options.job, {
+    input: options.input,
+    ...(options.inputWire === undefined ? {} : { inputWire: options.inputWire }),
+    ...(progress === undefined ? {} : { progress }),
+    ...(streams === undefined ? {} : { streams }),
+  });
   const resources = copyResources(options.resources);
   const concurrency = copyConcurrency(options.concurrency, options.inputWire ?? options.input);
   assertHook(options.onStart, "onStart");
@@ -152,10 +161,12 @@ export function defineTaskValue<
     ...(options.onStart === undefined ? {} : { onStart: options.onStart }),
     ...(options.onSuccess === undefined ? {} : { onSuccess: options.onSuccess }),
     ...(options.onFailure === undefined ? {} : { onFailure: options.onFailure }),
+    ...(job === undefined ? {} : { job }),
     handler: options.handler,
     trigger: (input: InferInput<InputSchema>, triggerOptions?: unknown) =>
       submitTask(descriptor as unknown as TaskDescriptorAny, input, triggerOptions),
   };
+  if (hasErrorNames(errors)) defineNamedErrors(descriptor, errors ?? []);
   return deepFreeze(descriptor) as unknown as TaskDescriptor<
     Id,
     Version,

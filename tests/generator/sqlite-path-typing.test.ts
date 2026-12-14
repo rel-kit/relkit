@@ -1,7 +1,13 @@
 /** Generated database additions must compile through the actual CLI boundary. */
 import { expect, test } from "bun:test";
 import { resolve } from "node:path";
-import { project, add, linkDependencies, registerAddCleanup } from "./add-acceptance-fixture.js";
+import {
+  project,
+  add,
+  linkDependencies,
+  registerAddCleanup,
+  withoutStarterExports,
+} from "./add-acceptance-fixture.js";
 
 registerAddCleanup();
 const cli = resolve(import.meta.dir, "../../packages/cli/src/bin.ts");
@@ -38,5 +44,5 @@ test("SQLite database and auth additions pass the native project check", async (
   expect(code, JSON.stringify({ diagnostics: result.diagnostics, stderr })).toBe(0);
   expect(result.ok).toBe(true);
   expect(result.activatable).toBe(true);
-  expect(result.diagnostics).toEqual([]);
+  expect(withoutStarterExports(root, result.diagnostics)).toEqual([]);
 }, 30_000);

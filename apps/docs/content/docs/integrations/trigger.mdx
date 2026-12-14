@@ -27,7 +27,8 @@ The runtime imports `@trigger.dev/sdk/v3` of the pinned SDK. The install publish
   /_snippets/source/apps/docs/examples/jobs/providers/trigger-config.ts
 </include>
 
-Runs every job with no `connection`. Reads:
+Runs every job with no `connection`. The entry `default` reads these names. Another key, such as
+`queue`, reads `QUEUE_TRIGGER_API_URL` first, then `TRIGGER_API_URL`, and so on.
 
 <TypeTable
   type={{

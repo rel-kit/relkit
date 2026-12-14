@@ -2,7 +2,7 @@
 
 import { isCommand } from "@langchain/langgraph";
 import { Effect } from "effect";
-import { observeAgent } from "relkit/agents/agent-telemetry";
+import { observeAgent } from "relkit/agents/adapter";
 
 /** Projects a native tool result to its public value.
  * @param value - Native result or serialized result.

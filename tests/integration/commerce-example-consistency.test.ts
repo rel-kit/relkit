@@ -24,7 +24,9 @@ test(
         yield* validateGraphShapeEffect(graph);
         const graphHash = hashGraph(graph);
         const { registration } = commerceConsumerOutputs(graph);
-        expect(compiled.diagnostics).toEqual([]);
+        // Commerce keeps the dotted IDs and the job name its data is keyed by; only those warn.
+        const kept = new Set(["RELKIT_ID_FORMAT", "RELKIT_CONVENTION_NAME"]);
+        expect(compiled.diagnostics.filter(({ code }) => !kept.has(code))).toEqual([]);
         expect(compiled.exitCode).toBe(0);
         expect(compiled.graphHash).toBe(graphHash);
         expect(registration.graphHash).toBe(graphHash);

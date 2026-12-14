@@ -153,7 +153,8 @@ const executeTaskWorkflow = Effect.fn("Engine.executeTask.workflow")(function* (
         }),
     },
     taskLifecycle: {
-      taskId: task.id,
+      // The stored ID, which the envelope check above matched against the task.
+      taskId: envelope.taskId,
       ...(task.onStart === undefined
         ? {}
         : { onStart: (value, context) => task.onStart!(value as never, context as never) }),

@@ -1,15 +1,13 @@
 /** Removes a document. */
 import { defineFunction } from "relkit/functions";
 import { z } from "zod";
-import documents from "../buckets/documents.bucket.js";
 
-export default defineFunction({
-  id: "documents.delete",
+export const deleteDocument = defineFunction({
   input: z.object({ name: z.string() }),
   output: z.object({ present: z.boolean() }),
-  dependencies: { buckets: { documents } },
+  dependencies: { buckets: ["documents.objects"] },
   handler: async ({ name }, context) => {
-    await context.buckets.documents.delete(`documents/${name}`);
-    return { present: await context.buckets.documents.exists(`documents/${name}`) };
+    await context.buckets.documents.objects.delete(`documents/${name}`);
+    return { present: await context.buckets.documents.objects.exists(`documents/${name}`) };
   },
 });

@@ -41,73 +41,77 @@
       "types": "./dist/app/agents.d.ts",
       "import": "./dist/app/agents.js"
     },
+    "./agents/adapter": {
+      "types": "./dist/agents/adapter.d.ts",
+      "import": "./dist/agents/adapter.js"
+    },
     "./agents/client-events": {
       "types": "./dist/agents/client-events.d.ts",
       "import": "./dist/agents/client-events.js"
     },
     "./agents/agent-client": {
-      "types": "./dist/agents/agent-client.d.ts",
-      "import": "./dist/agents/agent-client.js"
+      "types": "./dist/agents/deprecated/agent-client.d.ts",
+      "import": "./dist/agents/deprecated/agent-client.js"
     },
     "./agents/agent-telemetry": {
-      "types": "./dist/agents/agent-telemetry.d.ts",
-      "import": "./dist/agents/agent-telemetry.js"
+      "types": "./dist/agents/deprecated/agent-telemetry.d.ts",
+      "import": "./dist/agents/deprecated/agent-telemetry.js"
     },
     "./agents/agent-validation": {
-      "types": "./dist/agents/agent-validation.d.ts",
-      "import": "./dist/agents/agent-validation.js"
+      "types": "./dist/agents/deprecated/agent-validation.d.ts",
+      "import": "./dist/agents/deprecated/agent-validation.js"
     },
     "./agents/agent-validation-schema": {
-      "types": "./dist/agents/agent-validation-schema.d.ts",
-      "import": "./dist/agents/agent-validation-schema.js"
+      "types": "./dist/agents/deprecated/agent-validation-schema.d.ts",
+      "import": "./dist/agents/deprecated/agent-validation-schema.js"
     },
     "./agents/agent-validation-value": {
-      "types": "./dist/agents/agent-validation-value.d.ts",
-      "import": "./dist/agents/agent-validation-value.js"
+      "types": "./dist/agents/deprecated/agent-validation-value.d.ts",
+      "import": "./dist/agents/deprecated/agent-validation-value.js"
     },
     "./agents/approval": {
-      "types": "./dist/agents/approval.d.ts",
-      "import": "./dist/agents/approval.js"
+      "types": "./dist/agents/deprecated/approval.d.ts",
+      "import": "./dist/agents/deprecated/approval.js"
     },
     "./agents/capture": {
       "types": "./dist/agents/capture.d.ts",
       "import": "./dist/agents/capture.js"
     },
     "./agents/capture-policy": {
-      "types": "./dist/agents/capture-policy.d.ts",
-      "import": "./dist/agents/capture-policy.js"
+      "types": "./dist/agents/deprecated/capture-policy.d.ts",
+      "import": "./dist/agents/deprecated/capture-policy.js"
     },
     "./agents/client-contract-schema.types": {
-      "types": "./dist/agents/client-contract-schema.types.d.ts",
-      "import": "./dist/agents/client-contract-schema.types.js"
+      "types": "./dist/agents/deprecated/client-contract-schema.types.d.ts",
+      "import": "./dist/agents/deprecated/client-contract-schema.types.js"
     },
     "./agents/define-agent-error": {
-      "types": "./dist/agents/define-agent-error.d.ts",
-      "import": "./dist/agents/define-agent-error.js"
+      "types": "./dist/agents/deprecated/define-agent-error.d.ts",
+      "import": "./dist/agents/deprecated/define-agent-error.js"
     },
     "./agents/define-agent-limits": {
-      "types": "./dist/agents/define-agent-limits.d.ts",
-      "import": "./dist/agents/define-agent-limits.js"
+      "types": "./dist/agents/deprecated/define-agent-limits.d.ts",
+      "import": "./dist/agents/deprecated/define-agent-limits.js"
     },
     "./agents/define-agent-support": {
-      "types": "./dist/agents/define-agent-support.d.ts",
-      "import": "./dist/agents/define-agent-support.js"
+      "types": "./dist/agents/deprecated/define-agent-support.d.ts",
+      "import": "./dist/agents/deprecated/define-agent-support.js"
     },
     "./agents/generated-function": {
-      "types": "./dist/agents/generated-function.d.ts",
-      "import": "./dist/agents/generated-function.js"
+      "types": "./dist/agents/deprecated/generated-function.d.ts",
+      "import": "./dist/agents/deprecated/generated-function.js"
     },
     "./agents/model-selection": {
-      "types": "./dist/agents/model-selection.d.ts",
-      "import": "./dist/agents/model-selection.js"
+      "types": "./dist/agents/deprecated/model-selection.d.ts",
+      "import": "./dist/agents/deprecated/model-selection.js"
     },
     "./agents/observability": {
-      "types": "./dist/agents/observability.d.ts",
-      "import": "./dist/agents/observability.js"
+      "types": "./dist/agents/deprecated/observability.d.ts",
+      "import": "./dist/agents/deprecated/observability.js"
     },
     "./agents/runtime-events": {
-      "types": "./dist/agents/runtime-events.d.ts",
-      "import": "./dist/agents/runtime-events.js"
+      "types": "./dist/agents/deprecated/runtime-events.d.ts",
+      "import": "./dist/agents/deprecated/runtime-events.js"
     },
     "./agents/state-control-requests.types": {
       "types": "./dist/agents/state-control-requests.types.d.ts",
@@ -126,8 +130,8 @@
       "import": "./dist/agents/state-thread-requests.types.js"
     },
     "./agents/state.types": {
-      "types": "./dist/agents/state.types.d.ts",
-      "import": "./dist/agents/state.types.js"
+      "types": "./dist/agents/deprecated/state.types.d.ts",
+      "import": "./dist/agents/deprecated/state.types.js"
     },
     "./agents/thread-transition": {
       "types": "./dist/agents/thread-transition.d.ts",

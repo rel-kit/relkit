@@ -9,7 +9,7 @@ test("triggers the job once with the function's input", async () => {
   const result = await invokeFunction(
     queueReceipt,
     { orderId: "order-1", receiptKey: "receipt-1" },
-    { clients: { jobs: { sendReceipt } } },
+    { clients: { jobs: { receipts: { sendReceipt } } } },
   );
   expect(result).toEqual({ accepted: true, runId: "run-1" });
   expect(triggered).toEqual([{ orderId: "order-1", receiptKey: "receipt-1" }]);

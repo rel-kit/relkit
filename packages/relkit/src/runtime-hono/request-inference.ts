@@ -13,7 +13,8 @@ const TEXT_SOURCES: readonly string[] = ["path", "path-segments", "query", "head
  * @param target - Target descriptor or validated request source.
  * @param mapping - The route's request mapping; when given, only values read from the path,
  *   query, headers and cookies are decoded, and JSON body values are kept as sent.
- * @returns Converted numbers/booleans, while explicit request mappings remain unchanged.
+ * @returns Converted numbers/booleans, while explicit request mappings remain unchanged; an
+ *   `http.override` route is decoded as inferred, its mapping naming each field's source.
  * @example
  * import { s } from "relkit/schema";
  * const target = { input: s.object({ page: s.number(), active: s.boolean() }) };
@@ -26,11 +27,19 @@ export function decodeInferredInput(
   target: unknown,
   mapping?: unknown,
 ): unknown {
-  if (!isRecord(route) || route.request !== undefined) return value;
+  if (!isRecord(route) || !inferredRequest(route.request)) return value;
   if (!isRecord(target) || !isSchema(target.input)) return value;
   const schema = projectedSchema(target.input);
   if (schema === undefined) return value;
   return mapping === undefined ? decodeValue(value, schema) : decodeMapped(value, schema, mapping);
+}
+
+/** Whether a route's input is inferred: it declares no `request`, or an `http.override` of some fields.
+ * @param request - The route's declared request.
+ * @returns True when the route's text sources are decoded by the target's schema.
+ */
+function inferredRequest(request: unknown): boolean {
+  return request === undefined || (isRecord(request) && request.kind === "override");
 }
 
 /** Follows the request mapping and decodes only values its text sources produced.

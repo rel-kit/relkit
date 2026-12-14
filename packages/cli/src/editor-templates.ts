@@ -6,6 +6,7 @@
  * plain `tsc`, so nothing here changes a check result.
  */
 import type ts from "./typescript-parser.js";
+import { stringAt } from "./editor-project.js";
 
 const FOLDERS = { email: "src/templates/emails", pdf: "src/templates/pdfs" } as const;
 const FACTORIES: Readonly<Record<string, "email" | "pdf">> = {
@@ -115,16 +116,6 @@ export function templateNameFixes(
         },
       ],
     }));
-}
-
-/** The string literal that contains a position, if any. */
-function stringAt(typescript: typeof ts, source: ts.SourceFile, position: number) {
-  const visit = (node: ts.Node): ts.StringLiteral | undefined => {
-    if (position < node.getStart(source) || position > node.getEnd()) return undefined;
-    if (typescript.isStringLiteral(node)) return node;
-    return typescript.forEachChild(node, visit);
-  };
-  return visit(source);
 }
 
 /** Reads a literal as the `template` or `id` of a `defineEmail` or `definePdf` call. */

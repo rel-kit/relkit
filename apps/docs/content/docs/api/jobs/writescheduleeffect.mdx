@@ -20,7 +20,7 @@ declare const writeScheduleEffect: (
   schedule: NativeScheduleOperations,
   value: string | ScheduleDefinition,
   options: ScheduleWriteOptions,
-  operation: "delete" | "upsert" | "pause" | "resume",
+  operation: "upsert" | "pause" | "resume" | "delete",
 ) => Effect.Effect<Readonly<ScheduleWriteReceipt>, JobScheduleControlFailure, never>;
 ```
 

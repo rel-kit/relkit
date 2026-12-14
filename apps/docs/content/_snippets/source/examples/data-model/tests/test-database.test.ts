@@ -1,7 +1,7 @@
 /** Opens the example's database service on a fresh embedded Postgres, as the "Test database code" page shows. */
 import { afterAll, expect, test } from "vitest";
 import { createTestDatabase } from "@relkit/testing";
-import database from "@app/services/database/service.js";
+import { database } from "@app/services/database/service.js";
 
 const db = await createTestDatabase(database, { kind: "postgres" });
 afterAll(() => db.close());

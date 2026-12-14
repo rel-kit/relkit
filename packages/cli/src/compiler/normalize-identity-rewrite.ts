@@ -11,11 +11,12 @@ export function rewriteIdentityValues(
   value: unknown,
   identities: ReadonlyMap<string, string>,
   active: Set<object>,
+  objects: ReadonlyMap<object, string> = new Map(),
 ): unknown {
   if (typeof value === "object" && value !== null && active.has(value)) return value;
   if (Array.isArray(value)) {
     active.add(value);
-    const result = value.map((entry) => rewriteIdentityValues(entry, identities, active));
+    const result = value.map((entry) => rewriteIdentityValues(entry, identities, active, objects));
     active.delete(value);
     return result.some((entry, index) => entry !== value[index]) ? result : value;
   }
@@ -23,11 +24,15 @@ export function rewriteIdentityValues(
   active.add(value);
   let changed = false;
   const result: Record<string, unknown> = { ...value };
+  // A descriptor with a one-word `id` in a name-form service, matched by object or by kind.
+  const word = (child: string) =>
+    objects.get(value) ??
+    (typeof value.kind === "string" ? identities.get(`${value.kind}\0${child}`) : undefined);
   for (const [key, child] of Object.entries(value)) {
     const mapped =
       (key === "id" || key === "transformId" || key === "errorId") && typeof child === "string"
-        ? (identities.get(child) ?? child)
-        : rewriteIdentityValues(child, identities, active);
+        ? (identities.get(child) ?? (key === "id" ? word(child) || undefined : undefined) ?? child)
+        : rewriteIdentityValues(child, identities, active, objects);
     if (mapped !== child) {
       result[key] = mapped;
       changed = true;

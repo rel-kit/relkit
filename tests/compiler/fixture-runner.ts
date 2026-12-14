@@ -8,6 +8,8 @@ import {
   normalizeCompilation,
   prefilterSources,
   resolveRuntimeIntegrationPackages,
+  resolvedIdentities,
+  storedIdOf,
   type NormalizationResult,
   type RuntimeIntegrationPackage,
 } from "../../packages/cli/src/compiler/index.ts";
@@ -121,15 +123,21 @@ export async function compileProject(
       projectRoot: temporaryRoot,
       sources: discoverySources,
     });
+    // Conventions name the stored ID, as `relkit check` does.
+    const identities = resolvedIdentities(normalization.descriptors);
     const diagnostics = sortDiagnostics([
       ...normalization.diagnostics,
       ...extracted.flatMap((descriptor) =>
         checkConventions({
-          descriptor: conventionDescriptor(descriptor.descriptor.kind, descriptor.descriptor.id),
+          descriptor: conventionDescriptor(
+            descriptor.descriptor.kind,
+            storedIdOf(identities, descriptor),
+          ),
           sourcePath: descriptor.reference.module,
           projectRoot: temporaryRoot,
           location: descriptor.source,
           exportKind: descriptor.exportKind,
+          exportName: descriptor.exportName,
         }),
       ),
     ]) as readonly Diagnostic[];

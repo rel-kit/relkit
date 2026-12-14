@@ -1,7 +1,7 @@
 /** The starter's backend settings plus the tutorial's SQLite database, which reads DATABASE_PATH. */
 import { defineApp } from "relkit/config";
 import { sqlite } from "relkit/database";
-import env from "@app/platform/env.js";
+import { env } from "@app/platform/env.js";
 
 export default defineApp({
   env,

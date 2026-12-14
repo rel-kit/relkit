@@ -4,6 +4,48 @@
  * are not supported application imports, so documentation and maturity checks skip them.
  */
 
+/**
+ * The files behind the per-file agent paths `relkit/agents/adapter` replaces (design D20). Each path
+ * `relkit/agents/<file>` still resolves, to the shim `dist/agents/deprecated/<file>.js`, which
+ * re-exports the same values. `release-package-leaves.ts` builds their export entries from this list.
+ */
+export const agentAdapterFiles: readonly string[] = [
+  "agent-client",
+  "agent-telemetry",
+  "agent-validation",
+  "agent-validation-schema",
+  "agent-validation-value",
+  "approval",
+  "capture-policy",
+  "client-contract-schema.types",
+  "define-agent-error",
+  "define-agent-limits",
+  "define-agent-support",
+  "generated-function",
+  "model-selection",
+  "observability",
+  "runtime-events",
+  "state.types",
+];
+
+/** The per-file agent paths, as import specifiers. */
+const adapterPaths = agentAdapterFiles.map((file) => `relkit/agents/${file}`);
+
+/** First-party-only paths that nothing imports; they keep working and none is removed. */
+const unusedFirstPartyPaths = [
+  "relkit/agents/capture",
+  "relkit/agents/state-control-requests.types",
+  "relkit/agents/state-provider.types",
+  "relkit/agents/state-receipts.types",
+  "relkit/agents/state-thread-requests.types",
+  "relkit/agents/thread-transition",
+  "relkit/config/resolution",
+  "relkit/functions/descriptor-factory",
+];
+
+/** Other published paths that nothing imports; they keep working and none is removed. */
+const unusedPublicPaths = ["relkit/observability/local", "relkit/observability/local/queue"];
+
 /** Import specifiers of first-party-only entry points. */
 export const firstPartyExports: ReadonlySet<string> = new Set([
   "@relkit/cli/tooling",
@@ -35,33 +77,21 @@ export const firstPartyExports: ReadonlySet<string> = new Set([
   "create-relkit/scaffold-catalog.types",
   "create-relkit/validate-paths",
   "relkit/app",
-  "relkit/agents/agent-client",
-  "relkit/agents/agent-telemetry",
-  "relkit/agents/agent-validation",
-  "relkit/agents/agent-validation-schema",
-  "relkit/agents/agent-validation-value",
-  "relkit/agents/approval",
-  "relkit/agents/capture",
-  "relkit/agents/capture-policy",
-  "relkit/agents/client-contract-schema.types",
-  "relkit/agents/define-agent-error",
-  "relkit/agents/define-agent-limits",
-  "relkit/agents/define-agent-support",
-  "relkit/agents/generated-function",
-  "relkit/agents/model-selection",
-  "relkit/agents/observability",
-  "relkit/agents/runtime-events",
-  "relkit/agents/state-control-requests.types",
-  "relkit/agents/state-provider.types",
-  "relkit/agents/state-receipts.types",
-  "relkit/agents/state-thread-requests.types",
-  "relkit/agents/state.types",
-  "relkit/agents/thread-transition",
-  "relkit/config/resolution",
+  "relkit/agents/adapter",
   "relkit/engine/server-runtime",
-  "relkit/functions/descriptor-factory",
   "relkit/host",
   "relkit/observability/query",
   "relkit/provider/dependencies",
   "relkit/runtime-hono/prepared",
+  ...adapterPaths,
+  ...unusedFirstPartyPaths,
+]);
+
+/**
+ * Deprecated export paths, each with the path to import instead, or `undefined` when none is
+ * needed. They still resolve to the same values. The API inventory marks them.
+ */
+export const deprecatedExports: ReadonlyMap<string, string | undefined> = new Map([
+  ...adapterPaths.map((path) => [path, "relkit/agents/adapter"] as const),
+  ...[...unusedFirstPartyPaths, ...unusedPublicPaths].map((path) => [path, undefined] as const),
 ]);

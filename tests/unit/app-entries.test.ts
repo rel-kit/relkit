@@ -91,36 +91,32 @@ describe("variable names come from the entry key", () => {
     });
   });
 
-  test("providers entries read their own names, without a key prefix", () => {
-    const application = app({ providers: { jobs: inngest() } });
+  test("a providers entry reads <KEY>_<NAME>, then <NAME>; the entry default <NAME> only", () => {
+    const application = app({ providers: { default: inngest(), jobs: trigger() } });
     expect(variable(application, "job", "jobs").baseUrl).toMatchObject({
+      name: "JOBS_TRIGGER_API_URL",
+      fallback: "TRIGGER_API_URL",
+    });
+    expect(variable(application, "job", "default").baseUrl).toMatchObject({
       name: "INNGEST_BASE_URL",
     });
     expect(
-      variable(application, "job", "jobs").baseUrl as Record<string, unknown>,
+      variable(application, "job", "default").baseUrl as Record<string, unknown>,
     ).not.toHaveProperty("fallback");
   });
 
-  test("two job services of one function without options are a conflict", () => {
-    expect(() => app({ providers: { a: inngest(), b: inngest() } })).toThrow(
-      "RELKIT_APP_ENTRY_NAME_CONFLICT: providers.a and providers.b read the same variables",
+  test("two job services of one function without options read their own names", () => {
+    const application = app({ providers: { a: inngest(), b: inngest() } });
+    expect(variable(application, "job", "a").baseUrl).toMatchObject({ name: "A_INNGEST_BASE_URL" });
+    expect(variable(application, "job", "b").baseUrl).toMatchObject({ name: "B_INNGEST_BASE_URL" });
+  });
+
+  test("two providers keys that give one prefix are still a conflict", () => {
+    expect(() => app({ providers: { "live-jobs": inngest(), live_jobs: inngest() } })).toThrow(
+      "RELKIT_APP_ENTRY_NAME_CONFLICT: providers.live_jobs and providers.live-jobs both read LIVE_JOBS_* variables",
     );
-    // Different addresses are two services, even when both read the shared keys.
     expect(() =>
-      app({ providers: { a: inngest(), b: inngest({ baseUrl: "http://inngest:8288" }) } }),
-    ).not.toThrow();
-    expect(() =>
-      app({
-        providers: {
-          a: inngest(),
-          b: inngest({
-            baseUrl: env.string("B_BASE_URL"),
-            eventKey: env.secret("B_EVENT_KEY"),
-            signingKey: env.secret("B_SIGNING_KEY"),
-            serveOrigin: env.string("B_SERVE_ORIGIN"),
-          }),
-        },
-      }),
+      app({ providers: { "live-jobs": inngest(), live_jobs: trigger() } }),
     ).not.toThrow();
   });
 });
@@ -205,7 +201,7 @@ describe("a job service needs its address", () => {
     expect(() => resolve(application, "job", "jobs", {})).toThrow("INNGEST_BASE_URL");
     expect(() =>
       resolve(application, "job", "jobs", { RELKIT_INNGEST_BASE_URL: "http://127.0.0.1:8288" }),
-    ).toThrow('requires binding value "INNGEST_BASE_URL"');
+    ).toThrow('requires binding value "JOBS_INNGEST_BASE_URL" or "INNGEST_BASE_URL"');
     expect(
       resolve(application, "job", "jobs", { INNGEST_BASE_URL: "http://inngest:8288" }),
     ).toMatchObject({ baseUrl: "http://inngest:8288" });

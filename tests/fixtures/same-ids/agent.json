@@ -1,0 +1,79 @@
+{
+  "ids": [
+    {
+      "kind": "agent function",
+      "id": "relkit.agent.hello.assistant.invoke"
+    },
+    {
+      "kind": "agent function",
+      "id": "relkit.agent.hello.review.invoke"
+    },
+    {
+      "kind": "agent",
+      "id": "hello.assistant"
+    },
+    {
+      "kind": "agent",
+      "id": "hello.review"
+    },
+    {
+      "kind": "function",
+      "id": "hello.greet"
+    },
+    {
+      "kind": "service",
+      "id": "hello"
+    },
+    {
+      "kind": "tool",
+      "id": "hello.lookup"
+    }
+  ],
+  "features": [
+    {
+      "kind": "agent state",
+      "id": "hello.assistant",
+      "entry": "default"
+    },
+    {
+      "kind": "agent state",
+      "id": "hello.review",
+      "entry": "default"
+    },
+    {
+      "kind": "agent",
+      "id": "hello.assistant",
+      "entry": "default"
+    },
+    {
+      "kind": "agent",
+      "id": "hello.review",
+      "entry": "default"
+    }
+  ],
+  "routes": [
+    {
+      "route": "route.get.hello",
+      "selector": "GET /hello",
+      "target": "hello.greet"
+    }
+  ],
+  "openapi": ["GET /hello route.get.hello"],
+  "clientNames": [],
+  "jobs": [],
+  "entries": ["agent-state default"],
+  "channelEvents": [],
+  "schedules": [],
+  "resolved": [
+    {
+      "feature": "hello.assistant",
+      "capability": "agent-state",
+      "entry": "default"
+    },
+    {
+      "feature": "hello.review",
+      "capability": "agent-state",
+      "entry": "default"
+    }
+  ]
+}

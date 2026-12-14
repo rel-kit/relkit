@@ -1,7 +1,6 @@
 /** POST /orders/export starts an export and answers 202 with the run ID. */
-import { defineServiceRoutes } from "relkit/routes";
-import orders from "../../../services/orders/service.js";
+import { defineRoutes } from "relkit/routes";
 
-export default defineServiceRoutes(orders, {
-  POST: { member: "startExport", successStatus: 202 },
+export const routes = defineRoutes({
+  POST: { target: "orders.startExport", successStatus: 202 },
 });

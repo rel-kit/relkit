@@ -49,7 +49,8 @@ function or a model calls it.
 ## Decide what stays internal [#decide-what-stays-internal]
 
 Leave a function out of `service.ts` when only its domain uses it. It is still found. Functions in
-the same domain call it after declaring it under `dependencies.functions`.
+the same domain list it under `dependencies.functions`. Another domain that lists it fails check:
+[`RELKIT_DEPENDENCY_PRIVATE`](/docs/errors/relkit-dependency-private).
 
 Never list caches, buckets, tools, agents, helpers or `defineEventFunction` subscribers. To share
 what they do, expose a function that uses them, such as `askAssistant` calling an agent.

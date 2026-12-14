@@ -55,11 +55,14 @@ bun run build
 ```
 
 `bun run check` runs `generate:check` (generated output is fresh), the TypeScript check,
-`check:jsdoc`, `check:types` (page types), `check:inventory` (the page inventory and the thin-page
+`check:example-apps` (each guide app under `apps/docs/examples` with its own `tsconfig.json` and
+`names-registry.d.ts`, so names one app declares do not clash with another's), `check:jsdoc`, `check:types` (page types), `check:inventory` (the page inventory and the thin-page
 rule: under 20 lines needs `type: index` or a `thin-ok: reason` note in the row;
 `bun run scripts/check-inventory.ts --write-lines` refreshes the `lines` column),
 `check:components` (the component rules), `check:links` (`blume validate --strict` and repository
 links) and `check:search`.
+`bun run test` first runs `relkit check` on `apps/docs/examples/migrate` and `apps/docs/examples/orders-e2e`: their tests
+start the app, and its names resolve through the generated manifest.
 Stop a running dev server before `bun run build`, or build with `blume build --isolated`.
 
 From the repository root, when a change touches anything outside `apps/docs`:

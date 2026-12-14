@@ -26,14 +26,17 @@ Creates `src/routes/middleware/order-policy.middleware.ts`, which only calls `ne
 ## Define path-scoped policy [#define-path-scoped-policy]
 
 <include
-  source="examples/commerce/src/routes/middleware/order-auth.middleware.ts"
+  source="apps/docs/examples/names/routes/middleware/order-auth.middleware.ts"
   lang="ts"
   meta='title="src/routes/middleware/order-auth.middleware.ts"'
 >
-  /_snippets/source/examples/commerce/src/routes/middleware/order-auth.middleware.ts
+  /_snippets/source/apps/docs/examples/names/routes/middleware/order-auth.middleware.ts
 </include>
 
-`getRelkit()` works only inside the running application.
+`dependencies` lists what the handler calls; its clients come on the third argument. Same names
+and rules as a [raw route](/docs/build/routes/raw-handlers#declare-dependencies). Calls run as
+`system`. Without `dependencies`, pass the handler alone: `defineMiddleware(path, handler)`.
+`getRelkit()` still works there; `getRelkit()` works only inside the running application.
 
 | Pattern            | Intended scope         |
 | ------------------ | ---------------------- |
@@ -42,11 +45,11 @@ Creates `src/routes/middleware/order-policy.middleware.ts`, which only calls `ne
 | `/orders/:orderId` | A named path parameter |
 | `/orders/*`        | An Orders path subtree |
 
-| Handler gets   | Holds                                             |
-| -------------- | ------------------------------------------------- |
-| `context`      | The Hono context.                                 |
-| `next`         | Runs the next step.                               |
-| RelKit context | `signal`, `env`, `auth`, `log`, `time`. No input. |
+| Handler gets | Holds                                                                                   |
+| ------------ | --------------------------------------------------------------------------------------- |
+| `context`    | The Hono context.                                                                       |
+| `next`       | Runs the next step.                                                                     |
+| `relkit`     | `signal`, `env`, `auth`, `log`, `time`, and a client per `dependencies` name. No input. |
 
 ## Provide typed data to routes [#provide-typed-data-to-routes]
 

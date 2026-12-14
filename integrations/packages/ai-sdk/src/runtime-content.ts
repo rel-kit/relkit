@@ -4,13 +4,9 @@
  * text, tools and output as the run produces them, and the run's approval handler, which waits for a
  * client's decision inside the tool call.
  */
-import { approveApproval, denyApproval } from "relkit/agents";
-import type {
-  AgentContentSink,
-  AgentConversationMessage,
-  ApprovalRecord,
-  PendingApproval,
-} from "relkit/agents";
+import { approveApproval, denyApproval } from "relkit/agents/adapter";
+import type { ApprovalRecord, PendingApproval } from "relkit/agents/adapter";
+import type { AgentContentSink, AgentConversationMessage } from "relkit/agents";
 import type { AgentAdapterFrame, AgentThreadState, AgentToolBridge } from "relkit/agent-adapters";
 import type { AiSdkInvocationOptions } from "./runtime-invoke.types.js";
 

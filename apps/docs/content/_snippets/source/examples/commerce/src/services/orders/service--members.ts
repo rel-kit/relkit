@@ -1,15 +1,15 @@
 import { defineService } from "relkit/services";
-export default defineService({
-  functions: {
-    createOrder,
-    deleteOrder,
-    getOrder,
-    searchOrders,
-    updateOrder,
-    authorizeOrder,
-    streamOrderReport,
-    sendReceipt,
-  },
-  tasks: { cleanupOrdersTask, exportOrdersTask },
-  jobs: { cleanupOrders, exportOrders },
+export const orders = defineService({
+  functions: [
+    "orders.createOrder",
+    "orders.deleteOrder",
+    "orders.getOrder",
+    "orders.searchOrders",
+    "orders.updateOrder",
+    "orders.authorizeOrder",
+    "orders.streamOrderReport",
+    "orders.sendReceipt",
+  ],
+  tasks: ["orders.cleanup", "orders.exportOrders"],
+  jobs: ["orders.cleanup", "orders.exportOrders"],
 });

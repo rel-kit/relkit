@@ -10,7 +10,7 @@ import {
   normalizeAddRequest,
   planAdd,
 } from "../../packages/cli/src/scaffolding/index.ts";
-import { add, linkDependencies, project } from "./add-acceptance-fixture.js";
+import { add, linkDependencies, project, withoutStarterExports } from "./add-acceptance-fixture.js";
 import { registerAddCleanup, addTest as test } from "./add-acceptance-fixture.js";
 
 registerAddCleanup();
@@ -47,7 +47,9 @@ test("invoice-minimal lists its files, writes them under the blocks folder and c
   expect(templateNames(root, "pdf")).toEqual([]);
   await linkEngines(root);
   const { diagnostics } = await checkProject({ projectRoot: root });
-  expect(diagnostics.filter((diagnostic) => diagnostic.severity !== "info")).toEqual([]);
+  expect(
+    withoutStarterExports(root, diagnostics).filter((diagnostic) => diagnostic.severity !== "info"),
+  ).toEqual([]);
 
   const again = await plan(root, ["pdf-block", "invoice-minimal"]).then(
     () => undefined,

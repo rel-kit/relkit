@@ -30,7 +30,7 @@ Needs: a Sentry project DSN and [local capture and redaction](/docs/operate/obse
     dsn: {
       type: "string | binding",
       required: true,
-      description: "The project DSN. Pass `binding.secret(...)` to keep it out of source.",
+      description: "The project DSN. Pass `envVar.secret(...)` to keep it out of source.",
     },
     environment: { type: "string | binding", description: "The Sentry environment name." },
     release: { type: "string | binding", description: "The release name." },

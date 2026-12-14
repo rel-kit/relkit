@@ -1,5 +1,6 @@
 /** Owns native temporary app roots and installed dependency borrowing for public scaffold acceptance. */
 import { afterEach, test as nativeTest } from "bun:test";
+import { readdirSync } from "node:fs";
 import { cp, lstat, mkdir, mkdtemp, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -96,10 +97,16 @@ const createProject = Effect.fn("AddFixture.project")(function* (template: strin
  * @returns An app whose cleanup is joined by the test runner.
  */
 export function project(template: string): Promise<string> {
-  return fixtureOwner().runPromise(
-    Effect.flatMap(AddFixture, (fixture) => fixture.project(template)),
-  );
+  return fixtureOwner()
+    .runPromise(Effect.flatMap(AddFixture, (fixture) => fixture.project(template)))
+    .then((root) => {
+      starters.set(root, starterFiles(root));
+      return root;
+    });
 }
+
+/** Each copied starter's own files, recorded before any add. */
+const starters = new Map<string, ReadonlySet<string>>();
 
 /**
  * Exercises the actual public scaffold plan/apply ABI with an explicit finite command replacement.
@@ -196,3 +203,24 @@ function native<A>(operation: string, run: () => Promise<A>): Effect.Effect<A, A
     }).pipe(Effect.uninterruptible, Effect.provideService(References.MinimumLogLevel, "None")),
   );
 }
+
+/** The starter's own source files, before any add. */
+export const starterFiles = (root: string): ReadonlySet<string> =>
+  new Set(readdirSync(join(root, "src"), { recursive: true }).map((file) => `src/${String(file)}`));
+
+/** Diagnostics without the starters' default exports, which stay until the starters are migrated. */
+export const addedDiagnostics = <Item extends { readonly code: string }>(
+  diagnostics: readonly Item[],
+  starter: ReadonlySet<string>,
+): readonly Item[] =>
+  diagnostics.filter(
+    (item) =>
+      item.code !== "RELKIT_EXPORT_DEFAULT" ||
+      !starter.has(String((item as { readonly file?: string }).file)),
+  );
+
+/** A project's diagnostics without its starter's default exports, which stay until 8.2 migrates the starters. */
+export const withoutStarterExports = <Item extends { readonly code: string }>(
+  root: string,
+  diagnostics: readonly Item[],
+): readonly Item[] => addedDiagnostics(diagnostics, starters.get(root) ?? new Set());

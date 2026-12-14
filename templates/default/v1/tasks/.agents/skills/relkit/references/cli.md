@@ -21,15 +21,17 @@ The first lists commands. The second shows a command's flags and writes nothing.
 
 ### Follow the application lifecycle
 
-| Stage              | Command              | Does                                        | Next                                                                                |
-| ------------------ | -------------------- | ------------------------------------------- | ----------------------------------------------------------------------------------- |
-| Add a capability   | `bun run relkit add` | Files, owning service, packages.            | [Add files with relkit add](https://relkit.dev/docs/operate/cli/add)                |
-| Validate structure | `bun run check`      | Descriptors and links. Runs top-level code. | [What `relkit check` runs and blocks](https://relkit.dev/docs/operate/cli/check)    |
-| Check TypeScript   | `bun run typecheck`  | Source and generated types.                 | [TypeScript versions](https://relkit.dev/docs/operate/runtimes#typescript-versions) |
-| Test behavior      | `bun run test`       | Your tests.                                 | [Test a RelKit app](https://relkit.dev/docs/operate/testing)                        |
-| Develop            | `bun run dev`        | Prepare, serve, watch.                      | [`relkit dev`](https://relkit.dev/docs/api/cli/dev)                                 |
-| Build              | `bun run build`      | Production output in `.relkit/build`.       | [`relkit build`](https://relkit.dev/docs/api/cli/build)                             |
-| Run the build      | `bun run start`      | Starts the built server.                    | [`relkit start`](https://relkit.dev/docs/api/cli/start)                             |
+| Stage              | Command                  | Does                                        | Next                                                                                      |
+| ------------------ | ------------------------ | ------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Add a capability   | `bun run relkit add`     | Files, owning service, packages.            | [Add files with relkit add](https://relkit.dev/docs/operate/cli/add)                      |
+| Validate structure | `bun run check`          | Descriptors and links. Runs top-level code. | [What `relkit check` runs and blocks](https://relkit.dev/docs/operate/cli/check)          |
+| Rename             | `bun run relkit rename`  | A descriptor and every reference.           | [Rename a descriptor](https://relkit.dev/docs/build/services/naming-and-discovery#rename) |
+| Upgrade code       | `bun run relkit migrate` | Rewrites older forms. Preview first.        | [Upgrade guides](https://relkit.dev/guides/upgrade)                                       |
+| Check TypeScript   | `bun run typecheck`      | Source and generated types.                 | [TypeScript versions](https://relkit.dev/docs/operate/runtimes#typescript-versions)       |
+| Test behavior      | `bun run test`           | Your tests.                                 | [Test a RelKit app](https://relkit.dev/docs/operate/testing)                              |
+| Develop            | `bun run dev`            | Prepare, serve, watch.                      | [`relkit dev`](https://relkit.dev/docs/api/cli/dev)                                       |
+| Build              | `bun run build`          | Production output in `.relkit/build`.       | [`relkit build`](https://relkit.dev/docs/api/cli/build)                                   |
+| Run the build      | `bun run start`          | Starts the built server.                    | [`relkit start`](https://relkit.dev/docs/api/cli/start)                                   |
 
 Change code: run `check`, `typecheck` and `test`. Stop `dev` before starting another server on its
 port.

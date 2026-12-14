@@ -45,6 +45,7 @@ export function migrateCommand(select: SelectInvocation) {
       write: booleanFlag(root, "write"),
       rollback: optionalString(root, "rollback"),
       contract: optionalString(root, "contract"),
+      acceptIdentityChange: booleanFlag(root, "accept-identity-change"),
     },
     (value) =>
       Effect.sync(() =>
@@ -53,6 +54,7 @@ export function migrateCommand(select: SelectInvocation) {
           ...booleanArgs("write", value.write),
           ...optionArgs("rollback", value.rollback),
           ...optionArgs("contract", value.contract),
+          ...booleanArgs("accept-identity-change", value.acceptIdentityChange),
         ]),
       ),
   );

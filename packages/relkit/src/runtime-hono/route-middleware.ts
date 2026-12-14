@@ -1,4 +1,5 @@
 import { publicTrace } from "../invocation/index.js";
+import { declaredClients } from "../engine/handle-clients.js";
 import type { MiddlewareDescriptor, MiddlewareServices } from "../routes/index.js";
 import { createPublicClockEffect } from "../runtime-effect/index.js";
 import type { Context, Hono, Next } from "hono";
@@ -41,10 +42,14 @@ function createMiddlewareHandler(
         descriptor.handler(
           context,
           next,
-          withProvide(
-            await middlewareContext(middlewareId, context.req.raw, state, options),
+          withClients(
+            middlewareId,
             descriptor,
-            context.req.raw,
+            withProvide(
+              await middlewareContext(middlewareId, context.req.raw, state, options),
+              descriptor,
+              context.req.raw,
+            ),
           ),
         ),
       );
@@ -111,6 +116,21 @@ async function middlewareContext(
       ),
     ),
   };
+}
+
+/** Adds the clients a middleware declares to its third argument (design D9).
+ * @param middlewareId - Stored ID of the middleware.
+ * @param descriptor - The middleware, whose `dependencies` name the clients.
+ * @param relkit - The argument without clients.
+ * @returns The argument, with the declared clients when the middleware declares any.
+ */
+function withClients<Relkit extends object>(
+  middlewareId: string,
+  descriptor: MiddlewareDescriptor,
+  relkit: Relkit,
+): Relkit {
+  if (descriptor.dependencies === undefined) return relkit;
+  return { ...declaredClients(middlewareId, descriptor.dependencies), ...relkit };
 }
 
 /** Recognizes a callable middleware descriptor before route registration.

@@ -1,12 +1,8 @@
 import { defineTool } from "relkit";
-import getOrder from "../functions/get-order.function.js";
 
-const lookupOrder = defineTool({
-  id: "orders.lookup-tool",
-  target: getOrder,
+export const lookupOrder = defineTool({
+  target: "orders.get",
   description: "Read one order",
   sideEffect: "read",
   approval: "never",
 });
-
-export default lookupOrder;

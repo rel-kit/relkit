@@ -1,0 +1,8 @@
+import { defineApp } from "relkit/config";
+import { resend } from "@relkit/resend";
+import { myModel } from "./model.js";
+
+export default defineApp({
+  env,
+  providers: { email: resend(), gpt: myModel() },
+});

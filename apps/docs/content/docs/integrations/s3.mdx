@@ -30,7 +30,8 @@ signed upload and download URLs.
     region: { type: "string | binding", description: "The store's region." },
     credentials: {
       type: "{ accessKeyId, secretAccessKey, sessionToken? }",
-      description: "Named secrets from `env.secret(...)`. Both keys are required when you pass it.",
+      description:
+        "Named secrets from `envVar.secret(...)`. Both keys are required when you pass it.",
     },
     forcePathStyle: {
       type: "boolean",

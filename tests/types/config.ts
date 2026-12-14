@@ -193,3 +193,16 @@ void appExports.connect;
 void appExports.connection;
 // @ts-expect-error speculative source aliases do not exist
 void appExports.provision;
+
+// Each check rule takes one level; the earlier boolean of `unusedErrors` still type-checks.
+defineApp({
+  env: defineEnv({}),
+  check: { deprecated: "error", idFormat: "warn", nameCollision: "off", unusedErrors: "warn" },
+});
+defineApp({ env: defineEnv({}), check: { unusedErrors: true, handleOutsideStartup: "error" } });
+// @ts-expect-error a level is "off", "warn" or "error"
+defineApp({ env: defineEnv({}), check: { deprecated: "loud" } });
+// @ts-expect-error only unusedErrors keeps the earlier boolean
+defineApp({ env: defineEnv({}), check: { dependencyUnused: true } });
+// @ts-expect-error an unknown rule
+defineApp({ env: defineEnv({}), check: { strict: "error" } });

@@ -1,15 +1,13 @@
 /** Publishes one announcement to the feed. */
 import { defineFunction } from "relkit/functions";
 import { z } from "zod";
-import feed from "../channels/feed.channel.js";
 
-export default defineFunction({
-  id: "announcements.announce",
+export const announce = defineFunction({
   input: z.object({ message: z.string() }),
   output: z.object({ accepted: z.literal(true) }),
-  dependencies: { channels: { feed } },
+  dependencies: { channels: ["announcements.feed"] },
   handler: async ({ message }, context) => {
-    await context.channels.feed.trigger({}, "posted", { message });
+    await context.channels.announcements.feed.trigger({}, "posted", { message });
     return { accepted: true as const };
   },
 });

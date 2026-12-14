@@ -16,7 +16,7 @@ Import from `@relkit/langchain`, `@relkit/langchain/runtime`. The [subpath index
 
 ```ts
 type AgentApprovalHandler = (
-  approval: import("relkit/agents/approval").PendingApproval,
+  approval: import("relkit/agents/adapter").PendingApproval,
 ) => MaybePromise<ApprovalDecision>;
 ```
 

@@ -53,6 +53,28 @@ export const cliDetailsProject: Readonly<Record<string, CliDetails>> = {
       "RELKIT_DB_MIGRATE_FAILED",
     ],
   },
+  // cli/src/commands/rename.ts; cli/src/rename.
+  rename: {
+    exits: [
+      [
+        "1",
+        "The rename was refused, needs --accept-identity-change, or an edit failed and every file was restored.",
+      ],
+    ],
+    json: `\`relkit rename\` prints the rename:\n\n\`\`\`ts\n{\n  ok: boolean;\n  status: "preview" | "committed";\n  move?: { from: string; to: string };\n  edits: { file: string; line: number; text: string }[];\n  keyedBy?: string;\n  identityChange?: string;\n  receipt?: string;\n}\n\`\`\``,
+    errors: [
+      "RELKIT_RENAME_USAGE",
+      "RELKIT_RENAME_UNKNOWN",
+      "RELKIT_RENAME_INVALID",
+      "RELKIT_RENAME_MAP_SERVICE",
+      "RELKIT_RENAME_TAKEN",
+      "RELKIT_RENAME_SERVICE",
+      "RELKIT_RENAME_IDENTITY",
+      "RELKIT_MIGRATE_DIRTY",
+      "RELKIT_MIGRATE_CONCURRENT_EDIT",
+      "RELKIT_MIGRATE_RECOVERY_CONFLICT",
+    ],
+  },
   // cli/src/commands/migrate.ts; migration/code-migration.types.ts, layout.types.ts, migrate-failure.ts.
   migrate: {
     exits: [["1", "The migration was refused or findings remain that block it."]],

@@ -52,14 +52,14 @@ A **service** exposes the functions the rest of the app may call. Check yours ma
   /_snippets/source/templates/default/v1/api/src/services/orders/service.ts
 </include>
 
-Now the route. `--map POST=createOrder` picks the service member:
+Now the route. `--map POST=createOrder` picks the service's function:
 
 ```sh title="Second terminal — my-app"
 bun run relkit add route /orders \
   --mode service-route --service orders --map POST=createOrder
 ```
 
-It creates `src/routes/orders/route.ts` with `defineServiceRoutes`. Replace it with this, which
+It creates `src/routes/orders/route.ts` with a `defineRoutes` map. Replace it with this, which
 answers `201` on create (the scaffold uses `200`):
 
 <include

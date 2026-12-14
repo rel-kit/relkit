@@ -47,7 +47,8 @@ export const httpEffects = {
     <const T extends HttpTransformRef | string, const M extends HttpMappingNode>(
       transform: T,
       value?: M,
-    ) => routeTry("dsl.transform", () => httpValue.transform(transform, value)),
+      // Untyped by the registry: this form takes any name or stored ID and checks it at run time.
+    ) => routeTry("dsl.transform", () => httpValue.transform(transform as never, value)),
   ),
   /** Defines a successful response mapping.
    * @param status - HTTP status.

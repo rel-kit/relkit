@@ -14,10 +14,12 @@ test("the auth template declares both Better Auth values without defaults", asyn
     "utf8",
   );
   expect(source).toContain(
-    'ensureEnvironmentEffect(builder, "BETTER_AUTH_SECRET", "env.secret()")',
+    'ensureEnvironmentEffect(builder, "BETTER_AUTH_SECRET", "envVar.secret()")',
   );
-  expect(source).toContain('ensureEnvironmentEffect(builder, "BETTER_AUTH_URL", "env.url()"');
-  expect(source).not.toContain("env.url().default(");
+  expect(source).toMatch(
+    /ensureEnvironmentEffect\(\s*builder,\s*"BETTER_AUTH_URL",\s*"envVar\.url\(\)"/,
+  );
+  expect(source).not.toContain("url().default(");
 });
 
 test("startup without BETTER_AUTH_SECRET or BETTER_AUTH_URL fails with RELKIT_ENVIRONMENT_INVALID", () => {

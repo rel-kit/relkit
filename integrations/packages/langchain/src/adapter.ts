@@ -4,7 +4,7 @@
  * capabilities, and any of them ties the agent to this adapter.
  */
 import { defineAgentRuntime, type AgentRuntimeAdapter } from "relkit/agent-adapters";
-import type { AgentClientPolicy } from "relkit/agents/agent-client";
+import type { AgentClientPolicy } from "relkit/agents/adapter";
 import type { StandardSchemaV1 } from "relkit/schema";
 import { prepareAgentDescriptor } from "./define-agent-build.js";
 import { copyAgentMiddleware, middlewareStateKeys } from "./define-agent-native.js";
@@ -39,13 +39,15 @@ export type LangchainNativeFields<Middleware extends readonly AgentMiddleware[]>
   readonly clientContract: AgentClientContractMetadata;
 } & DeepAgentCapabilities;
 
-/** Value returned by `langchain({ ... })`. */
+/** Value returned by `langchain({ ... })`; `Model` is the model object or factory its options
+ * hold, if any, so `defineAgent` can tell that such an agent names no `connection`. */
 export type LangchainRuntime<
   Middleware extends readonly AgentMiddleware[] = readonly [],
   Tools extends readonly AgentTool[] = readonly [],
+  Model extends AgentModel | undefined = AgentModel | undefined,
 > = AgentRuntimeAdapter<
   "langchain",
-  LangchainAgentOptions<Middleware, Tools>,
+  Omit<LangchainAgentOptions<Middleware, Tools>, "model"> & { readonly model?: Model },
   LangchainNativeFields<Middleware>,
   AgentClientStateKey<Middleware>
 >;
@@ -91,7 +93,10 @@ const NATIVE_KEYS = [
 export function langchain<
   const Middleware extends readonly AgentMiddleware[] = readonly [],
   const Tools extends readonly AgentTool[] = readonly [],
->(options: LangchainAgentOptions<Middleware, Tools> = {}): LangchainRuntime<Middleware, Tools> {
+  const Model extends AgentModel | undefined = undefined,
+>(
+  options: LangchainAgentOptions<Middleware, Tools> & { readonly model?: Model } = {},
+): LangchainRuntime<Middleware, Tools, Model> {
   if (options === null || typeof options !== "object") {
     throw new TypeError("langchain() options must be an object");
   }
@@ -99,7 +104,7 @@ export function langchain<
   const native = NATIVE_KEYS.filter((key) => options[key] !== undefined);
   return defineAgentRuntime<
     "langchain",
-    LangchainAgentOptions<Middleware, Tools>,
+    Omit<LangchainAgentOptions<Middleware, Tools>, "model"> & { readonly model?: Model },
     LangchainNativeFields<Middleware>,
     AgentClientStateKey<Middleware>
   >({
@@ -108,7 +113,7 @@ export function langchain<
     options,
     nativeOptions: native,
     clientStateKeys: [...middlewareStateKeys(middleware)],
-    extend: ({ id, options: authored }) => {
+    extend: ({ id, options: authored, descriptor: generic }) => {
       const portable = authored as unknown as DefineAgentOptions<
         string,
         StandardSchemaV1,
@@ -116,10 +121,19 @@ export function langchain<
         Middleware,
         readonly AgentTool[]
       >;
+      // The selector RelKit built from `connection` and `model`; an adapter model wins over it.
+      const model = options.model ?? (generic as { readonly model?: string }).model;
       const descriptor = prepareAgentDescriptor({
         ...portable,
-        ...(options.model === undefined ? {} : { model: options.model }),
-        tools: [...(portable.tools ?? []), ...(options.tools ?? [])],
+        ...(model === undefined ? {} : { model }),
+        // The authored tools, whose descriptors give the client contract its schemas; a tool listed
+        // by name takes the named entry RelKit's copy made for it.
+        tools: [
+          ...(portable.tools ?? []).map((tool, index) =>
+            typeof tool === "string" ? (generic.tools as readonly AgentTool[])[index]! : tool,
+          ),
+          ...(options.tools ?? []),
+        ],
         middleware,
         ...deepOptions(options),
       })(id);

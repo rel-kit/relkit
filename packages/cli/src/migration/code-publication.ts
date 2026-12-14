@@ -35,7 +35,8 @@ export const publishCodeEdits = Effect.fn("Migration.code.publish")(function* (
           `${edit.path} changed after the preview; run relkit migrate again.`,
         ),
       );
-    yield* files.put(receipt.root, edit.after);
+    if (edit.after === undefined) yield* files.remove(receipt.root, edit.path);
+    else yield* files.put(receipt.root, edit.after);
   }
   return yield* updateCodeReceipt(path, receipt, "committed");
 });

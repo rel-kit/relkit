@@ -1,11 +1,11 @@
 import { FunctionInputError } from "./function-input-error.js";
 import { isRef, type DescriptorKind } from "../contracts/index.js";
 import { Effect } from "effect";
-import type { FunctionDependencies } from "./types.js";
+import type { FunctionDependencies, FunctionDependencyMap } from "./types.js";
 import { functionTry, runFunctionSync } from "./function-observability.js";
 
 /** Descriptor kind each dependency map holds. */
-const dependencyKinds: Readonly<Record<keyof FunctionDependencies, DescriptorKind>> = {
+const dependencyKinds: Readonly<Record<keyof FunctionDependencyMap, DescriptorKind>> = {
   functions: "function",
   events: "event",
   channels: "channel",
@@ -18,6 +18,9 @@ const dependencyKinds: Readonly<Record<keyof FunctionDependencies, DescriptorKin
   emails: "email",
   pdfs: "pdf",
 };
+
+/** Kinds only the list form has: constants and prompts are ambient in the earlier form. */
+const listOnlyKinds: ReadonlySet<string> = new Set(["constants", "prompts"]);
 
 /** Validates and freezes a dependency map through Effect.
  * @param dependencies - Optional named dependencies.
@@ -33,12 +36,20 @@ export const copyDependenciesEffect = Effect.fn("functions.function.copy-depende
       if (!isRecord(dependencies))
         throw new FunctionInputError("Function dependencies must be an object");
       for (const name of Object.keys(dependencies)) {
-        if (!Object.hasOwn(dependencyKinds, name))
+        if (!Object.hasOwn(dependencyKinds, name) && !listOnlyKinds.has(name))
           throw new FunctionInputError(`Unsupported function dependency map "${name}"`);
       }
+      const values = Object.values(dependencies).filter((value) => value !== undefined);
+      const lists = values.filter(Array.isArray).length;
+      if (lists > 0 && lists < values.length)
+        throw new FunctionInputError(
+          "Function dependencies mix lists of names and maps of descriptors; use lists for every kind",
+        );
+      // The list form names its dependencies; the application resolves each name when it binds.
+      if (lists > 0) return copyLists(dependencies) as D;
       const result: Record<string, unknown> = {};
       for (const [name, kind] of Object.entries(dependencyKinds)) {
-        const map = dependencies[name as keyof FunctionDependencies];
+        const map = (dependencies as Readonly<Record<string, unknown>>)[name];
         if (map === undefined) continue;
         if (!isRecord(map))
           throw new FunctionInputError(`Function dependency map "${name}" must be an object`);
@@ -82,6 +93,20 @@ export function rejectPublishes(publishes: unknown): void {
     throw new FunctionInputError(
       "`publishes` was removed; declare each event under `dependencies.events` and publish it with `ctx.events.<name>.publish(payload)`",
     );
+}
+
+/** Freezes each list of names; every entry must be a non-empty string. */
+function copyLists(
+  dependencies: Readonly<Record<string, unknown>>,
+): Readonly<Record<string, unknown>> {
+  const result: Record<string, readonly string[]> = {};
+  for (const [kind, list] of Object.entries(dependencies)) {
+    if (list === undefined) continue;
+    if (!Array.isArray(list) || !list.every((name) => typeof name === "string" && name !== ""))
+      throw new FunctionInputError(`Function dependency list "${kind}" must list names`);
+    result[kind] = Object.freeze([...(list as readonly string[])]);
+  }
+  return Object.freeze(result);
 }
 
 function isRecord(value: unknown): value is Record<PropertyKey, unknown> {

@@ -448,13 +448,25 @@ describe.serial("Phase 2 descriptor cohort", () => {
       sourcePath: "src/misc/assets.ts",
       projectRoot: "/tmp/relkit-conventions",
       isDefaultExport: false,
+      exportName: "assetStore",
       fileKinds: ["bucket", "function"],
       location: { line: 4, column: 2 },
     });
 
+    // A default export and a misnamed export are exclusive, so one call reports one of them.
     expect(new Set(diagnostics.map(({ code }) => code))).toEqual(
-      new Set(Object.values(CONVENTION_CODES)),
+      new Set(
+        Object.values(CONVENTION_CODES).filter((code) => code !== CONVENTION_CODES.exportDefault),
+      ),
     );
+    expect(
+      checkConventions({
+        descriptor,
+        sourcePath: "src/misc/assets.ts",
+        isDefaultExport: true,
+        exportKind: "default",
+      }).map(({ code }) => code),
+    ).toContain(CONVENTION_CODES.exportDefault);
     expect(diagnostics.every(({ severity }) => severity === "warning")).toBe(true);
     expect(diagnostics.every(({ descriptorId }) => descriptorId === "Assets.Bucket")).toBe(true);
     expect(
@@ -484,7 +496,7 @@ describe.serial("Phase 2 descriptor cohort", () => {
         descriptor: task,
         sourcePath: "src/orders/tasks/send.task.ts",
         exportName: "sendEmail",
-      }),
-    ).toEqual([]);
+      }).map(({ code }) => code),
+    ).toEqual([CONVENTION_CODES.exportName]);
   });
 });

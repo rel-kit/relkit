@@ -5,7 +5,7 @@
     {
       "from": "warning",
       "kind": "exposes-function",
-      "member": "warningDirectory",
+      "member": "directory",
       "order": 0,
       "to": "warning.directory"
     }
@@ -91,15 +91,15 @@
       "functions": [
         {
           "functionId": "warning.directory",
-          "name": "warningDirectory"
+          "name": "directory"
         }
       ],
       "id": "warning",
       "kind": "service",
       "source": {
-        "column": 16,
+        "column": 24,
         "file": "src/warning/service.ts",
-        "line": 4
+        "line": 3
       }
     }
   ]

@@ -3,10 +3,9 @@ import { defineAgent } from "relkit/agents";
 import { langchain } from "@relkit/langchain";
 import { FakeToolCallingModel } from "langchain";
 import { z } from "zod";
-import greet from "../tools/greet.tool.js";
 
-export default defineAgent({
-  id: "assistant.main",
+export const main = defineAgent({
+  id: "main",
   runtime: langchain({
     model: new FakeToolCallingModel({
       toolCalls: [
@@ -18,7 +17,7 @@ export default defineAgent({
   input: z.object({ message: z.string().min(1) }),
   output: z.object({ answer: z.string() }),
   instructions: "Greet the person the message names.",
-  tools: [greet],
+  tools: ["assistant.greet"],
   state: "default",
   client: { public: true },
   chat: { input: "message", output: "answer" },

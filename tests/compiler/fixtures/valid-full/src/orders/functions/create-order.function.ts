@@ -1,16 +1,13 @@
 import { defineFunction } from "relkit";
-import prices from "../cache/prices.cache.js";
 import { orderInput, orderOutput } from "../../platform/schemas.js";
 
-const createOrder = defineFunction({
-  id: "orders.create",
+export const create = defineFunction({
+  id: "create",
   input: orderInput,
   output: orderOutput,
-  dependencies: { cache: { prices } },
+  dependencies: { cache: ["orders.prices"] },
   handler: async (input, context) => {
-    await context.cache.prices.get({ sku: input.sku });
+    await context.cache.orders.prices.get({ sku: input.sku });
     return { orderId: input.orderId, totalCents: 100 };
   },
 });
-
-export default createOrder;

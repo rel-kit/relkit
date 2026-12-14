@@ -1,6 +1,7 @@
 /** Constructs the pure CLI command tree with shared help and completion metadata. */
 import { Command } from "effect/cli";
 import { migrateCommand } from "./cli-command-migrate.js";
+import { renameCommand } from "./cli-command-rename.js";
 import { dbCommand } from "./cli-command-db.js";
 import { authCommand, removeCommand } from "./cli-command-auth.js";
 import { inspectorCommand } from "./cli-command-inspector.js";
@@ -27,6 +28,7 @@ export function createCliCommand(select: SelectInvocation) {
         add,
         removeCommand(select),
         migrateCommand(select),
+        renameCommand(select),
         dbCommand(select),
         authCommand(select),
         dev,

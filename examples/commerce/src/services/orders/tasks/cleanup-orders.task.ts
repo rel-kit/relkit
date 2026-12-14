@@ -4,8 +4,8 @@ import { z } from "zod";
 import { removeOrdersBefore } from "../helpers/fake-business.js";
 import { sendFakeMail } from "../helpers/fake-mail.js";
 
-const cleanupOrders = defineTask({
-  id: "orders.cleanup",
+export const cleanup = defineTask({
+  id: "cleanup",
   version: "1",
   execution: "retryable",
   input: z.object({ before: z.string() }),
@@ -20,5 +20,3 @@ const cleanupOrders = defineTask({
     return { removed };
   },
 });
-
-export default cleanupOrders;

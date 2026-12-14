@@ -60,7 +60,6 @@ test("teaches task admission and completion using executable documentation sourc
   const tutorial = read("guides:export-orders-in-the-background");
   for (const path of [
     "apps/docs/examples/export-orders/src/services/orders/tasks/export-orders.task.ts",
-    "apps/docs/examples/export-orders/src/services/orders/jobs/export-orders.job.ts",
     "apps/docs/examples/export-orders/src/routes/orders/export/route.ts",
     "apps/docs/examples/export-orders/tests/unit/start-export.function.test.ts",
   ]) {

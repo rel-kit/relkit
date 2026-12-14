@@ -356,6 +356,11 @@ declarations.
 - **THEN** it compiles and runs as before, reaches the cache at `ctx.cache.prices`, and `relkit check`
   reports a deprecation warning that names the list form
 
+#### Scenario: A descriptor of the wrong kind in the earlier map form
+
+- **WHEN** a function declares `dependencies: { functions: { cleanup } }` where `cleanup` is a task
+- **THEN** type-checking reports one error, on the `functions` key
+
 ### Requirement: One spelling per concept
 
 Each concept SHALL have one public API that documentation, templates and scaffolds use: one `defineJob`,

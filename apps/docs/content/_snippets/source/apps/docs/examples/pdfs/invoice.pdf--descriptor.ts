@@ -1,5 +1,4 @@
-export default definePdf({
-  id: "orders.invoice",
+export const invoice = definePdf({
   input: z.object({
     orderId: z.string(),
     customerName: z.string(),

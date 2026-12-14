@@ -11,7 +11,8 @@ import { LayoutFile, LayoutPath } from "./layout.schemas.js";
 export const CodeReceiptEdit = Schema.Struct({
   path: LayoutPath,
   before: Schema.optionalKey(LayoutFile),
-  after: LayoutFile,
+  /** Absent when the edit removes the file, as `relkit rename` does when it moves one. */
+  after: Schema.optionalKey(LayoutFile),
 });
 
 export const CodeReceipt = Schema.Struct({

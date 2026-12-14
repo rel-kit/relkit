@@ -8,6 +8,7 @@ import type {
   ConnectionNamesOf,
   NormalizedAppProviderDefaults,
   NormalizedProviders,
+  ProvidersCheck,
 } from "./app-provider.types.js";
 import type { RemovedOption } from "../contracts/index.js";
 
@@ -25,7 +26,10 @@ export type {
   NamedEntriesRequired,
   NormalizedAppProviderDefaults,
   NormalizedProviders,
+  ProvidersCheck,
+  ProvidersInput,
 } from "./app-provider.types.js";
+export type { ProviderCategoryName } from "./app-provider-categories.types.js";
 /** Application telemetry settings parameterized by exporters.
  * @example const telemetry: AppTelemetryConfig = { redaction: { mode: "off" } };
  */
@@ -50,12 +54,33 @@ export interface AppTelemetryConfig<
   readonly database?: NonNullable<TelemetryConfiguration<Exporters>["database"]>;
 }
 
-/** Opt-in `relkit check` rules.
- * @example const check: AppCheckConfig = { unusedErrors: true };
+/** How `relkit check` reports a rule's findings: `"off"` hides them, `"warn"` shows warnings, `"error"` shows errors. A finding in `node_modules` is never an error.
+ * @example const level: CheckLevel = "error";
+ */
+export type CheckLevel = "off" | "warn" | "error";
+
+/** The level of each `relkit check` rule. Set only the rules you want to change.
+ * @example const check: AppCheckConfig = { deprecated: "error", idFormat: "warn" };
  */
 export interface AppCheckConfig {
-  /** Warn when a function declares an error that its handler never raises. Defaults to `false`. */
-  readonly unusedErrors?: boolean;
+  /** An older form that still works (`RELKIT_DEPRECATED_*`, `RELKIT_EXPORT_DEFAULT`, `RELKIT_EXPORT_NAME`). Defaults to `"warn"`. */
+  readonly deprecated?: CheckLevel;
+  /** An `id`, entry key, channel event key or schedule ID that is not one camelCase word (`RELKIT_ID_FORMAT`). Follows `deprecated` unless set. */
+  readonly idFormat?: CheckLevel;
+  /** Two IDs of one kind that have the same name (`RELKIT_NAME_COLLISION`). Defaults to `"warn"`. */
+  readonly nameCollision?: CheckLevel;
+  /**
+   * A function that declares an error its handler never raises (`RELKIT_FUNCTION_ERROR_UNUSED`). Defaults to `"off"`.
+   * A boolean works for one minor release: `true` is `"warn"` and `false` is `"off"`. It reports
+   * `RELKIT_DEPRECATED_CHECK_BOOLEAN`; `relkit migrate` rewrites it.
+   */
+  readonly unusedErrors?: CheckLevel | boolean;
+  /** A declared dependency that the handler never uses. Defaults to `"warn"`. */
+  readonly dependencyUnused?: CheckLevel;
+  /** A handler that reaches the runtime handle. Defaults to `"warn"`. */
+  readonly handleInHandler?: CheckLevel;
+  /** Startup code that reaches a handle member it did not declare. Defaults to `"off"`. */
+  readonly handleOutsideStartup?: CheckLevel;
 }
 
 /** Authored application topology and runtime settings.
@@ -81,10 +106,12 @@ export type DefineAppOptions<
   /** Object storage by name, for buckets. The entry `default` reads `S3_*`; another key reads
    * `<KEY>_S3_*`, then `S3_*`. */
   readonly storage?: Entries["storage"] & AppEntryCheck<Entries["storage"], "storage", "s3()">;
-  /** Job services, such as `inngest()`, models, such as `langchainModel()`, and email services,
-   * such as `resend()`, by name. They read their own variable names, with no key prefix. */
-  readonly providers?: Entries["providers"] &
-    AppEntryCheck<Entries["providers"], "providers", "inngest()">;
+  /** Models, job services and email services by category and name: `ai`, such as
+   * `langchainModel()`, `jobs`, such as `inngest()`, and `email`, such as `resend()`. The entry
+   * `default` reads the adapter's names, such as `RESEND_API_KEY`; another key reads
+   * `<KEY>_RESEND_API_KEY`, then `RESEND_API_KEY`; the category is not part of the name. The
+   * earlier flat map of entries keeps working and `relkit check` reports it. */
+  readonly providers?: Entries["providers"] & ProvidersCheck<Entries["providers"]>;
   /** Removed: buckets use `storage`. */
   readonly bucket?: RemovedOption<"bucket", "storage: { default: s3() }">;
   /** Removed: jobs use a Postgres `database` entry or a job service in `providers`. */
@@ -99,9 +126,9 @@ export type DefineAppOptions<
   /** Removed: agent state uses `cache`. */
   readonly "agent-state"?: RemovedOption<"agent-state", "cache: { default: redis() }">;
   /** Removed: models are entries of `providers`. */
-  readonly model?: RemovedOption<"model", "providers: { default: langchainModel({ … }) }">;
-  /** Not a key: email services are entries of `providers`, such as `providers: { email: resend() }`. */
-  readonly email?: RemovedOption<"email", "providers: { email: resend() }">;
+  readonly model?: RemovedOption<"model", "providers: { ai: { default: langchainModel({ … }) } }">;
+  /** Not a key: email services are entries of `providers`, such as `providers: { email: { default: resend() } }`. */
+  readonly email?: RemovedOption<"email", "providers: { email: { default: resend() } }">;
   /** Removed: a feature uses the entry `default`, or the only one; name another with `connection`. */
   readonly defaults?: RemovedOption<"defaults", "the entry default, or connection on the feature">;
   /** Redaction, local retention, sampling and exporters of telemetry. */
@@ -113,7 +140,7 @@ export type DefineAppOptions<
   readonly inspector?: InspectorConfig | true;
   /** Removed: no deploy targets are left; `relkit docker` writes the image files. */
   readonly deployment?: RemovedOption<"deployment", "relkit docker">;
-  /** Opt-in rules of `relkit check`. */
+  /** The level of each `relkit check` rule. */
   readonly check?: AppCheckConfig;
 };
 
@@ -130,7 +157,8 @@ export type ApplicationDescriptor<
     readonly env: EnvDefinition<Shape>;
     /** The profile a feature that names none uses, per capability. */
     readonly defaults: NormalizedAppProviderDefaults;
-    /** The capabilities each entry serves, by `defineApp` key and entry key. */
+    /** The capabilities each entry serves, by `defineApp` key and entry key; the entries of a
+     * `providers` category under `providers.<category>`, such as `providers.email`. */
     readonly entries: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>;
     readonly telemetry?: AppTelemetryConfig<Exporters>;
     readonly server?: ServerConfig;

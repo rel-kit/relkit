@@ -21,10 +21,18 @@ declare const defineMiddleware: {
     path: string,
     options: TypedMiddlewareOptions<Schema>,
   ): MiddlewareDescriptor<string, ProvidedData<Schema>>;
+  <
+    const Dependencies extends DeclaredClientList,
+    const Schema extends StandardSchemaV1 | undefined = undefined,
+  >(
+    path: string,
+    options: MiddlewareOptions<Schema, Dependencies> &
+      DependencyNameValidation<NoInfer<Dependencies>>,
+  ): MiddlewareDescriptor<string, Schema extends StandardSchemaV1 ? ProvidedData<Schema> : never>;
 };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/routes/define-middleware.ts#L104)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/routes/define-middleware.ts#L130)
 
 ## Throws
 
@@ -35,7 +43,7 @@ TypeError for an invalid path or handler.
 ```ts
 import { defineMiddleware } from "relkit/routes";
 
-export default defineMiddleware("/orders/*", async (context, next) => {
+export const orderAuth = defineMiddleware("/orders/*", async (context, next) => {
   if (context.req.header("authorization") === undefined) {
     return context.json({ error: "unauthorized" }, 401);
   }

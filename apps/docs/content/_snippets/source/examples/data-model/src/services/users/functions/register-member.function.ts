@@ -2,7 +2,7 @@
 import { defineFunction } from "relkit/functions";
 import { z } from "zod";
 
-export default defineFunction({
+export const registerMember = defineFunction({
   input: z.object({ email: z.string().email(), organizationId: z.string().min(1) }),
   output: z.object({ userId: z.number(), membershipId: z.number() }),
   handler: async ({ email, organizationId }, context) =>

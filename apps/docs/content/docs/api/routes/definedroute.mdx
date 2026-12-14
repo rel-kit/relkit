@@ -18,14 +18,15 @@ Import from `relkit/routes`. The [subpath index](/docs/api/routes) lists the oth
 type DefinedRoute<
   Id extends string,
   Target extends FunctionRefAny | undefined,
-  Request extends HttpRequestMapping | undefined,
+  Request extends HttpRouteRequest | undefined,
   Handler extends RawHttpHandler,
+  Dependencies extends DeclaredClientList | undefined = undefined,
 > = [Target] extends [undefined]
-  ? RawRouteDescriptor<Id, Handler>
+  ? RawRouteDescriptor<Id, RawHandlerFor<Handler, Dependencies>>
   : FunctionRouteDescriptor<Id, Extract<Target, FunctionRefAny>, Request>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/routes/route.types.ts#L140)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/routes/route.types.ts#L193)
 
 ## Example
 

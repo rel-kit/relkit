@@ -1,8 +1,8 @@
 import { defineEvent } from "relkit/events";
 import { z } from "zod";
 
-const orderCreated = defineEvent({
-  id: "orders.created",
+export const created = defineEvent({
+  id: "created",
   version: 1,
   input: z.object({
     orderId: z.string().min(1),
@@ -10,5 +10,3 @@ const orderCreated = defineEvent({
     totalCents: z.number().int().nonnegative(),
   }),
 });
-
-export default orderCreated;

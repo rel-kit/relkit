@@ -1,5 +1,6 @@
 /** Greets over HTTP through the greeting service. */
-import { defineRoute } from "relkit/routes";
-import greeting from "@app/services/greeting/service.js";
+import { defineRoutes } from "relkit/routes";
 
-export const POST = defineRoute({ target: greeting.greet });
+export const routes = defineRoutes({
+  POST: "greeting.greet",
+});

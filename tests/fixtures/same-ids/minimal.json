@@ -1,0 +1,27 @@
+{
+  "ids": [
+    {
+      "kind": "function",
+      "id": "hello.greet"
+    },
+    {
+      "kind": "service",
+      "id": "hello"
+    }
+  ],
+  "features": [],
+  "routes": [
+    {
+      "route": "route.get.hello",
+      "selector": "GET /hello",
+      "target": "hello.greet"
+    }
+  ],
+  "openapi": ["GET /hello route.get.hello"],
+  "clientNames": [],
+  "jobs": [],
+  "entries": [],
+  "channelEvents": [],
+  "schedules": [],
+  "resolved": []
+}

@@ -4,7 +4,7 @@ import { StateGraph, type LangGraphRunnableConfig } from "@langchain/langgraph";
 import type { MaybePromise } from "relkit/contracts";
 import { isFunctionGraphNode } from "relkit/functions";
 import { Effect } from "effect";
-import { observeAgent } from "relkit/agents/agent-telemetry";
+import { observeAgent } from "relkit/agents/adapter";
 import { graphCompilationFailure } from "./graph-compile-error.js";
 import { graphExecution, type GraphDescriptor, type GraphNodeLike } from "./define-graph.js";
 import { isGraphNodeDescriptor } from "./define-graph-node.js";

@@ -72,15 +72,19 @@ function startupCheck(adapter: unknown, values: Record<string, string> = {}) {
   });
 }
 
-test("an entry under news reads the plain names, with no prefix from the key", () => {
-  expect(startupCheck(resend())?.message).toBe("  providers.news  needs RESEND_API_KEY");
-  expect(startupCheck(usesend())?.message).toBe("  providers.news  needs USESEND_API_KEY");
+test("an entry under news reads its prefixed names, then the plain names", () => {
+  expect(startupCheck(resend())?.message).toBe(
+    "  providers.news  needs NEWS_RESEND_API_KEY or RESEND_API_KEY",
+  );
+  expect(startupCheck(usesend())?.message).toBe(
+    "  providers.news  needs NEWS_USESEND_API_KEY or USESEND_API_KEY",
+  );
   const error = startupCheck(ses());
   expect(error?.code).toBe("RELKIT_PROVIDER_ENV_MISSING");
   expect(error?.message).toBe(
-    "  providers.news  needs SES_ACCESS_KEY_ID, SES_REGION, SES_SECRET_ACCESS_KEY",
+    "  providers.news  needs NEWS_SES_ACCESS_KEY_ID or SES_ACCESS_KEY_ID, NEWS_SES_REGION or SES_REGION, NEWS_SES_SECRET_ACCESS_KEY or SES_SECRET_ACCESS_KEY",
   );
-  expect(error?.message).not.toContain("NEWS_");
+  expect(startupCheck(resend(), { RESEND_API_KEY: "re_plain" })).toBeUndefined();
   // The startup check reads names only: no provider call, no instance metadata address.
   expect(requests).toEqual([]);
 });

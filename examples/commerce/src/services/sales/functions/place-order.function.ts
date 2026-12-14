@@ -2,7 +2,7 @@
 import { defineFunction } from "relkit/functions";
 import { z } from "zod";
 
-export default defineFunction({
+export const placeOrder = defineFunction({
   input: z.object({
     storeId: z.string().min(1),
     email: z.string().email(),

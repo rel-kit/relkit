@@ -20,14 +20,15 @@ Import from `relkit/routes`. The [subpath index](/docs/api/routes) lists the oth
 type DefineRouteOptions<
   Id extends string,
   Target extends FunctionRefAny | undefined,
-  Request extends HttpRequestMapping | undefined,
+  Request extends HttpRouteRequest | undefined,
   Handler extends RawHttpHandler,
+  Dependencies extends DeclaredClientList | undefined = undefined,
 > = [Target] extends [undefined]
-  ? RawRouteOptions<Id, Handler>
+  ? RawRouteOptions<Id, Handler, Dependencies>
   : FunctionRouteOptions<Id, Extract<Target, FunctionRefAny>, Request>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/routes/route.types.ts#L128)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/routes/route.types.ts#L180)
 
 ## Example
 

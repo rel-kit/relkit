@@ -2,7 +2,7 @@
 import { defineFunction } from "relkit/functions";
 import { z } from "zod";
 
-export default defineFunction({
+export const storeSales = defineFunction({
   databaseAccess: "read",
   input: z.object({ storeId: z.string().min(1) }),
   output: z.array(z.object({ status: z.string(), orders: z.number(), revenueCents: z.number() })),

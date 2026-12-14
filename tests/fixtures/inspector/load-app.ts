@@ -5,11 +5,11 @@ import type { GeneratedAppOptions } from "./generated-app.js";
 export const LOAD_APP: GeneratedAppOptions = {
   template: "api",
   files: {
-    "src/services/items/errors/item-exists.error.ts": `import { defineError } from "relkit/functions";
+    "src/services/items/errors/exists.error.ts": `import { defineError } from "relkit/functions";
 import { z } from "zod";
 
-export default defineError({
-  id: "items.exists",
+export const exists = defineError({
+  id: "exists",
   data: z.object({ name: z.string() }),
   message: ({ name }) => \`Item \${name} already exists\`,
   http: { status: 409 },
@@ -18,7 +18,7 @@ export default defineError({
     "src/services/items/functions/lookup-item.function.ts": `import { defineFunction } from "relkit/functions";
 import { z } from "zod";
 
-const lookupItem = defineFunction({
+export const lookupItem = defineFunction({
   input: z.object({ name: z.string() }),
   output: z.object({ exists: z.boolean() }),
   handler: async ({ name }) => {
@@ -26,40 +26,31 @@ const lookupItem = defineFunction({
     return { exists: name.startsWith("dup") };
   },
 });
-
-export default lookupItem;
 `,
-    "src/services/items/functions/create-item.function.ts": `import { defineFunction, fail } from "relkit/functions";
+    "src/services/items/functions/create-item.function.ts": `import { defineFunction } from "relkit/functions";
 import { z } from "zod";
-import ItemExists from "@app/services/items/errors/item-exists.error.js";
-import lookupItem from "@app/services/items/functions/lookup-item.function.js";
 
-const createItem = defineFunction({
+export const createItem = defineFunction({
   input: z.object({ name: z.string().min(1) }),
   output: z.object({ name: z.string() }),
-  errors: [ItemExists],
-  dependencies: { functions: { lookupItem } },
+  errors: ["items.exists"],
+  dependencies: { functions: ["items.lookupItem"] },
   handler: async ({ name }, context) => {
-    const { exists } = await context.functions.lookupItem({ name });
-    if (exists) return fail(ItemExists, { name });
+    const { exists } = await context.functions.items.lookupItem({ name });
+    if (exists) return context.fail("items.exists", { name });
     context.log.info("item created", { name });
     return { name };
   },
 });
-
-export default createItem;
 `,
     "src/services/items/service.ts": `import { defineService } from "relkit/services";
-import createItem from "@app/services/items/functions/create-item.function.js";
-import lookupItem from "@app/services/items/functions/lookup-item.function.js";
 
-export default defineService({ functions: { createItem, lookupItem } });
+export const items = defineService({ functions: ["items.createItem", "items.lookupItem"] });
 `,
-    "src/routes/items/route.ts": `import { defineServiceRoutes } from "relkit/routes";
-import items from "@app/services/items/service.js";
+    "src/routes/items/route.ts": `import { defineRoutes } from "relkit/routes";
 
-export default defineServiceRoutes(items, {
-  POST: { member: "createItem", successStatus: 201 },
+export const routes = defineRoutes({
+  POST: { target: "items.createItem", successStatus: 201 },
 });
 `,
   },

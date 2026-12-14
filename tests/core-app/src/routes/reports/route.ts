@@ -1,7 +1,6 @@
 /** Accepts a report and answers with the run's handle. */
-import { defineServiceRoutes } from "relkit/routes";
-import reports from "@app/services/reports/service.js";
+import { defineRoutes } from "relkit/routes";
 
-export default defineServiceRoutes(reports, {
-  POST: { member: "startReport", successStatus: 202 },
+export const routes = defineRoutes({
+  POST: { target: "reports.start", successStatus: 202 },
 });

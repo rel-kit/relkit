@@ -1,5 +1,15 @@
 [
   {
+    "code": "RELKIT_EXPORT_DEFAULT",
+    "column": 16,
+    "descriptorId": "unbound.fixture",
+    "file": "src/ambiguous/functions/ambiguous.function.ts",
+    "line": 11,
+    "message": "This function is the file's default export.",
+    "severity": "warning",
+    "suggestion": "Export it by name: export const ambiguous = …. relkit migrate rewrites the export and its imports."
+  },
+  {
     "code": "RELKIT_ID_INFERENCE_AMBIGUOUS",
     "column": 16,
     "descriptorId": "unbound.fixture",
@@ -17,5 +27,15 @@
     "line": 11,
     "message": "Domain descriptor ID must start with \"ambiguous.\".",
     "severity": "error"
+  },
+  {
+    "code": "RELKIT_EXPORT_DEFAULT",
+    "column": 16,
+    "descriptorId": "ambiguous",
+    "file": "src/ambiguous/service.ts",
+    "line": 4,
+    "message": "This service is the file's default export.",
+    "severity": "warning",
+    "suggestion": "Export it by name: export const ambiguous = …. relkit migrate rewrites the export and its imports."
   }
 ]

@@ -19,19 +19,21 @@ type ChannelDescriptor<
   Id extends string,
   ParamsSchema extends StandardSchemaV1,
   Events extends Readonly<Record<string, StandardSchemaV1>>,
-  Client extends ChannelClientPolicy<ChannelGuard<InferOutput<ParamsSchema>>> | undefined,
+  Client extends ChannelClientPolicy<ChannelGuard<InferOutput<ParamsSchema>, never>> | undefined,
   Presence extends ChannelPresence<InferOutput<ParamsSchema>> | undefined,
 > = DescriptorBase<"channel", Id> & {
   readonly params: ParamsSchema;
   readonly events: Events;
   readonly profile?: string;
   readonly client?: Client;
+  /** The names the guard's clients are built from. */
+  readonly dependencies?: DeclaredClientList;
   readonly replay?: ChannelReplay;
   readonly presence?: Presence;
 };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/channel.types.ts#L64)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/channel.types.ts#L76)
 
 ## Example
 

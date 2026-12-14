@@ -60,7 +60,12 @@ describe("relkit migrate transaction", () => {
     expect(result.changes).toEqual([
       { path: "package.json", created: false, rules: ["package-imports"] },
       { path: "src/services/auth/better-auth.ts", created: true, rules: ["better-auth-file"] },
-      { path: "src/services/auth/service.ts", created: false, rules: ["better-auth-file"] },
+      {
+        path: "src/services/auth/service.ts",
+        created: false,
+        rules: ["better-auth-file", "named-exports"],
+      },
+      { path: "src/services/jobs/send.job.ts", created: false, rules: ["named-exports"] },
     ]);
     expect(
       result.findings.map((finding: { file: string; line: number; rule: string }) => [
@@ -70,8 +75,10 @@ describe("relkit migrate transaction", () => {
       ]),
     ).toEqual([
       ["src/services/auth/service.ts", 3, "better-auth-file"],
+      ["src/services/auth/service.ts", 4, "named-exports"],
       ["src/services/jobs/send.job.ts", 1, "package-imports"],
       ["src/services/jobs/send.job.ts", 3, "legacy-jobs"],
+      ["src/services/jobs/send.job.ts", 3, "named-exports"],
     ]);
     expect(await readFile(join(root, "package.json"), "utf8")).toBe(project["package.json"]);
     await expect(access(join(root, "src/services/auth/better-auth.ts"))).rejects.toThrow();
@@ -102,7 +109,7 @@ describe("relkit migrate transaction", () => {
     expect(rolled.status).not.toBe(0);
     expect(JSON.stringify(rolled.result)).toContain("RELKIT_MIGRATE_RECOVERY_CONFLICT");
     expect(await readFile(join(root, "src/services/auth/service.ts"), "utf8")).toContain(
-      "{ auth }",
+      "{ auth: authImport }",
     );
   });
 

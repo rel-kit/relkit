@@ -42,8 +42,103 @@ Paths are patterns: swap `orders` for the owning domain.
 | Provider and server configuration  | `relkit.config.ts`, importing infrastructure support from Platform                                                         | [Application and config](/docs/concepts/application)                                               |
 | Function and application tests     | `tests/unit/` and `tests/integration/`                                                                                     | [Test a RelKit app](/docs/operate/testing)                                                         |
 
-Descriptors: one default export per file. Route files: named method exports. Helpers: plain
-TypeScript.
+Descriptors: one per file, a named export under its word, such as `export const createOrder`.
+`relkit.config.ts` and email and PDF templates keep `export default`. Helpers: plain TypeScript.
+
+## Names and IDs [#names-and-ids]
+
+Every descriptor has a name: `<service>.<word>`.
+
+| Part      | Is                                                                                                       |
+| --------- | -------------------------------------------------------------------------------------------------------- |
+| Service   | The service folder: `orders`.                                                                            |
+| Word      | The `id`, else the file name without its kind, in camelCase: `create-order.function.ts` → `createOrder`. |
+| Name      | `orders.createOrder`. Service lists, `Relkit.Names` and `relkit rename` use it.                          |
+| Stored ID | What runs, entries, routes and error codes are keyed by. In the name form: the name.                     |
+
+A stored ID with dashes still has a camelCase name: `orders.rate-limits` is `orders.rateLimits`.
+
+### The name form of a service [#name-form]
+
+A service is in the name form when `service.ts` exports it by name and maps no members:
+
+<include
+  source="apps/docs/examples/names/orders/service.ts"
+  lang="ts"
+  meta='title="src/services/orders/service.ts"'
+>
+  /_snippets/source/apps/docs/examples/names/orders/service.ts
+</include>
+
+Its descriptors may leave out `id`. The file name gives the word:
+
+<include
+  source="apps/docs/examples/names/orders/cache/prices.cache.ts"
+  lang="ts"
+  meta='title="src/services/orders/cache/prices.cache.ts"'
+>
+  /_snippets/source/apps/docs/examples/names/orders/cache/prices.cache.ts
+</include>
+
+| `id` in the name form        | Stored ID                                     |
+| ---------------------------- | --------------------------------------------- |
+| None                         | `orders.prices`, from the file name.          |
+| One word: `id: "rateLimits"` | `orders.rateLimits`. RelKit adds the service. |
+| Dotted: `orders.rate-limits` | Kept as written. Warns `RELKIT_ID_FORMAT`.    |
+
+### Conventions [#conventions]
+
+File names stay kebab-case with the kind as a suffix. The kind is never part of the word.
+
+| Kind                              | Name                                          | Form                                            |
+| --------------------------------- | --------------------------------------------- | ----------------------------------------------- |
+| Service                           | `orders`                                      | Plural noun; the folder.                        |
+| Function, task, tool              | `orders.createOrder`                          | Verb, then noun.                                |
+| Event                             | `orders.orderCreated`                         | Noun, then past tense.                          |
+| Event function                    | `orders.sendReceipt`                          | What it does.                                   |
+| Job                               | `orders.exportOrders`, `orders.nightlyExport` | The task's word; a second job says when or why. |
+| Cache, bucket, channel, constants | `orders.prices`                               | Plural noun.                                    |
+| Error                             | `orders.notFound`                             | The condition, without "Error".                 |
+| Agent, prompt                     | `orders.support`                              | The role.                                       |
+| Email, PDF                        | `orders.receipt`                              | The document.                                   |
+| Entry key, event key, schedule ID | `marketing`, `statusChanged`, `dailyCleanup`  | camelCase.                                      |
+
+`RELKIT_CONVENTION_NAME` warns on a word that ends with its kind, such as `orderCreatedEvent`, and
+on a job whose `name` is not its word. An entry key, channel event key or schedule ID with `-`, `_`
+or `.` warns `RELKIT_ID_FORMAT` and keeps working. `relkit migrate` never renames an entry key or
+a schedule ID: data is stored under them. It renames an event key only with
+`--accept-identity-change` ([upgrade](/guides/upgrade/relkit-1-3#event-keys)).
+
+### What a migration keeps and moves [#what-a-migration-keeps]
+
+`relkit migrate` moves a whole service to the name form. Words stay. Only the spelling of some
+stored IDs changes, and the preview lists each one.
+
+| Kind                                                                         | On migration                                                                                                   |
+| ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Function, constants, prompt, email, PDF                                      | Stored ID becomes the name: `orders.create-order` → `orders.createOrder`.                                      |
+| Task, job, event, event function, cache, bucket, channel, error, agent, tool | Keeps its stored ID. `orders.prices` becomes no `id` or the word; `orders.rate-limits` keeps its `id`, listed. |
+
+Steps: [upgrade to 1.3](/guides/upgrade/relkit-1-3#service-name-lists).
+
+### Rename a descriptor [#rename]
+
+```sh title="Terminal — application root"
+bun run relkit rename function orders.getOrder orders.fetchOrder
+bun run relkit rename function orders.getOrder orders.fetchOrder --write
+```
+
+The first prints the edits. `--write` applies them: the file or `id`, the export, imports, service
+lists and maps, `dependencies` lists, handler context paths, an event's `event` field and handle
+paths. A failed edit restores every file.
+
+| Refused with             | When                                                                                                     |
+| ------------------------ | -------------------------------------------------------------------------------------------------------- |
+| `RELKIT_RENAME_TAKEN`    | Another descriptor of the kind has the new name.                                                         |
+| `RELKIT_RENAME_SERVICE`  | The new name is in another service. Move the file instead.                                               |
+| `RELKIT_RENAME_IDENTITY` | A task, job, event, event function, cache, bucket, channel or error, without `--accept-identity-change`. |
+
+Flags: [`relkit rename`](/docs/api/cli/rename).
 
 ## One selected service root [#one-selected-service-root]
 
@@ -66,16 +161,17 @@ source-only move keeps IDs, URLs, exposure and policies:
 
 ## Naming and discovery rules [#naming-and-discovery-rules]
 
-| Item           | Rule                                                                                             |
-| -------------- | ------------------------------------------------------------------------------------------------ |
-| Domain name    | Lowercase, starts with a letter; letters, digits, hyphens. `orders`, `customer-support`.         |
-| Reserved names | `functions`, `events`, `tools` and other layer names (legacy roots).                             |
-| `service.ts`   | Default-exports exactly one service. No barrel.                                                  |
-| Service ID     | The domain folder name. An explicit ID must match it.                                            |
-| Descriptor IDs | Start with the domain prefix, `orders.`. Inferred IDs per capability guide.                      |
-| Member names   | Non-empty, normalized, unique across maps. Not `id`, `ref`, `functions`, `events`, `handler`.    |
-| Flat → grouped | `src/orders` → `src/services/orders` keeps IDs; no `services.` prefix. Paths show the real file. |
-| Other moves    | Can change inferred IDs. Review as a contract change.                                            |
+| Item           | Rule                                                                                                   |
+| -------------- | ------------------------------------------------------------------------------------------------------ |
+| Domain name    | Lowercase, starts with a letter; letters, digits, hyphens. `orders`, `customer-support`.               |
+| Reserved names | `functions`, `events`, `tools` and other layer names (legacy roots).                                   |
+| `service.ts`   | Exports one service under the folder's word: `export const orders`. No barrel.                         |
+| Service ID     | The domain folder name. An explicit ID must match it.                                                  |
+| Descriptor IDs | Start with the domain prefix, `orders.`. [Names and IDs](#names-and-ids).                              |
+| Exports        | Named for the word. `export default` warns `RELKIT_EXPORT_DEFAULT`; another name `RELKIT_EXPORT_NAME`. |
+| Service lists  | Names of the service's own descriptors: `"orders.createOrder"`.                                        |
+| Flat → grouped | `src/orders` → `src/services/orders` keeps IDs; no `services.` prefix. Paths show the real file.       |
+| Other moves    | Can change inferred IDs. Review as a contract change.                                                  |
 
 Full checks: [Services API](/docs/api/services).
 
@@ -88,6 +184,8 @@ Full checks: [Services API](/docs/api/services).
 | Platform           | Other Platform modules, not domains or routes.               |
 | `relkit.config.ts` | Platform support, not domains or routes.                     |
 
+- Use another descriptor by its name, never by importing it: `functions: ["billing.charge"]` in
+  `dependencies`, `target: "orders.getOrder"` on a tool or route.
 - `@app/*` maps to `src/*`. Keep `.js` in imports.
 - A service import records a `depends-on-service` edge. No `imports` option, no container.
 - A service exposes only its **own** functions and events. Never re-export another domain's.
@@ -109,5 +207,16 @@ Subscribers-only domains can expose no members:
 </include>
 
 An empty service with nothing else in the graph fails. An events-only service is fine.
+
+## Good to know
+
+- A descriptor without `id` takes its stored ID from its file name. Renaming the file by hand moves
+  the ID, and runs, entries or objects stored under the old one are no longer read. The next check
+  warns `RELKIT_IDENTITY_MOVED`, on this machine only. Rename with `relkit rename`.
+- A service a route maps or another file reads by member, such as `orders.createOrder`, keeps its
+  member maps for now. Routes by name come in a later release.
+- An error and an event function always need `id`. A job's stored ID is its `id`, else its `name`.
+- Two IDs of one kind with one name, such as `orders.rate-limits` and `orders.rateLimits`, warn
+  `RELKIT_NAME_COLLISION`. Neither gets a name; both still work by ID.
 
 <include>/_snippets/generated/related/docs-build-services-naming-and-discovery.mdx</include>

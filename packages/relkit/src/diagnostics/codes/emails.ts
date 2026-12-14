@@ -42,6 +42,6 @@ export const emailCodes = [
     title: "--send-emails has no email entry to send through",
     happened:
       "`relkit dev --send-emails` sends emails through the email entry in `providers`, and the application has none. The server did not start.",
-    fix: "Add an email entry, such as `providers: { email: resend() }`, or run `relkit dev` without `--send-emails` to keep emails in the local outbox.",
+    fix: "Add an email entry, such as `providers: { email: { default: resend() } }`, or run `relkit dev` without `--send-emails` to keep emails in the local outbox.",
   },
 ] as const satisfies readonly DiagnosticCodeEntry[];

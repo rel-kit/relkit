@@ -51,7 +51,7 @@ export const Item = defineEntity("Item", (t) => ({
 const SERVICE = `import { defineDatabase } from "relkit/database";
 import { Item } from "./entities/item.entity.js";
 
-export default defineDatabase({ entities: { items: Item } });
+export const database = defineDatabase({ entities: { items: Item } });
 `;
 
 /**

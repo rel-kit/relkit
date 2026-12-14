@@ -16,8 +16,8 @@ try {
   // Functions are grouped by service ID and member name.
   const order = await relkit.functions.orders.getOrder({ orderId: "order-1" });
 
-  // Agents are keyed by their ID.
-  const reply = await relkit.agents["orders.order-support"]({
+  // Agents are reached by name.
+  const reply = await relkit.agents.orders.orderSupport({
     message: `Summarize order ${order.orderId} for ${user.email}.`,
   });
 

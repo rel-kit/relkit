@@ -68,6 +68,7 @@ case "$suite" in
     ;;
   core-app)
     bun scripts/runtime-http-suite.ts --app core --runtime "$runtime" --tests "${CORE_TESTS:-}"
+    vitest packages/relkit/tests/runtime-hono/declared-clients.test.ts
     ;;
   core-tools)
     bun scripts/runtime-http-suite.ts --app core --runtime "$runtime" --tools

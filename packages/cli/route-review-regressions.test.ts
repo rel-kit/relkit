@@ -30,10 +30,10 @@ test("the real CLI accepts annotated explicit path mappings and still rejects mi
   await writeFile(
     route,
     `${prefix}
-const mapped: ServiceRouteOptions<"example", typeof service.example> = {
-  member: "example", request: http.input({ value: http.path("id") })
+const mapped: RouteMapOptions["GET"] = {
+  target: "users.example", request: http.input({ value: http.path("id") })
 };
-export const { GET } = defineServiceRoutes(service, { GET: mapped });`,
+export const routes = defineRoutes({ GET: mapped });`,
   );
   const accepted = await check(root);
   expect(accepted.exitCode, accepted.errors || JSON.stringify(accepted.result.diagnostics)).toBe(0);
@@ -44,7 +44,7 @@ export const { GET } = defineServiceRoutes(service, { GET: mapped });`,
   await writeFile(
     route,
     `${prefix}
-export const { GET } = defineServiceRoutes(service, { GET: "example" });`,
+export const routes = defineRoutes({ GET: "users.example" });`,
   );
   const rejected = await check(root);
   expect(rejected.exitCode).toBe(1);

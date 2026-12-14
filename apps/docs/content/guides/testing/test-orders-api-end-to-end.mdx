@@ -38,11 +38,11 @@ A valid order and a zero quantity. Checks status, body and the Problem Details c
   /_snippets/source/apps/docs/examples/orders-e2e/tests/integration/orders.e2e.test.ts
 </include>
 
-| Piece                       | Does                                                          |
-| --------------------------- | ------------------------------------------------------------- |
-| `createTestApplication`     | Loads `relkit.config.ts`, starts the app in the test process. |
-| `resourceProviders: "fake"` | Swaps every declared store for an in-memory fake.             |
-| Type arguments of `post`    | Type the body only. `expect` does the check.                  |
+| Piece                    | Does                                                          |
+| ------------------------ | ------------------------------------------------------------- |
+| `createTestApplication`  | Loads `relkit.config.ts`, starts the app in the test process. |
+| `fakes: "all"`           | Swaps every declared store for an in-memory fake.             |
+| Type arguments of `post` | Type the body only. `expect` does the check.                  |
 
 ## 3. Run it in process [#run-it-in-process]
 

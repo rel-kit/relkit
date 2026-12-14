@@ -1,18 +1,18 @@
 [
   {
     "code": "RELKIT_EVENT_NAME_UNKNOWN",
-    "column": 17,
-    "descriptorId": "orders.created-trigger",
+    "column": 36,
+    "descriptorId": "orders.orderCreatedTrigger",
     "file": "src/orders/functions/order-created-trigger.function.ts",
     "line": 3,
-    "message": "Event function \"orders.created-trigger\" references unknown event \"orders.missing\".",
+    "message": "Event function \"orders.orderCreatedTrigger\" references unknown event \"orders.missing\".",
     "severity": "error",
     "suggestion": "Declare the event with defineEvent or use a registered event ID."
   },
   {
     "code": "RELKIT_EVENT_NAME_UNKNOWN",
-    "column": 17,
-    "descriptorId": "relkit.event.orders.created-trigger.trigger",
+    "column": 36,
+    "descriptorId": "relkit.event.orders.orderCreatedTrigger.trigger",
     "file": "src/orders/functions/order-created-trigger.function.ts",
     "line": 3,
     "message": "Event name \"orders.missing\" is not registered.",

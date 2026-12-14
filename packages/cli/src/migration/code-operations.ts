@@ -79,7 +79,7 @@ export const rollbackCodeMigration = Effect.fn("Migration.code.rollback")(
  * @param paths - Files the migration writes.
  * @returns Completion outside Git or when every touched tracked file is clean.
  */
-const assertTouchedFilesClean = Effect.fn("Migration.code.guard.dirty")(function* (
+export const assertTouchedFilesClean = Effect.fn("Migration.code.guard.dirty")(function* (
   root: string,
   paths: readonly string[],
 ) {

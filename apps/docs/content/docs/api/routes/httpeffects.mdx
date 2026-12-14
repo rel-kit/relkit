@@ -29,7 +29,7 @@ declare const httpEffects: {
   transform: <const T extends HttpTransformRef | string, const M extends HttpMappingNode>(
     transform: T,
     value?: M | undefined,
-  ) => Effect.Effect<HttpTransformMapping<TransformOutput<T>>, RouteOperationError, never>;
+  ) => Effect.Effect<HttpTransformMapping<never>, RouteOperationError, never>;
   success: (
     status: number,
     schema?: StandardSchemaV1<unknown, unknown> | undefined,
@@ -56,6 +56,9 @@ declare const httpEffects: {
   input: <const S extends HttpMappingShape>(
     fields: S,
   ) => Effect.Effect<HttpInputMapping<S>, RouteOperationError, never>;
+  override: <const S extends HttpMappingShape>(
+    fields: S,
+  ) => Effect.Effect<HttpOverrideMapping<UncheckedOverrideInput, S>, RouteOperationError, never>;
   nested: <const S extends HttpMappingShape>(
     fields: S,
   ) => Effect.Effect<HttpNestedMapping<S>, RouteOperationError, never>;

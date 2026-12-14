@@ -25,8 +25,9 @@ bun run test
 bun run build
 ```
 
-The example task is `orders.export-orders`; its fake export writes no external data.
-Its boundary, task, job and function live in `src/services/orders/`; routes remain
+The example task is `orders.exportOrders`; its fake export writes no external data.
+Its `job` option makes it the public job `exportOrders`. Its boundary, task and
+function live in `src/services/orders/`; routes remain
 in `src/routes/`, and shared configuration lives in Platform. Public descriptors
 remain ordinary TypeScript. To run jobs on a job service instead, add one with
 `relkit add`. Additions preserve an existing flat application's root;

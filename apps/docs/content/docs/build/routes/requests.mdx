@@ -23,6 +23,19 @@ No `request`? RelKit maps the input schema:
 | `POST`, `PUT`, `PATCH`                     | Read from the path                  | Read from the JSON body                                  |
 | Write with `accept: "multipart/form-data"` | Read from the path                  | Multipart fields ([uploads](/docs/build/routes/uploads)) |
 
+## Map some fields, infer the rest [#override]
+
+<include
+  source="apps/docs/examples/names/routes/orders/route.ts#override"
+  lang="ts"
+  meta='title="src/routes/orders/route.ts"'
+>
+  /_snippets/source/apps/docs/examples/names/routes/orders/route--override.ts
+</include>
+
+Every field you leave out is inferred: here `quantity` comes from the body. A key that is not an
+input field is a type error.
+
 ## Replace inference when the HTTP contract differs [#replace-inference-when-the-http-contract-differs]
 
 <include
@@ -37,22 +50,22 @@ An explicit `request` replaces inference fully: map every required field, path o
 
 ## Choose a source for each input property [#choose-a-source-for-each-input-property]
 
-| Helper                              | Value supplied                                     |
-| ----------------------------------- | -------------------------------------------------- |
-| `http.path(name)`                   | One path parameter                                 |
-| `http.pathSegments(name)`           | Catch-all segment array                            |
-| `http.query(name)`                  | One query parameter                                |
-| `http.header(name)`                 | One header, matched case-insensitively             |
-| `http.cookie(name)`                 | One cookie                                         |
-| `http.body(name)`                   | One top-level JSON body field                      |
-| `http.body()` or `http.wholeBody()` | The whole parsed JSON body, assigned to a property |
-| `http.multipart(name)`              | One multipart text field or file                   |
-| `http.multipartAll(name)`           | Repeated multipart fields or files                 |
-| `http.constant(value)`              | A declared constant                                |
-| `http.nested(fields)`               | An object assembled from nested mappings           |
-| `http.optional(source)`             | Allows the value to be absent                      |
-| `http.default(source, value)`       | A fallback when absent                             |
-| `http.transform(transform, source)` | The source run through a `defineTransform`         |
+| Helper                              | Value supplied                                      |
+| ----------------------------------- | --------------------------------------------------- |
+| `http.path(name)`                   | One path parameter                                  |
+| `http.pathSegments(name)`           | Catch-all segment array                             |
+| `http.query(name)`                  | One query parameter                                 |
+| `http.header(name)`                 | One header, matched case-insensitively              |
+| `http.cookie(name)`                 | One cookie                                          |
+| `http.body(name)`                   | One top-level JSON body field                       |
+| `http.body()` or `http.wholeBody()` | The whole parsed JSON body, assigned to a property  |
+| `http.multipart(name)`              | One multipart text field or file                    |
+| `http.multipartAll(name)`           | Repeated multipart fields or files                  |
+| `http.constant(value)`              | A declared constant                                 |
+| `http.nested(fields)`               | An object assembled from nested mappings            |
+| `http.optional(source)`             | Allows the value to be absent                       |
+| `http.default(source, value)`       | A fallback when absent                              |
+| `http.transform(name, source)`      | The source run through a `defineTransform`, by name |
 
 ## Scaffold a request transform [#scaffold-a-request-transform]
 

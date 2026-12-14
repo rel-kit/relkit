@@ -24,14 +24,17 @@ Import from `relkit`, `relkit/routes`. The [subpath index](/docs/api/routes) lis
 declare const defineRoute: <
   const Id extends string,
   const Target extends FunctionRefAny | undefined = undefined,
-  const Request extends HttpRequestMapping | undefined = undefined,
+  const Request extends HttpRouteRequest | undefined = undefined,
   const Handler extends RawHttpHandler = RawHttpHandler,
+  const Dependencies extends DeclaredClientList | undefined = undefined,
 >(
-  options: DefineRouteOptions<Id, Target, Request, Handler>,
-) => DefinedRoute<Id, Target, Request, Handler>;
+  options: DefineRouteOptions<Id, Target, Request, Handler, Dependencies> &
+    DependencyNameValidation<NoInfer<Dependencies>> &
+    RouteOverrideCheck<NoInfer<Target>, NoInfer<Request>>,
+) => DefinedRoute<Id, Target, Request, Handler, Dependencies>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/routes/define-route.ts#L98)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/routes/define-route.ts#L107)
 
 ## Throws
 

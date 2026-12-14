@@ -1,5 +1,6 @@
 /** Maps session GET requests to account session observation, including the explicit anonymous result. */
-import { defineRoute } from "relkit/routes";
-import account from "@app/services/account/service.js";
+import { defineRoutes } from "relkit/routes";
 
-export const GET = defineRoute({ target: account.session });
+export const routes = defineRoutes({
+  GET: "account.session",
+});

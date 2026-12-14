@@ -53,14 +53,15 @@ export async function case3Add() {
         if (options.message === "Callable function target") {
           expect(options.options).toEqual(
             expect.arrayContaining([
-              expect.objectContaining({ value: "hello.greet" }),
+              // The starter's function has the one-word ID `greet` (design D1).
+              expect.objectContaining({ value: "greet" }),
               expect.objectContaining({
                 value: "__create_function__",
                 label: "Create a new function",
               }),
             ]),
           );
-          return (create ? "__create_function__" : "hello.greet") as never;
+          return (create ? "__create_function__" : "greet") as never;
         }
         return (options.initialValue ?? options.options[0]!.value) as never;
       },
@@ -69,7 +70,7 @@ export async function case3Add() {
       ["tool", "Lookup", "--service", "hello", "--project-root", `${templates}/minimal`],
       { interactive: true, promptDriver: prompt },
     );
-    expect(request).toMatchObject({ target: create ? "Find Order" : "hello.greet" });
+    expect(request).toMatchObject({ target: create ? "Find Order" : "greet" });
     if (create) expect(request).toHaveProperty("createFunction", true);
     else expect(request).not.toHaveProperty("createFunction");
   }

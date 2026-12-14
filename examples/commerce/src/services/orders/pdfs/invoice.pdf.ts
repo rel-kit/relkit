@@ -2,8 +2,7 @@
 import { definePdf } from "relkit/pdfs";
 import { z } from "zod";
 
-const invoice = definePdf({
-  id: "orders.invoice",
+export const invoice = definePdf({
   input: z.object({
     orderId: z.string(),
     customerName: z.string(),
@@ -30,5 +29,3 @@ const invoice = definePdf({
     },
   },
 });
-
-export default invoice;

@@ -71,14 +71,15 @@ export function copyStream(
 
 /** Copies stream policy inside an already observed operation.
  * @param value - Candidate stream policy.
- * @param output - Function output schema.
+ * @param output - Function output schema; undefined for a target named in a route map, whose output
+ * `relkit check` compares instead, since the function is not bound yet.
  * @returns A copied stream policy or undefined.
  * @throws RouteInputError for invalid stream settings.
  * @example copyStreamValue({ format: "sse" }, streamOutput);
  */
 export function copyStreamValue(
   value: unknown,
-  output: StandardSchemaV1,
+  output: StandardSchemaV1 | undefined,
 ): { readonly format: NativeStreamFormat } | undefined {
   if (value === undefined) return undefined;
   if (!isRecord(value) || Reflect.ownKeys(value).length !== 1) {
@@ -87,7 +88,7 @@ export function copyStreamValue(
   if (value.format !== "sse" && value.format !== "text" && value.format !== "bytes") {
     throw new RouteInputError("Route stream format must be sse, text, or bytes");
   }
-  if (!isStreamOutputSchema(output))
+  if (output !== undefined && !isStreamOutputSchema(output))
     throw new RouteInputError("Route stream format requires streamOf");
   return { format: value.format };
 }

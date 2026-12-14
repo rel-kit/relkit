@@ -18,7 +18,7 @@ Import from `relkit/routes`. The [subpath index](/docs/api/routes) lists the oth
 export interface FunctionRouteDescriptor<
   Id extends string,
   Target extends FunctionRefAny = FunctionRefAny,
-  Request extends HttpRequestMapping | undefined = HttpRequestMapping | undefined,
+  Request extends HttpRouteRequest | undefined = HttpRouteRequest | undefined,
 > extends DescriptorBase<"route", Id> {
   readonly method?: HttpMethod;
   readonly path?: string;
@@ -38,7 +38,7 @@ export interface FunctionRouteDescriptor<
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/routes/route.types.ts#L83)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/routes/route.types.ts#L133)
 
 ## Example
 

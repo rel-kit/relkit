@@ -24,6 +24,8 @@ export interface CodeRuleResult {
   readonly text: string;
   readonly findings: readonly CodeFinding[];
   readonly created?: readonly CodeFile[];
+  /** Removes the file: its content moved elsewhere (`task-job` folds a job file into its task). */
+  readonly removed?: boolean;
 }
 
 /** Where a module specifier of the 0.8 packages points in 0.9, or why it has no target. */
@@ -45,6 +47,8 @@ export interface CodeRuleContext {
   readonly clientRoutes?: ReadonlyMap<string, string>;
   /** The release version written for added `relkit` dependencies. */
   readonly version: string;
+  /** Moves kept dotted IDs to their words, though data is keyed by them (`--accept-identity-change`). */
+  readonly acceptIdentityChange?: boolean;
 }
 
 /** One codemod: a breaking change of the 0.9 release and how to rewrite it. */
@@ -69,6 +73,8 @@ export interface CodeChange {
   readonly before: string | undefined;
   readonly after: string;
   readonly rules: readonly string[];
+  /** The migration removes the file; `after` is empty. */
+  readonly removed?: boolean;
 }
 
 /** The complete preview of a code migration over one project. */
@@ -85,6 +91,9 @@ export interface CodeMigrationResult {
   readonly changes: readonly {
     readonly path: string;
     readonly created: boolean;
+    readonly removed?: boolean;
+    /** A rollback put back a file the migration had removed. */
+    readonly restored?: boolean;
     readonly rules: readonly string[];
   }[];
   readonly findings: readonly CodeFinding[];
@@ -96,4 +105,6 @@ export interface CodeMigrationResult {
 export interface CodeMigrationOptions {
   /** Client contract used to name `api` properties for string hook keys. */
   readonly contract?: string;
+  /** Moves kept dotted IDs to their words, though data is keyed by them (`--accept-identity-change`). */
+  readonly acceptIdentityChange?: boolean;
 }

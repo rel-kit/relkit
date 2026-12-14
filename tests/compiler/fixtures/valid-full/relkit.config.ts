@@ -1,9 +1,9 @@
-import { defineApp, defineEnv, env as envFactory } from "relkit";
+import { defineApp, defineEnv, envVar } from "relkit";
 import { redis } from "@relkit/redis";
 import { s3 } from "@relkit/s3";
 
 const env = defineEnv({
-  SERVICE_PORT: envFactory.port().default(3000),
+  SERVICE_PORT: envVar.port().default(3000),
 });
 
 export default defineApp({
@@ -16,6 +16,6 @@ export default defineApp({
       region: "us-east-1",
     }),
   },
-  cache: { default: redis({ url: envFactory.secret("CACHE_URL") }) },
+  cache: { default: redis({ url: envVar.secret("CACHE_URL") }) },
   telemetry: { redaction: { mode: "off" } },
 });

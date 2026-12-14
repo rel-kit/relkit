@@ -1,5 +1,6 @@
 /** Maps POST requests to `orders.checkStock`. */
-import { defineRoute } from "relkit/routes";
-import orders from "@app/services/orders/service.js";
+import { defineRoutes } from "relkit/routes";
 
-export const POST = defineRoute({ target: orders.checkStock });
+export const routes = defineRoutes({
+  POST: "orders.checkStock",
+});

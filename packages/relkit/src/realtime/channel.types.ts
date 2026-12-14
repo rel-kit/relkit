@@ -7,6 +7,8 @@ import type {
   RemovedOption,
 } from "../contracts/index.js";
 import type { InferInput, InferOutput, StandardSchemaV1 } from "../schema/index.js";
+import type { FunctionContextBase } from "../functions/function-context.types.js";
+import type { DeclaredClientList, DeclaredClients } from "../routes/declared-clients.types.js";
 import type { CountPresence, MemberPresence, TriggerReceipt } from "./types.js";
 /** Authorizes channel parameters against an application context.
  * @example const allow: ChannelGuard = async () => true;
@@ -15,6 +17,16 @@ export type ChannelGuard<Params = unknown, Context = unknown> = (
   params: Params,
   context: Context,
 ) => MaybePromise<boolean>;
+/** What a channel guard receives beside the params: the request, the session lookup, and a client for
+ * each name the channel lists in `dependencies`. Calls through those clients run as `system`.
+ * @example const allow = async (_params: object, context: ChannelGuardContext) => (await context.auth.getSession()) !== null;
+ */
+export type ChannelGuardContext<Dependencies = undefined> = {
+  /** The request that opened the connection. */
+  readonly request: Request;
+  /** Reads the session of the connecting client. */
+  readonly auth: FunctionContextBase["auth"];
+} & DeclaredClients<Dependencies>;
 /** Public access or an authorization guard, exclusively.
  * @example const policy: ChannelClientPolicy<ChannelGuard> = { public: true };
  */
@@ -65,13 +77,15 @@ export type ChannelDescriptor<
   Id extends string,
   ParamsSchema extends StandardSchemaV1,
   Events extends Readonly<Record<string, StandardSchemaV1>>,
-  Client extends ChannelClientPolicy<ChannelGuard<InferOutput<ParamsSchema>>> | undefined,
+  Client extends ChannelClientPolicy<ChannelGuard<InferOutput<ParamsSchema>, never>> | undefined,
   Presence extends ChannelPresence<InferOutput<ParamsSchema>> | undefined,
 > = DescriptorBase<"channel", Id> & {
   readonly params: ParamsSchema;
   readonly events: Events;
   readonly profile?: string;
   readonly client?: Client;
+  /** The names the guard's clients are built from. */
+  readonly dependencies?: DeclaredClientList;
   readonly replay?: ChannelReplay;
   readonly presence?: Presence;
 };
@@ -93,6 +107,7 @@ export type ChannelDescriptorData = DescriptorBase<"channel", string> & {
   readonly events: Readonly<Record<string, StandardSchemaV1>>;
   readonly profile?: string;
   readonly client?: ChannelClientPolicy<ChannelGuard>;
+  readonly dependencies?: DeclaredClientList;
   readonly replay?: ChannelReplay;
   readonly presence?: ChannelPresence;
 };
@@ -103,11 +118,16 @@ export interface DefineChannelOptions<
   Id extends string,
   ParamsSchema extends StandardSchemaV1,
   Events extends Readonly<Record<string, StandardSchemaV1>>,
-  Client extends ChannelClientPolicy<ChannelGuard<InferOutput<ParamsSchema>>> | undefined,
+  Client extends
+    | ChannelClientPolicy<
+        ChannelGuard<InferOutput<ParamsSchema>, ChannelGuardContext<Dependencies>>
+      >
+    | undefined,
   Presence extends ChannelPresence<InferOutput<ParamsSchema>> | undefined,
+  Dependencies extends DeclaredClientList | undefined = undefined,
 > extends DescriptorMetadata {
   /** Stable channel name used by the backend and the generated client. */
-  readonly id: Id;
+  readonly id?: Id;
   /** Schema of the values that identify one partition of the channel, such as an `orderId`. */
   readonly params: ParamsSchema;
   /** Event names mapped to the schemas of their payloads. */
@@ -119,6 +139,9 @@ export interface DefineChannelOptions<
   readonly profile?: RemovedOption<"profile", "connection">;
   /** Browser access: omit for backend-only use, or set `public: true` or an `authorize` guard. */
   readonly client?: Client;
+  /** Names the `authorize` guard reads, by kind; its second argument gets a client for each. The
+   * guard runs on connect and again before every frame. */
+  readonly dependencies?: Dependencies;
   /** Keeps recent events so that a reconnecting client receives the ones it missed. */
   readonly replay?: ChannelReplay;
   /** Reports who is connected: `"count"` for a connection count, or a member description. */

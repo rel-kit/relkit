@@ -3,6 +3,6 @@ import { aiSdkModel } from "@relkit/ai-sdk";
 
 // #region profile
 export const providers = {
-  default: aiSdkModel({ model: "openai/gpt-5" }),
+  ai: { default: aiSdkModel({ model: "openai/gpt-5" }) },
 };
 // #endregion profile

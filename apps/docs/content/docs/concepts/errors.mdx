@@ -30,7 +30,25 @@ the file moves.
 | `http.status` | HTTP status of the response.                           |
 | `retry`       | Says whether another try could help.                   |
 
-A function lists the error in `errors` and returns it from the handler.
+A function lists the error by name in `errors` and raises it with `context.fail`:
+
+<include
+  source="apps/docs/examples/names/orders/functions/get-order.function.ts#context-fail"
+  lang="ts"
+  meta='title="src/services/orders/functions/get-order.function.ts"'
+>
+  /_snippets/source/apps/docs/examples/names/orders/functions/get-order.function--context-fail.ts
+</include>
+
+| `context.fail(name, data)` | Does                                                                            |
+| -------------------------- | ------------------------------------------------------------------------------- |
+| `name`                     | A name `errors` lists. Any other is a type error.                               |
+| `data`                     | Checked by the error's `data` schema. Leave it out when that takes `undefined`. |
+| Returns                    | `never`. It throws the error; `return` keeps the output type.                   |
+
+Tasks and event functions take `errors` and `context.fail` too. Hooks get no `fail`.
+`new orderNotFound(...)` and `fail()` still work and warn `RELKIT_DEPRECATED_ERROR_INSTANCES`;
+`relkit migrate` rewrites them: [upgrade guide](/guides/upgrade/relkit-1-3#context-fail).
 
 ## Retry [#treat-retry-as-bounded-guidance]
 
@@ -45,7 +63,8 @@ bounded policies.
 
 ## Find unused errors [#find-unused-errors]
 
-`unusedErrors` makes `relkit check` warn about a declared error the handler never raises:
+`unusedErrors: "warn"` makes `relkit check` warn about a declared error the handler never raises.
+`"error"` fails the check. Default `"off"`. [Check levels](/docs/operate/cli/check#check-levels).
 
 <include
   source="apps/docs/examples/inline/unused-errors.config.ts"
@@ -59,7 +78,7 @@ bounded policies.
 
 | Neighbour        | Uses a declared error                                                |
 | ---------------- | -------------------------------------------------------------------- |
-| Function         | Lists it in `errors` and returns it from the handler.                |
+| Function         | Lists it by name in `errors` and raises it with `context.fail`.      |
 | Route            | Sends `http.status` with the stable `code` and the checked `data`.   |
 | Task, job, event | Reads `retry` to decide whether to try again, within its own policy. |
 | Service          | A public function's errors are its contract. No service error map.   |

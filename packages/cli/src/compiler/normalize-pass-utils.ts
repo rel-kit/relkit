@@ -9,6 +9,7 @@ import {
   type NormalizationWork,
 } from "./normalize-types.js";
 import { isRecord, refId, refKind } from "./normalize-utils.js";
+import { checkDependencyLists } from "./dependency-list-checks.js";
 
 /**
  * Checks descriptor dependency references against the authoritative indexes.
@@ -22,6 +23,7 @@ import { isRecord, refId, refKind } from "./normalize-utils.js";
 export const validateDependenciesEffect = Effect.fn("Compiler.validateDependencies")(
   function* (work: NormalizationWork, descriptor: NormalizedDescriptor, dependencies: unknown) {
     if (!isRecord(dependencies)) return;
+    checkDependencyLists(work, descriptor, dependencies);
     for (const [category, refs] of Object.entries(dependencies)) {
       if (!isRecord(refs)) continue;
       for (const reference of Object.values(refs)) {

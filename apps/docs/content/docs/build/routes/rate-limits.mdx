@@ -15,21 +15,21 @@ Needs: a function-backed route ([Define a route](/docs/build/routes/define)); in
 entry ([Cache setup](/docs/build/cache#pre-setup)).
 
 <include
-  source="examples/commerce/src/routes/orders/route.ts#rate-limit"
+  source="apps/docs/examples/names/routes/orders/route.ts#rate-limit"
   lang="ts"
   meta='title="src/routes/orders/route.ts"'
 >
-  /_snippets/source/examples/commerce/src/routes/orders/route--rate-limit.ts
+  /_snippets/source/apps/docs/examples/names/routes/orders/route--rate-limit.ts
 </include>
 
-With `defineRoute`, put `rateLimit` beside `target`.
+Put `rateLimit` beside `target` in the route's entry.
 
 | Option     | Does                                                                                            |
 | ---------- | ----------------------------------------------------------------------------------------------- |
 | `limit`    | Requests per window. Positive integer.                                                          |
 | `windowMs` | Window in milliseconds. Positive integer.                                                       |
 | `key`      | Who is counted: one `http.header`, `http.query`, `http.path`, `http.cookie` or `http.constant`. |
-| `store`    | Cache for counters, named by its `ref` ID. Must have in production.                             |
+| `store`    | The counters' cache, by name: `"orders.rateLimits"`. Must have in production.                   |
 
 Store = cache. String key, number value.
 

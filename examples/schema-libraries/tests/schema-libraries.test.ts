@@ -2,9 +2,9 @@
 import { createHash } from "node:crypto";
 import { expect, test } from "bun:test";
 import { invokeFunction } from "@relkit/testing";
-import checkStock from "@app/services/orders/functions/check-stock.function.js";
-import quoteOrder from "@app/services/orders/functions/quote-order.function.js";
-import trackShipment from "@app/services/orders/functions/track-shipment.function.js";
+import { checkStock } from "@app/services/orders/functions/check-stock.function.js";
+import { quoteOrder } from "@app/services/orders/functions/quote-order.function.js";
+import { trackShipment } from "@app/services/orders/functions/track-shipment.function.js";
 
 const root = new URL("..", import.meta.url).pathname;
 const generated = (file: string) => Bun.file(`${root}.relkit/generated/${file}`);
@@ -24,6 +24,8 @@ const openapiText = await generated("openapi.json").text();
 const openapi = JSON.parse(openapiText);
 const graph = await generated("application.graph.json").json();
 const activation = await generated("runtime-activation.json").json();
+// checkStock lists its error by name; the generated manifest binds the names, as a started app does.
+await import(`${root}.relkit/generated/runtime.manifest.ts`);
 
 test("relkit check passes", () => {
   expect(first.diagnostics).toEqual([]);

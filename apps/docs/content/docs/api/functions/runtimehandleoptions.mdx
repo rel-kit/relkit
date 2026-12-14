@@ -20,6 +20,10 @@ export interface RuntimeHandleOptions {
   readonly services: Readonly<Record<string, unknown>>;
   /** Calls a function by ID with the application's validation, policies and telemetry. */
   readonly invoke: RuntimeHandleInvoke;
+  /** Functions, events, tasks and jobs keyed by stored ID, for the names a list service lists. */
+  readonly named?: Partial<
+    Readonly<Record<"functions" | "events" | "tasks" | "jobs", Readonly<Record<string, unknown>>>>
+  >;
   /** Descriptors keyed by ID for clients that are not service members. */
   readonly descriptors?: Partial<
     Readonly<Record<"cache" | "buckets" | "channels" | "agents", Readonly<Record<string, unknown>>>>
@@ -33,4 +37,4 @@ export interface RuntimeHandleOptions {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/functions/runtime-handle.types.ts#L92)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/functions/runtime-handle.types.ts#L119)

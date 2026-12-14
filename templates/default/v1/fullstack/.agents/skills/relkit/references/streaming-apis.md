@@ -18,7 +18,7 @@ Needs: a service and a route, as in [Define a route](https://relkit.dev/docs/bui
 Set `output: streamOf(itemSchema)` and return an async generator:
 
 ```ts title="src/services/orders/functions/stream-order-report.function.ts"
-const streamOrderReport = defineFunction({
+export const streamOrderReport = defineFunction({
   input: z.object({ reportId: z.string().min(1) }),
   output: streamOf(z.object({ completed: z.number().int(), total: z.number().int() })),
   handler: async function* (_input, context) {
@@ -39,14 +39,15 @@ Route the function first:
 
 ```ts title="src/routes/reports/[reportId]/route.ts"
 /** Maps a report path identifier to the order stream and exposes its validated items as server-sent events. */
-import { defineRoute, http } from "relkit/routes";
-import orders from "../../../services/orders/service.js";
+import { defineRoutes, http } from "relkit/routes";
 
-export const GET = defineRoute({
-  target: orders.streamOrderReport,
-  request: http.input({ reportId: http.path("reportId") }),
-  client: { operation: "query" },
-  stream: { format: "sse" },
+export const routes = defineRoutes({
+  GET: {
+    target: "orders.streamOrderReport",
+    request: http.input({ reportId: http.path("reportId") }),
+    client: { operation: "query" },
+    stream: { format: "sse" },
+  },
 });
 ```
 

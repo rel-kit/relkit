@@ -23,6 +23,11 @@ export type { TestEmails } from "./application-emails.js";
 export { createTestFakes } from "./fakes.js";
 export type { TestFailureControls, TestFakes, TestFakesOptions } from "./fakes.js";
 export type { TestProviderReplacements } from "./provider-replacements.js";
+export type {
+  TestApplicationFakes,
+  TestEntryFakes,
+  TestReplacements,
+} from "./application-entry-replacements.types.js";
 export { createTestAgentStateProvider, createTestRealtimeProvider } from "./state-providers.js";
 export { createTestBucket, createTestBucketFake } from "./buckets.js";
 export type { TestBucketFake, TestBucketFakeOptions, TestBucketObject } from "./buckets.js";

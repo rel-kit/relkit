@@ -1,9 +1,8 @@
-import { defineServiceRoutes, http } from "relkit/routes";
-import orders from "../../services/orders/service.js";
-export default defineServiceRoutes(orders, {
-  GET: "searchOrders",
+import { defineRoutes, http } from "relkit/routes";
+export const routes = defineRoutes({
+  GET: "orders.searchOrders",
   POST: {
-    member: "createOrder",
+    target: "orders.createOrder",
     successStatus: 201,
   },
 });

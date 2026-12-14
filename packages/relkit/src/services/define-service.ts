@@ -20,6 +20,7 @@ import { isFunctionDescriptorEffect } from "./function-guards.js";
 import { ServiceValidationError } from "./service-error.js";
 import { assertUniqueServiceMembersEffect, copyServiceMembersEffect } from "./service-members.js";
 import { observeService, runServiceSync } from "./service-observability.js";
+import { serviceListsEffect, type ServiceListRecord } from "./service-lists.js";
 
 /** Define a service without cloning its member descriptors.
  * @param options - Metadata and named functions, events, tasks, and jobs.
@@ -43,6 +44,8 @@ export const defineServiceEffect = Effect.fn("Services.define")(
           return yield* new ServiceValidationError({
             message: "Service options must be an object",
           });
+        const lists = yield* serviceListsEffect(options as Readonly<Record<string, unknown>>);
+        if (lists !== undefined) return yield* listServiceEffect(options, lists);
         const functions = yield* copyServiceMembersEffect(
           options.functions,
           isFunctionDescriptorEffect,
@@ -129,3 +132,34 @@ function isEventMember(value: unknown): Effect.Effect<boolean> {
     onSuccess: () => true,
   });
 }
+
+/** Define a service whose members are name lists: it carries the lists and exposes no members. */
+const listServiceEffect = Effect.fn("Services.defineList")(function* <
+  const Id extends string,
+  const Functions extends ServiceFunctionMap,
+  const Events extends ServiceEventMap,
+  const Tasks extends ServiceTaskMap,
+  const Jobs extends ServiceJobMap,
+>(options: DefineServiceOptions<Id, Functions, Events, Tasks, Jobs>, lists: ServiceListRecord) {
+  const id = (
+    options.id === undefined
+      ? yield* Effect.mapError(
+          createUnboundIdentityEffect(),
+          (error) => new ServiceValidationError({ message: error.message, cause: error.cause }),
+        )
+      : options.id
+  ) as Id;
+  const base = yield* Effect.mapError(
+    createDescriptorBaseEffect("service", id, options),
+    (error) => new ServiceValidationError({ message: error.message, cause: error }),
+  );
+  const descriptor = { ...base, ...lists };
+  yield* assertServiceDescriptorEffect(descriptor);
+  return (yield* deepFreezeEffect(descriptor)) as ServiceDescriptor<
+    Id,
+    Functions,
+    Events,
+    Tasks,
+    Jobs
+  >;
+});

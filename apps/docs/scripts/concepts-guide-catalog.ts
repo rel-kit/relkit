@@ -36,7 +36,7 @@ export const conceptsGuideRelations = [
   relation(
     "docs/concepts/context",
     ["functions"],
-    ["apps/docs/examples/context/create-order.function.ts"],
+    ["apps/docs/examples/names/orders/functions/create-order.function.ts"],
   ),
   relation("docs/concepts/runtime-handle", ["functions"], []),
   relation(

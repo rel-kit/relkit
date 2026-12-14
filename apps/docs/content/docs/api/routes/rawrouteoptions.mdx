@@ -18,15 +18,20 @@ Import from `relkit`, `relkit/routes`. The [subpath index](/docs/api/routes) lis
 export interface RawRouteOptions<
   Id extends string,
   Handler extends RawHttpHandler = RawHttpHandler,
+  Dependencies extends DeclaredClientList | undefined = undefined,
 > extends RouteSharedOptions<Id> {
-  /** Receives the raw `Request` and returns the `Response`; no function is called. */
-  readonly handler: Handler;
+  /** Receives the raw `Request` and returns the `Response`; no function is called. With
+   * `dependencies`, its second argument carries the declared clients. */
+  readonly handler: RawHandlerFor<Handler, Dependencies>;
+  /** Names whose clients the handler receives, bound to the running application and calling as
+   * `system`, such as `{ jobs: ["orders.exportOrders"] }`. */
+  readonly dependencies?: Dependencies;
   /** Not allowed with `handler`: a route has a raw handler or a target function, not both. */
   readonly target?: never;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/routes/route.types.ts#L70)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/routes/route.types.ts#L115)
 
 ## Example
 

@@ -1,8 +1,8 @@
 /** Offers the greeting to the agent as a read-only tool. */
-import greeting from "@app/services/greeting/service.js";
+import { defineTool } from "relkit/tools";
 
-export default greeting.greet.asTool({
-  id: "assistant.greet",
+export const greet = defineTool({
+  target: "greeting.greet",
   description: "Greet a person by name",
   sideEffect: "read",
   approval: "never",

@@ -1,5 +1,6 @@
 /** Renders selected resource declarations and provider imports as source fragments for the owning service and platform configuration. */
 
+import { idLine } from "./domain-artifact.js";
 import type { DomainArtifact } from "./domain-planning.js";
 
 /**
@@ -12,15 +13,13 @@ export function cacheSource(artifact: DomainArtifact, profile: string): string {
   return `import { defineCache } from "relkit/cache";
 import { s } from "relkit/schema";
 
-const ${artifact.binding} = defineCache({
-  id: "${artifact.id}",${connectionLine(profile)}
+export const ${artifact.binding} = defineCache({${idLine(artifact)}${connectionLine(profile)}
   key: s.string().min(1),
   value: s.string(),
   defaultTtlMs: 60_000,
   maxTtlMs: 300_000,
 });
 
-export default ${artifact.binding};
 `;
 }
 
@@ -33,14 +32,12 @@ export default ${artifact.binding};
 export function bucketSource(artifact: DomainArtifact, profile: string): string {
   return `import { defineBucket } from "relkit/buckets";
 
-const ${artifact.binding} = defineBucket({
-  id: "${artifact.id}",${connectionLine(profile)}
+export const ${artifact.binding} = defineBucket({${idLine(artifact)}${connectionLine(profile)}
   visibility: "private",
   maxObjectBytes: 5_000_000,
   allowedContentTypes: ["application/json"],
 });
 
-export default ${artifact.binding};
 `;
 }
 

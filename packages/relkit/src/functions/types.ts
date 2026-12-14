@@ -27,4 +27,5 @@ export type {
 } from "./clients.types.js";
 export type * from "./function-ref.types.js";
 export type * from "./function-context.types.js";
+export type { FunctionDependencyList } from "./dependency-names.types.js";
 export type * from "./function-descriptor.types.js";

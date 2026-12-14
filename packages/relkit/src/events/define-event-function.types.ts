@@ -3,7 +3,12 @@ import type {
   FunctionDependencies,
   FunctionHandlerValidation,
 } from "../functions/index.js";
-import type { EventInputByName, EventName } from "./event-registry.js";
+import type { EventInputByName, EventName, EventReference } from "./event-registry.js";
+import type {
+  DeclaredError,
+  FailContext,
+  ResolvedErrors,
+} from "../functions/reference-names.types.js";
 import type { DefineEventFunctionOptions, EventFunctionContext } from "./event-function.types.js";
 export type { ErrorDescriptorAny, FunctionDependencies } from "../functions/index.js";
 export type { EventName } from "./event-registry.js";
@@ -16,9 +21,9 @@ export type {
  * @example type Errors = ErrorListOf<typeof options>
  */
 export type ErrorListOf<Options> = Options extends {
-  readonly errors: infer Errors extends readonly ErrorDescriptorAny[];
+  readonly errors: infer Errors extends readonly DeclaredError[];
 }
-  ? Errors
+  ? ResolvedErrors<Errors>
   : readonly [];
 
 /** Handler-aware options for an event function definition.
@@ -26,16 +31,21 @@ export type ErrorListOf<Options> = Options extends {
  */
 export type EventFunctionCallOptions<
   Id extends string,
-  Event extends EventName,
+  Event extends EventReference,
   Dependencies extends FunctionDependencies,
+  Errors extends readonly DeclaredError[] = readonly [],
 > = Omit<
   DefineEventFunctionOptions<Id, Event, Dependencies, readonly ErrorDescriptorAny[]>,
-  "handler"
+  "handler" | "errors"
 > & {
-  /** Handles one delivery: receives the event's data and `context`, returns nothing. */
+  /** Declared errors the handler may return: their names, such as `"orders.notFound"`, or the
+   * imported errors. */
+  readonly errors?: Errors;
+  /** Handles one delivery: receives the event's data and `context`, returns nothing. With errors
+   * listed by name, `context.fail` raises them. */
   readonly handler: (
     input: EventInputByName<Event>,
-    context: EventFunctionContext<Event, Dependencies>,
+    context: EventFunctionContext<Event, Dependencies> & FailContext<Errors>,
   ) => unknown;
 };
 

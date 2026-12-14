@@ -17,7 +17,7 @@ A feature uses a store that no `defineApp` entry provides: a cache, channel or a
 
 ## What to do
 
-Add the entry the message names, such as `cache: { default: redis() }` or `database: { default: postgres() }`. For an event function that may lose deliveries, `delivery: "ephemeral"` needs no store. For an email, add an email entry such as `providers: { email: resend() }`.
+Add the entry the message names, such as `cache: { default: redis() }` or `database: { default: postgres() }`. For an event function that may lose deliveries, `delivery: "ephemeral"` needs no store. For an email, add an email entry such as `providers: { email: { default: resend() } }`.
 
 Reported by `@relkit/cli`, `relkit/diagnostics`.
 

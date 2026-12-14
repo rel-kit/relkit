@@ -2,8 +2,8 @@
 import { defineEmail } from "relkit/emails";
 import { z } from "zod";
 
-const orderReceipt = defineEmail({
-  id: "orders.receipt",
+export const receipt = defineEmail({
+  id: "receipt",
   input: z.object({
     customerName: z.string(),
     orderId: z.string(),
@@ -22,5 +22,3 @@ const orderReceipt = defineEmail({
     },
   },
 });
-
-export default orderReceipt;

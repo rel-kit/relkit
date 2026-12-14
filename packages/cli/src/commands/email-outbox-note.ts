@@ -74,7 +74,7 @@ export function emailOutboxDiagnostics(
           severity: "info",
           message: note,
           suggestion:
-            "Open the outbox in the inspector to read them. To send for real, run relkit dev --send-emails with an email entry in providers, such as providers: { email: resend() }.",
+            "Open the outbox in the inspector to read them. To send for real, run relkit dev --send-emails with an email entry in providers, such as providers: { email: { default: resend() } }.",
         }),
       ];
 }

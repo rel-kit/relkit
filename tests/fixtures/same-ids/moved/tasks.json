@@ -1,0 +1,4 @@
+{
+  "orders.export-orders": "orders.exportOrders",
+  "orders.export-orders-job": "orders.exportOrders"
+}

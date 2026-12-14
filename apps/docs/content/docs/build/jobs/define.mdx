@@ -13,7 +13,7 @@ sidebar:
 Add a task to a service and expose it as a job callers can trigger.
 
 Needs: an `orders` service and [Jobs setup](/docs/build/jobs#pre-setup). `relkit add task` checks
-the app, so it needs a Postgres `database` entry or a job service under `providers`.
+the app, so it needs a Postgres `database` entry or a job service under `providers.jobs`.
 
 ## 1. Scaffold a task [#scaffold-a-task]
 
@@ -21,13 +21,13 @@ the app, so it needs a Postgres `database` entry or a job service under `provide
 bun run relkit add task export-orders --service orders
 ```
 
-Creates `src/services/orders/tasks/export-orders.task.ts`: ID `orders.export-orders-task`, version
-`1`, durable. Registers `exportOrdersTask` in the service. Execution and version flags:
+Creates `src/services/orders/tasks/export-orders.task.ts`: `export const exportOrders`, name
+`orders.exportOrders`, version `1`, durable. Adds it to the service's `tasks`. Execution and version flags:
 [CLI reference](/docs/api/cli#relkit-add-task-name).
 
 ## 2. Write the task [#define-the-task]
 
-Replace the placeholder schemas and handler. Keep the generated ID: running jobs point to it.
+Replace the placeholder schemas and handler. Keep the name: running jobs point to it.
 
 <include
   source="examples/commerce/src/services/orders/tasks/export-orders.task.ts"
@@ -41,22 +41,28 @@ A task can emit progress, return output, sleep (if the provider can) and throw d
 
 ## 3. Expose a job [#expose-a-job]
 
-`--target` is the task's ID:
+`--target` is the task's name:
 
 ```sh title="Terminal"
-bun run relkit add job export-orders --service orders --target orders.export-orders-task
+bun run relkit add job export-orders --service orders --target orders.exportOrders
 ```
 
 Creates `src/services/orders/jobs/export-orders.job.ts` and registers it. All flags:
 [CLI reference](/docs/api/cli#relkit-add-job-name).
 
 <include
-  source="examples/commerce/src/services/orders/jobs/export-orders.job.ts"
+  source="apps/docs/examples/names/orders/jobs/export-orders.job.ts"
   lang="ts"
   meta='title="src/services/orders/jobs/export-orders.job.ts"'
 >
-  /_snippets/source/examples/commerce/src/services/orders/jobs/export-orders.job.ts
+  /_snippets/source/apps/docs/examples/names/orders/jobs/export-orders.job.ts
 </include>
+
+`task` is the task's name. The job's input, output and schedules are typed from that task.
+
+`name` defaults to the job's word: the last segment of `id`, else the file name
+(`export-orders.job.ts` gives `exportOrders`). A declared `name` that differs warns
+`RELKIT_CONVENTION_NAME`.
 
 `client` sets which operations callers may use and which run fields they see.
 
@@ -65,6 +71,29 @@ bun run check
 ```
 
 Checks the graph; starts nothing. Fails when the binding lacks the task's execution mode.
+
+## Or configure the task's own job [#task-job]
+
+A task with no job file still runs as a job. Give it `job` to set that job's options:
+
+<include
+  source="apps/docs/examples/names/orders/tasks/cleanup-orders.task.ts#task-job"
+  lang="ts"
+  meta='title="src/services/orders/tasks/cleanup-orders.task.ts"'
+>
+  /_snippets/source/apps/docs/examples/names/orders/tasks/cleanup-orders.task--task-job.ts
+</include>
+
+| `job` option | Does                                                           |
+| ------------ | -------------------------------------------------------------- |
+| `schedules`  | Start runs on a cron rule or an interval.                      |
+| `client`     | What callers may do and see. Omit = private.                   |
+| `admission`  | Accepts a past start time; names the input field to dedupe on. |
+| `connection` | The job service that runs it.                                  |
+
+The job keeps the name and durable ID the task gives it. `job` on a task whose default job is a job
+file (its only one, or one with `default: true`) fails `relkit check` with
+`RELKIT_JOB_BINDING_INVALID`.
 
 ## Keep the identity stable [#identity-and-version]
 

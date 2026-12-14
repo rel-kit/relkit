@@ -1,6 +1,8 @@
-import { defineRoute } from "relkit/routes";
-import auth from "../../../../services/auth/service.js";
+import { defineRoutes } from "relkit/routes";
+import { auth } from "../../../../services/auth/service.js";
 
-export const ALL = defineRoute({
-  handler: auth.handler,
+export const routes = defineRoutes({
+  ALL: {
+    handler: auth.handler,
+  },
 });

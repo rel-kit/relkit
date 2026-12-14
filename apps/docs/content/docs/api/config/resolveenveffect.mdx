@@ -27,7 +27,7 @@ declare const resolveEnvEffect: <S extends EnvShape>(
 
 ```ts
 Effect.runSync(
-  resolveEnvEffect(defineEnv({ MODE: env.string() }), {
+  resolveEnvEffect(defineEnv({ MODE: envVar.string() }), {
     environment: "test",
     source: { MODE: "ready" },
   }),

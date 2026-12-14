@@ -10,9 +10,12 @@ import {
   finishCheckPlanEffect,
   normalizeCompilation,
   planTypecheck,
+  publicFunctionKeys,
   resolvedIdentities,
+  storedIdOf,
 } from "../compiler/index.js";
 import { sortDiagnostics, type Diagnostic } from "relkit/diagnostics";
+import { resolve } from "node:path";
 import { Effect } from "effect";
 import { cliTry } from "../cli-errors.js";
 import { CliCompiler } from "../services/compiler.service.js";
@@ -27,6 +30,9 @@ import { writeContextRegistryEffect } from "./check-context-registry.js";
 import { writeEventRegistryEffect } from "./check-event-registry.js";
 import { packageApplicationIdEffect } from "./check-input.js";
 import { emitCheckResultEffect } from "./check-result.js";
+import { applyCheckLevels, checkBooleanDiagnostics } from "../compiler/check-levels.js";
+import { nameDiagnostics } from "../compiler/name-checks.js";
+import { identityMoveDiagnosticsEffect } from "./check-identity-moves.js";
 import { conventionDescriptor, evaluatorWarningDiagnostics } from "./check-support.js";
 import { taskOptionDiagnostics } from "./task-option-warnings.js";
 import { jobRoutingDiagnostics } from "./job-routing-note.js";
@@ -99,7 +105,13 @@ const normalizeCheckEvaluation = Effect.fn("Project.checkNormalization")(functio
   yield* Effect.all(
     [
       writeEventRegistryEffect(extracted, projectRoot, config.generatedDirectory),
-      writeContextRegistryEffect(extracted, projectRoot, config.generatedDirectory, identities),
+      writeContextRegistryEffect(
+        extracted,
+        projectRoot,
+        config.generatedDirectory,
+        identities,
+        publicFunctionKeys(normalization.descriptors),
+      ),
       writeTemplateChecksEffect(normalization.descriptors, projectRoot, config.generatedDirectory),
     ],
     { concurrency: 3 },
@@ -121,6 +133,7 @@ export const finishCheckEvaluation = Effect.fn("Project.finishCheck")(function* 
   options: CheckOptions,
 ) {
   const { normalization, extracted } = yield* normalizeCheckEvaluation(projectRoot, input, options);
+  const identities = resolvedIdentities(normalization.descriptors);
   const untested = yield* checkSelectedRequirements(
     projectRoot,
     normalization.outputs.runtimeIntegrations,
@@ -129,6 +142,13 @@ export const finishCheckEvaluation = Effect.fn("Project.finishCheck")(function* 
     ...untested,
     ...normalization.diagnostics,
     ...evaluatorWarningDiagnostics(input.evaluator.warnings),
+    ...checkBooleanDiagnostics(
+      input.config.check,
+      projectRoot,
+      options.configPath ?? resolve(projectRoot, "relkit.config.ts"),
+    ),
+    ...nameDiagnostics(extracted, identities),
+    ...(yield* identityMoveDiagnosticsEffect(projectRoot, extracted, identities)),
     ...taskOptionDiagnostics(normalization.outputs.graph),
     ...jobRoutingDiagnostics(normalization.outputs.graph),
     ...emailOutboxDiagnostics(normalization.outputs.graph, options.mode),
@@ -137,11 +157,12 @@ export const finishCheckEvaluation = Effect.fn("Project.finishCheck")(function* 
     ...templateDiagnostics(projectRoot, normalization.descriptors, input.config.generatedDirectory),
     ...extracted.flatMap((entry) =>
       checkConventions({
-        descriptor: conventionDescriptor(entry.descriptor.kind, entry.descriptor.id),
+        descriptor: conventionDescriptor(entry.descriptor.kind, storedIdOf(identities, entry)),
         sourcePath: entry.reference.module,
         projectRoot,
         location: entry.source,
         exportKind: entry.exportKind,
+        exportName: entry.exportName,
       }),
     ),
   ];
@@ -198,10 +219,12 @@ const publishCheck = Effect.fn("Project.publishCheck")(function* (
   check: Omit<PendingCheck, "plan">,
   typeDiagnostics: readonly Diagnostic[],
 ) {
-  const diagnostics = sortDiagnostics([
-    ...templateTypeDiagnostics(typeDiagnostics, check.projectRoot),
-    ...check.diagnostics,
-  ]);
+  const diagnostics = sortDiagnostics(
+    applyCheckLevels(
+      [...templateTypeDiagnostics(typeDiagnostics, check.projectRoot), ...check.diagnostics],
+      check.config.check,
+    ),
+  );
   return yield* emitCheckResultEffect(
     check.projectRoot,
     check.outputDirectory,

@@ -78,7 +78,15 @@ const graph = {
         connection: { url: "redis://must-not-cross" },
       },
       providerSource: { kind: "connected" },
-      namedValues: [{ field: "url", name: "CACHE_URL", type: "secret-string", sensitive: true }],
+      namedValues: [
+        {
+          field: "url",
+          name: "CACHE_URL",
+          fallback: "REDIS_URL",
+          type: "secret-string",
+          sensitive: true,
+        },
+      ],
       deploymentRoles: [],
     },
   ],
@@ -206,7 +214,7 @@ describe("versioned inspector router", () => {
         profile: "default",
         adapter: { integrationId: "redis", adapterId: "redis", features: ["atomicIncrement"] },
         providerSource: { kind: "connected" },
-        namedValues: [{ name: "CACHE_URL", sensitive: true }],
+        namedValues: [{ name: "CACHE_URL", fallback: "REDIS_URL", sensitive: true }],
       },
     ]);
 

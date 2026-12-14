@@ -8,8 +8,7 @@ const order = z.object({
   unitPriceCents: z.number().int().nonnegative(),
 });
 
-const exportOrders = defineTask({
-  id: "orders.export-orders",
+export const exportOrders = defineTask({
   version: "1",
   execution: "durable",
   input: z.object({ orders: z.array(order) }),
@@ -28,5 +27,3 @@ const exportOrders = defineTask({
     return { csv: lines.join("\n") + "\n", orderCount: orders.length, totalCents };
   },
 });
-
-export default exportOrders;

@@ -8,8 +8,8 @@ Call the Hello route from React as `api.hello.greet`. Needs: [frontend setup and
   /_snippets/source/apps/docs/examples/frontend/app.tsx
 </include>
 
-The route's `target` is the service member `hello.hello`. The `api` name comes from the ID of the
-function behind it, `hello.greet`, in `src/services/hello/functions/hello.function.ts`. `name` and
+The route names the function `hello.greet`, in `src/services/hello/functions/hello.function.ts`.
+The `api` name comes from that name. `name` and
 `data.message` are inferred from that function's schemas.
 
 Function calls and service imports stay on the backend. A function or service needs a

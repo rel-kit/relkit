@@ -1,7 +1,6 @@
 /** Requires a signed-in session before creating an order. */
-import { defineServiceRoutes } from "relkit/routes";
-import orders from "@app/services/orders/service.js";
+import { defineRoutes } from "relkit/routes";
 
-export default defineServiceRoutes(orders, {
-  POST: { member: "createOrder", successStatus: 201, auth: "required" },
+export const routes = defineRoutes({
+  POST: { target: "orders.createOrder", successStatus: 201, auth: "required" },
 });

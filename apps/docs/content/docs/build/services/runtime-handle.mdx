@@ -38,7 +38,7 @@ Both come from `relkit`. The handle's keys: [Runtime handle](/docs/concepts/runt
 ```ts illustrative="true" title="relkit.config.ts"
 import { defineApp } from "relkit/config";
 import { getRelkit } from "relkit";
-import env from "@app/platform/env.js";
+import { env } from "@app/platform/env.js";
 
 export default defineApp({
   env,

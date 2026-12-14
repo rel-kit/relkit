@@ -15,12 +15,15 @@ Import from `relkit/effect`, `relkit/tools`. The [subpath index](/docs/api/tools
 ## Signature
 
 ```ts
-declare const defineToolEffect: <const Id extends string, const Target extends FunctionRefAny>(
+declare const defineToolEffect: <
+  const Id extends string,
+  const Target extends FunctionRefAny | FunctionName,
+>(
   options: DefineToolOptions<Id, Target>,
-) => Effect.Effect<ToolDescriptor<Id, Target>, ToolOperationFailure, never>;
+) => Effect.Effect<ToolDescriptor<Id, ToolTargetOf<Target>>, ToolOperationFailure, never>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/tools/define-tool.ts#L50)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/tools/define-tool.ts#L52)
 
 ## Example
 

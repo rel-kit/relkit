@@ -2,7 +2,7 @@
 import { defineError } from "relkit/functions";
 import { z } from "zod";
 
-export default defineError({
+export const storageUnavailable = defineError({
   id: "receipts.storage-unavailable",
   data: z.object({
     /** Bucket key whose write failed and can be retried by the caller. */

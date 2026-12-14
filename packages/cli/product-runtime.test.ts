@@ -72,7 +72,7 @@ async function verifyRouteStream(
 }
 
 async function verifyAgentDetail(base: string, graphHash: string, requestId: string | null) {
-  const agent = await invoke(base, graphHash, "relkit.agent.orders.support-agent.invoke", {
+  const agent = await invoke(base, graphHash, "relkit.agent.orders.orderSupport.invoke", {
     question: "Where is order-1?",
   });
   const agentBody = await agent.json();
@@ -129,7 +129,7 @@ async function verifyHistory(base: string, graphHash: string, requestId: string 
     eventually(async () => {
       const traces = await page(
         base,
-        "/traces?functionId=relkit.agent.orders.support-agent.invoke&limit=20",
+        "/traces?functionId=relkit.agent.orders.orderSupport.invoke&limit=20",
       );
       return traces.items.length > 0;
     }),
@@ -169,9 +169,8 @@ async function configureProductFixture(root: string): Promise<void> {
   await writeFile(
     functionPath,
     source
-      .replace('import prices from "../cache/prices.cache.js";\n', "")
-      .replace("  dependencies: { cache: { prices } },\n", "")
-      .replace("    await context.cache.prices.get({ sku: input.sku });\n", "")
+      .replace('  dependencies: { cache: ["orders.prices"] },\n', "")
+      .replace("    await context.cache.orders.prices.get({ sku: input.sku });\n", "")
       .replace(
         "handler: async (input, context) => {",
         'handler: async (input, context) => {\n    context.log.info("creating order", { password: input.sku });',

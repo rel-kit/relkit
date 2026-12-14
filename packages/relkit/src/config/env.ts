@@ -4,7 +4,7 @@ import { ConfigValidationError } from "./config-validation-error.js";
 import { createEnvRefEffect } from "./env-ref.js";
 import type { EnvDefinition, EnvMetadataMap, EnvShape } from "./env.types.js";
 
-export { env } from "./env-factory.js";
+export { env, envVar } from "./env-factory.js";
 export { isEnvRef } from "./env-ref.js";
 export type { JsonValue } from "./env-json.types.js";
 export type {
@@ -26,7 +26,7 @@ export type {
 /** Build an immutable declaration without reading runtime values.
  * @param shape - Field builders keyed by public environment names.
  * @returns Effect with a frozen declaration or ConfigValidationError.
- * @example Effect.runSync(defineEnvEffect({ MODE: env.string() }));
+ * @example Effect.runSync(defineEnvEffect({ MODE: envVar.string() }));
  */
 export function defineEnvEffect<const S extends EnvShape>(
   shape: S & { readonly PORT?: never; readonly RELKIT_ENV?: never },
@@ -96,8 +96,8 @@ export function defineEnvEffect<const S extends EnvShape>(
  * @throws TypeError for a reserved name or invalid builder.
  * @example
  * ```ts
- * import { defineEnv, env } from "relkit/config";
- * const environment = defineEnv({ MODE: env.string().default("development") });
+ * import { defineEnv, envVar } from "relkit/config";
+ * const environment = defineEnv({ MODE: envVar.string().default("development") });
  * ```
  * @category Configuration
  * @since 0.1.0

@@ -2,8 +2,8 @@
 import { defineEvent } from "relkit/events";
 import * as v from "valibot";
 
-const orderPlaced = defineEvent({
-  id: "orders.placed",
+export const placed = defineEvent({
+  id: "placed",
   version: 1,
   input: v.object({ orderId: v.string(), sku: v.string(), quantity: v.number() }),
 });
@@ -11,9 +11,7 @@ const orderPlaced = defineEvent({
 declare global {
   namespace Relkit {
     interface EventRegistry {
-      readonly "orders.placed": typeof orderPlaced;
+      readonly "orders.placed": typeof placed;
     }
   }
 }
-
-export default orderPlaced;

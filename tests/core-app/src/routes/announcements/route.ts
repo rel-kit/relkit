@@ -1,5 +1,6 @@
 /** Publishes an announcement over HTTP. */
-import { defineRoute } from "relkit/routes";
-import announcements from "@app/services/announcements/service.js";
+import { defineRoutes } from "relkit/routes";
 
-export const POST = defineRoute({ target: announcements.announce });
+export const routes = defineRoutes({
+  POST: "announcements.announce",
+});

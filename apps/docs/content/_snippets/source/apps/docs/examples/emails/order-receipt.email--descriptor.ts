@@ -1,5 +1,5 @@
-export default defineEmail({
-  id: "orders.receipt",
+export const orderReceipt = defineEmail({
+  id: "receipt",
   input: z.object({
     customerName: z.string(),
     orderId: z.string(),

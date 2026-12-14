@@ -14,21 +14,21 @@ imports: work a caller should not wait for.
 The task holds the work: schemas, retry policy, limits.
 
 <include
-  source="examples/commerce/src/services/orders/tasks/export-orders.task.ts"
+  source="apps/docs/examples/names/orders/tasks/export-orders.task.ts"
   lang="ts"
   meta='title="src/services/orders/tasks/export-orders.task.ts"'
 >
-  /_snippets/source/examples/commerce/src/services/orders/tasks/export-orders.task.ts
+  /_snippets/source/apps/docs/examples/names/orders/tasks/export-orders.task.ts
 </include>
 
 The job holds the public name, checks, schedules and what clients may do:
 
 <include
-  source="examples/commerce/src/services/orders/jobs/export-orders.job.ts"
+  source="apps/docs/examples/names/orders/jobs/export-orders.job.ts"
   lang="ts"
   meta='title="src/services/orders/jobs/export-orders.job.ts"'
 >
-  /_snippets/source/examples/commerce/src/services/orders/jobs/export-orders.job.ts
+  /_snippets/source/apps/docs/examples/names/orders/jobs/export-orders.job.ts
 </include>
 
 RelKit stores each run, retries failures and reports progress. A browser triggers it through the
@@ -38,8 +38,9 @@ generated client: [Job clients](/docs/build/jobs/clients).
 
 ## Bind jobs to a provider [#bindings]
 
-One job service under `providers` runs the jobs that name no `connection`. More than one? Name it in
-the job's `connection`. The commerce example binds to Inngest:
+One job service under `providers.jobs` runs the jobs that name no `connection`. More than one? Name
+it in the job's `connection`. The commerce example binds to Inngest. It still
+writes the earlier flat map; write `providers: { jobs: { default: inngest() } }`:
 
 <include
   source="examples/commerce/relkit.config.ts#jobs-profile"
@@ -89,7 +90,7 @@ Before you depend on one: [Postgres](/docs/integrations/postgres),
 - At least once: a handler can run again after a retry or a crash. Charges, emails: make them
   safe to repeat. [Retry jobs safely](/docs/build/jobs/retry).
 - Local: Postgres jobs need only the `db` service from `relkit docker`; state stays in its volume.
-  A job service under `providers` brings its own dev server: run it, set its variable, such as
+  A job service under `providers.jobs` brings its own dev server: run it, set its variable, such as
   `INNGEST_BASE_URL`.
 - Run input and output: 1 MiB each. Progress or stream item: 64 KiB.
 - Default retry: three attempts, 1 s first delay, 30 s max, factor 2, no jitter.

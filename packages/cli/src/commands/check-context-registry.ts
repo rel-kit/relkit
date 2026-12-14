@@ -22,6 +22,7 @@ export const writeContextRegistryEffect = Effect.fn("Project.writeContextRegistr
     projectRoot: string,
     generatedDirectory: string,
     identities?: ReadonlyMap<string, string>,
+    publicFunctions?: ReadonlySet<string>,
   ) {
     const compiler = yield* CliCompiler;
     const source = yield* cliTry("project.writeContextRegistry", () =>
@@ -29,6 +30,7 @@ export const writeContextRegistryEffect = Effect.fn("Project.writeContextRegistr
         projectRoot,
         generatedDirectory,
         ...(identities === undefined ? {} : { identities }),
+        ...(publicFunctions === undefined ? {} : { publicFunctions }),
       }),
     );
     yield* compiler.writeChanged(
@@ -42,6 +44,7 @@ export const writeContextRegistryEffect = Effect.fn("Project.writeContextRegistr
     _projectRoot: string,
     _generatedDirectory: string,
     _identities?: ReadonlyMap<string, string>,
+    _publicFunctions?: ReadonlySet<string>,
   ) => observeCli("project.writeContextRegistry", effect),
 );
 

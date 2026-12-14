@@ -1,0 +1,11 @@
+import { defineApp, envVar as binding } from "relkit/config";
+import { inngest } from "@relkit/inngest";
+import { resend } from "@relkit/resend";
+import { redis } from "@relkit/redis";
+
+export default defineApp({
+  env,
+  cache: { default: redis() },
+  // The one job service runs every job.
+  providers: { jobs: { default: inngest() }, email: { email: resend() } },
+});

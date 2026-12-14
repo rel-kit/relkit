@@ -17,13 +17,14 @@ Import from `relkit`, `relkit/events`. The [subpath index](/docs/api/events) lis
 ```ts
 export interface DefineEventFunctionOptions<
   Id extends string,
-  Event extends EventName,
+  Event extends EventReference,
   Dependencies extends FunctionDependencies = {},
   Errors extends readonly ErrorDescriptorAny[] = readonly [],
 > extends DescriptorMetadata {
-  /** Stable ID of the function; each consumer of the same event needs its own. */
-  readonly id: Id;
-  /** ID of the event to consume, such as `orders.created`. */
+  /** Stable ID of the function; each consumer of the same event needs its own. Omitted, the
+   * compiler stores `<service>.<word>` in a service in the name form. */
+  readonly id?: Id;
+  /** The event to consume: its name, such as `orders.orderCreated`, or its stored ID. */
   readonly event: Event;
   /** `"durable"` (default) stores and retries each delivery; `"ephemeral"` keeps nothing. */
   readonly delivery?: EventDelivery;
@@ -70,7 +71,7 @@ export interface DefineEventFunctionOptions<
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/event-function.types.ts#L80)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/event-function.types.ts#L86)
 
 ## Example
 

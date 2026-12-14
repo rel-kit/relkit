@@ -6,10 +6,8 @@ export const receiptInput = z.object({
   receiptKey: z.string().min(1),
 });
 
-const sendReceipt = defineFunction({
+export const sendReceipt = defineFunction({
   input: receiptInput,
   output: z.object({ receiptId: z.string() }),
   handler: async ({ orderId, receiptKey }) => ({ receiptId: `${orderId}:${receiptKey}` }),
 });
-
-export default sendReceipt;

@@ -1,10 +1,15 @@
 import { defineJob, defineTask } from "relkit/jobs";
 import { z } from "zod";
 
-export const chargeOrderTask = defineTask({
-  id: "orders.charge",
+export const chargeInput = z.object({
+  orderId: z.string().min(1),
+  amountCents: z.number().int().positive(),
+});
+
+export const charge = defineTask({
+  id: "charge",
   version: "1",
-  input: z.object({ orderId: z.string().min(1), amountCents: z.number().int().positive() }),
+  input: chargeInput,
   output: z.object({ chargeId: z.string() }),
   handler: async ({ orderId, amountCents }, context) => {
     // A re-run after a crash repeats this call. The key derives from the order, not from the run,
@@ -23,11 +28,8 @@ export const chargeOrderTask = defineTask({
   },
 });
 
-const chargeOrderJob = defineJob({
-  id: "orders.charge-job",
-  name: "chargeOrder",
-  task: chargeOrderTask,
+// The job `orders.chargeOrder`, which runs the task `orders.charge`.
+export const chargeOrder = defineJob({
+  task: "orders.charge",
   connection: "queue",
 });
-
-export default chargeOrderJob;

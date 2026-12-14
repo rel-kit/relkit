@@ -31,7 +31,7 @@ export interface EnvBuilderBase {
   /** Produce a lazy default only when resolution needs it.
    * @returns Default value or undefined.
    * @throws A user default factory's original error.
-   * @example env.string().default("test").getDefault();
+   * @example envVar.string().default("test").getDefault();
    */
   readonly getDefault: () => unknown;
 }
@@ -42,5 +42,5 @@ export interface EnvBuilderBase {
 ## Example
 
 ```ts
-const field: EnvBuilderBase = env.string();
+const field: EnvBuilderBase = envVar.string();
 ```

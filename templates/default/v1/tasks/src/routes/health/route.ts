@@ -1,5 +1,6 @@
 /** Maps the HTTP endpoint to its owning service's public member. */
-import { defineRoute } from "relkit/routes";
-import orders from "@app/services/orders/service.js";
+import { defineRoutes } from "relkit/routes";
 
-export const GET = defineRoute({ target: orders.health });
+export const routes = defineRoutes({
+  GET: "orders.health",
+});

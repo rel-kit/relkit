@@ -4,7 +4,11 @@ import { observeJobs, recordJobsWorkload } from "./observability.js";
 import { taskReferenceIdEffect } from "./reference.js";
 import { add } from "../normalize-pass-utils.js";
 import { isRecord, refKind } from "../normalize-utils.js";
-import { NORMALIZE_CODES, type NormalizationWork } from "../normalize-types.js";
+import {
+  NORMALIZE_CODES,
+  type NormalizedDescriptor,
+  type NormalizationWork,
+} from "../normalize-types.js";
 
 const NAME_PATTERN = /^[a-z][A-Za-z0-9]{0,63}$/u;
 const RESERVED_NAMES = new Set([
@@ -45,7 +49,7 @@ export function isCanonicalJobName(value: unknown): value is string {
  */
 export const validateJobNamesEffect = Effect.fn("Jobs.validateJobNames")(
   function* (work: NormalizationWork) {
-    const names = new Map<string, string>();
+    const names = new Map<string, NormalizedDescriptor>();
     const defaults = new Map<string, number>();
     yield* Effect.forEach(
       work.descriptors.filter((entry) => entry.kind === "job"),
@@ -63,14 +67,21 @@ export const validateJobNamesEffect = Effect.fn("Jobs.validateJobNames")(
             );
           } else {
             const previous = names.get(name);
-            if (previous !== undefined && previous !== descriptor.id) {
+            // Two files, not one job seen twice: a default name can give two jobs one stored ID.
+            const other =
+              previous !== undefined &&
+              (previous.id !== descriptor.id || previous.source.file !== descriptor.source.file);
+            if (previous !== undefined && other) {
               add(
                 work,
                 descriptor,
                 NORMALIZE_CODES.jobName,
-                `Job name "${name}" is already used by "${previous}".`,
+                `Job name "${name}" is already used by "${previous.id}" (${previous.source.file}).`,
+                "error",
+                undefined,
+                "Job names are unique across the application: declare another name on one of them.",
               );
-            } else names.set(name, descriptor.id);
+            } else names.set(name, descriptor);
           }
           const task = value.task;
           const taskId = yield* taskReferenceIdEffect(task);

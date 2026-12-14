@@ -26,13 +26,13 @@ export interface AgentContentSink {
     value: {
       readonly toolCallId: string;
       readonly toolId: string;
-      readonly state: import("relkit/agents/state.types").ToolPartState;
+      readonly state: import("relkit/agents/adapter").ToolPartState;
       readonly value?: unknown;
     },
     signal: AbortSignal,
   ) => MaybePromise<void>;
   readonly emitEvent?: (
-    value: import("relkit/agents/runtime-events").AgentExecutionEvent,
+    value: import("relkit/agents/adapter").AgentExecutionEvent,
     signal: AbortSignal,
   ) => MaybePromise<void>;
   readonly emitMessage?: (
@@ -40,7 +40,7 @@ export interface AgentContentSink {
     signal: AbortSignal,
   ) => MaybePromise<void>;
   readonly emitWaiting?: (
-    value: Omit<import("relkit/agents/state.types").AgentWaitingState, "revision" | "runId">,
+    value: Omit<import("relkit/agents/adapter").AgentWaitingState, "revision" | "runId">,
     signal: AbortSignal,
   ) => MaybePromise<void>;
 }

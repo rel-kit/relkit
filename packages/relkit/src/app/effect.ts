@@ -19,6 +19,7 @@ export { defineServiceEffect } from "../services/index.js";
 export {
   defineMiddlewareEffect,
   defineRouteEffect,
+  defineRoutesEffect,
   defineServiceRoutesEffect,
   defineTransformEffect,
   httpEffects,

@@ -2,8 +2,7 @@
 import { defineFunction } from "relkit/functions";
 import { z } from "zod";
 
-export default defineFunction({
-  id: "orders.health",
+export const health = defineFunction({
   input: z.object({}),
   output: z.object({ ok: z.literal(true) }),
   handler: async () => ({ ok: true as const }),

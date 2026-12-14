@@ -1,5 +1,6 @@
 /** Reads one report. */
-import { defineRoute } from "relkit/routes";
-import reports from "@app/services/reports/service.js";
+import { defineRoutes } from "relkit/routes";
 
-export const GET = defineRoute({ target: reports.getReport });
+export const routes = defineRoutes({
+  GET: "reports.getReport",
+});

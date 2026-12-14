@@ -1,6 +1,6 @@
 ---
 title: RELKIT_CONVENTION_EXPORT
-description: "Definition file has no default export."
+description: "File has no default export."
 type: reference
 pagination: false
 search:
@@ -13,13 +13,13 @@ sidebar:
 
 ## What happened
 
-A definition file does not default-export its definition. RelKit recommends one default export per file so each file has a clear entry.
+Earlier versions reported a definition file without a default export. Definitions are now named exports, so this warning is no longer reported.
 
 ## What to do
 
-Add `export default` for the definition named in the warning.
+Nothing to do. A default-exported definition is reported as `RELKIT_EXPORT_DEFAULT`.
 
-Reported by `@relkit/cli`, `relkit/diagnostics`.
+Reported by `relkit/diagnostics`.
 
 ## See also
 

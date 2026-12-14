@@ -1,0 +1,18 @@
+import { defineApp, envVar } from "relkit/config";
+import { langchainModel } from "@relkit/langchain";
+import { trigger as triggerJobs } from "@relkit/trigger";
+import { usesend } from "@relkit/usesend";
+import { resend } from "@relkit/resend";
+
+const marketing = usesend({ apiKey: envVar.secret("NEWS_KEY") });
+
+export const app = defineApp({
+  env,
+  providers: {
+    // Keyed "live-jobs": its runs are stored under this name.
+    "live-jobs": triggerJobs(),
+    transactional: resend(),
+    smart: langchainModel({ model: "openai:gpt-5" }),
+    marketing,
+  },
+});

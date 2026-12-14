@@ -1,10 +1,6 @@
 /** Inputs the generated server passes to an agent adapter's `invokeAgentFunction`. */
-import type {
-  AgentContentSink,
-  AgentConversationMessage,
-  ApprovalRecord,
-  PendingApproval,
-} from "relkit/agents";
+import type { ApprovalRecord, PendingApproval } from "relkit/agents/adapter";
+import type { AgentContentSink, AgentConversationMessage } from "relkit/agents";
 import type { ToolEngine, ToolSource } from "relkit/tools";
 
 /** Agent invocation options shared with the LangChain adapter's runtime entry. */

@@ -1,0 +1,10 @@
+import { defineApp } from "relkit";
+import env from "@app/platform/env.js";
+
+export default defineApp({
+  env,
+  check: { unusedErrors: true },
+});
+
+export const quiet = defineApp({ env, check: { unusedErrors: false, deprecated: "error" } });
+export const levels = defineApp({ env, check: { unusedErrors: "error" } });

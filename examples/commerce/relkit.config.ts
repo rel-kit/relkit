@@ -1,7 +1,7 @@
 /** Selects commerce's runtime, explicit Scalar reference UI and development inspection bridge.
  * Application service data and migration history remain owned by their declared services.
  */
-import { defineApp, env as binding } from "relkit/config";
+import { defineApp, envVar } from "relkit/config";
 import { inngest } from "@relkit/inngest";
 import { otlp } from "@relkit/otlp";
 import { redis } from "@relkit/redis";
@@ -9,10 +9,12 @@ import { resend } from "@relkit/resend";
 import { s3 } from "@relkit/s3";
 import { sentry } from "@relkit/sentry";
 import { sqlite } from "relkit/database";
-import env from "@app/platform/env.js";
+import { env } from "@app/platform/env.js";
 
 export default defineApp({
   id: "commerce-api",
+  // Data is keyed by the dotted IDs and entry keys, so the ID format is a warning, not an error.
+  check: { deprecated: "error", idFormat: "warn" },
   env,
   // The database service opens this SQLite file; it reads DATABASE_PATH.
   database: { default: sqlite() },
@@ -34,16 +36,17 @@ export default defineApp({
     // #endregion cache-local-profile
     timeline: redis(),
     // #region realtime-profiles
-    default: redis({ url: binding.secret("REALTIME_REDIS_URL") }),
-    agents: redis({ url: binding.secret("AGENT_STATE_REDIS_URL") }),
+    default: redis({ url: envVar.secret("REALTIME_REDIS_URL") }),
+    agents: redis({ url: envVar.secret("AGENT_STATE_REDIS_URL") }),
     // #endregion realtime-profiles
   },
   // #endregion cache-profile
   // #region jobs-profile
   // The one job service runs every job; INNGEST_BASE_URL names its address.
   // `relkit dev` keeps every email in the local outbox; `--send-emails` and `relkit start` send
-  // through Resend with RESEND_API_KEY.
-  providers: { default: inngest(), email: resend() },
+  // through Resend. Its entry is keyed `email`, so it reads EMAIL_RESEND_API_KEY, then
+  // RESEND_API_KEY.
+  providers: { jobs: { default: inngest() }, email: { email: resend() } },
   // #endregion jobs-profile
   // #region telemetry
   telemetry: {
@@ -52,12 +55,12 @@ export default defineApp({
     exportSampling: { traceRate: 0.25, minimumLogLevel: "info" },
     exporters: {
       errors: sentry({
-        dsn: binding.secret("SENTRY_DSN"),
-        environment: binding.string("SENTRY_ENVIRONMENT"),
+        dsn: envVar.secret("SENTRY_DSN"),
+        environment: envVar.string("SENTRY_ENVIRONMENT"),
       }),
       traces: otlp({
-        endpoint: binding.url("OTLP_ENDPOINT"),
-        headers: { authorization: binding.secret("OTLP_AUTHORIZATION") },
+        endpoint: envVar.url("OTLP_ENDPOINT"),
+        headers: { authorization: envVar.secret("OTLP_AUTHORIZATION") },
         serviceName: "commerce-api",
       }),
     },

@@ -2,7 +2,7 @@
 import { defineFunction } from "relkit/functions";
 import { z } from "zod";
 
-const createOrder = defineFunction({
+export const createOrder = defineFunction({
   input: z.object({
     orderId: z.string().min(1),
     sku: z.string().min(1),
@@ -14,5 +14,3 @@ const createOrder = defineFunction({
     return { orderId, sku, totalCents: quantity * 100 };
   },
 });
-
-export default createOrder;

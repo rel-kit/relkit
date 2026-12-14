@@ -19,14 +19,20 @@ declare const defineChannel: <
   const Id extends string,
   const ParamsSchema extends StandardSchemaV1,
   const Events extends Readonly<Record<string, StandardSchemaV1>>,
-  const Client extends ChannelClientPolicy<ChannelGuard<InferOutput<ParamsSchema>>> | undefined,
+  const Client extends
+    | ChannelClientPolicy<
+        ChannelGuard<InferOutput<ParamsSchema>, ChannelGuardContext<Dependencies>>
+      >
+    | undefined,
   const Presence extends ChannelPresence<InferOutput<ParamsSchema>> | undefined = undefined,
+  const Dependencies extends DeclaredClientList | undefined = undefined,
 >(
-  options: DefineChannelOptions<Id, ParamsSchema, Events, Client, Presence>,
+  options: DefineChannelOptions<Id, ParamsSchema, Events, Client, Presence, Dependencies> &
+    DependencyNameValidation<NoInfer<Dependencies>>,
 ) => ChannelDescriptor<Id, ParamsSchema, Events, Client, Presence>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/channel.ts#L120)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/channel.ts#L135)
 
 ## Throws
 

@@ -4,6 +4,7 @@
  * adapter declares, records the span and maps failures to the declared errors. The adapter, or the
  * local outbox standing in for it, receives finished messages only.
  */
+import { getDescriptorIdentity } from "../invocation/index.js";
 import type { EmailDescriptorAny } from "./define-email.types.js";
 import type { EmailBinding, EmailClientAny, EmailSendOptionsAny } from "./client.types.js";
 import { runEmailCall, type EmailCallScope } from "./client-call.js";
@@ -33,7 +34,7 @@ export function createEmailClient(
   binding: EmailBinding,
   scope: EmailCallScope = {},
 ): EmailClientAny {
-  const email = descriptor.id;
+  const email = getDescriptorIdentity(descriptor);
   const prepare = async (options: EmailSendOptionsAny): Promise<EmailMessage<unknown>> => {
     if (options === null || typeof options !== "object")
       throw new TypeError(`send of email ${email} takes an options object.`);

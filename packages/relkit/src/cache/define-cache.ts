@@ -1,3 +1,4 @@
+import { createUnboundIdentity } from "../invocation/index.js";
 import {
   createDescriptorBase,
   deepFreeze,
@@ -67,7 +68,8 @@ export const defineCacheEffect = Effect.fn("cache.define")(
             reason: "defaultTtlMs must not exceed maxTtlMs",
           });
         const base = yield* Effect.try({
-          try: () => createDescriptorBase("cache", options.id, options),
+          try: () =>
+            createDescriptorBase("cache", (options.id ?? createUnboundIdentity()) as Id, options),
           catch: (cause) => new CacheDescriptorError({ reason: errorMessage(cause), cause }),
         });
         const descriptor = deepFreeze({

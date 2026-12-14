@@ -88,12 +88,29 @@ it("rejects the removed deployment section", () => {
   ).toContainEqual(expect.objectContaining({ path: "deployment", code: CONFIG_CODES.key }));
 });
 
-it("enables the unused-errors check only when configured", () => {
+it("reads one level per check rule, with the defaults of design D14", () => {
   expect(loadConfig({}, "/workspace/app").check).toBeUndefined();
-  expect(loadConfig({ check: { unusedErrors: false } }, "/workspace/app").check).toBeUndefined();
-  expect(loadConfig({ check: { unusedErrors: true } }, "/workspace/app").check).toEqual({
-    unusedErrors: true,
+  expect(loadConfig({ check: {} }, "/workspace/app").check?.levels).toEqual({
+    deprecated: "warn",
+    idFormat: "warn",
+    nameCollision: "warn",
+    unusedErrors: "off",
+    dependencyUnused: "warn",
+    handleInHandler: "warn",
+    handleOutsideStartup: "off",
   });
+  const strict = loadConfig({ check: { deprecated: "error" } }, "/workspace/app").check;
+  expect(strict?.levels.idFormat).toBe("error");
+  expect(
+    loadConfig({ check: { deprecated: "error", idFormat: "warn" } }, "/workspace/app").check?.levels
+      .idFormat,
+  ).toBe("warn");
+  const legacy = loadConfig({ check: { unusedErrors: true } }, "/workspace/app").check;
+  expect(legacy).toMatchObject({ unusedErrors: true, booleanUnusedErrors: true });
+  expect(legacy?.levels.unusedErrors).toBe("warn");
+  expect(loadConfig({ check: { unusedErrors: false } }, "/workspace/app").check?.unusedErrors).toBe(
+    false,
+  );
   expect(
     validateConfig({ check: { unusedErrors: "yes", strict: true } }, "/workspace/app").map(
       ({ path }) => path,

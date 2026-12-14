@@ -1,3 +1,4 @@
+import { getDescriptorIdentity } from "../invocation/index.js";
 import type { TaskContextBase, TaskDescriptorAny } from "../jobs/index.js";
 import type { DependencyDeclarations } from "./dependencies.types.js";
 import type { InvocationTarget } from "./invoke-types.js";
@@ -14,7 +15,8 @@ export function taskTarget(
   options: TaskExecutorOptions,
 ): InvocationTarget<unknown, unknown, TaskContextBase> {
   return {
-    id: `task.${task.id}`,
+    // The stored ID: a task's `id` may be its word (design D1).
+    id: `task.${getDescriptorIdentity(task)}`,
     input: task.input,
     output: task.output,
     ...(task.dependencies === undefined

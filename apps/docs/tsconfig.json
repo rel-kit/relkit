@@ -18,6 +18,10 @@
     "content/_snippets",
     "examples/frontend",
     "examples/orders-tutorial/steps",
-    "examples/jobs/providers"
+    "examples/jobs/providers",
+    "examples/export-orders",
+    "examples/order-status",
+    "examples/migrate",
+    "examples/orders-e2e"
   ]
 }

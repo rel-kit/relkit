@@ -25,6 +25,10 @@ describe("service validation", () => {
     expect(Effect.runSync(validateServiceNodeEffect(valid, 0, validateId))).toBeUndefined();
     expect(() => validateServiceNode(valid, 0, validateId)).not.toThrow();
   });
+  test("accepts one name in two kinds, as a list service may declare", () => {
+    const shared = { ...valid, tasks: [{ name: "create", taskId: "orders.create" }] };
+    expect(() => validateServiceNode(shared, 0, validateId)).not.toThrow();
+  });
   test.each([
     [{ ...valid, functions: null }, ".functions must be an array"],
     [{ ...valid, events: null }, ".events must be an array"],
@@ -35,8 +39,14 @@ describe("service validation", () => {
     ],
     [{ ...valid, functions: [{ name: "create", functionId: "bad/id" }] }, ".functionId is invalid"],
     [
-      { ...valid, events: [{ name: "create", eventId: "orders.created" }] },
-      ".events[0] is invalid",
+      {
+        ...valid,
+        events: [
+          { name: "created", eventId: "orders.created" },
+          { name: "created", eventId: "orders.placed" },
+        ],
+      },
+      ".events[1] is invalid",
     ],
     [{ ...valid, events: [{ name: "created", eventId: "bad/id" }] }, ".eventId is invalid"],
     [{ ...valid, tasks: null }, ".tasks must be an array"],

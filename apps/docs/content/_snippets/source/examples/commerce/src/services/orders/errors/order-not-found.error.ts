@@ -2,7 +2,7 @@
 import { defineError } from "relkit/functions";
 import { z } from "zod";
 
-const orderNotFound = defineError({
+export const notFound = defineError({
   id: "orders.not-found",
   data: z.object({
     /** Requested order identity preserved in the public failure message and payload. */
@@ -12,5 +12,3 @@ const orderNotFound = defineError({
   http: { status: 404 },
   retry: { kind: "later", afterMs: 1_000 },
 });
-
-export default orderNotFound;

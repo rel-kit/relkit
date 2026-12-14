@@ -17,7 +17,11 @@ registerCommandCleanup();
 test("an excluded experimental agent does not select unavailable native dependencies", async () => {
   const projectRoot = await projectWithExperimentalAgent();
   const result = await checkWithExcludes(projectRoot, ["src/hello/experimental/**"]);
-  expect(result.diagnostics).toEqual([]);
+  // The fixture keeps the 1.x default exports, which warn and nothing else.
+  expect(result.diagnostics.map(({ code, severity }) => [code, severity])).toEqual([
+    ["RELKIT_EXPORT_DEFAULT", "warning"],
+    ["RELKIT_EXPORT_DEFAULT", "warning"],
+  ]);
   expect(result.ok).toBe(true);
   expect(result.activatable).toBe(true);
 });

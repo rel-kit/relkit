@@ -44,7 +44,7 @@ export const renderServiceEffect = Effect.fn("Scaffold.renderService")(
     const servicePath = yield* domainTry(() =>
       scaffoldServiceBoundary(builder.discovery, domain.fileStem),
     );
-    const target: DomainTarget = { domain, servicePath, service: undefined };
+    const target: DomainTarget = { domain, servicePath, service: undefined, nameForm: true };
     yield* builder.createEffect(target.servicePath, serviceSource(domain));
     let includes = request.include;
     if (request.full) includes = FULL_SERVICE;

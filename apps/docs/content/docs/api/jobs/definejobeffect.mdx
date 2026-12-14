@@ -17,17 +17,17 @@ Import from `relkit/effect`, `relkit/jobs`. The [subpath index](/docs/api/jobs) 
 ```ts
 declare const defineJobEffect: <
   const Name extends string,
-  const Task extends TaskDescriptorAny,
+  const Task extends TaskDescriptorAny | TaskName,
   const Id extends string = Name,
 >(
   options: DefineJobOptions<Name, Task, Id>,
-) => Effect.Effect<JobDescriptor<Name, Id, Task>, JobDefinitionFailure, never>;
+) => Effect.Effect<JobDescriptor<Name, Id, JobTask<Task>>, JobDefinitionFailure, never>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/define-job.ts#L19)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/define-job.ts#L20)
 
 ## Example
 
 ```ts
-Effect.runSync(defineJobEffect({ name: "sendReceipt", task }));
+Effect.runSync(defineJobEffect({ name: "sendReceipt", task: "orders.sendReceipt" }));
 ```

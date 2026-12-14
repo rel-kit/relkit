@@ -31,7 +31,11 @@ While it works, using it prints a warning with a `RELKIT_DEPRECATED_*` code, the
 link to the code's docs page. Each warning prints once per process, so a hot path does not flood
 your log.
 
-Nothing is deprecated today. Every API deprecated before 1.0 was removed in `1.0.0`:
+RelKit 1.3 deprecates the import-based forms: default exports, dependency maps, error instances,
+route exports and stored-ID references. Each still works and warns with its code. `relkit migrate`
+rewrites them: [Upgrade to RelKit 1.3](/guides/upgrade/relkit-1-3).
+
+Every API deprecated before 1.0 was removed in `1.0.0`:
 
 | Removed                                          | Code or replacement                                                                           |
 | ------------------------------------------------ | --------------------------------------------------------------------------------------------- |

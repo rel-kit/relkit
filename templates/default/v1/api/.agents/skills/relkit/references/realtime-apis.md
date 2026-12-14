@@ -6,6 +6,7 @@ A quick reference generated from these pages of the RelKit docs. The docs are au
 
 - [Realtime](https://relkit.dev/docs/build/realtime)
 - [Declare a channel and publish updates](https://relkit.dev/docs/build/realtime/channels)
+- [Control who can subscribe to a channel](https://relkit.dev/docs/build/realtime/access)
 
 ## Realtime
 
@@ -18,15 +19,13 @@ or refetch it.
 import { defineChannel } from "relkit/realtime";
 import { z } from "zod";
 
-const announcements = defineChannel({
-  id: "announcements.feed",
+export const feed = defineChannel({
+  id: "feed",
   params: z.object({}),
   events: { posted: z.object({ message: z.string(), postedAt: z.string() }) },
   client: { public: true },
   replay: { retentionMs: 300_000, maxEvents: 1_000 },
 });
-
-export default announcements;
 ```
 
 Empty `params` = one partition. Public. Keeps recent events for short reconnects.
@@ -125,25 +124,50 @@ Next: [subscription and recovery](https://relkit.dev/docs/build/realtime/react).
 import { defineChannel } from "relkit/realtime";
 import { z } from "zod";
 
-const announcements = defineChannel({
-  id: "announcements.feed",
+export const feed = defineChannel({
+  id: "feed",
   params: z.object({}),
   events: { posted: z.object({ message: z.string(), postedAt: z.string() }) },
   client: { public: true },
   replay: { retentionMs: 300_000, maxEvents: 1_000 },
 });
-
-export default announcements;
 ```
 
-| Option     | Does                                                                                                                             |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `id`       | Stable name for backend and generated clients.                                                                                   |
-| `params`   | Schema for one partition, such as one `orderId`.                                                                                 |
-| `events`   | Event names and payload schemas. Empty only on a presence-only channel.                                                          |
-| `client`   | Browser access, and the only source of it. Omit = backend only. [Access control](https://relkit.dev/docs/build/realtime/access). |
-| `replay`   | Optional. Keeps recent events for reconnects.                                                                                    |
-| `presence` | Optional. Connection count or member list.                                                                                       |
-| `profile`  | Provider profile. Default: the app's.                                                                                            |
+| Option         | Does                                                                                                                                     |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`           | Stable name for backend and generated clients.                                                                                           |
+| `params`       | Schema for one partition, such as one `orderId`.                                                                                         |
+| `events`       | Event keys and payload schemas. A key is camelCase, such as `statusChanged`. Empty only on a presence-only channel.                      |
+| `client`       | Browser access, and the only source of it. Omit = backend only. [Access control](https://relkit.dev/docs/build/realtime/access).         |
+| `replay`       | Optional. Keeps recent events for reconnects.                                                                                            |
+| `presence`     | Optional. Connection count or member list.                                                                                               |
+| `dependencies` | Optional. Names the `authorize` guard calls. [Access control](https://relkit.dev/docs/build/realtime/access#call-services-in-the-guard). |
+| `connection`   | The `cache` entry that serves it. Default: `default`, else the only one.                                                                 |
 
 Browser selector: `announcements.feed`.
+
+## Control who can subscribe to a channel
+
+### Call services in the guard
+
+List what the guard calls in `dependencies`. The guard's second argument holds `request`, `auth`
+and a client per name.
+
+```ts title="src/services/orders/channels/status.channel.ts"
+dependencies: { functions: ["orders.getOrder"] },
+client: {
+  authorize: async ({ orderId }, context) => {
+    const session = await context.auth.getSession();
+    if (session === null) return false;
+    const order = await context.functions.orders.getOrder({ orderId });
+    return order.status !== "cancelled";
+  },
+},
+```
+
+| Rule           | Holds                                                                                                                              |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Names          | As for a [raw route](https://relkit.dev/docs/build/routes/raw-handlers#declare-dependencies): outside every service, even its own. |
+| Calls          | Run as `system`.                                                                                                                   |
+| A failing call | Denies.                                                                                                                            |
+| Needs          | `client.authorize`. `dependencies` without a guard fails at definition.                                                            |

@@ -5,6 +5,7 @@
 import { createUnboundIdentityEffect } from "../invocation/index.js";
 import type { StandardSchemaV1 } from "../schema/index.js";
 import type { ToolRefAny } from "../tools/index.js";
+import type { AgentToolEntry } from "./define-agent.types.js";
 import { Effect } from "effect";
 import { observeAgent } from "./agent-telemetry.js";
 import { isRecordEffect } from "./agent-validation-value.js";
@@ -27,7 +28,7 @@ export const defineAgentEffect = Effect.fn("Agents.definition.define")(
     const Id extends string,
     const InputSchema extends StandardSchemaV1,
     const OutputSchema extends StandardSchemaV1,
-    const Tools extends readonly ToolRefAny[],
+    const Tools extends readonly AgentToolEntry[],
     const Runtime extends AgentRuntimeAdapterAny,
   >(options: DefineAgentOptions<Id, InputSchema, OutputSchema, Tools, Runtime>) {
     if (!(yield* isRecordEffect(options))) {
@@ -92,7 +93,7 @@ export function defineAgent<
   const Id extends string,
   const InputSchema extends StandardSchemaV1,
   const OutputSchema extends StandardSchemaV1,
-  const Tools extends readonly ToolRefAny[],
+  const Tools extends readonly AgentToolEntry[],
   const Runtime extends AgentRuntimeAdapterAny,
 >(
   options: DefineAgentOptions<Id, InputSchema, OutputSchema, Tools, Runtime>,

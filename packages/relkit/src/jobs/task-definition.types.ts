@@ -1,8 +1,14 @@
+import type {
+  DeclaredError,
+  FailContext,
+  ResolvedErrors,
+} from "../functions/reference-names.types.js";
 import type { DescriptorBase, DescriptorMetadata, MaybePromise } from "../contracts/index.js";
 import type { RunHandle, TaskRef } from "../contracts/jobs.js";
 import type { DeclaredErrorsOf, ErrorDescriptorAny, FunctionFailure } from "../functions/index.js";
 import type { InferInput, InferOutput, StandardSchemaV1 } from "../schema/index.js";
 import type { DurationInput } from "./duration.js";
+import type { TaskJobOptions } from "./task-job.types.js";
 import type {
   NormalizedTaskRetryPolicy,
   TaskContext,
@@ -67,7 +73,7 @@ export interface DefineTaskOptions<
   Execution extends TaskExecution = "durable",
 > extends DescriptorMetadata {
   /** Stable ID of the task; keep it unchanged when the file moves. */
-  readonly id: Id;
+  readonly id?: Id;
   /** Identifies a compatible definition of the task, not a deployment build. */
   readonly version: Version;
   /** Schema of the input a run is started with. */
@@ -98,6 +104,9 @@ export interface DefineTaskOptions<
   readonly maxDuration?: DurationInput;
   /** Longest total time from the acceptance of a run, including delays, sleep and retries. */
   readonly maxElapsed?: DurationInput;
+  /** Schedules, client policy, admission and connection of the task's implicit job, so the task
+   * needs no job file; the job keeps the name and durable ID it has without this option. */
+  readonly job?: TaskJobOptions<InputSchema, Streams>;
   /** Runs before the handler starts, with the validated input. */
   readonly onStart?: TaskStartHook<InputSchema, Dependencies>;
   /** Runs after the handler returns and its output is validated. */
@@ -135,7 +144,7 @@ export type DefineTaskCallOptions<
   InputSchema extends StandardSchemaV1,
   OutputSchema extends StandardSchemaV1,
   Dependencies extends TaskDependencies = {},
-  Errors extends readonly ErrorDescriptorAny[] = readonly [],
+  Errors extends readonly DeclaredError[] = readonly [],
   ProgressSchema extends StandardSchemaV1 | undefined = undefined,
   Streams extends TaskStreamSchemas = {},
   Execution extends TaskExecution = TaskExecution,
@@ -146,13 +155,28 @@ export type DefineTaskCallOptions<
     InputSchema,
     OutputSchema,
     Dependencies,
-    Errors,
+    ResolvedErrors<Errors>,
     ProgressSchema,
     Streams,
     TaskForm<Execution>
   >,
-  "execution"
+  "execution" | "errors" | "handler"
 > & {
+  /** Declared errors the handler may return or throw: their names, such as `"orders.notFound"`,
+   * or the imported errors. */
+  readonly errors?: Errors;
+  /** The task's work: receives the validated input and `context`, returns the output. With errors
+   * listed by name, `context.fail` raises them. */
+  readonly handler: TaskHandler<
+    InputSchema,
+    OutputSchema,
+    TaskForm<Execution>,
+    Dependencies,
+    ResolvedErrors<Errors>,
+    ProgressSchema,
+    Streams,
+    FailContext<Errors>
+  >;
   /** `durable` (the default) may sleep and resumes after a restart; `retryable` runs again from
    * the start. */
   readonly execution?: Execution;

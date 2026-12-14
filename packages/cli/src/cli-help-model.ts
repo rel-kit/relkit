@@ -9,6 +9,7 @@ import { env, graph } from "./cli-help-system.js";
 import { jobs } from "./cli-help-jobs.js";
 import { projectRoot } from "./cli-help-options.js";
 import { migrateHelp } from "./cli-help-migrate.js";
+import { renameHelp } from "./cli-help-rename.js";
 import { dbHelp } from "./cli-help-db.js";
 import { authHelp, removeHelp } from "./cli-help-auth.js";
 import { inspectorHelp } from "./cli-help-inspector.js";
@@ -64,6 +65,7 @@ const root = withExamples(
       addHelp,
       removeHelp,
       migrateHelp,
+      renameHelp,
       dbHelp,
       authHelp,
       command("dev", "Run the app and its selected development features", "relkit dev", {

@@ -87,7 +87,7 @@ Mark one with
 
 ## Good to know
 
-- Credentials and connection URLs go in secret variables (`env.secret()`), in an untracked
+- Credentials and connection URLs go in secret variables (`envVar.secret()`), in an untracked
   `.env.local`. Never log them or hard-code production values.
 - Connections per process = `max` plus 10 for jobs, events and schedules on the same entry. Times
   replicas, plus one per running `relkit db migrate`. Count against the server's limit.

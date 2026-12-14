@@ -8,7 +8,7 @@ import { afterEach, expect, test } from "bun:test";
 import { GraphInterruptedError, invokeAgent } from "@relkit/langchain";
 import { createTestModel } from "@relkit/langchain/testing";
 import { createTestBucketFake } from "@relkit/testing";
-import research from "./research.agent.js";
+import { research } from "./research.agent.js";
 
 const skill = "---\nname: refunds\ndescription: How to refund an order.\n---\n# Refunds\n";
 

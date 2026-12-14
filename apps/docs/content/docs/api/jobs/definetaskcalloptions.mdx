@@ -22,7 +22,7 @@ type DefineTaskCallOptions<
   InputSchema extends StandardSchemaV1,
   OutputSchema extends StandardSchemaV1,
   Dependencies extends TaskDependencies = {},
-  Errors extends readonly ErrorDescriptorAny[] = readonly [],
+  Errors extends readonly DeclaredError[] = readonly [],
   ProgressSchema extends StandardSchemaV1 | undefined = undefined,
   Streams extends TaskStreamSchemas = {},
   Execution extends TaskExecution = TaskExecution,
@@ -33,20 +33,35 @@ type DefineTaskCallOptions<
     InputSchema,
     OutputSchema,
     Dependencies,
-    Errors,
+    ResolvedErrors<Errors>,
     ProgressSchema,
     Streams,
     TaskForm<Execution>
   >,
-  "execution"
+  "execution" | "errors" | "handler"
 > & {
+  /** Declared errors the handler may return or throw: their names, such as `"orders.notFound"`,
+   * or the imported errors. */
+  readonly errors?: Errors;
+  /** The task's work: receives the validated input and `context`, returns the output. With errors
+   * listed by name, `context.fail` raises them. */
+  readonly handler: TaskHandler<
+    InputSchema,
+    OutputSchema,
+    TaskForm<Execution>,
+    Dependencies,
+    ResolvedErrors<Errors>,
+    ProgressSchema,
+    Streams,
+    FailContext<Errors>
+  >;
   /** `durable` (the default) may sleep and resumes after a restart; `retryable` runs again from
    * the start. */
   readonly execution?: Execution;
 };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/task-definition.types.ts#L132)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/task-definition.types.ts#L141)
 
 ## Example
 

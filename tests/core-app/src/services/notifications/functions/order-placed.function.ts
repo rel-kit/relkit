@@ -1,12 +1,11 @@
 /** Consumes the order event and records the order. */
 import { defineEventFunction } from "relkit/events";
-import seen from "../cache/notifications.cache.js";
 
-export default defineEventFunction({
+export const orderPlaced = defineEventFunction({
   id: "notifications.order-placed",
   event: "orders.placed",
-  dependencies: { cache: { seen } },
+  dependencies: { cache: ["notifications.seen"] },
   handler: async ({ orderId }, context) => {
-    await context.cache.seen.set({ orderId }, { orderId });
+    await context.cache.notifications.seen.set({ orderId }, { orderId });
   },
 });

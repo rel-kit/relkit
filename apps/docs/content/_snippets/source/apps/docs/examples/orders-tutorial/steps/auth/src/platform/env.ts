@@ -1,7 +1,7 @@
-import { defineEnv, env } from "relkit/config";
+import { defineEnv, envVar } from "relkit/config";
 
-export default defineEnv({
-  LOG_LEVEL: env.literal("trace", "debug", "info", "warn", "error").default("info"),
-  BETTER_AUTH_SECRET: env.secret(),
-  BETTER_AUTH_URL: env.url(),
+export const env = defineEnv({
+  LOG_LEVEL: envVar.literal("trace", "debug", "info", "warn", "error").default("info"),
+  BETTER_AUTH_SECRET: envVar.secret(),
+  BETTER_AUTH_URL: envVar.url(),
 });

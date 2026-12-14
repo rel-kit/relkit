@@ -23,11 +23,11 @@ Needs: an [app](/docs/learn/create-an-app) with `effect` in its dependencies. Ne
   /_snippets/source/apps/docs/examples/effect/get-order.function.ts
 </include>
 
-| Import           | From            | Does                                                           |
-| ---------------- | --------------- | -------------------------------------------------------------- |
-| `defineFunction` | `relkit`        | Same as for an `async` handler.                                |
-| `defineError`    | `relkit`        | Same as for an `async` handler.                                |
-| `failEffect`     | `relkit/effect` | Fails with a declared error, like `fail(orderNotFound, data)`. |
+| Import           | From            | Does                                              |
+| ---------------- | --------------- | ------------------------------------------------- |
+| `defineFunction` | `relkit`        | Same as for an `async` handler.                   |
+| `defineError`    | `relkit`        | Same as for an `async` handler.                   |
+| `failEffect`     | `relkit/effect` | Fails with a declared error, like `context.fail`. |
 
 Or fail with an instance: `Effect.fail(new orderNotFound({ orderId }))`.
 

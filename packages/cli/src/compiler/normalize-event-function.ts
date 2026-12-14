@@ -1,4 +1,5 @@
 import { Effect } from "effect";
+import { nameOfStoredId } from "relkit/contracts";
 import { runCompilerSync } from "./compatibility.js";
 import { observeCompiler } from "./observability.js";
 import { add } from "./normalize-pass-utils.js";
@@ -20,9 +21,11 @@ import {
 export const normalizeEventFunctionsEffect = Effect.fn("Compiler.normalizeEventFunctions")(
   function* (work: NormalizationWork, descriptors: readonly NormalizedDescriptor[]) {
     const ids = new Set(descriptors.map((descriptor) => descriptor.id));
-    return descriptors.flatMap((descriptor) => {
-      if (descriptor.kind !== "function" || !isRecord(descriptor.value)) return [descriptor];
-      if (descriptor.value.invocationMode !== "event-only") return [descriptor];
+    const events = eventIndex(descriptors);
+    return descriptors.flatMap((original) => {
+      if (original.kind !== "function" || !isRecord(original.value)) return [original];
+      if (original.value.invocationMode !== "event-only") return [original];
+      const descriptor = resolveEventName(work, events, original);
       const triggerId = `relkit.event.${descriptor.id}.trigger`;
       if (ids.has(triggerId)) {
         add(
@@ -58,6 +61,66 @@ export function normalizeEventFunctions(
   descriptors: readonly NormalizedDescriptor[],
 ): NormalizedDescriptor[] {
   return runCompilerSync(normalizeEventFunctionsEffect(work, descriptors));
+}
+
+/** Event stored IDs, and each name with the stored ID that has it (null when two share it). */
+interface EventIndex {
+  readonly ids: ReadonlySet<string>;
+  readonly names: ReadonlyMap<string, string | null>;
+}
+
+/**
+ * Indexes the events by stored ID and by name.
+ * @param descriptors - The identified descriptors.
+ * @returns The index.
+ */
+function eventIndex(descriptors: readonly NormalizedDescriptor[]): EventIndex {
+  const ids = new Set<string>();
+  const names = new Map<string, string | null>();
+  for (const { kind, id } of descriptors) {
+    if (kind !== "event") continue;
+    ids.add(id);
+    // Only `<service>.<word>` IDs have a name; a one-word stored ID is read as written.
+    if (!id.includes(".")) continue;
+    const name = nameOfStoredId(id);
+    names.set(name, names.has(name) && names.get(name) !== id ? null : id);
+  }
+  return { ids, names };
+}
+
+/**
+ * Reads an event function's `event` as a stored ID or as the event's name (design D10). A name
+ * becomes the stored ID it has; a stored ID whose name is spelled otherwise keeps working and is
+ * reported, so the developer can write the name.
+ * @param work - Normalization state, for the warning.
+ * @param events - The events by stored ID and name.
+ * @param descriptor - An event-only function.
+ * @returns The function, with `event` as a stored ID where its name resolved.
+ */
+function resolveEventName(
+  work: NormalizationWork,
+  events: EventIndex,
+  descriptor: NormalizedDescriptor,
+): NormalizedDescriptor {
+  const value = descriptor.value as Record<string, unknown>;
+  const event = value.event;
+  if (typeof event !== "string") return descriptor;
+  if (events.ids.has(event)) {
+    const name = nameOfStoredId(event);
+    if (event.includes(".") && name !== event)
+      add(
+        work,
+        descriptor,
+        NORMALIZE_CODES.eventIdReference,
+        `Event function "${descriptor.id}" names its event by stored ID "${event}"; its name is "${name}".`,
+        "warning",
+        undefined,
+        `Write event: "${name}".`,
+      );
+    return descriptor;
+  }
+  const id = events.names.get(event);
+  return typeof id === "string" ? { ...descriptor, value: { ...value, event: id } } : descriptor;
 }
 
 /**

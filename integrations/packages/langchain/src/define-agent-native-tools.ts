@@ -3,8 +3,7 @@
 import { isLangChainTool } from "@langchain/core/tools";
 import { isToolRef, type ToolRefAny } from "relkit/tools";
 import { Effect } from "effect";
-import { observeAgent } from "relkit/agents/agent-telemetry";
-import { agentDefinitionFailure } from "relkit/agents/define-agent-error";
+import { observeAgent, agentDefinitionFailure } from "relkit/agents/adapter";
 import type { AgentTool, NativeAgentTool } from "./define-agent-native.types.js";
 
 /** Validates and freezes RelKit and native agent tools in input order.
@@ -19,6 +18,12 @@ export const copyAgentToolsEffect = Effect.fn("Agents.definition.copyTools")(
         if (!Array.isArray(value)) throw new TypeError("Agent tools must be an array");
         const ids = new Set<string>();
         const tools = value.map((entry, index) => {
+          // A tool RelKit's `defineAgent` copied from a name keeps its entry, whose `ref` follows
+          // the bind of the generated manifest (design D10).
+          if (isNamedToolEntry(entry)) {
+            duplicate(ids, entry.name);
+            return entry;
+          }
           if (isToolRef(entry)) {
             const id = entry.ref.id;
             duplicate(ids, id);
@@ -37,6 +42,19 @@ export const copyAgentToolsEffect = Effect.fn("Agents.definition.copyTools")(
     }),
   (effect) => observeAgent("definition.copy-tools", effect),
 );
+
+/** Recognizes the entry of a tool an agent lists by name.
+ * @param entry - One agent tool.
+ * @returns Whether the entry carries the tool's name beside its reference.
+ */
+function isNamedToolEntry(entry: unknown): entry is ToolRefAny & { readonly name: string } {
+  return (
+    typeof entry === "object" &&
+    entry !== null &&
+    typeof (entry as { readonly name?: unknown }).name === "string" &&
+    isToolRef(entry)
+  );
+}
 
 /** Copies tools for existing synchronous authoring callers.
  * @param value - Tool references and native tools.

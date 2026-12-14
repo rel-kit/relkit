@@ -1,7 +1,6 @@
 /** Requires a signed-in session before reading an order. */
-import { defineServiceRoutes } from "relkit/routes";
-import orders from "@app/services/orders/service.js";
+import { defineRoutes } from "relkit/routes";
 
-export default defineServiceRoutes(orders, {
-  GET: { member: "getOrder", auth: "required" },
+export const routes = defineRoutes({
+  GET: { target: "orders.getOrder", auth: "required" },
 });

@@ -202,7 +202,7 @@ ${removed.map(({ name, description }) => `| \`${name}\` | ${cell(capitalize(desc
 
 ## Environment variables
 
-RelKit and its integrations read these variables from the process environment. A connection variable of an entry other than \`default\` is read with the entry's key as a prefix first: the entry \`analytics\` reads \`ANALYTICS_DATABASE_URL\`, then \`DATABASE_URL\`. Entries of \`providers\` read the plain name. \`PORT\` and \`RELKIT_ENV\` are reserved; \`defineEnv\` rejects them.
+RelKit and its integrations read these variables from the process environment. A connection variable of an entry other than \`default\` is read with the entry's key as a prefix first: the entry \`analytics\` reads \`ANALYTICS_DATABASE_URL\`, then \`DATABASE_URL\`. Entries of \`providers\` do the same: \`marketing: resend()\` reads \`MARKETING_RESEND_API_KEY\`, then \`RESEND_API_KEY\`. \`PORT\` and \`RELKIT_ENV\` are reserved; \`defineEnv\` rejects them.
 
 | Variable | Purpose | Default | Read in |
 | --- | --- | --- | --- |

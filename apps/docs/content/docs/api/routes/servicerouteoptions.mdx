@@ -16,7 +16,7 @@ Import from `relkit/routes`. The [subpath index](/docs/api/routes) lists the oth
 
 ```ts
 type ServiceRouteOptions<Name extends string, Target extends FunctionRefAny> = Omit<
-  FunctionRouteOptions<string, Target, HttpRequestMapping | undefined>,
+  FunctionRouteOptions<string, Target, RouteRequestFor<Target> | undefined>,
   "target"
 > & {
   /** Name of the service's public function that this method calls. */
@@ -24,7 +24,7 @@ type ServiceRouteOptions<Name extends string, Target extends FunctionRefAny> = O
 };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/routes/define-service-routes.types.ts#L19)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/routes/define-service-routes.types.ts#L23)
 
 ## Example
 

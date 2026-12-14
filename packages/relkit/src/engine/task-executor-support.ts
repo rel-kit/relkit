@@ -1,6 +1,7 @@
 import { canonicalJson } from "../contracts/index.js";
 import type { TaskContextBase, TaskDescriptorAny } from "../jobs/index.js";
 import type { TaskExecutionBinding, TaskExecutionEnvelope } from "../jobs/adapter.js";
+import { getDescriptorIdentity } from "../invocation/index.js";
 import { observeExecution } from "../runtime-effect/index.js";
 import { Effect } from "effect";
 import { enginePromise, runEnginePromise } from "./engine-runtime.js";
@@ -70,7 +71,7 @@ export async function safeFailureHook(
   try {
     await callTaskHook(task.onFailure, cause, context);
   } catch {
-    context.log.warn("Task failure hook failed", { taskId: task.id });
+    context.log.warn("Task failure hook failed", { taskId: getDescriptorIdentity(task) });
   }
 }
 
@@ -122,8 +123,9 @@ export const assertEnvelopeEffect = Effect.fn("Engine.assertEnvelope")(
     envelope: TaskExecutionEnvelope,
     binding: TaskExecutionBinding,
   ) {
+    // The stored ID: a task's `id` may be its word (design D1).
     if (
-      envelope.taskId !== task.id ||
+      envelope.taskId !== getDescriptorIdentity(task) ||
       envelope.taskVersion !== task.version ||
       envelope.taskId !== binding.run.taskId ||
       envelope.runId !== binding.run.runId ||

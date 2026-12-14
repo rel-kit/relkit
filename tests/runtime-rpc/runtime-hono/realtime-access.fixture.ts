@@ -33,6 +33,8 @@ export interface AccessOptions {
   readonly members?: boolean;
   /** Replaces provider operations, for example to answer with a limit. */
   readonly wrap?: (provider: RealtimeProvider) => RealtimeProvider;
+  /** The channel's one event key; `changed` when not given. */
+  readonly eventKey?: string;
 }
 
 /**
@@ -48,7 +50,7 @@ export async function accessApplication(options: AccessOptions = {}) {
   const channel = defineChannel({
     id: "orders.updates",
     params: z.object({ id: z.string() }),
-    events: { changed: z.object({ value: z.number() }) },
+    events: { [options.eventKey ?? "changed"]: z.object({ value: z.number() }) },
     client: {
       authorize: (_params, trusted) => {
         guard.calls++;
@@ -114,7 +116,7 @@ export async function accessApplication(options: AccessOptions = {}) {
       dispatcher.trigger({
         channel: published,
         params: { id: "one" },
-        event: "changed",
+        event: options.eventKey ?? "changed",
         payload: { value },
       }),
     presence: () => dispatcher.getPresence({ channel: channel as never, params: { id: "one" } }),

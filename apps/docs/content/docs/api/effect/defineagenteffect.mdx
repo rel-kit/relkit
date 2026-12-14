@@ -17,7 +17,7 @@ declare const defineAgentEffect: <
   const Id extends string,
   const InputSchema extends StandardSchemaV1,
   const OutputSchema extends StandardSchemaV1,
-  const Tools extends readonly ToolRefAny[],
+  const Tools extends readonly AgentToolEntry[],
   const Runtime extends AgentRuntimeAdapterAny,
 >(
   options: DefineAgentOptions<Id, InputSchema, OutputSchema, Tools, Runtime>,
@@ -28,4 +28,4 @@ declare const defineAgentEffect: <
 >;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/effect.ts#L31)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/effect.ts#L32)

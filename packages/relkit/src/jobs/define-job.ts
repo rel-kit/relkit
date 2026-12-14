@@ -1,7 +1,8 @@
 import { Effect, Result, Schema } from "effect";
 import { observeJobs } from "./jobs-observability.js";
 import { defineJobValue, isJobDescriptorValue } from "./define-job-value.js";
-import type { DefineJobOptions, JobDescriptor, JobDescriptorAny } from "./job.types.js";
+import type { TaskName } from "../functions/reference-names.types.js";
+import type { DefineJobOptions, JobDescriptor, JobDescriptorAny, JobTask } from "./job.types.js";
 import type { TaskDescriptorAny } from "./task-types.js";
 export type { RetryJitter, RetryPolicy } from "./job.types.js";
 /** Expected job definition failure, retaining the original validation error.
@@ -14,16 +15,20 @@ export class JobDefinitionFailure extends Schema.TaggedError<JobDefinitionFailur
 /** Defines an immutable job descriptor in Effect.
  * @param options - Job identity, task, schedules, and client policy.
  * @returns A descriptor or JobDefinitionFailure.
- * @example Effect.runSync(defineJobEffect({ name: "sendReceipt", task }));
+ * @example Effect.runSync(defineJobEffect({ name: "sendReceipt", task: "orders.sendReceipt" }));
  */
 export const defineJobEffect = Effect.fn("Jobs.defineJob")(
-  <const Name extends string, const Task extends TaskDescriptorAny, const Id extends string = Name>(
+  <
+    const Name extends string,
+    const Task extends TaskDescriptorAny | TaskName,
+    const Id extends string = Name,
+  >(
     options: DefineJobOptions<Name, Task, Id>,
-  ) =>
+  ): Effect.Effect<JobDescriptor<Name, Id, JobTask<Task>>, JobDefinitionFailure> =>
     observeJobs(
       "job.define",
       Effect.try({
-        try: () => defineJobValue(options),
+        try: () => defineJobValue(options) as JobDescriptor<Name, Id, JobTask<Task>>,
         catch: (cause) => new JobDefinitionFailure({ cause }),
       }),
     ),
@@ -47,9 +52,9 @@ export const defineJobEffect = Effect.fn("Jobs.defineJob")(
  */
 export function defineJob<
   const Name extends string,
-  const Task extends TaskDescriptorAny,
+  const Task extends TaskDescriptorAny | TaskName,
   const Id extends string = Name,
->(options: DefineJobOptions<Name, Task, Id>): JobDescriptor<Name, Id, Task> {
+>(options: DefineJobOptions<Name, Task, Id>): JobDescriptor<Name, Id, JobTask<Task>> {
   const result = Effect.runSync(Effect.result(defineJobEffect(options)));
   if (Result.isFailure(result)) throw result.failure.cause;
   return result.success;

@@ -14,6 +14,7 @@ import {
 } from "@relkit/cli/compiler";
 import { getJsonSchema, type StandardSchemaV1 } from "relkit/schema";
 import { canCarryStandardSchema } from "relkit/contracts";
+import { declaredErrorsOf } from "./application-error-names.js";
 
 const methods = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS", "ALL"] as const;
 
@@ -32,14 +33,18 @@ export async function loadTestRoutes(root: string): Promise<readonly TestRoute[]
     const sourcePath = `src/routes/${file}`;
     const parsed = parseRouteFilePath(sourcePath);
     const module = await importSource(join(directory, file));
-    // A default export is a `defineServiceRoutes` map; named exports take precedence over it.
-    const map = module.default as Readonly<Record<string, unknown>> | undefined;
+    // A route map is `defineRoutes` exported as `routes` (a raw entry may use any method), or an
+    // earlier `defineServiceRoutes` default export; a method's own export takes precedence.
+    const routes = module.routes as Readonly<Record<string, unknown>> | undefined;
+    const map = (routes ?? module.default) as Readonly<Record<string, unknown>> | undefined;
     for (const method of methods) {
       const route =
         module[method] ??
-        (method !== "ALL" && map !== null && typeof map === "object" ? map[method] : undefined);
-      if (method === "ALL" && isRawRoute(route)) {
-        loaded.push({ route: normalizeRawRoute(route, parsed), parsed });
+        ((method !== "ALL" || routes !== undefined) && map !== null && typeof map === "object"
+          ? map[method]
+          : undefined);
+      if (isRawRoute(route) && (method === "ALL" || routes !== undefined)) {
+        loaded.push({ route: normalizeRawRoute(route, method, parsed), parsed });
       } else if (isRoute(route)) {
         loaded.push({ route: normalizeRoute(route, method, parsed), parsed });
       }
@@ -57,15 +62,17 @@ export async function loadTestRoutes(root: string): Promise<readonly TestRoute[]
 /**
  * Binds parsed filesystem metadata to a native raw route.
  * @param route - Authored route descriptor with parsed native metadata.
+ * @param method - Authored HTTP method, or `ALL`.
  * @param parsed - Parsed filesystem route metadata.
  * @returns A route retaining its handler and authentication registration.
  */
 function normalizeRawRoute(
   route: { readonly handler: TestRawRoute["handler"]; readonly auth?: TestRawRoute["auth"] },
+  method: TestRawRoute["method"],
   parsed: ParsedRouteFilePath,
 ): TestRawRoute {
   return Object.freeze({
-    method: "ALL",
+    method,
     path: parsed.canonicalPath,
     handler: route.handler,
     ...(route.auth === undefined ? {} : { auth: route.auth }),
@@ -178,7 +185,8 @@ function inferResponses(route: AuthoredRoute): TestFunctionRoute["responses"] {
   const noContent = projection.ok && projection.schema["x-relkit-void"] === true;
   return [
     { kind: "success", status: route.successStatus ?? (noContent ? 204 : 200) },
-    ...(route.target.errors ?? []).flatMap((error) => {
+    ...declaredErrorsOf(route.target).flatMap((error) => {
+      if (typeof error === "string") return [{ kind: "error", errorId: error }];
       if (!isRecordLike(error) || typeof error.id !== "string") return [];
       const http = (error as { readonly http?: unknown }).http;
       const status = isRecordLike(http) && typeof http.status === "number" ? http.status : 500;

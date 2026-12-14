@@ -30,5 +30,8 @@ TypeError for invalid inputs; EnvResolutionError for field issues.
 ## Example
 
 ```ts
-resolveEnv(defineEnv({ MODE: env.string() }), { environment: "test", source: { MODE: "ready" } });
+resolveEnv(defineEnv({ MODE: envVar.string() }), {
+  environment: "test",
+  source: { MODE: "ready" },
+});
 ```

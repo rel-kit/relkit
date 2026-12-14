@@ -30,13 +30,13 @@ export const renderServiceResourcesEffect = Effect.fn("Scaffold.renderServiceRes
       yield* renderCacheEffect(
         builder,
         target,
-        serviceRequest(builder, "cache", { name: "Example" }),
+        serviceRequest(builder, "cache", { name: "Example State" }),
       );
     if (selected.has("bucket"))
       yield* renderBucketEffect(
         builder,
         target,
-        serviceRequest(builder, "bucket", { name: "Example" }),
+        serviceRequest(builder, "bucket", { name: "Example Files" }),
       );
   },
   (effect) =>
@@ -64,7 +64,8 @@ export const renderServiceAiEffect = Effect.fn("Scaffold.renderServiceAi")(
         builder,
         target,
         serviceRequest(builder, "tool", {
-          name: "Example",
+          // A word names one graph node in a service, so the tool is named by its action.
+          name: "Run Example",
           target: primary.fn?.id ?? "example",
           sideEffect: "read",
           approval: "never",
@@ -72,7 +73,7 @@ export const renderServiceAiEffect = Effect.fn("Scaffold.renderServiceAi")(
       );
     let prompt: DomainArtifact | undefined;
     if (selected.has("prompt"))
-      prompt = yield* renderPromptEffect(builder, target, "Example", [
+      prompt = yield* renderPromptEffect(builder, target, "Example Instructions", [
         "Use the available tool and answer concisely.",
       ]);
     if (selected.has("agent"))
@@ -80,7 +81,7 @@ export const renderServiceAiEffect = Effect.fn("Scaffold.renderServiceAi")(
         builder,
         target,
         serviceRequest(builder, "agent", {
-          name: "Example",
+          name: "Example Assistant",
           tools: tool ? [tool.id] : [],
           prompt: prompt?.id ?? "example",
         }),
@@ -104,7 +105,9 @@ export const renderServiceTransportEffect = Effect.fn("Scaffold.renderServiceTra
     selected: ReadonlySet<ServiceInclude>,
     primary: ServicePrimaryArtifacts,
   ) {
-    if (selected.has("constants")) yield* renderConstantsEffect(builder, target, "Example");
+    if (selected.has("constants"))
+      yield* renderConstantsEffect(builder, target, "Example Settings");
+    // The route map names the function, in either service form (design D8).
     if (selected.has("route"))
       yield* renderRouteEffect(
         builder,

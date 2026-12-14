@@ -1,17 +1,17 @@
 [
   {
     "code": "RELKIT_ROUTE_COLLISION",
-    "column": 20,
+    "column": 3,
     "descriptorId": "collision.second",
     "file": "src/routes/orders/[orderId]/route.ts",
-    "line": 4,
+    "line": 6,
     "message": "Route collides with \"collision.first\" at GET /orders/:.",
     "related": [
       {
-        "column": 20,
+        "column": 3,
         "descriptorId": "collision.first",
         "file": "src/routes/orders/[id]/route.ts",
-        "line": 4
+        "line": 6
       }
     ],
     "severity": "error"

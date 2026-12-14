@@ -1,4 +1,5 @@
 import { REALTIME_RUNTIME_LIMITS } from "../contracts/index.js";
+import { getDescriptorIdentity } from "../invocation/index.js";
 import { Clock, Context, Effect, Layer, Result } from "effect";
 import type { RealtimeDispatcher } from "./dispatch.types.js";
 import { OperationIdError, parseOperationIdEffect } from "./operation-ids.js";
@@ -78,7 +79,7 @@ export const triggerProviderEffect = Effect.fn("Realtime.triggerProvider")(
       });
     const initial = yield* providerScopeEffect(
       options,
-      channel.id,
+      getDescriptorIdentity(channel),
       channel.profile ?? "default",
       params,
     );
@@ -135,7 +136,7 @@ export const readProviderPresenceEffect = Effect.fn("Realtime.readProviderPresen
     const { channel, params } = request;
     const initial = yield* providerScopeEffect(
       options,
-      channel.id,
+      getDescriptorIdentity(channel),
       channel.profile ?? "default",
       params,
     );

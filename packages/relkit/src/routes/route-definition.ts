@@ -6,16 +6,17 @@ import {
 } from "../contracts/index.js";
 import type { FunctionRefAny } from "../functions/index.js";
 import type { StandardSchemaV1 } from "../schema/index.js";
-import { assertRequestMappingValue } from "./http-dsl-mapping-validation.js";
+import { assertRouteRequestValue } from "./http-dsl-mapping-validation.js";
 import { assertResponseValue } from "./http-dsl-response-validation.js";
 import type {
   HttpMethod,
   HttpRequestContentType,
-  HttpRequestMapping,
+  HttpRouteRequest,
   HttpResponseMapping,
 } from "./http-dsl.types.js";
 import { copyRateLimitValue, positiveValue, successStatusValue } from "./route-options.js";
 import { readRegistrationValue } from "./route-auth.js";
+import { declaredClientList } from "./declared-clients.js";
 import { copyClientValue, copyStreamValue } from "./route-client.js";
 import { RouteInputError } from "./route-observability.js";
 import type {
@@ -34,7 +35,7 @@ import type {
  */
 export function prepareRouteValue(
   options:
-    | FunctionRouteOptions<string, FunctionRefAny, HttpRequestMapping | undefined>
+    | FunctionRouteOptions<string, FunctionRefAny, HttpRouteRequest | undefined>
     | RawRouteOptions<string>,
 ): (id: string) => RouteDescriptor<string> {
   if (!isRecord(options)) throw new RouteInputError("Route options must be an object");
@@ -47,11 +48,33 @@ export function prepareRouteValue(
   const route = options as FunctionRouteOptions<
     string,
     FunctionRefAny,
-    HttpRequestMapping | undefined
+    HttpRouteRequest | undefined
   >;
   if (!isFunctionTarget(route.target))
     throw new RouteInputError("Route target must be a function reference");
-  if (route.request !== undefined) assertRequestMappingValue(route.request);
+  const fields = functionRouteFields(route, route.target.output);
+  return (id) =>
+    deepFreeze({
+      ...createDescriptorBase("route", id, route),
+      ...fields,
+      target: route.target,
+    }) as FunctionRouteDescriptor<string>;
+}
+
+/**
+ * Validates and copies the options of a function route other than its target, in descriptor order.
+ * A route map that names its target passes no output: the function is bound later, and
+ * `relkit check` compares a stream format with its output instead.
+ * @param route - Function route options; the target is not read.
+ * @param output - The target's output schema, when the target is imported.
+ * @returns The copied fields, `method` and `path` included only when written.
+ * @throws RouteInputError for invalid route inputs.
+ */
+export function functionRouteFields(
+  route: Omit<FunctionRouteOptions<string, FunctionRefAny, HttpRouteRequest | undefined>, "target">,
+  output: StandardSchemaV1 | undefined,
+): Readonly<Record<string, unknown>> {
+  if (route.request !== undefined) assertRouteRequestValue(route.request);
   const responses = copyResponses(route.responses);
   const accept = requestContentType(route.accept);
   const timeoutMs = positiveValue(route.timeoutMs, "timeoutMs");
@@ -59,7 +82,7 @@ export function prepareRouteValue(
   const status = successStatusValue(route.successStatus);
   const rateLimit = copyRateLimitValue(route.rateLimit);
   const client = copyClientValue(route.client);
-  const stream = copyStreamValue(route.stream, route.target.output);
+  const stream = copyStreamValue(route.stream, output);
   if (route.response !== undefined && typeof route.response !== "function")
     throw new RouteInputError("Route response must be a function of the target's output");
   if (route.auth !== undefined && route.auth !== "required")
@@ -68,29 +91,30 @@ export function prepareRouteValue(
     readonly method?: HttpMethod;
     readonly path?: string;
   };
-  return (id) =>
-    deepFreeze({
-      ...createDescriptorBase("route", id, route),
-      // Retained only so the compiler can emit a source-located migration diagnostic.
-      ...(legacy.method === undefined ? {} : { method: legacy.method }),
-      ...(legacy.path === undefined ? {} : { path: legacy.path }),
-      target: route.target,
-      ...(accept === undefined ? {} : { accept }),
-      ...(route.request === undefined ? {} : { request: route.request }),
-      ...(responses === undefined ? {} : { responses }),
-      ...(status === undefined ? {} : { successStatus: status }),
-      ...(maxBodyBytes === undefined ? {} : { maxBodyBytes }),
-      ...(rateLimit === undefined ? {} : { rateLimit }),
-      ...(timeoutMs === undefined ? {} : { timeoutMs }),
-      ...(client === undefined ? {} : { client }),
-      ...(stream === undefined ? {} : { stream }),
-      ...(route.response === undefined ? {} : { response: route.response }),
-      ...(route.auth === undefined ? {} : { auth: route.auth }),
-    }) as FunctionRouteDescriptor<string>;
+  return {
+    // Retained only so the compiler can emit a source-located migration diagnostic.
+    ...(legacy.method === undefined ? {} : { method: legacy.method }),
+    ...(legacy.path === undefined ? {} : { path: legacy.path }),
+    ...(accept === undefined ? {} : { accept }),
+    ...(route.request === undefined ? {} : { request: route.request }),
+    ...(responses === undefined ? {} : { responses }),
+    ...(status === undefined ? {} : { successStatus: status }),
+    ...(maxBodyBytes === undefined ? {} : { maxBodyBytes }),
+    ...(rateLimit === undefined ? {} : { rateLimit }),
+    ...(timeoutMs === undefined ? {} : { timeoutMs }),
+    ...(client === undefined ? {} : { client }),
+    ...(stream === undefined ? {} : { stream }),
+    ...(route.response === undefined ? {} : { response: route.response }),
+    ...(route.auth === undefined ? {} : { auth: route.auth }),
+  };
 }
+
 function rawRoute(options: RawRouteOptions<string>, id: string): RawRouteDescriptor<string> {
   const base = createDescriptorBase("route", id, options);
   const registration = readRegistrationValue(options.handler);
+  const declared = options as { readonly dependencies?: unknown };
+  const dependencies =
+    declared.dependencies === undefined ? undefined : declaredClientList(declared.dependencies);
   if (hasOwn(options, "auth"))
     throw new RouteInputError(
       'The Better Auth route no longer lists protected paths; set auth: "required" on each route that needs a session.',
@@ -99,6 +123,7 @@ function rawRoute(options: RawRouteOptions<string>, id: string): RawRouteDescrip
     ...base,
     raw: true as const,
     handler: options.handler,
+    ...(dependencies === undefined ? {} : { dependencies }),
     ...(registration === undefined
       ? {}
       : {

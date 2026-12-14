@@ -2,8 +2,7 @@
 import { defineFunction } from "relkit/functions";
 import { Schema } from "effect";
 
-export default defineFunction({
-  id: "orders.track-shipment",
+export const trackShipment = defineFunction({
   input: Schema.toStandardSchemaV1(Schema.Struct({ orderId: Schema.String })),
   output: Schema.toStandardSchemaV1(
     Schema.Struct({

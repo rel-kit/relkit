@@ -1,18 +1,17 @@
-/** Answers refund requests with the Vercel AI SDK, on the model profile bound in relkit.config.ts. */
+/** Answers refund requests with the Vercel AI SDK, on the `providers.ai` entry `default`. */
 import { aiSdk } from "@relkit/ai-sdk";
 import { defineAgent } from "relkit/agents";
 import { z } from "zod";
-import refundOrder from "./refund-order.tool.js";
 
 // #region agent
-export default defineAgent({
-  id: "orders.support",
+export const support = defineAgent({
+  id: "support",
   runtime: aiSdk(),
-  model: "default",
+  connection: "default",
   input: z.object({ message: z.string().min(1) }),
   output: z.object({ answer: z.string() }),
   instructions: "Help with refunds. Refund an order only when the customer asks for it.",
-  tools: [refundOrder],
+  tools: ["orders.refund"],
 
   state: "default",
   client: { public: true },

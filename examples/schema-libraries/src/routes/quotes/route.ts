@@ -1,5 +1,6 @@
 /** Maps POST requests to `orders.quoteOrder`. */
-import { defineRoute } from "relkit/routes";
-import orders from "@app/services/orders/service.js";
+import { defineRoutes } from "relkit/routes";
 
-export const POST = defineRoute({ target: orders.quoteOrder });
+export const routes = defineRoutes({
+  POST: "orders.quoteOrder",
+});

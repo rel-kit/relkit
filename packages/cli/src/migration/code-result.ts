@@ -35,6 +35,7 @@ export function codeMigrationResult(
     changes: plan.changes.map((change) => ({
       path: change.path,
       created: change.before === undefined,
+      ...(change.removed === true ? { removed: true } : {}),
       rules: change.rules,
     })),
     findings: plan.findings,
@@ -61,12 +62,21 @@ export function codeRollbackResult(
     changes: receipt.edits.map((edit) => ({
       path: edit.path,
       created: edit.before === undefined,
+      ...(edit.after === undefined ? { restored: true } : {}),
       rules: [],
     })),
     findings: [],
     receipt: path,
     nextSteps: nextSteps(root),
   };
+}
+
+/** The verb printed before a changed path. */
+function changeVerb(change: CodeMigrationResult["changes"][number]): string {
+  if (change.restored === true) return "restore";
+  if (change.created) return "create";
+  if (change.removed === true) return "remove";
+  return "update";
 }
 
 /**
@@ -83,10 +93,10 @@ export function renderCodeMigration(result: CodeMigrationResult): string {
     refused: "Migration refused.",
   }[result.status];
   const lines = [title];
-  for (const change of result.changes)
-    lines.push(
-      `  ${change.created ? "create" : "update"} ${change.path}${change.rules.length ? `  (${change.rules.join(", ")})` : ""}`,
-    );
+  for (const change of result.changes) {
+    const rules = change.rules.length > 0 ? `  (${change.rules.join(", ")})` : "";
+    lines.push(`  ${changeVerb(change)} ${change.path}${rules}`);
+  }
   if (result.findings.length > 0) {
     lines.push("", `Change these by hand (${result.findings.length}):`);
     for (const finding of result.findings)

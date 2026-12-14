@@ -25,7 +25,8 @@ type ApplicationDescriptor<
     readonly env: EnvDefinition<Shape>;
     /** The profile a feature that names none uses, per capability. */
     readonly defaults: NormalizedAppProviderDefaults;
-    /** The capabilities each entry serves, by `defineApp` key and entry key. */
+    /** The capabilities each entry serves, by `defineApp` key and entry key; the entries of a
+     * `providers` category under `providers.<category>`, such as `providers.email`. */
     readonly entries: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>;
     readonly telemetry?: AppTelemetryConfig<Exporters>;
     readonly server?: ServerConfig;
@@ -39,7 +40,7 @@ type ApplicationDescriptor<
   };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/define-app.types.ts#L124)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/define-app.types.ts#L151)
 
 ## Example
 

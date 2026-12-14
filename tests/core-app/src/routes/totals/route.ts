@@ -1,5 +1,6 @@
 /** Calculates a total over HTTP. */
-import { defineRoute } from "relkit/routes";
-import totals from "@app/services/totals/service.js";
+import { defineRoutes } from "relkit/routes";
 
-export const POST = defineRoute({ target: totals.total });
+export const routes = defineRoutes({
+  POST: "totals.total",
+});

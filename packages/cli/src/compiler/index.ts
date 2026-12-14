@@ -22,6 +22,7 @@ export * from "./discovery/source-id.js";
 export * from "./generate-manifest.js";
 export * from "./event-registry.js";
 export * from "./context-registry.js";
+export { publicFunctionKeys } from "./context-registry-identities.js";
 export * from "./generated-artifacts.js";
 export * from "./integration-package-resolution.js";
 export * from "./normalize.js";

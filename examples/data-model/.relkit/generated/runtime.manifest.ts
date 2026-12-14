@@ -10,35 +10,31 @@ import * as __relkit_module_6 from "../../src/services/users/functions/update-us
 import * as __relkit_module_7 from "../../src/services/users/service.ts";
 
 __relkit_bindDescriptorIdentity(__relkit_module_0["default"], "relkit.example-data-model");
-__relkit_bindDescriptorIdentity(__relkit_module_1["GET"], "route.get.users");
-__relkit_bindDescriptorIdentity(__relkit_module_1["GET"]["target"], "users.list-users");
-__relkit_bindDescriptorIdentity(__relkit_module_3["default"], "database");
-__relkit_bindDescriptorIdentity(__relkit_module_4["default"], "users.list-users");
-__relkit_bindDescriptorIdentity(__relkit_module_5["default"], "users.register-member");
-__relkit_bindDescriptorIdentity(__relkit_module_6["default"], "users.update-user-email");
-__relkit_bindDescriptorIdentity(__relkit_module_7["default"], "users");
-__relkit_bindDescriptorIdentity(__relkit_module_7["default"]["listUsers"], "users.list-users");
-__relkit_bindDescriptorIdentity(__relkit_module_7["default"]["registerMember"], "users.register-member");
-__relkit_bindDescriptorIdentity(__relkit_module_7["default"]["updateUserEmail"], "users.update-user-email");
+__relkit_bindDescriptorIdentity(__relkit_module_1["routes"]["GET"], "route.get.users");
+__relkit_bindDescriptorIdentity(__relkit_module_3["database"], "database");
+__relkit_bindDescriptorIdentity(__relkit_module_4["listUsers"], "users.listUsers");
+__relkit_bindDescriptorIdentity(__relkit_module_5["registerMember"], "users.registerMember");
+__relkit_bindDescriptorIdentity(__relkit_module_6["updateUserEmail"], "users.updateUserEmail");
+__relkit_bindDescriptorIdentity(__relkit_module_7["users"], "users");
 
 export const manifestContractVersion = 11 as const;
 export const manifestGeneratorVersion = 7 as const;
-export const manifestGraphHash = "sha256:e9bfabd4fe8a1197aaa9c300bd223bee052ca59553c825ca1bff2a804cd03e7d" as const;
+export const manifestGraphHash = "sha256:d1b025f84e5b932dd9f98fe04d50fe14ca4d0588485c023c59f724312544d5a8" as const;
 export const runtimeIntegrationsPlanReference = { version: 1, fileName: "runtime-integrations.plan.json", graphHash: manifestGraphHash } as const;
 export const runtimeManifest = {
   contractVersion: manifestContractVersion,
   generatorVersion: manifestGeneratorVersion,
   graphHash: manifestGraphHash,
   activationFingerprint: runtimeActivationFingerprint,
-  functions: { "users.list-users": __relkit_module_4["default"].handler, "users.register-member": __relkit_module_5["default"].handler, "users.update-user-email": __relkit_module_6["default"].handler },
-  targets: { "users.list-users": __relkit_module_4["default"], "users.register-member": __relkit_module_5["default"], "users.update-user-email": __relkit_module_6["default"] },
+  functions: { "users.listUsers": __relkit_module_4["listUsers"].handler, "users.registerMember": __relkit_module_5["registerMember"].handler, "users.updateUserEmail": __relkit_module_6["updateUserEmail"].handler },
+  targets: { "users.listUsers": __relkit_module_4["listUsers"], "users.registerMember": __relkit_module_5["registerMember"], "users.updateUserEmail": __relkit_module_6["updateUserEmail"] },
   agents: {  },
   channels: {  },
   tools: {  },
-  routes: { "route.get.users": __relkit_module_1["GET"] },
+  routes: { "route.get.users": __relkit_module_1["routes"]["GET"] },
   constants: {  },
   prompts: {  },
-  services: { "database": __relkit_module_3["default"], "users": __relkit_module_7["default"] },
+  services: { "database": __relkit_module_3["database"], "users": __relkit_module_7["users"] },
   tasks: {  },
   jobs: {  },
   runtimeIntegrationsPlan: runtimeIntegrationsPlanReference,

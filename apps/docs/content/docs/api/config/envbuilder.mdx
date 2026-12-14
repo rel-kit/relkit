@@ -22,34 +22,34 @@ export interface EnvBuilder<T> extends EnvBuilderBase {
   /** Attach a lazy or literal default.
    * @param value - Default literal or factory, invoked during resolution.
    * @returns A new builder whose value is required when present.
-   * @example env.string().default("test");
+   * @example envVar.string().default("test");
    */
   default(
     value: Exclude<T, undefined> | (() => Exclude<T, undefined>),
   ): EnvBuilder<Exclude<T, undefined>>;
   /** Allow absence outside explicitly required environments.
    * @returns A new builder whose value may be undefined.
-   * @example env.string().optional();
+   * @example envVar.string().optional();
    */
   optional(): EnvBuilder<T | undefined>;
   /** Require the field in named environments.
    * @param environments - Environment names, with duplicates removed.
    * @returns A new builder with merged requirement metadata.
    * @throws TypeError when a name is empty.
-   * @example env.string().requiredIn("production");
+   * @example envVar.string().requiredIn("production");
    */
   requiredIn(...environments: readonly string[]): EnvBuilder<T>;
   /** Add human-readable field guidance.
    * @param text - Description shown in metadata.
    * @returns A new builder with a description.
-   * @example env.string().description("Public origin");
+   * @example envVar.string().description("Public origin");
    */
   description(text: string): EnvBuilder<T>;
   /** Add a JSON-safe example, redacting sensitive fields.
    * @param value - Example value.
    * @returns A new builder with example metadata.
    * @throws TypeError when a public example is not JSON-safe.
-   * @example env.url().example(new URL("https://example.test"));
+   * @example envVar.url().example(new URL("https://example.test"));
    */
   example(value: T): EnvBuilder<T>;
 }
@@ -60,5 +60,5 @@ export interface EnvBuilder<T> extends EnvBuilderBase {
 ## Example
 
 ```ts
-const mode = env.string().default("test").description("Runtime mode");
+const mode = envVar.string().default("test").description("Runtime mode");
 ```

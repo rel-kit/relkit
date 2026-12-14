@@ -1,0 +1,8 @@
+import { defineApp } from "relkit/config";
+import { resend } from "@relkit/resend";
+import { inngest } from "@relkit/inngest";
+
+export default defineApp({
+  env,
+  providers: { jobs: { default: inngest() }, email: { email: resend() } },
+});

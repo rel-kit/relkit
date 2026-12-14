@@ -22,18 +22,20 @@ export const REMOVED_APP_KEYS: Readonly<Record<string, string>> = {
   event: "Events use database: { default: postgres() }.",
   realtime: "Channels use cache: { default: redis() }.",
   "agent-state": "Agent state uses cache: { default: redis() }.",
-  model: "Models go in providers, such as providers: { default: langchainModel({ … }) }.",
+  model: "Models go in providers, such as providers: { ai: { default: langchainModel({ … }) } }.",
   defaults:
     'A feature uses the entry "default" of its kind, or the only one; name another with connection.',
   deployment: "No deploy targets are left; run `relkit docker` for the image files.",
-  email: "Email services are entries of providers, such as providers: { email: resend() }.",
+  email:
+    "Email services are entries of providers, such as providers: { email: { default: resend() } }.",
 };
 
 /** The result of normalizing the entry keys of `defineApp`. */
 export interface NormalizedAppEntries {
   /** Normalized profiles by capability, with each entry key as a profile name. */
   readonly profiles: Readonly<Partial<Record<string, NormalizedProviderProfiles>>>;
-  /** The capabilities each entry serves, by store and key. */
+  /** The capabilities each entry serves, by store and key; the entries of a `providers` category
+   * under `providers.<category>`. */
   readonly entries: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>;
   /** The profile a feature that names none uses, per capability. */
   readonly defaults: Readonly<Record<string, string>>;

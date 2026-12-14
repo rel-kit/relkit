@@ -1,11 +1,10 @@
 /** Connects an on-write order tool to a trusted asynchronous confirmation callback, preserving denied invocation failures. */
 // #region approval-tool
 import { defineTool } from "relkit/tools";
-import deleteOrder from "../../src/services/orders/functions/delete-order.function.js";
 
 export const cancelOrder = defineTool({
   id: "orders.cancel-order-on-write",
-  target: deleteOrder,
+  target: "orders.deleteOrder",
   description: "Cancel an order after confirmation",
 
   sideEffect: "write",

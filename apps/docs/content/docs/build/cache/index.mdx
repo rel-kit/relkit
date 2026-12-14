@@ -20,8 +20,8 @@ slightly old result is fine.
   /_snippets/source/examples/commerce/src/services/orders/cache/prices.cache.ts
 </include>
 
-A price in cents, kept one minute. A function with the cache in `dependencies.cache` reads
-`context.cache.prices`. No browser API: a frontend reads through a route.
+A price in cents, kept one minute. A function that lists `cache: ["orders.prices"]` reads
+`context.cache.orders.prices`. No browser API: a frontend reads through a route.
 
 <include>/_setup/caching.mdx</include>
 

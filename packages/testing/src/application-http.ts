@@ -6,6 +6,7 @@ import { normalizeFailure } from "relkit/runtime-effect";
 import type { AccessPrincipalSource } from "relkit/engine";
 import type { TestRuntime } from "./runtime.js";
 import { accessBeforeInput, accessFailureResponse } from "./application-access.js";
+import { declaresError } from "./application-error-names.js";
 /**
  * Dispatches a matched route through existing engine validation and error mapping.
  * @param routes - Loaded native filesystem routes.
@@ -86,11 +87,7 @@ export async function handleTestRequest(
     const access = accessFailureResponse(failure);
     if (access !== undefined) return access;
     if (failure.kind === "application") {
-      const declaration = matched.responses.find(
-        (response) =>
-          response.kind === "error" &&
-          (response.errorId === failure.id || response.id === failure.id),
-      );
+      const declaration = matched.responses.find((response) => declaresError(response, failure.id));
       if (declaration !== undefined) {
         return problemResponse({
           status: declaration.status ?? failure.status ?? 500,

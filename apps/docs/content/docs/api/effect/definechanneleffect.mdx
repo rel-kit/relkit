@@ -17,10 +17,16 @@ declare const defineChannelEffect: <
   const Id extends string,
   const ParamsSchema extends StandardSchemaV1,
   const Events extends Readonly<Record<string, StandardSchemaV1>>,
-  const Client extends ChannelClientPolicy<ChannelGuard<InferOutput<ParamsSchema>>> | undefined,
+  const Client extends
+    | ChannelClientPolicy<
+        ChannelGuard<InferOutput<ParamsSchema>, ChannelGuardContext<Dependencies>>
+      >
+    | undefined,
   const Presence extends ChannelPresence<InferOutput<ParamsSchema>> | undefined = undefined,
+  const Dependencies extends DeclaredClientList | undefined = undefined,
 >(
-  options: DefineChannelOptions<Id, ParamsSchema, Events, Client, Presence>,
+  options: DefineChannelOptions<Id, ParamsSchema, Events, Client, Presence, Dependencies> &
+    DependencyNameValidation<NoInfer<Dependencies>>,
 ) => Effect<
   ChannelDescriptor<Id, ParamsSchema, Events, Client, Presence>,
   ChannelValidationError,
@@ -28,7 +34,7 @@ declare const defineChannelEffect: <
 >;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/effect.ts#L27)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/effect.ts#L28)
 
 ## Example
 

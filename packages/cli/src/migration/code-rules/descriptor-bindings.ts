@@ -107,7 +107,11 @@ function localFactory(source: CodeSource, name: string): string | undefined {
  * @param module - Specifier (`./x.js`, `../x`, `@app/x.js`).
  * @returns The source path, if one of the candidates exists.
  */
-export function resolveSource(context: CodeRuleContext, from: string, module: string) {
+export function resolveSource(
+  context: Pick<CodeRuleContext, "sources">,
+  from: string,
+  module: string,
+) {
   let base: string;
   if (module.startsWith("@app/")) base = posix.join("src", module.slice(5));
   else if (module.startsWith(".")) base = posix.join(posix.dirname(from), module);

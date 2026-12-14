@@ -11,24 +11,22 @@ import {
 } from "@relkit/testing";
 import { createTestApplication } from "@relkit/testing/better-auth";
 import config from "../relkit.config.js";
-import sendReceipt from "../src/services/orders/functions/send-receipt.function.js";
+import { sendReceipt } from "../src/services/orders/functions/send-receipt.function.js";
 
 const stateRoot = await mkdtemp(resolve(tmpdir(), "relkit-commerce-receipt-"));
 const application = await createTestApplication(config, {
   projectRoot: resolve(import.meta.dir, ".."),
   env: { DATABASE_PATH: resolve(stateRoot, "commerce.sqlite") },
   bindingValues: { INNGEST_BASE_URL: "http://127.0.0.1:8288" },
-  providers: {
-    bucket: {
+  replace: {
+    storage: {
       assets: createTestBucketFake({ bucketId: "assets" }),
       receipts: createTestBucketFake({ bucketId: "receipts" }),
     },
     cache: {
       requests: createTestCacheFake({ cacheId: "requests" }),
       timeline: createTestCacheFake({ cacheId: "timeline" }),
-    },
-    realtime: { default: createTestRealtimeProvider(resolve(stateRoot, "realtime")) },
-    "agent-state": {
+      default: createTestRealtimeProvider(resolve(stateRoot, "realtime")),
       agents: createTestAgentStateProvider(resolve(stateRoot, "agent-state")),
     },
   },
