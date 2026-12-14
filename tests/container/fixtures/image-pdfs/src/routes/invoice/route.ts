@@ -1,5 +1,6 @@
 /** Maps the HTTP endpoint to its owning service's public member. */
-import { defineRoute } from "relkit/routes";
-import billing from "@app/services/billing/service.js";
+import { defineRoutes } from "relkit/routes";
 
-export const POST = defineRoute({ target: billing.renderInvoice });
+export const routes = defineRoutes({
+  POST: "billing.renderInvoice",
+});

@@ -1,7 +1,7 @@
 /** The api template with one Postgres database and a relkit/database service whose migration the image test applies. */
 import { defineApp } from "relkit/config";
 import { postgres } from "@relkit/postgres";
-import env from "@app/platform/env.js";
+import { env } from "@app/platform/env.js";
 
 export default defineApp({
   env,

@@ -2,8 +2,8 @@
 import { defineTask } from "relkit/tasks";
 import { z } from "zod";
 
-export default defineTask({
-  id: "work.record",
+export const record = defineTask({
+  id: "record",
   version: "1",
   execution: "durable",
   input: z.object({ token: z.string() }),

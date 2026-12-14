@@ -1,5 +1,6 @@
 /** Maps the HTTP endpoint to its owning service's public member. */
-import { defineRoute } from "relkit/routes";
-import work from "@app/services/work/service.js";
+import { defineRoutes } from "relkit/routes";
 
-export const POST = defineRoute({ target: work.startWork });
+export const routes = defineRoutes({
+  POST: "work.start",
+});
