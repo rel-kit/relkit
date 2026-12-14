@@ -76,7 +76,8 @@ describe("relkit/agents/adapter", () => {
       expect(path, specifier).toEqual(before);
       for (const name of before) expect(adapterNames.has(name), name).toBe(true);
     }
-  });
+    // Building a TypeScript program over every declaration file takes about 7 s in CI containers.
+  }, 30_000);
 
   test("the probe, the export notes, the export map, the adapter and the shims name the same paths", () => {
     const expected = [...AGENT_SUBPATHS].sort();
