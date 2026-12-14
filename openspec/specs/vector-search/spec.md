@@ -1,6 +1,7 @@
 # vector-search Specification
 
 ## Purpose
+
 Defines Core vector search: vector fields and indexes on Postgres (pgvector) and MongoDB, nearest-neighbour queries through `findNearest`, and each database's own result field (`distance` on Postgres, `score` on MongoDB).
 
 ## Requirements

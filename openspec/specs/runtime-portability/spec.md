@@ -1,6 +1,7 @@
 # runtime-portability Specification
 
 ## Purpose
+
 Defines which JavaScript runtimes RelKit applications and tools run on, what each runtime tier
 supports, and how portability is verified.
 

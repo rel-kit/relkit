@@ -510,3 +510,9 @@ Follow-up fix for the failing unit test:
 - MongoDB database: containers left by an earlier local run held the job's container names. They were removed; nothing in the change was involved.
 
 On `3c6625d85`, which holds both fixes, `ci-local.ts auto-changeset types-and-tests` and `ci-local.ts mongodb-backend` pass.
+
+## 9.9 Pull request CI
+
+[#262](https://github.com/rel-kit/relkit/pull/262) at `8dbd0db6d`: 71 checks pass, 5 skipped, none fail. Pushes after the first fixed creation and image fixtures still on the earlier forms, the docs test's `relkit` call on a fresh install, and migrate's summary, which listed its own edits under "Change these by hand".
+
+Development-loop benchmark, reference container, three runs beside v1.2.0 on the same runner: within 15 percent of the previous release. Reload p95 at 100 functions was 965–1008 ms on the branch (v1.2.0: 933–936 ms); at 500 functions it was 2718–3003 ms. The reload budgets (300, 1000 and 2000 ms) are missed by v1.2.0 as well on this runner, and that gate is advisory. The blocking memory budget passes: `relkit check` adds 207–227 MiB to `tsc` at 100 functions against 260 MiB, where one v1.2.0 run added 309 MiB. The phase 3 concern did not show as a regression; the reload budget miss predates this change.

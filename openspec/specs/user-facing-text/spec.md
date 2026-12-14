@@ -1,6 +1,7 @@
 # user-facing-text Specification
 
 ## Purpose
+
 Defines how RelKit communicates with developers in the README, docs, CLI output, error messages and
 changelog, so every message is plain, consistent and actionable.
 

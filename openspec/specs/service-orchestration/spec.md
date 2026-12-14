@@ -1,7 +1,9 @@
 ## Purpose
 
 Defines domain services as first-class groups of functions with shared invocation policy, isolated context enrichment, documentation grouping, and service-aware runtime attribution.
+
 ## Requirements
+
 ### Requirement: Services group typed function members
 
 A domain service SHALL expose optional function, event, task and job maps as flattened direct, typed, referentially identical members without owning a business handler or invocation policy. Empty facades SHALL remain valid only when the domain owns another graph-visible capability. Task/job member names SHALL obey safe alias validation and all member categories SHALL reject collisions/reserved names/cross-domain ownership.

@@ -169,7 +169,7 @@
 - [x] 9.6 Run the traits check on every TypeScript file this change added or edited, in its final state, and have the `effect-reviewer` agent pass the whole diff of the branch against `main`.
 - [x] 9.7 Run `bun run prepush`. It passes.
 - [x] 9.8 With the owner's go-ahead, commit the work on `name-based-authoring`, then run `bun scripts/ci-local.ts --full` on that commit. It passes, or each job that differs from GitHub because of the local architecture is named in the report.
-- [ ] 9.9 With the owner's go-ahead, push the branch and open the pull request. Its CI is green, the development-loop benchmark included: reload p95 and check memory meet the published budgets, and, where the branch has them, the start and build budgets of `fast-start-and-build` are met. A missed row is recorded in `evidence/report.md` and brought to the owner.
+- [x] 9.9 With the owner's go-ahead, push the branch and open the pull request. Its CI is green, the development-loop benchmark included: reload p95 and check memory meet the published budgets, and, where the branch has them, the start and build budgets of `fast-start-and-build` are met. A missed row is recorded in `evidence/report.md` and brought to the owner.
 
 ## Workflow follow-up
 

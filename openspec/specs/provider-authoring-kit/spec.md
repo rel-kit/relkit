@@ -1,6 +1,7 @@
 # provider-authoring-kit Specification
 
 ## Purpose
+
 Defines the public kit that lets people outside the core team write RelKit providers and adapters that
 behave like first-party ones.
 

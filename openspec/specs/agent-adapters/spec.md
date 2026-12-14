@@ -1,6 +1,7 @@
 # agent-adapters Specification
 
 ## Purpose
+
 Defines how RelKit agents run through interchangeable execution adapters while RelKit owns the agent
 definition, tools, access rules, state, approvals, streaming and observability.
 

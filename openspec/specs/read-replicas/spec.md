@@ -1,6 +1,7 @@
 # read-replicas Specification
 
 ## Purpose
+
 Defines Labs read replicas: an entry that names replicas, functions that declare read access, and read-your-writes by causal consistency, so a read after a write never returns older data than that write.
 
 ## Requirements

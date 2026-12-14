@@ -1,6 +1,7 @@
 # access-control Specification
 
 ## Purpose
+
 Defines how RelKit authenticates requests and authorizes function calls, so protection is declared
 next to the code it protects and enforced for every caller.
 

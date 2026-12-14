@@ -1,6 +1,7 @@
 # document-databases Specification
 
 ## Purpose
+
 Defines MongoDB as a Core database entry of `relkit/database`: `mongo()` on a replica set, a transaction per invocation without savepoints, ObjectId keys, and a refused start on a standalone server.
 
 ## Requirements

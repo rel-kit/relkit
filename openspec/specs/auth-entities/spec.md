@@ -1,6 +1,7 @@
 # auth-entities Specification
 
 ## Purpose
+
 Defines how Better Auth's tables become RelKit entities: generated from the Better Auth config with fixed field-type rules, kept in sync by the auth commands, and checked by `relkit check` and `relkit dev`.
 
 ## Requirements

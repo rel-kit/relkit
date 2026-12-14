@@ -359,23 +359,29 @@ Affected repository-owned skill entrypoints, references, examples, template copi
 - **THEN** evidence includes representative feature, bug, discussion, onboarding, module-selection, and backend/endpoint scenarios rather than only keyword-presence assertions
 
 ### Requirement: Inspection guidance describes independent operation
+
 Guides, CLI/config reference, templates, READMEs, examples and repository-owned distributed skills SHALL explain disabled defaults; bridge enablement; explicit tool installation/run; UI versus bridge addresses; tool runtimes; session selection; production exclusion; bounded capture and preserved history. No normal guide SHALL promise a bundled inspector from default dev.
 
 #### Scenario: User follows lean and inspected examples
+
 - **WHEN** a packed consumer follows the lean backend example then the explicitly inspected example
 - **THEN** backend development works first without UI/store and inspection works only after the documented separate actions
 
 ### Requirement: Docker guidance is executable and credential safe
+
 Docker guides SHALL cover local image build and version contract, Desktop/Linux host access and private networks, explicit reachable binding/target, restricted mounts, file credentials, directory-based discovery rotation and persistent project-owned history. Public availability SHALL be claimed only after authorized publication.
 
 #### Scenario: Host app retains a loopback-only bridge
+
 - **WHEN** a reader configures container access
 - **THEN** guidance explains that a host alias alone is insufficient and supplies explicit binding, credential and network restrictions without broad mounts or command-line tokens
 
 ### Requirement: Distribution guidance follows authoritative producers
+
 Affected source documentation, command metadata, examples, canonical skills and template copies SHALL agree with shared requirement metadata and package versions. API/CLI references and copied output SHALL regenerate through existing producers. Existing data and selected frontend examples SHALL remain intact.
 
 #### Scenario: Regeneration runs after package ownership changes
+
 - **WHEN** documentation, scaffold and release producers regenerate
 - **THEN** outputs retain optional-peer metadata and selected imports, no umbrella dependency is restored and registered packages participate in normal checks without exemptions
 
@@ -491,6 +497,7 @@ Task-oriented guides SHALL use executable canonical sources to explain `defineAp
 - **THEN** the guide uses two named `cache` entries and explains the `connection` prop separately from request-derived rate-limit keys
 
 #### Scenario: Reader selects an integration
+
 - **WHEN** a guide introduces a capability
 - **THEN** it starts with actual packages, tested ranges and install sections from shared metadata, then executable standalone imports/configuration and missing/incompatible dependency guidance
 

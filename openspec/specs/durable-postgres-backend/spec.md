@@ -1,6 +1,7 @@
 # durable-postgres-backend Specification
 
 ## Purpose
+
 Defines the Postgres-backed provider for durable jobs, events and schedules that production
 deployments use so state survives restarts and is shared between instances.
 
