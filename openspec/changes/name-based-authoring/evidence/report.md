@@ -500,3 +500,13 @@ Follow-up fix for the failing unit test:
 | 3    | The whole chain again up to `test:contracts`, including `test:unit`, the compiler manifest, graph and job-name tests, and `test:graph`                                                       | Failed in `test:contracts`. `descriptor-cohort` expected the retired single export code; it now expects `RELKIT_EXPORT_NAME` or `RELKIT_EXPORT_DEFAULT`. `optional-ids` expected an event, bucket or cache without an ID to throw; under the name form it is unbound until the compiler names it. Both updated. |
 | 4    | `test:contracts`, `test:security`, inspector `platform-cohort`, docs `test:installations`                                                                                                    | `test:installations` failed: the Inngest and Trigger.dev config examples and `build/services/runtime-handle.mdx` imported `env` as a default export. Switched to `import { env }`, and snippets regenerated.                                                                                                    |
 | 5    | docs `test:installations`, `test:docs`, docs build                                                                                                                                           | Passed.                                                                                                                                                                                                                                                                                                         |
+
+## 9.8 Local CI
+
+`bun scripts/ci-local.ts --full` on `4323226fe` ran nine jobs. Six passed: job selection, static checks, the TypeScript 7 workspace type-checks, MySQL, the Postgres durable backend, and the gate's inputs. Three failed:
+
+- Changeset coverage: `@relkit/postgres`, `@relkit/redis` and `@relkit/s3` had test-only changes with no Changeset. `.changeset/integration-entry-variables.md` adds patch releases, which these packages need anyway to publish against the new `relkit`.
+- Types and focused tests: `tests/unit/agents-adapter-paths.test.ts` builds a TypeScript program over every declaration file and took 7.2 s in the container, past Bun's 5 s default. Its timeout is now 30 s.
+- MongoDB database: containers left by an earlier local run held the job's container names. They were removed; nothing in the change was involved.
+
+On `3c6625d85`, which holds both fixes, `ci-local.ts auto-changeset types-and-tests` and `ci-local.ts mongodb-backend` pass.

@@ -168,7 +168,7 @@
 - [x] 9.5 Create one project from a packed build outside the repository with the `api` template. Add a function, an event, a cache and a task with a schedule using the CLI; rename the function with `relkit rename function`; start it, call the route, and build it. Then create a second project from the last published version, upgrade it to the packed build without edits, and confirm it checks, starts and serves with the same IDs; run `relkit migrate --write` on it and confirm the same. Record the commands and results in `evidence/report.md`.
 - [x] 9.6 Run the traits check on every TypeScript file this change added or edited, in its final state, and have the `effect-reviewer` agent pass the whole diff of the branch against `main`.
 - [x] 9.7 Run `bun run prepush`. It passes.
-- [ ] 9.8 With the owner's go-ahead, commit the work on `name-based-authoring`, then run `bun scripts/ci-local.ts --full` on that commit. It passes, or each job that differs from GitHub because of the local architecture is named in the report.
+- [x] 9.8 With the owner's go-ahead, commit the work on `name-based-authoring`, then run `bun scripts/ci-local.ts --full` on that commit. It passes, or each job that differs from GitHub because of the local architecture is named in the report.
 - [ ] 9.9 With the owner's go-ahead, push the branch and open the pull request. Its CI is green, the development-loop benchmark included: reload p95 and check memory meet the published budgets, and, where the branch has them, the start and build budgets of `fast-start-and-build` are met. A missed row is recorded in `evidence/report.md` and brought to the owner.
 
 ## Workflow follow-up
