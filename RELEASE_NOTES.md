@@ -47,7 +47,7 @@ owner sign-off remains required before publication.
 
 ## Release inputs
 
-- Input fingerprint: `8f60764a42b6e0b41042a4f96b17c223e44bc2b4dd65189dfe89e876ffe2229c`
+- Input fingerprint: `be0c8cd21e1abccfc301cb5e515ac6a9edb639bc0ed451f274af2284bef02fcf`
 - Packages: 21
 - Templates: 5
 - Package manager: `bun@1.3.10`
