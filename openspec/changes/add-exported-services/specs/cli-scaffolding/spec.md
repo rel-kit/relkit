@@ -32,7 +32,7 @@ passes `relkit check` and `relkit build` as written.
 `relkit add service <name> --from <package>` SHALL write `src/services/<name>/service.ts` with a call to
 `importService` that type-checks, bind each requirement (asking when several entries fit), ask for
 required props, write a typed stub for each required hook, add the variables to `.env.example` and
-write the first migration. `--exported <service>` SHALL pick an export when the package has several.
+write the first migration. `--export <service>` SHALL pick an export when the package has several.
 The command SHALL go through the scaffold transaction and SHALL apply no migration.
 
 #### Scenario: A first import
@@ -59,7 +59,7 @@ The command SHALL go through the scaffold transaction and SHALL apply no migrati
 
 #### Scenario: The package exports several services
 
-- **WHEN** `--from` names a package with two exports and `--exported` is not given
+- **WHEN** `--from` names a package with two exports and `--export` is not given
 - **THEN** the command asks which one, or fails listing both when it cannot ask
 
 ### Requirement: Every export of a package can be imported at once
@@ -75,7 +75,7 @@ named after the export and SHALL bind siblings to each other.
 
 #### Scenario: A missing sibling
 
-- **WHEN** `relkit add service billing --from relkit-moyasar --exported subscriptions` runs and no
+- **WHEN** `relkit add service billing --from relkit-moyasar --export subscriptions` runs and no
   folder imports `moyasar`
 - **THEN** the command offers to import `moyasar` first
 
@@ -115,15 +115,10 @@ every line the developer wrote.
 ### Requirement: The library build is part of the CLI contract
 
 `relkit build` SHALL build a library in a project with an exported service and a server otherwise, and
-SHALL say which it built. `--accept-contract` SHALL be accepted only for a library build. The CLI
+SHALL say which it built. The CLI
 reference SHALL document the build, the new `add service` flags and `remove service`.
 
 #### Scenario: A library build
 
 - **WHEN** `relkit build` runs in a package project
 - **THEN** the output says it built a library and `.relkit/build` holds no server
-
-#### Scenario: The flag on a server build
-
-- **WHEN** `relkit build --accept-contract` runs in an application
-- **THEN** the command fails and says the flag applies to packages

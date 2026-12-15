@@ -19,9 +19,13 @@
 > `docs-writer` agent.
 >
 > **Machine.** One building or testing job at a time, at most four workers, every heavy command with a
-> timeout. Each task runs only the narrow check it names; the full gate runs once, in phase 10.
+> timeout. Each task runs only the narrow check it names; the full gate runs once, in phase 9.
 >
-> **Order.** Phases run 0 to 10. Work is on the branch `add-exported-services`, cut from `main` after
+> **Better Auth.** Better Auth is not touched (design D24): no file of `packages/better-auth` changes, no
+> Better Auth special case in the compiler, build or runtime is moved or removed, and its tests are not
+> edited.
+>
+> **Order.** Phases run 0 to 9. Work is on the branch `add-exported-services`, cut from `main` after
 > `fast-start-and-build` is merged, in the main checkout without a worktree. One pull request for the whole
 > change; nothing merges before every task is verified on it. Merging and npm are the owner's.
 >
@@ -44,11 +48,11 @@
 - [ ] 1.2 Add the dependency kind `hooks` to the dependency maps and name lists (`functions/function-context.types.ts`, `functions/dependency-names.types.ts`) and to routes' declared clients, and `context.hooks.<service>.<name>` to the handler context. Verify with type tests: a listed hook is typed from its schemas, an unlisted one is not on the context.
 - [ ] 1.3 Add `context.props` for functions, tasks, jobs, event functions and routes of a service that has an `export.ts`, typed from the schema with defaults applied; no `props` elsewhere. Verify with type tests and a runtime test that defaults are applied.
 - [ ] 1.4 Let the engine run a service in its own project with the `dev` props and hook implementations of design D6, and report `RELKIT_SERVICE_EXPORT_DEV_VALUE` when a missing one is used. Verify with an integration test of a package fixture under `relkit dev --prepare` and one invocation.
-- [ ] 1.5 Teach discovery about the new factories (`compiler/discovery/ast-prefilter-scan.ts`, `source-facts-factory.ts`) and validate `export.ts`: one per service, a named export under the service's name, the service it wraps is the folder's own. Verify with compiler fixtures in `tests/compiler` for each failure and the passing case.
-- [ ] 1.6 Infer the requirements of design D4 from the exported service's graph (caches, buckets, entities and `databases`, channels, jobs and tasks, durable event functions, emails, agents) and the supported drivers from entity features; report `RELKIT_SERVICE_EXPORT_DRIVER_WIDENED`. Verify with a fixture per kind whose expected requirement list is compared exactly.
+- [ ] 1.5 Teach discovery about the new factories (`compiler/discovery/ast-prefilter-scan.ts`, `source-facts-factory.ts`) and validate `export.ts`: one per service, a default export and no other (`RELKIT_EXPORT_DEFAULT` does not apply to it; anything else is `RELKIT_SERVICE_EXPORT_FILE`), the service it wraps is the folder's own. Verify with compiler fixtures in `tests/compiler` for each failure and the passing case.
+- [ ] 1.6 Infer the requirements of design D4 from the exported service's graph (caches, buckets, entities and `databases`, channels, jobs and tasks, durable event functions, emails, agents), the logical labels their `connection` fields use (design D11), and the supported drivers from entity features; report `RELKIT_SERVICE_EXPORT_DRIVER_WIDENED`. Verify with a fixture per kind whose expected requirement list is compared exactly, and one with two labelled caches.
 - [ ] 1.7 Add the environment pass of design D5 with `RELKIT_SERVICE_EXPORT_ENV_DYNAMIC`, `RELKIT_SERVICE_EXPORT_PROCESS_ENV` and `RELKIT_SERVICE_EXPORT_ENV_UNDEFINED`, taking each variable's kind from the package's `defineEnv`. Verify with fixtures for a named read, a destructured read, a computed read, `env` passed whole, `process.env` and an undeclared variable.
 - [ ] 1.8 Allow `routes/**/route.ts` inside a service that has an `export.ts` (`compiler/route-file.ts`, `normalize-route-file.ts`), with paths under `routes.basePath`, and keep the existing diagnostic for other services. Verify with fixtures and an HTTP test that the package's own server answers the route.
-- [ ] 1.9 Add the check rules of the `exported-services` spec as modules under `compiler/check-probes`, listed in `probe-plan.ts`: `…_HOOK_UNDECLARED`, `…_HOOK_UNUSED` (warning), `…_CROSS_SERVICE`, `…_OUTSIDE_IMPORT`, `…_CONNECTION`, `…_RAW_SQL`, `…_DEV_VALUE` (warning). Verify with one failing and one passing fixture per rule.
+- [ ] 1.9 Add the check rules of the `exported-services` spec as modules under `compiler/check-probes`, listed in `probe-plan.ts`: `…_HOOK_UNDECLARED`, `…_HOOK_UNUSED` (warning), `…_CROSS_SERVICE`, `…_OUTSIDE_IMPORT`, `…_RAW_SQL`, `…_DEV_VALUE` (warning). Verify with one failing and one passing fixture per rule.
 - [ ] 1.10 Add every code of this phase to `packages/relkit/src/diagnostics/codes` with title, what happened and fix, written with the `docs-writer` agent. Verify the diagnostics catalog test and `bun run test:docs`.
 - [ ] 1.11 Write the first half of the guide "Export a service" in `apps/docs` (layout, `exportService`, props, hooks, development values, the rules) with the `docs-writer` agent, and add the Labs row to `scripts/maturity-features.ts`. Verify `bun run test:docs` and `bun scripts/maturity.ts`.
 - [ ] 1.12 Add changesets for `relkit` and `@relkit/cli`. Verify the changelog check of `bun run check`.
@@ -56,24 +60,24 @@
 
 ## 2. Library build
 
-- [ ] 2.1 Make `relkit build` choose a library build when the project has an exported service (`commands/build.ts`), say which it built, and reject `--accept-contract` on a server build. Verify with CLI tests of both project kinds.
+- [ ] 2.1 Make `relkit build` choose a library build when the project has an exported service (`commands/build.ts`), and say which it built. Verify with CLI tests of both project kinds.
 - [ ] 2.2 Compile `src` to `dist/` with declarations using the project's compiler, leaving out `relkit.config.ts`, the development database service and tests. Verify on a package fixture that `dist/index.js` imports in a clean Node and Bun process and exposes each export.
-- [ ] 2.3 Write `dist/relkit.contract.json` (design D3) with a schema, a `formatVersion`, sorted keys and no value of any variable or `dev` value. Verify with a snapshot test, a test that two builds write the same bytes, and a test that a fixture's secret values appear nowhere in `dist/`.
+- [ ] 2.3 Embed the contract (design D3) in the built `export.ts` in `dist/` and write the same data to `.relkit/generated/contract.json`, with a schema, a `formatVersion`, sorted keys and no value of any variable or `dev` value. Verify with a snapshot test, a test that two builds write the same bytes, and a test that a fixture's secret values appear nowhere in `dist/` or the snapshot.
 - [ ] 2.4 Rewrite the emitted declaration of each `export.ts` so the export's type is `ExportedService<Contract>`, and add `RequirementsOf`. Verify with a type test that imports the built fixture and reads its requirements, props and hooks from the type.
 - [ ] 2.5 Fail the build with `RELKIT_SERVICE_EXPORT_PEER` when `relkit` is not a peer dependency, and print the summary of the plan's section 5.7. Verify with CLI tests and a snapshot of the output.
 - [ ] 2.6 Add `--export` to `create-relkit` (`packages/create-relkit/src/options.ts`, a package template under `templates/default/v1`) and to `relkit add service` (`cli-help-add.ts`, `cli-command-add.ts`, scaffolding). Verify `bun run test:generator`: a created package passes `relkit check` and `relkit build` as written, and a second exported service is re-exported from the entry module.
-- [ ] 2.7 Document the build, the contract and the two commands in "Export a service" with the `docs-writer` agent, regenerate the CLI reference and add the codes of this phase to the catalog. Verify `bun apps/docs/scripts/generate.ts --cli-only --check` and `bun run test:docs`.
+- [ ] 2.7 Document the build, the contract, the two commands and the plan's table of contract changes that break importers (design D22) in "Export a service" with the `docs-writer` agent, regenerate the CLI reference and add the codes of this phase to the catalog. Verify `bun apps/docs/scripts/generate.ts --cli-only --check` and `bun run test:docs`.
 - [ ] 2.8 Add changesets for `@relkit/cli` and `create-relkit`. Verify the changelog check of `bun run check`.
 - [ ] 2.9 The `effect-reviewer` agent passed the diff of this phase; its findings are fixed and it has read the new diff.
 
 ## 3. Import
 
 - [ ] 3.1 Add `importService` to `packages/relkit/src/services` (design D8): it returns a service descriptor holding an instance of every member of the export, carrying what 0.1 listed. Verify with unit tests that two imports of one export share no member object and that the export's own objects stay unbound.
-- [ ] 3.2 Add the option types of design D10 (`ImportOptions`, the message types, TSDoc from the contract) and the two registry additions (database drivers, imports) in `compiler/context-registry.ts`. Verify with type tests on TypeScript 5.9 and 7 for zero, one and several entries, an unsupported driver, a missing required prop and a missing required hook, asserting the message text recorded in 0.4.
+- [ ] 3.2 Add the option types of design D10 (`ImportOptions`, the message types, TSDoc from the contract) and the two registry additions (database drivers, imports) in `compiler/context-registry.ts`. Verify with type tests on TypeScript 5.9 and 7 for zero, one and several entries, two labelled caches, an unsupported driver, a missing required prop and a missing required hook, asserting the message text recorded in 0.4.
 - [ ] 3.3 Discover `importService` in `service.ts`, read the import's members and contract from the evaluated descriptor, and add them to the graph as nodes named `<folder>.<word>` that record package, version, export and package name (`compiler/normalize-name-form.ts` and the graph node types). Verify with a compiler fixture whose graph is compared, and that a package installed but not imported adds nothing.
 - [ ] 3.4 Bind each instance in the generated manifest through the application's `service.ts` (`generate-manifest-identities.ts`). Verify with an integration test that an imported function is invoked by its folder name and nested calls resolve.
 - [ ] 3.5 Build the context of every member of an import through the name map of design D9: own members, errors raised with `context.fail`, hooks, and `database`. Verify with integration tests of the three `imported-services` naming scenarios (application call, package error, package cache).
-- [ ] 3.6 Apply the import's entry for each kind before the existing selection rule (design D11) in the provider resolution (`provider/profile-normalization.ts` and its callers), and report `RELKIT_SERVICE_IMPORT_REQUIREMENT` and `RELKIT_CONNECTION_REQUIRED` in the check and at startup. Verify with fixtures for a named entry, `default`, one entry, none and several without a choice, and a started-build test.
+- [ ] 3.6 Apply the import's entry for each kind, or for each logical label, before the existing selection rule (design D11) in the provider resolution (`provider/profile-normalization.ts` and its callers), and report `RELKIT_SERVICE_IMPORT_REQUIREMENT` and `RELKIT_CONNECTION_REQUIRED` in the check and at startup. Verify with fixtures for a named entry, mapped labels, `default`, one entry, none and several without a choice, and a started-build test.
 - [ ] 3.7 Validate `props` against the contract's schema in the check and at startup (`RELKIT_SERVICE_IMPORT_PROPS_INVALID`) and supply them as `context.props`. Verify with fixtures for a missing and a malformed value and an integration test that reads a default.
 - [ ] 3.8 Lower each hook implementation to a `hook` graph node with its dependency edges, run it as a nested invocation with the application's clients, validate its input and output, fall back to the export's default, and report `RELKIT_SERVICE_IMPORT_HOOK_MISSING`. Verify with the five hook scenarios of the `imported-services` spec, including the span's name and parent.
 - [ ] 3.9 Add the import's variables to the application's environment contract with their kinds, limit `context.env` inside the import to them, and support renames with `envVar.secret` and the other builders. Verify with startup tests (missing secret names the import), a rename test and a test that an application variable reads as `undefined` inside the import.
@@ -90,7 +94,7 @@
 
 - [ ] 4.1 Serve an import's route files under its `basePath`, else the export's, as ordinary routes with IDs from the final path, in OpenAPI and under the application's path-scoped middleware. Verify with HTTP tests of the three scenarios of the first `http-runtime` requirement and an OpenAPI snapshot.
 - [ ] 4.2 Report a method and path shared with an application route or another import as `RELKIT_SERVICE_IMPORT_CONFLICT`. Verify with a fixture.
-- [ ] 4.3 Add `mount: false` and the import's `handler`, allow `ALL` for a service handler in a catch-all route file (`normalize-route-file.ts`), relax the no-`handler` rule for imported services only (`services/descriptor-guards.ts`), and warn when routes are neither mounted nor handled. Verify with HTTP tests of both scenarios and a test that a plain service with `handler` is still rejected.
+- [ ] 4.3 Add `mount: false` and the import's `handler`, allow `ALL` for an import's handler in a catch-all route file (`normalize-route-file.ts`) with Better Auth's `ALL` rule and mount left as they are, relax the no-`handler` rule for imported services only (`services/descriptor-guards.ts`), and warn when routes are neither mounted nor handled. Verify with HTTP tests of both scenarios and a test that a plain service with `handler` is still rejected.
 - [ ] 4.4 Document routes, `basePath` and `mount: false` in both guides with the `docs-writer` agent. Verify `bun run test:docs`.
 - [ ] 4.5 The `effect-reviewer` agent passed the diff of this phase; its findings are fixed and it has read the new diff.
 
@@ -98,7 +102,7 @@
 
 - [ ] 5.1 Record an exported service's entities in the contract (name, table, registered key, fields, indexes, relations) from the files under its `entities/` folder, and fail the package's check when one relates to an entity outside the service. Verify with fixtures and a contract snapshot.
 - [ ] 5.2 Register an instance of each imported entity in the bound database service with the folder prefix on entity name, table and accessor (design D13), with no entry in the `entities` map, and list it in the generated types. Verify on Postgres and SQLite with the first two scenarios of the `database-module` delta and a table-name conflict fixture.
-- [ ] 5.3 Give the application read-only repositories for imported entities and deny writes at run time with `RELKIT_SERVICE_IMPORT_WRITE_DENIED`. Verify with a type test and an integration test that an untyped write fails and writes nothing.
+- [ ] 5.3 Give the application read-only repositories for imported entities and deny writes at run time with `RELKIT_SERVICE_IMPORT_WRITE_DENIED`. Verify with a type test and integration tests that an untyped write from an application function or from a hook fails and writes nothing.
 - [ ] 5.4 Limit `context.database` inside an import to its own entities under the package's keys, and give hooks the application's view. Verify with the three scenarios of the third `database-module` requirement.
 - [ ] 5.5 Include imported entities in `relkit db migrate create` and name the import and its installed version in `RELKIT_DB_MIGRATION_PENDING` (`database/migration-runner.ts`). Verify with a test that upgrades a fixture package with a new column: the check reports it and the next migration adds the column only.
 - [ ] 5.6 Write collections and declared indexes for imported entities on MongoDB from a snapshot in the migrations folder, leaving the application's own MongoDB migrations blank. Verify against a local MongoDB with the two new scenarios of the `document-databases` delta.
@@ -117,7 +121,7 @@
 
 ## 7. CLI, testing and Inspector
 
-- [ ] 7.1 Add `relkit add service <name> --from <package>` with `--exported`, the headless flags of design D23 and the scaffold transaction: write `service.ts`, bind or ask for each requirement, ask for required props, write typed hook stubs, update `.env.example`, run the migration creation, print the result lines. Verify `bun run test:generator` with the five scenarios of the `cli-scaffolding` requirement, and that the written file type-checks.
+- [ ] 7.1 Add `relkit add service <name> --from <package>` with `--export <service>`, the headless flags of design D23 and the scaffold transaction: write `service.ts`, bind or ask for each requirement, ask for required props, write typed hook stubs, update `.env.example`, run the migration creation, print the result lines. Verify `bun run test:generator` with the five scenarios of the `cli-scaffolding` requirement, and that the written file type-checks.
 - [ ] 7.2 Add `--all` and the offer to import a missing sibling. Verify with a two-export package fixture.
 - [ ] 7.3 Add `--update`: stubs for new required props and hooks, bindings checked again, developer lines kept. Verify with a fixture upgraded from one contract to the next and a run that changes nothing.
 - [ ] 7.4 Add `relkit remove service <name>` and `--drop-tables` beside the existing `remove auth` (`cli-command-auth.ts`, `command-dispatch-tools.ts`). Verify with tests for an import, an ordinary service and the drop migration, which is written and not applied.
@@ -127,28 +131,18 @@
 - [ ] 7.8 Add changesets for `@relkit/cli`, `@relkit/testing` and `@relkit/inspector`. Verify the changelog check of `bun run check`.
 - [ ] 7.9 The `effect-reviewer` agent passed the diff of this phase; its findings are fixed and it has read the new diff.
 
-## 8. Breaking-change report
+## 8. Proof
 
-- [ ] 8.1 Compare the built contract with the committed baseline `relkit.contract.json` and classify each difference by the table of the plan's section 9 (design D22). Verify with a unit test per row of the table.
-- [ ] 8.2 Print `RELKIT_SERVICE_EXPORT_BREAKING` with the list and the version the changes require, without failing the build, and add `relkit build --accept-contract`. Verify with CLI tests for a removed function, an added function, no baseline and an accepted baseline.
-- [ ] 8.3 Document versioning for package authors in "Export a service" with the `docs-writer` agent, add the code to the catalog and regenerate the CLI reference. Verify `bun apps/docs/scripts/generate.ts --cli-only --check` and `bun run test:docs`.
+- [ ] 8.1 Create `examples/relkit-moyasar` with `create-relkit --export`: the service of the plan's section 5 (functions `createPayment`, `refund`, `getPayment`; events `paid`, `failed`; error `declined`; the idempotency cache; a receipts bucket; the `Payment` and `WebhookEvent` entities; the webhook route), with tests against a local fake of the Moyasar API and no real key. Verify its `check`, `test` and `build` scripts pass and its contract matches the plan's summary.
+- [ ] 8.2 Import it into `examples/commerce` as `payments` with `relkit add service payments --from relkit-moyasar`, fill in `getCustomer`, call `payments.createPayment` from the order flow and mark an order paid from `payments.paid`. Keep the sample's data and applied migrations. Verify `bun run test:examples` and that the one new migration creates only the two prefixed tables.
+- [ ] 8.3 Import the packed `relkit-moyasar` into the owner's logistics application, outside the repository, and run a payment through the webhook against the local fake. Verify the request trace in the Inspector and record the application, the package version and the result under "Decided".
 - [ ] 8.4 The `effect-reviewer` agent passed the diff of this phase; its findings are fixed and it has read the new diff.
 
-## 9. Proof
+## 9. Gate
 
-- [ ] 9.1 Create `examples/relkit-moyasar` with `create-relkit --export`: the service of the plan's section 5 (functions `createPayment`, `refund`, `getPayment`; events `paid`, `failed`; error `declined`; the idempotency cache; a receipts bucket; the `Payment` and `WebhookEvent` entities; the webhook route), with tests against a local fake of the Moyasar API and no real key. Verify its `check`, `test` and `build` scripts pass and its contract matches the plan's summary.
-- [ ] 9.2 Import it into `examples/commerce` as `payments` with `relkit add service payments --from relkit-moyasar`, fill in `getCustomer`, call `payments.createPayment` from the order flow and mark an order paid from `payments.paid`. Keep the sample's data and applied migrations. Verify `bun run test:examples` and that the one new migration creates only the two prefixed tables.
-- [ ] 9.3 Import the packed `relkit-moyasar` into the owner's logistics application, outside the repository, and run a payment through the webhook against the local fake. Verify the request trace in the Inspector and record the application, the package version and the result under "Decided".
-- [ ] 9.4 List every place that names Better Auth in `packages/cli`, `packages/relkit` and `packages/better-auth`, and sort each into "moves to the import path" or "stays auth-specific" (design D24). Record the table under "Decided". Verify the list against a search for `better-auth` and `defineBetterAuthService` in those packages.
-- [ ] 9.5 Move the first group onto the import path: the mounted handler and `mount: false`, the `ALL` route form, the database service edge, the one-instance check, conflicts and production dependencies. `defineBetterAuthService` keeps its options and behaviour. Verify the existing Better Auth suites pass with no test changed, and that a search finds the special cases of the first group gone.
-- [ ] 9.6 Add changesets for `@relkit/better-auth` and the packages 9.5 touched. Verify the changelog check of `bun run check`.
-- [ ] 9.7 The `effect-reviewer` agent passed the diff of this phase; its findings are fixed and it has read the new diff.
-
-## 10. Gate
-
-- [ ] 10.1 Check that every code this change adds has a catalog entry and an error page, every new export has `@experimental`, and the maturity table, the two guides and the CLI reference agree. Verify `bun scripts/maturity.ts`, `bun run konsistent -- validate` and `bun run test:docs`.
-- [ ] 10.2 Commit, then run `bun scripts/ci-local.ts --full` on that commit. Verify it passes; fix and repeat the failed jobs by name until it does.
-- [ ] 10.3 Push the branch and open the pull request with the summary of each phase and the entries under "Decided". Verify GitHub CI is green on the pull request.
+- [ ] 9.1 Check that every code this change adds has a catalog entry and an error page, every new export has `@experimental`, and the maturity table, the two guides and the CLI reference agree; `git diff main -- packages/better-auth` is empty and the Better Auth suites pass unedited. Verify `bun scripts/maturity.ts`, `bun run konsistent -- validate` and `bun run test:docs`.
+- [ ] 9.2 Commit, then run `bun scripts/ci-local.ts --full` on that commit. Verify it passes; fix and repeat the failed jobs by name until it does.
+- [ ] 9.3 Push the branch and open the pull request with the summary of each phase and the entries under "Decided". Verify GitHub CI is green on the pull request.
 
 ## Workflow follow-up
 

@@ -87,6 +87,12 @@ does not support SHALL NOT be offered.
 - **WHEN** the export needs jobs and the application has one jobs entry
 - **THEN** the `jobs` key may be omitted and that entry is used
 
+#### Scenario: Two labelled caches
+
+- **WHEN** the export's caches carry the labels `idempotency` and `rates`
+- **THEN** `cache` takes one name for both or `{ idempotency, rates }`, each typed as the
+  application's cache names
+
 ### Requirement: Requirements are enforced by the check and at startup
 
 `relkit check` and startup SHALL enforce what the option types enforce, so an application that skips

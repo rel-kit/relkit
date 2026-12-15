@@ -133,6 +133,44 @@ test("the gate refuses a native report and a measurement of fewer than three run
   }
 });
 
+test("the gate refuses a checkout without start and build times or with a cache miss", () => {
+  const older = [900, 900, 900].map((p95At100) => ({ p95At100, withoutStartBuild: true }));
+  const withoutTimes = measurement(older);
+  expect(withoutTimes.valid).toBe(false);
+  expect(withoutTimes.problems).toContain(
+    "Run 1: Start and build: 100 functions: no start and build times.",
+  );
+  const missed = measurement([
+    { p95At100: 900, cacheMissAt100: "start" },
+    { p95At100: 900, cacheMissAt100: "build" },
+    { p95At100: 900, cacheMissAt100: "check" },
+  ]);
+  expect(missed.problems).toEqual([
+    "Run 1: Start and build: 100 functions: relkit dev with nothing changed did not reuse the cache.",
+    "Run 2: Start and build: 100 functions: relkit build with nothing changed did not reuse the cache.",
+    "Run 3: Start and build: 100 functions: relkit check with nothing changed did not reuse the cache.",
+  ]);
+  // A previous release is measured without them: v1.3.1 has no cache.
+  expect(measurement(older, runnerHost(), "release v1.3.1").valid).toBe(true);
+  // The gate recomputes the verdict, so a stored report that claims to be valid is refused too.
+  const directory = writeReports({
+    "report.json": { ...withoutTimes, valid: true, problems: [] },
+    "missed.json": { ...missed, valid: true, problems: [] },
+  });
+  try {
+    const refused = gate(["--advisory", "--report", join(directory, "report.json")]);
+    expect(refused.code).toBe(1);
+    expect(refused.stderr).toContain(
+      "Refused: Run 2: Start and build: 10 functions: no start and build times.",
+    );
+    expect(gate(["--report", join(directory, "missed.json")]).stderr).toContain(
+      "Refused: Run 1: Start and build: 100 functions: relkit dev with nothing changed did not reuse the cache.",
+    );
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
 test("the median of three runs decides, and every run is kept and printed", () => {
   expect(median([940, 1_210, 960])).toBe(960);
   const report = measurement(runs([940, 1_210, 960], 300));
@@ -178,6 +216,34 @@ test("the regression check fails above 15 percent and names both values", () => 
   expect(compareWithRelease(heavier, previous).failures[0]).toContain(
     "relkit check peak memory: 920.0 MiB",
   );
+});
+
+test("the regression check fails an unchanged start or build more than 15 percent slower", () => {
+  const host = runnerHost("AMD EPYC 9V74");
+  const timed = (startMs: number, buildMs: number) =>
+    [0, 1, 2].map(() => ({ p95At100: 1_264, startBuildAt100: { startMs, buildMs } }));
+  const previous = measurement(timed(900, 400), host, "release v1.0.0");
+  const slowerStart = compareWithRelease(measurement(timed(1_040, 400), host), previous);
+  expect(slowerStart.failures).toEqual([
+    expect.stringContaining(
+      "start with nothing changed: 1040.0 ms at 0000000000000000000000000000000000000000 against 900.0 ms at release v1.0.0 (+15.6%, limit +15%)",
+    ),
+  ]);
+  const slowerBuild = compareWithRelease(measurement(timed(900, 470), host), previous);
+  expect(slowerBuild.failures).toEqual([
+    expect.stringContaining("build with nothing changed: 470.0 ms"),
+  ]);
+  const within = compareWithRelease(measurement(timed(1_030, 455), host), previous);
+  expect(within.failures).toEqual([]);
+  expect(within.lines).toHaveLength(4);
+  // A release measured before the start and build times existed is compared on the rest only.
+  const older = measurement(
+    runs([1_264, 1_264, 1_264]).map((run) => ({ ...run, withoutStartBuild: true })),
+    host,
+    "release v0.10.0",
+  );
+  expect(older.valid).toBe(true);
+  expect(compareWithRelease(measurement(timed(5_000, 5_000), host), older).lines).toHaveLength(2);
 });
 
 test("the regression check passes on the spread of identical code on one runner", () => {

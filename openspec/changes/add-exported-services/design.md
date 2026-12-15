@@ -40,7 +40,6 @@ What exists today and shapes the approach:
   read, repeated by `relkit check` and by startup.
 - An import cannot overwrite or write into what the application owns, and the application cannot write
   an import's tables.
-- Every mechanism Better Auth needs to be mounted is one any export can use.
 
 **Non-Goals:**
 
@@ -50,16 +49,20 @@ What exists today and shapes the approach:
 - Changes to `defineApp` or `defineService`, new `package.json` fields, a separate testing API.
 - Long-lived per-application client objects, references from a package to application tables, and
   overridable constants (plan, non-goals and D7).
-- Data migrations shipped by a package, and logical connection labels (open questions 5 and 8).
+- Data migrations shipped by a package (open question 8).
+- The automatic breaking-change report (plan section 9, a later phase).
+- Any change to Better Auth (D24).
 
 ## Decisions
 
-### D1. A package is a normal project; `export.ts` is a named export
+### D1. A package is a normal project; `export.ts` has a default export
 
 A package is a RelKit project with a `relkit.config.ts` used for development only. Each exported
-service has `src/services/<name>/export.ts` with `export const <name> = exportService(service, …)`,
-and `src/index.ts` re-exports every `export.ts`. The plan's `export default` is not used: a default
-export is reported as `RELKIT_EXPORT_DEFAULT` everywhere else. `exportService` and `importService` are
+service has `src/services/<name>/export.ts` with `export default exportService(service, …)`, as the
+plan writes it, and `src/index.ts` re-exports each under its name
+(`export { default as moyasar } from "./services/moyasar/export.js"`). `RELKIT_EXPORT_DEFAULT` does
+not apply to `export.ts`. An `export.ts` without a default export, or with any other export, fails
+with `RELKIT_SERVICE_EXPORT_FILE`. `exportService` and `importService` are
 exports of `relkit/services`.
 
 ### D2. New codes use `RELKIT_SERVICE_EXPORT_*` and `RELKIT_SERVICE_IMPORT_*`
@@ -73,7 +76,9 @@ the existing `RELKIT_CONNECTION_REQUIRED`, not a new code. `RELKIT_MISSING_TARGE
 Inferred requirements are not in the TypeScript type of `exportService(…)`, because the compiler finds
 them. The library build therefore writes two things:
 
-- `dist/relkit.contract.json`: per export, its members by kind and exposure, requirements by kind,
+- The contract data, embedded in the built `export.ts` in `dist/` so an importer reads it with the
+  package. The same data is written to `.relkit/generated/contract.json`, beside the graph and
+  manifest every project gets, as the author's snapshot. Per export it holds its members by kind and exposure, requirements by kind,
   database drivers, environment variables with their kind, the JSON Schema of `props`, hooks with
   their schemas and whether each is required, entities, routes, sibling services, the package name and
   version, the RelKit version that built it, and `formatVersion`.
@@ -178,8 +183,12 @@ folder to export (for D18).
 A cache, bucket, channel, job, email or agent of an imported service uses the entry the import names
 for its kind; without one, the existing rule applies unchanged (`default`, else the only entry, else
 `RELKIT_CONNECTION_REQUIRED`). The plan's D10 dropped the `default` step and presented the rule as new.
-`connection` on a descriptor of an exported service is an error
-(`RELKIT_SERVICE_EXPORT_CONNECTION`), because the name would be one of the package's own entries.
+In an exported service `connection` is a logical label, never an application entry (plan 5.5). A
+service that needs two entries of one kind labels its descriptors (`connection: "idempotency"`,
+`connection: "rates"`); the contract lists the labels per kind, and the import maps them as
+`cache: { idempotency: "requests", rates: "timeline" }`, or one name for all. Each label is typed as
+its own key by the rule of D10. In the package's own project a label selects the development entry of
+the same name, else the existing rule.
 
 ### D12. Environment in the application
 
@@ -213,8 +222,9 @@ database service.
 ### D14. The application reads, only the import writes
 
 The application's repository for an imported entity has the read methods only; a write is a type error
-and, at run time, `RELKIT_SERVICE_IMPORT_WRITE_DENIED`. The members of an import, and the hooks it
-calls, are the only writers of its tables, and an import's members can reach no other table.
+and, at run time, `RELKIT_SERVICE_IMPORT_WRITE_DENIED`. The members of an import are the only writers
+of its tables, and an import's members can reach no other table. A hook runs as application code, so
+it reads the import's tables and cannot write them (plan D13).
 
 Raw SQL is outside this rule: the database cannot tell which table a statement writes. Raw SQL in an
 exported service is an error (`RELKIT_SERVICE_EXPORT_RAW_SQL`), because its table names change with
@@ -241,7 +251,7 @@ Route files of an exported service live under its `routes/` folder and derive th
 folder. In the package they are served under the export's `routes.basePath` (default `/<service>`).
 In the application they are served under the import's `basePath`, else the export's. With
 `mount: false` none is served and `<service>.handler` is a request handler the application places in
-a catch-all route file with `ALL`, which stops being reserved for Better Auth. Core's rule that a
+a catch-all route file with `ALL`. Better Auth's own `ALL` mount and its rule are not changed. Core's rule that a
 service descriptor has no `handler` is relaxed for imported services only.
 
 Mounted routes are ordinary routes: route IDs come from the final path, they appear in OpenAPI and the
@@ -290,20 +300,19 @@ resolved copy of `relkit`, each fail the check with their own code
 other dependency client does. `createTestApplication` gains `props` and `hooks`, each keyed by service
 name. In a package's own tests the `dev` values are the defaults.
 
-### D22. The breaking-change report
+### D22. Versioning is written guidance in this change
 
-The package commits `relkit.contract.json` at its root as the baseline. `relkit build` compares the new
-contract with it, classifies each difference by the plan's table (section 9), prints
-`RELKIT_SERVICE_EXPORT_BREAKING` with the version the changes require, and does not fail the build.
-`relkit build --accept-contract` rewrites the baseline. _Alternative:_ read the last published version
-from the registry. Rejected: a build would need the network.
+The guide "Export a service" lists the plan's table of contract changes that break importers
+(section 9). The automatic report from contract snapshots is the plan's later phase and is not in this
+change: no baseline file, no `--accept-contract`, no breaking-change code.
 
 ### D23. CLI
 
 - `create-relkit <directory> --export` creates a package project with one exported service.
 - `relkit add service <name> --export` adds an exported service to a package project.
-- `relkit add service <name> --from <package>` imports an export. `--exported <service>` picks one when
-  the package has several (the plan used `--export` for both this and the author's flag), `--all`
+- `relkit add service <name> --from <package>` imports an export. `--export <service>` picks one when
+  the package has several (the plan's spelling: with `--from` the flag names an export, without it
+  the flag creates one), `--all`
   imports every export into default folders with siblings bound, `--update` adds stubs for new
   required props and hooks after an upgrade, `--adopt-tables` is D15. Headless runs choose with
   `--database`, `--cache`, `--storage`, `--jobs`, `--email`, `--model`, `--base-path`, `--no-mount` and
@@ -313,21 +322,13 @@ from the registry. Rejected: a build would need the network.
 
 Every command goes through the existing scaffold transaction and prints the plan's result lines.
 
-### D24. Better Auth uses the import path where it fits
+### D24. Better Auth is not touched
 
-`defineBetterAuthService({ auth })` keeps its spelling, options and behaviour; it is Core. What moves
-is the code behind it. Task 9.4 lists every place that names Better Auth and sorts it into one of two
-groups, recorded under "Decided":
-
-- **Generic, moved to the import path:** the mounted handler and `mount: false`, the `ALL` route form,
-  the edge to the database service, the one-instance check, conflict checks and production
-  dependencies.
-- **Auth-specific, kept:** `relkit auth generate` and its generated entities (they depend on the
-  application's auth config, so they are not a fixed schema), the typed session, access names in the
-  registry and the protection order of auth middleware.
-
-The plan's "retire the hard-coded special case" is therefore partial. The existing Better Auth tests
-pass unchanged; that is the acceptance.
+The owner decided on 2026-12-15 that Better Auth stays as it is. No file of `packages/better-auth`
+changes, and no Better Auth special case in the compiler, build or runtime is moved or removed.
+`defineBetterAuthService`, its mount, `relkit auth generate` and the typed session keep their code.
+The existing Better Auth tests are not edited and must pass. The plan's "retire the hard-coded special
+case" and "rebuild Better Auth on this API" are a later change.
 
 ### D25. The check cache keys on imported packages
 
@@ -360,13 +361,13 @@ session that did not write the code.
 - **Static environment reads miss indirect use** → passing `env` whole is an error, so the miss is
   loud in the author's check.
 - **A package's rename of a column is a drop and an add in the application's diff** → the
-  breaking-change report lists it as a removed and an added column; the guide says so (open question 8).
+  versioning guide lists it as a removed and an added column; the guide says so (open question 8).
 - **Write denial does not cover raw SQL** → stated in D14 and in the guide.
-- **Moving Better Auth onto the import path can regress a Core feature** → no public change, the
-  existing suites are the gate, and the phase is last so it cannot block the rest.
+- **Shared route code could change Better Auth by accident** → D24 forbids it, and the existing
+  Better Auth suites run unedited in the gate.
 - **Labs APIs can change in any release while packages pin a peer range** → the contract's
   `formatVersion` turns a mismatch into a coded error instead of undefined behaviour.
-- **The change is large** → eleven phases, each landing its own tests and docs; phase 0 is a gate.
+- **The change is large** → ten phases, each landing its own tests and docs; phase 0 is a gate.
 
 ## Migration Plan
 
@@ -384,8 +385,8 @@ Each has a default the tasks are written for. An answer that differs changes onl
    (D7, task 3.8).
 4. **Writes from the application to imported tables.** Default: never; go through the import's
    functions (D14).
-5. **Logical labels for two entries of one kind.** Default: not in this change; one entry per kind per
-   exported service (D11).
+5. **Logical labels for two entries of one kind.** Decided: in this change, as the plan's section 5.5
+   (D11, task 3.6).
 6. **Access rules.** Default: the `access` option of D19 (task 3.11). Without it, routes are the only
    place to protect an imported function.
 7. **Raw SQL in exported services.** Default: an error (D14, task 1.9).

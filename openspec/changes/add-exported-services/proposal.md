@@ -22,18 +22,21 @@ direction and found what the plan has to settle before it can be built:
 
 ## What Changes
 
-- **`exportService(service, options)`** in `src/services/<name>/export.ts`, a named export. The service
+- **`exportService(service, options)`** in `src/services/<name>/export.ts`, its default export. The service
   keeps the normal layout and `defineService` does not change. The author declares only `props`,
   `hooks`, metadata, narrower database drivers, a route base path and development values.
 - **Inferred requirements.** Cache, storage, database and its drivers, realtime, jobs, durable events,
   email, model, environment variables, entities, routes and sibling services are read from the
-  service's graph. `relkit check` in the package fails on what cannot be inferred or carried.
+  service's graph. `relkit check` in the package fails on what cannot be inferred or carried. A
+  service that needs two entries of one kind names them with logical labels (`connection: "rates"`),
+  and the import maps each label to an entry of the application.
 - **`props` and `hooks`.** `props` is a schema of plain values, read as `context.props`. A hook is a
   function the application writes and the package calls, listed under the new dependency kind
   `hooks` and called as `context.hooks.<service>.<name>`.
 - **A library build.** In a project with exported services `relkit build` writes `dist/` with the
-  compiled service, a contract file and declarations that carry the contract, so the importing
-  application needs no scan of the package.
+  compiled service, its embedded contract and declarations that carry the contract, so the importing
+  application needs no scan of the package. The contract snapshot is written to
+  `.relkit/generated/contract.json`, beside the graph and manifest every project already gets.
 - **`importService(exported, options)`** in `src/services/<folder>/service.ts`. The folder decides the
   service's name. The options are typed from the contract and the application's own entries: a
   missing cache, a database on an unsupported driver, a missing required prop or hook is a type error
@@ -50,12 +53,12 @@ direction and found what the plan has to settle before it can be built:
   application or another import is an error in the check and at startup. Nothing is overwritten.
 - **Several services per package** that may depend on each other, and several imports of one export.
 - **CLI.** `create-relkit --export`, `relkit add service --export`,
-  `relkit add service <name> --from <package>` with `--exported`, `--all`, `--update` and
+  `relkit add service <name> --from <package>` with `--export <service>`, `--all`, `--update` and
   `--adopt-tables`, and `relkit remove service`.
-- **A breaking-change report.** `relkit build` compares the contract with a committed baseline and
-  names every change that breaks importers.
-- **Better Auth on the same path.** Its mount, database binding and conflict checks move to the import
-  path. `defineBetterAuthService`, `relkit auth generate` and the typed session stay as they are.
+- **Versioning guidance.** The guide states which contract changes break importers. An automatic
+  breaking-change report is a later change, as the plan says.
+- **Better Auth is not touched.** `defineBetterAuthService`, its mount, its code and its tests stay as
+  they are. Moving it onto the import path is a later change.
 - **Proof.** `examples/relkit-moyasar` is imported by `examples/commerce`, and by one application
   outside the repository.
 - **Inspector, testing and docs.** Imported services are marked with their package and bindings;
@@ -69,8 +72,7 @@ imports no service compiles, checks and runs as before.
 ### New Capabilities
 
 - `exported-services`: what a package author declares and what is inferred, the rules an exported
-  service must meet, development values, the library build, the contract and its breaking-change
-  report.
+  service must meet, development values, the library build and the contract.
 - `imported-services`: mounting an export in an application: naming, typed options, requirements,
   props, hooks, environment, access rules, siblings, conflicts, upgrades and removal.
 
@@ -97,7 +99,7 @@ imports no service compiles, checks and runs as before.
 - **Code:** `packages/relkit` (`services`, `functions`, `invocation`, `database`, `routes`,
   `runtime-hono`, `diagnostics/codes`, `graph`), `packages/cli` (compiler discovery and normalize
   passes, `check-probes`, the context registry, `commands/build*`, scaffolding, `cli-help-*`),
-  `packages/create-relkit`, `packages/testing`, `packages/better-auth`, `packages/inspector` and
+  `packages/create-relkit`, `packages/testing`, `packages/inspector` and
   `apps/inspector`.
 - **Samples:** a new `examples/relkit-moyasar`; `examples/commerce` imports it and gains one
   migration. Its existing data and migration history stay.
@@ -107,7 +109,7 @@ imports no service compiles, checks and runs as before.
   existing export changes type or behaviour.
 - **Check cache:** the cache of `fast-start-and-build` gains the installed version of every imported
   package in its key.
-- **Not affected:** `defineApp`, `defineService`, `package.json` fields, applications without an
+- **Not affected:** `packages/better-auth` and every Better Auth special case, `defineApp`, `defineService`, `package.json` fields, applications without an
   import, the production server of such applications.
 - **Order:** this change starts from `main` after `fast-start-and-build` is merged, because both edit
   the check path. It does not need `add-payload-content-service`.

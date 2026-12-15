@@ -121,7 +121,37 @@
             "samples": 20,
             "longestGapMs": 30
           },
-          "memoryRatio": 0.9375
+          "memoryRatio": 0.9375,
+          "startBuild": {
+            "cases": {
+              "startUnchanged": {
+                "wallMs": 400,
+                "totalMs": 300
+              },
+              "startChanged": {
+                "wallMs": 1600
+              },
+              "startEmpty": {
+                "wallMs": 2000
+              },
+              "buildUnchanged": {
+                "wallMs": 300,
+                "totalMs": 290
+              },
+              "buildChanged": {
+                "wallMs": 2400
+              },
+              "buildEmpty": {
+                "wallMs": 2700
+              },
+              "checkUnchanged": {
+                "wallMs": 350
+              }
+            },
+            "startReused": true,
+            "buildReused": true,
+            "checkReused": true
+          }
         },
         {
           "functions": 100,
@@ -146,7 +176,37 @@
             "samples": 20,
             "longestGapMs": 30
           },
-          "memoryRatio": 0.9375
+          "memoryRatio": 0.9375,
+          "startBuild": {
+            "cases": {
+              "startUnchanged": {
+                "wallMs": 400,
+                "totalMs": 300
+              },
+              "startChanged": {
+                "wallMs": 1600
+              },
+              "startEmpty": {
+                "wallMs": 2000
+              },
+              "buildUnchanged": {
+                "wallMs": 300,
+                "totalMs": 290
+              },
+              "buildChanged": {
+                "wallMs": 2400
+              },
+              "buildEmpty": {
+                "wallMs": 2700
+              },
+              "checkUnchanged": {
+                "wallMs": 350
+              }
+            },
+            "startReused": true,
+            "buildReused": true,
+            "checkReused": true
+          }
         },
         {
           "functions": 500,
@@ -171,7 +231,37 @@
             "samples": 20,
             "longestGapMs": 30
           },
-          "memoryRatio": 1.40625
+          "memoryRatio": 1.40625,
+          "startBuild": {
+            "cases": {
+              "startUnchanged": {
+                "wallMs": 400,
+                "totalMs": 300
+              },
+              "startChanged": {
+                "wallMs": 1600
+              },
+              "startEmpty": {
+                "wallMs": 2000
+              },
+              "buildUnchanged": {
+                "wallMs": 300,
+                "totalMs": 290
+              },
+              "buildChanged": {
+                "wallMs": 2400
+              },
+              "buildEmpty": {
+                "wallMs": 2700
+              },
+              "checkUnchanged": {
+                "wallMs": 350
+              }
+            },
+            "startReused": true,
+            "buildReused": true,
+            "checkReused": true
+          }
         }
       ],
       "problems": []
@@ -262,7 +352,37 @@
             "samples": 20,
             "longestGapMs": 30
           },
-          "memoryRatio": 0.9375
+          "memoryRatio": 0.9375,
+          "startBuild": {
+            "cases": {
+              "startUnchanged": {
+                "wallMs": 400,
+                "totalMs": 300
+              },
+              "startChanged": {
+                "wallMs": 1600
+              },
+              "startEmpty": {
+                "wallMs": 2000
+              },
+              "buildUnchanged": {
+                "wallMs": 300,
+                "totalMs": 290
+              },
+              "buildChanged": {
+                "wallMs": 2400
+              },
+              "buildEmpty": {
+                "wallMs": 2700
+              },
+              "checkUnchanged": {
+                "wallMs": 350
+              }
+            },
+            "startReused": true,
+            "buildReused": true,
+            "checkReused": true
+          }
         },
         {
           "functions": 100,
@@ -287,7 +407,37 @@
             "samples": 20,
             "longestGapMs": 30
           },
-          "memoryRatio": 0.9375
+          "memoryRatio": 0.9375,
+          "startBuild": {
+            "cases": {
+              "startUnchanged": {
+                "wallMs": 400,
+                "totalMs": 300
+              },
+              "startChanged": {
+                "wallMs": 1600
+              },
+              "startEmpty": {
+                "wallMs": 2000
+              },
+              "buildUnchanged": {
+                "wallMs": 300,
+                "totalMs": 290
+              },
+              "buildChanged": {
+                "wallMs": 2400
+              },
+              "buildEmpty": {
+                "wallMs": 2700
+              },
+              "checkUnchanged": {
+                "wallMs": 350
+              }
+            },
+            "startReused": true,
+            "buildReused": true,
+            "checkReused": true
+          }
         },
         {
           "functions": 500,
@@ -312,7 +462,37 @@
             "samples": 20,
             "longestGapMs": 30
           },
-          "memoryRatio": 1.40625
+          "memoryRatio": 1.40625,
+          "startBuild": {
+            "cases": {
+              "startUnchanged": {
+                "wallMs": 400,
+                "totalMs": 300
+              },
+              "startChanged": {
+                "wallMs": 1600
+              },
+              "startEmpty": {
+                "wallMs": 2000
+              },
+              "buildUnchanged": {
+                "wallMs": 300,
+                "totalMs": 290
+              },
+              "buildChanged": {
+                "wallMs": 2400
+              },
+              "buildEmpty": {
+                "wallMs": 2700
+              },
+              "checkUnchanged": {
+                "wallMs": 350
+              }
+            },
+            "startReused": true,
+            "buildReused": true,
+            "checkReused": true
+          }
         }
       ],
       "problems": []
@@ -403,7 +583,37 @@
             "samples": 20,
             "longestGapMs": 30
           },
-          "memoryRatio": 0.9375
+          "memoryRatio": 0.9375,
+          "startBuild": {
+            "cases": {
+              "startUnchanged": {
+                "wallMs": 400,
+                "totalMs": 300
+              },
+              "startChanged": {
+                "wallMs": 1600
+              },
+              "startEmpty": {
+                "wallMs": 2000
+              },
+              "buildUnchanged": {
+                "wallMs": 300,
+                "totalMs": 290
+              },
+              "buildChanged": {
+                "wallMs": 2400
+              },
+              "buildEmpty": {
+                "wallMs": 2700
+              },
+              "checkUnchanged": {
+                "wallMs": 350
+              }
+            },
+            "startReused": true,
+            "buildReused": true,
+            "checkReused": true
+          }
         },
         {
           "functions": 100,
@@ -428,7 +638,37 @@
             "samples": 20,
             "longestGapMs": 30
           },
-          "memoryRatio": 0.9375
+          "memoryRatio": 0.9375,
+          "startBuild": {
+            "cases": {
+              "startUnchanged": {
+                "wallMs": 400,
+                "totalMs": 300
+              },
+              "startChanged": {
+                "wallMs": 1600
+              },
+              "startEmpty": {
+                "wallMs": 2000
+              },
+              "buildUnchanged": {
+                "wallMs": 300,
+                "totalMs": 290
+              },
+              "buildChanged": {
+                "wallMs": 2400
+              },
+              "buildEmpty": {
+                "wallMs": 2700
+              },
+              "checkUnchanged": {
+                "wallMs": 350
+              }
+            },
+            "startReused": true,
+            "buildReused": true,
+            "checkReused": true
+          }
         },
         {
           "functions": 500,
@@ -453,7 +693,37 @@
             "samples": 20,
             "longestGapMs": 30
           },
-          "memoryRatio": 1.40625
+          "memoryRatio": 1.40625,
+          "startBuild": {
+            "cases": {
+              "startUnchanged": {
+                "wallMs": 400,
+                "totalMs": 300
+              },
+              "startChanged": {
+                "wallMs": 1600
+              },
+              "startEmpty": {
+                "wallMs": 2000
+              },
+              "buildUnchanged": {
+                "wallMs": 300,
+                "totalMs": 290
+              },
+              "buildChanged": {
+                "wallMs": 2400
+              },
+              "buildEmpty": {
+                "wallMs": 2700
+              },
+              "checkUnchanged": {
+                "wallMs": 350
+              }
+            },
+            "startReused": true,
+            "buildReused": true,
+            "checkReused": true
+          }
         }
       ],
       "problems": []
@@ -479,7 +749,37 @@
         "durationMs": 400,
         "exitCode": 0
       },
-      "memoryRatio": 0.9375
+      "memoryRatio": 0.9375,
+      "startBuild": {
+        "cases": {
+          "startUnchanged": {
+            "wallMs": 400,
+            "totalMs": 300
+          },
+          "startChanged": {
+            "wallMs": 1600
+          },
+          "startEmpty": {
+            "wallMs": 2000
+          },
+          "buildUnchanged": {
+            "wallMs": 300,
+            "totalMs": 290
+          },
+          "buildChanged": {
+            "wallMs": 2400
+          },
+          "buildEmpty": {
+            "wallMs": 2700
+          },
+          "checkUnchanged": {
+            "wallMs": 350
+          }
+        },
+        "startReused": true,
+        "buildReused": true,
+        "checkReused": true
+      }
     },
     {
       "functions": 100,
@@ -500,7 +800,37 @@
         "durationMs": 400,
         "exitCode": 0
       },
-      "memoryRatio": 0.9375
+      "memoryRatio": 0.9375,
+      "startBuild": {
+        "cases": {
+          "startUnchanged": {
+            "wallMs": 400,
+            "totalMs": 300
+          },
+          "startChanged": {
+            "wallMs": 1600
+          },
+          "startEmpty": {
+            "wallMs": 2000
+          },
+          "buildUnchanged": {
+            "wallMs": 300,
+            "totalMs": 290
+          },
+          "buildChanged": {
+            "wallMs": 2400
+          },
+          "buildEmpty": {
+            "wallMs": 2700
+          },
+          "checkUnchanged": {
+            "wallMs": 350
+          }
+        },
+        "startReused": true,
+        "buildReused": true,
+        "checkReused": true
+      }
     },
     {
       "functions": 500,
@@ -521,7 +851,37 @@
         "durationMs": 400,
         "exitCode": 0
       },
-      "memoryRatio": 1.40625
+      "memoryRatio": 1.40625,
+      "startBuild": {
+        "cases": {
+          "startUnchanged": {
+            "wallMs": 400,
+            "totalMs": 300
+          },
+          "startChanged": {
+            "wallMs": 1600
+          },
+          "startEmpty": {
+            "wallMs": 2000
+          },
+          "buildUnchanged": {
+            "wallMs": 300,
+            "totalMs": 290
+          },
+          "buildChanged": {
+            "wallMs": 2400
+          },
+          "buildEmpty": {
+            "wallMs": 2700
+          },
+          "checkUnchanged": {
+            "wallMs": 350
+          }
+        },
+        "startReused": true,
+        "buildReused": true,
+        "checkReused": true
+      }
     }
   ],
   "budgets": [

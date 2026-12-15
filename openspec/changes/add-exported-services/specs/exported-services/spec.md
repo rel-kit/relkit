@@ -10,21 +10,22 @@ library build and contract that an importing application reads.
 
 ### Requirement: An exported service is declared beside its service
 
-A service SHALL be exported by the file `export.ts` in its folder, as a named export under the
-service's name holding `exportService(service, options)`. `defineService` and the service's layout SHALL
+A service SHALL be exported by the file `export.ts` in its folder, whose default export SHALL be
+`exportService(service, options)` and which SHALL have no other export. `defineService` and the service's layout SHALL
 stay as in an application. A package MAY export several services, each from its own folder, and its
-entry module SHALL re-export each. `exportService` SHALL be Labs and carry `@experimental`.
+entry module SHALL re-export each under its service's name. `exportService` SHALL be Labs and carry `@experimental`.
 
 #### Scenario: A service gains an export
 
-- **WHEN** `src/services/moyasar/export.ts` has `export const moyasar = exportService(service, { … })`
-  and no other file of the service changes
-- **THEN** `relkit check` passes and the service runs in its own project as before
+- **WHEN** `src/services/moyasar/export.ts` has `export default exportService(service, { … })` and no
+  other file of the service changes
+- **THEN** `relkit check` passes, reports no `RELKIT_EXPORT_DEFAULT`, and the service runs in its own
+  project as before
 
-#### Scenario: A default export
+#### Scenario: A named export
 
-- **WHEN** `export.ts` has `export default exportService(service, { … })`
-- **THEN** `relkit check` reports `RELKIT_EXPORT_DEFAULT` and names `export const moyasar`
+- **WHEN** `export.ts` has `export const moyasar = exportService(service, { … })` and no default export
+- **THEN** `relkit check` fails with `RELKIT_SERVICE_EXPORT_FILE` and names `export default`
 
 #### Scenario: Two exports in one package
 
@@ -134,7 +135,7 @@ cannot be resolved to a name SHALL fail the check.
 
 An exported service SHALL depend only on its own descriptors and on exported services of the same
 package, SHALL import only files of its own folder and plain helper modules under `src/lib/`, SHALL
-name no `connection` on its descriptors and SHALL run no raw SQL.
+use `connection` only as a logical label that the importer maps, and SHALL run no raw SQL.
 
 #### Scenario: A dependency on a service that is not exported
 
@@ -146,10 +147,12 @@ name no `connection` on its descriptors and SHALL run no raw SQL.
 - **WHEN** a file of an exported service imports from `src/platform` or from another service's folder
 - **THEN** `relkit check` fails with `RELKIT_SERVICE_EXPORT_OUTSIDE_IMPORT` and names the file
 
-#### Scenario: A named connection
+#### Scenario: Two caches with labels
 
-- **WHEN** a cache of an exported service declares `connection: "requests"`
-- **THEN** `relkit check` fails with `RELKIT_SERVICE_EXPORT_CONNECTION`
+- **WHEN** two caches of an exported service declare `connection: "idempotency"` and
+  `connection: "rates"`
+- **THEN** the contract lists the cache labels `idempotency` and `rates`, and the service runs in its
+  own project on the development entries of those names, else by the existing rule
 
 #### Scenario: Raw SQL
 
@@ -211,7 +214,8 @@ and SHALL NOT be part of the contract or reach an importer.
 ### Requirement: The build of a package is a library with a contract
 
 In a project with at least one exported service `relkit build` SHALL write the compiled services with
-their declarations to `dist/` and a contract that lists, per export, its public members, requirements,
+their declarations and their embedded contract to `dist/`, and a snapshot of it beside the generated
+graph. The contract lists, per export, its public members, requirements,
 database drivers, environment variables, props, hooks, entities, routes and sibling services. The build
 SHALL print that list and SHALL write the same bytes for the same sources.
 
@@ -220,6 +224,11 @@ SHALL print that list and SHALL write the same bytes for the same sources.
 - **WHEN** `relkit build` runs in a package with the exported service `moyasar`
 - **THEN** `dist/` holds the service and its contract, and the output lists the service's public
   members, requirements, variables, props, hooks, entities and routes
+
+#### Scenario: The snapshot
+
+- **WHEN** `relkit build` finishes in a package
+- **THEN** `.relkit/generated/contract.json` holds the same contract as `dist/`
 
 #### Scenario: The contract is in the types
 
@@ -241,30 +250,6 @@ SHALL record the RelKit version that built it and a format version.
 
 - **WHEN** a package lists `relkit` under `dependencies` and runs `relkit build`
 - **THEN** the build fails with `RELKIT_SERVICE_EXPORT_PEER` and names `peerDependencies`
-
-### Requirement: The build reports changes that break importers
-
-`relkit build` SHALL compare the contract with the baseline `relkit.contract.json` the package commits,
-and SHALL report each difference as breaking or not: a removed or renamed public member, a field
-removed from an output or event payload, a new required variable, prop, hook, capability or sibling, a
-new entity column without a default, and a narrowed driver set are breaking. The report SHALL NOT fail
-the build. `relkit build --accept-contract` SHALL rewrite the baseline.
-
-#### Scenario: A function is removed
-
-- **WHEN** the baseline lists `moyasar.refund` and the new contract does not
-- **THEN** the build reports `RELKIT_SERVICE_EXPORT_BREAKING`, lists `moyasar.refund: removed` and
-  names the major version the change requires
-
-#### Scenario: A function is added
-
-- **WHEN** the new contract has a function the baseline lacks
-- **THEN** the build reports no breaking change
-
-#### Scenario: No baseline yet
-
-- **WHEN** the package has no `relkit.contract.json`
-- **THEN** the build writes none, reports nothing and says how to record the first baseline
 
 ### Requirement: An exported service is tested with the existing test helpers
 

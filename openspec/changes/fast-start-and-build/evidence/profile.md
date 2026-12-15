@@ -445,7 +445,7 @@ step at 500 functions, which alone takes about half of the 2000 ms budget.
 
 ## Three files changed, per-file decision (task 3.6)
 
-`bun scripts/dev-loop-benchmark/changed-files.ts --container --size 100 --runs 5`: the reference container
+`bun scripts/dev-loop-benchmark/changed-files.ts --container --size 100 --runs 5` (task 7.1 folded this harness into `scripts/dev-loop-benchmark/start-build-measure.ts`, which every benchmark run uses): the reference container
 (4 CPUs, 6 GiB, no swap; container load 2.7 at the end), 100-function app. Each run fills the cache, rewrites
 `f0`, `f50` and `f99`, and measures the next command, a whole-result miss that evaluates all 212 files.
 `relkit dev` is judged by its `--timings` total to readiness, `relkit check` by its wall time to exit.
@@ -532,7 +532,7 @@ against 146 in the margin pass, so most of the rise is the host. Stages that the
 
 ## Unchanged `relkit build` (task 5.3)
 
-`bun scripts/dev-loop-benchmark/unchanged-build.ts --container --sizes 10,100 --runs 5` in the reference
+`bun scripts/dev-loop-benchmark/unchanged-build.ts --container --sizes 10,100 --runs 5` (task 7.1 folded this harness into `scripts/dev-loop-benchmark/start-build-measure.ts`, which every benchmark run uses) in the reference
 container (4 CPUs, load 1.75 at the end). Each size: one build fills the cache and `.relkit/build`, then five
 builds with nothing changed, each judged by its wall time from spawn to exit; every one printed
 `Build is up to date`. Budget: under 1000 ms.
@@ -585,7 +585,7 @@ review needs the change committed: the container copies tracked files only.
 
 ## `relkit check` after phase 6 (tasks 6.1, 6.2)
 
-`bun scripts/dev-loop-benchmark/unchanged-build.ts --container --command check --sizes 10,100 --runs 5` in
+`bun scripts/dev-loop-benchmark/unchanged-build.ts --container --command check --sizes 10,100 --runs 5` (task 7.1 folded this harness into `scripts/dev-loop-benchmark/start-build-measure.ts`, which every benchmark run uses) in
 the reference container (4 CPUs, 6 GiB, load 1.8 at the end), the CLI built from this phase. Per size, on a
 new application: the peak memory of `relkit check` with an empty cache against the project's `tsc` (sampled
 every 20 ms over the whole process tree, as the development-loop benchmark does), one check that fills the

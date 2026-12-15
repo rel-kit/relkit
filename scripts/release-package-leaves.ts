@@ -87,6 +87,7 @@ export const packageLeafExports: Readonly<Record<string, ReleaseExports>> = {
   },
   "runtime-hono": {
     "./prepared": esm("prepared-app"),
+    "./transports": esm("selected-transports"),
     "./mcp": esm("mcp"),
     "./ag-ui": esm("agent-protocol"),
     "./scalar": esm("scalar"),

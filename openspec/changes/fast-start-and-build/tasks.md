@@ -97,14 +97,14 @@
 
 ## 7. Budgets and published numbers
 
-- [ ] 7.1 Add the six measurements of D16 to `scripts/dev-loop-benchmark` (start and build, each unchanged, with three files changed, and with an empty cache), three runs judged by the median, using `--timings=json` for the stage data, and add them to the report types. Verify `bun test scripts/tests/dev-loop-benchmark.test.ts` with new cases for each measurement on a small generated app.
-- [ ] 7.2 Add the start and build budgets to `scripts/dev-loop-benchmark/budgets.ts` and to the budget check, judged as the reload budgets are: the 100-function rows can block, the 10 and 500 rows are reported, a miss is published. Verify with unit tests of each row, of a miss message that names the value, limit and host, and of the 15 percent regression rule in `release-comparison.ts`.
-- [ ] 7.3 Add a script that measures `examples/commerce` for the same six cases on the host, outside the container, and writes a row for the report. Verify by running it once and reading the row.
-- [ ] 7.4 Show the new measurements on the benchmarks page: extend the generator of `apps/docs/content/_snippets/generated/dev-loop-benchmarks.mdx` and the page text, with the `docs-writer` agent. Verify `bun run test:docs` and that the page shows each size's six values with a budget beside the two that have one (task 3.6).
-- [ ] 7.5 Pass the new measurements through the benchmark steps of `.github/workflows/release-readiness.yml` and `performance.yml`. Verify the workflow files with the repository's workflow test (`bun test tests/phase0.test.ts`) and `bun scripts/ci-local.ts --list`; the jobs themselves run in phase 8.
-- [ ] 7.6 Update the `relkit` skill with what this change added, in `.agents/skills/relkit` only: `references/cli.md` gets `--timings`, `--no-cache` and `relkit cache clear`; `SKILL.md` says, where it tells an agent how to check and start a project, that `.relkit/cache` holds check results, that it is safe to delete, and that `--no-cache` is the first thing to try when a result looks stale. Copy it into the five templates with `bun run scripts/sync-app-skill.ts`. Search `relkit-docs`, `relkit-deploy` and the other skills under `.agents/skills` for start, build and check steps this change makes wrong, and fix them. Verify `bun run scripts/sync-app-skill.ts --check` and `bun run scripts/agent-skills.ts`.
-- [ ] 7.7 Check that every package this change touched has a changeset and that `CHANGELOG.md` text follows `WRITING.md`. Verify the changelog check of `bun run check`.
-- [ ] 7.8 The `effect-reviewer` agent passed the diff of this phase; its findings are fixed and it has read the new diff.
+- [x] 7.1 Add the six measurements of D16 to `scripts/dev-loop-benchmark` (start and build, each unchanged, with three files changed, and with an empty cache), three runs judged by the median, using `--timings=json` for the stage data, and add them to the report types. Verify `bun test scripts/tests/dev-loop-benchmark.test.ts` with new cases for each measurement on a small generated app.
+- [x] 7.2 Add the start and build budgets to `scripts/dev-loop-benchmark/budgets.ts` and to the budget check, judged as the reload budgets are: the 100-function rows can block, the 10 and 500 rows are reported, a miss is published. Verify with unit tests of each row, of a miss message that names the value, limit and host, and of the 15 percent regression rule in `release-comparison.ts`.
+- [x] 7.3 Add a script that measures `examples/commerce` for the same six cases on the host, outside the container, and writes a row for the report. Verify by running it once and reading the row.
+- [x] 7.4 Show the new measurements on the benchmarks page: extend the generator of `apps/docs/content/_snippets/generated/dev-loop-benchmarks.mdx` and the page text, with the `docs-writer` agent. Verify `bun run test:docs` and that the page shows each size's six values with a budget beside the two that have one (task 3.6).
+- [x] 7.5 Pass the new measurements through the benchmark steps of `.github/workflows/release-readiness.yml` and `performance.yml`. Verify the workflow files with the repository's workflow test (`bun test tests/phase0.test.ts`) and `bun scripts/ci-local.ts --list`; the jobs themselves run in phase 8.
+- [x] 7.6 Update the `relkit` skill with what this change added, in `.agents/skills/relkit` only: `references/cli.md` gets `--timings`, `--no-cache` and `relkit cache clear`; `SKILL.md` says, where it tells an agent how to check and start a project, that `.relkit/cache` holds check results, that it is safe to delete, and that `--no-cache` is the first thing to try when a result looks stale. Copy it into the five templates with `bun run scripts/sync-app-skill.ts`. Search `relkit-docs`, `relkit-deploy` and the other skills under `.agents/skills` for start, build and check steps this change makes wrong, and fix them. Verify `bun run scripts/sync-app-skill.ts --check` and `bun run scripts/agent-skills.ts`.
+- [x] 7.7 Check that every package this change touched has a changeset and that `CHANGELOG.md` text follows `WRITING.md`. Verify the changelog check of `bun run check`.
+- [x] 7.8 The `effect-reviewer` agent passed the diff of this phase; its findings are fixed and it has read the new diff.
 
 ## 8. Gate
 
@@ -632,3 +632,87 @@ dev check` starts nothing. The early start now completes before the CLI loads: a
 - 6.4 (2026-12-15, lead): the reviewer's second read passed; it found no path by which the stamp guess
   decides a result, and the stop-after-handback bug is fixed with a test. The `relkit check` row has no
   budget in the delta; phase 7 publishes the measured medians beside the start and build rows.
+- 7.1 (2026-12-15, lead under the owner's delegation): the six D16 cases and the unchanged `relkit check`
+  run in `scripts/dev-loop-benchmark/start-build-measure.ts`, after the reload measurement of each size, in
+  every run of `benchmark-dev-loop.ts` (container and native), and the report's sizes carry them as
+  `startBuild`. The ad-hoc `changed-files.ts` and `unchanged-build.ts` are removed; their helpers live on in
+  `cached-run-measure.ts`, and the empty-cache check memory they measured is the benchmark's own memory
+  measurement. A start is timed from spawn to the first correct body and a build or check to exit 0 (wall
+  time, as D16 says); `--timings=json` gives the total and the stages down to depth 1 (deeper stages would
+  multiply the committed report's size). The cache is emptied by deleting `.relkit/cache`, which is what
+  `relkit cache clear` does, so the previous release measured beside the checkout (no `cache clear`, no
+  `--timings`) runs the same procedure; its unchanged build is then a full build. The container copy now
+  includes untracked files that Git does not ignore, so an uncommitted change is measured whole, except
+  untracked environment files, keys and credentials (`copiesUntracked`), which never enter the volume. A
+  start records whether its `cache.outcome` stage said `hit` (`startReused`), beside the build's "up to
+  date" and the check's cache hit; a checkout measurement is refused when a size has no start and build
+  times or one of the three unchanged cases missed the cache, so a regression that loses the cache cannot
+  pass as a full run within budget. The previous release is not refused on them (v1.3.1 has no cache). A
+  build or check that does not exit within five minutes is stopped with its process group, as a start is.
+- 7.2 (2026-12-15, lead under the owner's delegation): `start-unchanged` and `build-unchanged` are budget
+  rows of 1 s at every size; the 100-function rows block as the reload ones do, the others are reported.
+  Release readiness passes them to `--advisory` with `reload-p95`, because the delta says a start or build
+  miss never blocks a release, while the 15 percent regression rule on them (and on reload and memory)
+  fails it. `benchmark-dev-loop.ts --enforce` fails only on a blocking (100-function) miss whose metric its
+  new `--advisory` list does not name: the 500-function unchanged start is above 1 s by design (1.9, D16
+  answer), and the 10- and 500-function rows are reported everywhere else. performance.yml runs on a
+  macos-15 runner, outside the reference container, so it passes `--advisory
+start-unchanged,build-unchanged` and keeps failing on reload and memory as before; its job timeout is 90
+  minutes, above its steps' 20 and 45. The 15 percent check cannot trip on start or build against v1.3.1:
+  that release has no cache, so its "unchanged" start and build are full runs, slower than the checkout's
+  cached ones. It compares like with like from the next release on, which measures with the cache.
+- 7.3 (2026-12-15, lead under the owner's delegation): `scripts/dev-loop-benchmark/commerce-measure.ts` copies
+  the example's tracked files and its `.env.local` (the local services' addresses) to a temporary directory
+  that links its `node_modules`, migrates the copy's SQLite database once, then runs the cases three times on
+  the host and removes the copy, so a run that is stopped never leaves the example's files, `.relkit/build`,
+  cache or database changed. The changed files are three function modules that get a comment line, and a start
+  is correct when `GET /announcements` answers with its messages. That probe cannot tell an old server from a
+  new one, because a comment line changes no response. It is acceptable: each start is a new `relkit dev` on
+  its own free port, stopped with its process group before the next case, so the only server that can answer
+  is the one being timed, and the cache outcome (`startReused`) shows which starts reused work. The row is
+  `apps/docs/data/dev-loop-commerce.json`. Host run, measured in place before the copy (Apple M1 Pro, load 5
+  to 7), medians of three: start unchanged 1413 ms, three changed 2903 ms, empty cache 3999 ms; build
+  unchanged 282 ms (up to date), three changed 2592 ms, empty cache 2303 ms; `relkit check` unchanged 1144 ms
+  (a cache hit, but commerce has Better Auth and a database service, so the stale-gate worker of 6.1's known
+  limit starts on every check). Commerce has no budget row. One run on the copy gave the same figures (start
+  unchanged 1470 ms, build unchanged 271 ms, check unchanged 1137 ms).
+- 7.4 (2026-12-15, lead under the owner's delegation): written with the `relkit-docs` skill in this session
+  rather than the `docs-writer` agent, as in 3.7 and 4.11. The page shows a start and build table per host
+  (budgets beside the two unchanged columns) and a commerce section; each run's table gains the two
+  unchanged values.
+- 7.6 (2026-12-15, lead under the owner's delegation): `references/cli.md` is generated from the CLI page
+  (`apps/docs/data/derived-outputs.json`), so its sections "Time a command" and "Reuse the last check" were
+  added there and the reference regenerated, instead of editing the generated file. No other skill named a
+  start, build or check step this change makes wrong.
+- 7.7 (2026-12-15, lead under the owner's delegation): phase 1's `--timings` (in `@relkit/cli` and `relkit`)
+  had no changeset; `.changeset/stage-timings.md` adds it. The four existing changesets stay separate: each
+  is one finished changelog line, as `WRITING.md` asks. Phase 7 changes no package; `create-relkit`
+  changed only in a test.
+- 7.5 (2026-12-15, lead under the owner's delegation): fixed, from phase 4. `bun test tests/phase0.test.ts`
+  failed on "package exports resolve only through the public entry": 4.10 added the internal subpath
+  `relkit/runtime-hono/transports` to `packages/relkit/package.json` but not to the release contract, so
+  `scripts/pack-and-smoke-exports.ts` rejected the manifest. `scripts/release-package-leaves.ts` now lists
+  it. The release-readiness benchmark job builds the packages before its tests, because the start and build
+  test runs the built CLI on a 10-function app.
+- 7.1/7.2 measurement (2026-12-15, lead): `bun scripts/benchmark-dev-loop.ts --container --runs 3`, valid
+  (every limit read back, load before 3.6 to 4.9 on 10 CPUs, other work 1.5 to 1.9 CPUs), on the uncommitted
+  phase 7 tree over 77bbc641a. Medians: 10 functions reload p95 453 ms, start unchanged 635 ms, build
+  unchanged 267 ms; 100 functions reload p95 850 ms, check adds 196.4 MiB, start unchanged 887 ms, build
+  unchanged 327 ms, check unchanged 364 ms; 500 functions reload p95 2855 ms (published before this change:
+  2909 ms), check adds 109.7 MiB, start unchanged 1715 ms (reported, above 1 s by design), build unchanged
+  472 ms. Every judged row holds. Run 2 at 100 functions measured the check adding 336.0 MiB, an outlier
+  against 182.3 and 196.4 MiB; the median decides. The report is written to
+  `apps/docs/data/dev-loop-reference.json` for the page; task 8.3 measures again on the committed tree.
+- 7.1–7.7 traits (2026-12-15, lead under the owner's delegation): new helpers take parameter objects where
+  they had three positional values (`startBuildRow`, `startBuildViolations`). Kept, as phases 1 to 6
+  decided for these scripts: a doc comment on every function, named imports, plain array methods,
+  `undefined` lookups, wall-clock reads, and the existing positional fixture helpers
+  (`measurement(runs, host, subject)`, `size(...)`) the new cases extend.
+- 7 review fixes traits (2026-12-15, lead under the owner's delegation): the same kinds as above, rechecked on
+  every changed file. The `checkout` flag stays a second positional value on `runProblems`,
+  `measurementProblems` and `refusals`, which take one value otherwise and default it to a previous release.
+- 7.8 (2026-12-15, lead): the reviewer's second read passed. Kept: in release readiness a checkout whose
+  unchanged start, build or check misses the cache now fails the benchmark step; that goes beyond the
+  delta on purpose, because a miss there means the harness or the cache is broken, not that a budget is
+  close. Kept: an interrupted `commerce-measure.ts` leaves its temporary copy (with `.env.local`) in the
+  user's temp folder and may leave a detached `relkit dev`; it is a by-hand script.

@@ -62,3 +62,9 @@ package registered them with, and nothing else of the database service.
 
 - **WHEN** a hook the import implements declares `databases: ["database"]` and reads `customers`
 - **THEN** it reads the application's table, because a hook runs as application code
+
+#### Scenario: A hook writes an imported table
+
+- **WHEN** a hook the import implements calls `context.database.paymentsPayments.update(…)`
+- **THEN** type-checking reports that `update` does not exist, and the same call made untyped fails
+  with `RELKIT_SERVICE_IMPORT_WRITE_DENIED`, because only the import's own members write its tables

@@ -13,7 +13,9 @@ jobs:
   performance:
     name: Strict packed startup performance
     runs-on: macos-15
-    timeout-minutes: 30
+    # Above the sum of the steps: 20 for the packed starts, 45 for the benchmark, and the install
+    # and package build.
+    timeout-minutes: 90
     permissions:
       contents: read
     env:
@@ -40,10 +42,14 @@ jobs:
         run: >-
           bun x turbo run build --filter=./packages/* --filter=./integrations/*
           --filter=./integrations/packages/*
+      # Reload, check memory, and start and build with nothing changed, three files changed and
+      # an empty cache, per size. A missed 100-function reload or memory budget fails the step;
+      # the start and build budgets are judged only in the reference container, so here they are
+      # reported.
       - name: Measure the development loop and enforce its budgets
-        timeout-minutes: 30
+        timeout-minutes: 45
         run: >-
-          bun scripts/benchmark-dev-loop.ts --enforce
+          bun scripts/benchmark-dev-loop.ts --enforce --advisory start-unchanged,build-unchanged
           --output "$RUNNER_TEMP/relkit-create-certification-dev-loop/report.json"
       - name: Preserve original performance reports
         if: always()

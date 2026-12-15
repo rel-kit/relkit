@@ -1,13 +1,21 @@
 /**
  * Renders the benchmarks page's tables from the two measurements in the reference container: the
- * reference machine's, which decides, and the GitHub runner's. Verdicts are computed from the raw
- * runs and the current budgets; a report that is not a valid container measurement is not shown.
+ * reference machine's, which decides, and the GitHub runner's, each with its reload and memory
+ * table and its start and build table; then the commerce example's start and build row. Verdicts
+ * are computed from the raw runs and the current budgets; a report that is not a valid container
+ * measurement is not shown.
  */
 import { refusals } from "../check-dev-loop-budgets.js";
 import { addedBytes, DEV_LOOP_BUDGETS } from "../dev-loop-benchmark/budgets.js";
-import type { SizeMeasurement } from "../dev-loop-benchmark/benchmark.types.js";
+import type {
+  CommerceReport,
+  SizeMeasurement,
+  StartBuildCase,
+  StartBuildMeasurement,
+} from "../dev-loop-benchmark/benchmark.types.js";
 import type { ContainerReport } from "../dev-loop-benchmark/container.types.js";
 import { medianSizes } from "../dev-loop-benchmark/measurement.js";
+import { CHANGED_FILES, START_BUILD_CASES } from "../dev-loop-benchmark/start-build-cases.js";
 import { readDevLoopReports, type DevLoopReports } from "./criteria-inputs.js";
 
 const MIB = 1_048_576;
@@ -34,16 +42,126 @@ function sizeRow(size: SizeMeasurement): string {
   return `| ${size.functions} | ${milliseconds(size.reload.p95Ms)} | ${reload} | ${mib(size.check.peakBytes)} | ${mib(size.tsc.peakBytes)} | ${size.memoryRatio.toFixed(2)}× | ${mib(added, 1)} | ${memory} |`;
 }
 
+/** Heading of each case's column. */
+const START_BUILD_HEADINGS: Readonly<Record<StartBuildCase, string>> = {
+  startUnchanged: "Start, nothing changed",
+  startChanged: `Start, ${CHANGED_FILES} files changed`,
+  startEmpty: "Start, empty cache",
+  buildUnchanged: "Build, nothing changed",
+  buildChanged: `Build, ${CHANGED_FILES} files changed`,
+  buildEmpty: "Build, empty cache",
+  checkUnchanged: "`relkit check`, nothing changed",
+};
+
+/** The judged cases, and the budget shown beside each. */
+const START_BUILD_BUDGETS: Partial<
+  Readonly<Record<StartBuildCase, "startUnchangedMs" | "buildUnchangedMs">>
+> = { startUnchanged: "startUnchangedMs", buildUnchanged: "buildUnchangedMs" };
+
+/** Columns of the start and build table, one per case in `START_BUILD_CASES` order. */
+const START_BUILD_COLUMNS = START_BUILD_CASES.map((name) => ({
+  name,
+  heading: START_BUILD_HEADINGS[name],
+  budget: START_BUILD_BUDGETS[name],
+}));
+
+/**
+ * Renders the start and build table's header.
+ * @param first - Heading of the first column.
+ * @param budgets - Whether the budget columns are shown.
+ * @returns Header and separator lines.
+ */
+function startBuildHeader(first: string, budgets: boolean): string {
+  const headings = [
+    first,
+    ...START_BUILD_COLUMNS.flatMap(({ heading, budget }) =>
+      budgets && budget !== undefined ? [heading, "Budget"] : [heading],
+    ),
+  ];
+  return `| ${headings.join(" | ")} |\n| ${headings.map(() => "---").join(" | ")} |`;
+}
+
+/**
+ * Renders one row of start and build times.
+ * @param row - First cell, median times, and the size whose budgets apply (undefined for a row
+ *   without budgets).
+ * @returns One table row.
+ */
+function startBuildRow(row: {
+  readonly first: string;
+  readonly measured: StartBuildMeasurement;
+  readonly functions: number | undefined;
+}): string {
+  const { first, measured, functions } = row;
+  const budget = DEV_LOOP_BUDGETS.find((entry) => entry.functions === functions);
+  const cells = START_BUILD_COLUMNS.flatMap(({ name, budget: limit }) => {
+    const wallMs = measured.cases[name].wallMs;
+    if (functions === undefined || limit === undefined) return [milliseconds(wallMs)];
+    const value = budget?.[limit];
+    return [
+      milliseconds(wallMs),
+      value === undefined ? "—" : `under ${value} ms: ${verdict(wallMs < value)}`,
+    ];
+  });
+  return `| ${[first, ...cells].join(" | ")} |`;
+}
+
+/**
+ * Renders a host's start and build table.
+ * @param sizes - Median measurements.
+ * @returns Markdown; a sentence when the report has no start and build times.
+ */
+function startBuildTable(sizes: readonly SizeMeasurement[]): string {
+  const rows = sizes
+    .filter(
+      (size): size is SizeMeasurement & { readonly startBuild: StartBuildMeasurement } =>
+        size.startBuild !== undefined,
+    )
+    .map((size) =>
+      startBuildRow({
+        first: String(size.functions),
+        measured: size.startBuild,
+        functions: size.functions,
+      }),
+    );
+  if (rows.length === 0) return "Start and build times: not in this report.";
+  return `Start and build, the median of the same runs:
+
+${startBuildHeader("Functions", true)}
+${rows.join("\n")}`;
+}
+
+/**
+ * Renders the commerce example's section.
+ * @param report - The commerce row, if measured.
+ * @returns Markdown.
+ */
+function commerceSection(report: CommerceReport | undefined): string {
+  const title = "## Commerce example";
+  if (report === undefined)
+    return `${title}\n\nNo data. Measured by \`bun scripts/dev-loop-benchmark/commerce-measure.ts\`.`;
+  const { host } = report;
+  const commit = report.commit === undefined ? "" : ` at commit \`${report.commit.slice(0, 12)}\``;
+  return `${title}
+
+Measured ${report.createdAt.slice(0, 10)}${commit} on ${host.cpu ?? "unknown CPU"} (${host.cpus} cores, ${mib(host.memoryBytes)}), ${host.platform} ${host.os} ${host.arch}, outside the container, with the example's local defaults. The median of ${report.runs.length} runs:
+
+${startBuildHeader("App", false)}
+${startBuildRow({ first: "commerce", measured: report.median, functions: undefined })}`;
+}
+
 /**
  * Renders every run of a measurement.
  * @param report - Valid container report.
  * @returns One table row per run and size.
  */
 function runRows(report: ContainerReport): string[] {
+  const unchanged = (size: SizeMeasurement, name: StartBuildCase): string =>
+    size.startBuild === undefined ? "—" : milliseconds(size.startBuild.cases[name].wallMs);
   return report.runs.flatMap((run) =>
     run.sizes.map(
       (size) =>
-        `| ${run.run} | ${size.functions} | ${milliseconds(size.reload.p95Ms)} | ${mib(addedBytes(size), 1)} | ${run.activity.otherCpus.toFixed(2)} of ${run.activity.machineCpus} CPUs |`,
+        `| ${run.run} | ${size.functions} | ${milliseconds(size.reload.p95Ms)} | ${mib(addedBytes(size), 1)} | ${run.activity.otherCpus.toFixed(2)} of ${run.activity.machineCpus} CPUs | ${unchanged(size, "startUnchanged")} | ${unchanged(size, "buildUnchanged")} |`,
     ),
   );
 }
@@ -76,10 +194,12 @@ The median of ${report.runs.length} runs:
 | --- | --- | --- | --- | --- | --- | --- | --- |
 ${medianSizes(report.runs).map(sizeRow).join("\n")}
 
+${startBuildTable(medianSizes(report.runs))}
+
 Each run:
 
-| Run | Functions | Reload p95 | Added memory | Other work on the host |
-| --- | --- | --- | --- | --- |
+| Run | Functions | Reload p95 | Added memory | Other work on the host | Start, nothing changed | Build, nothing changed |
+| --- | --- | --- | --- | --- | --- | --- |
 ${runRows(report).join("\n")}`;
 }
 
@@ -93,11 +213,13 @@ export function devLoopBenchmarksFor(reports: DevLoopReports): string {
     reports.runnerSource === "ci"
       ? "the release-readiness benchmark report"
       : "data/dev-loop-runner.json";
-  return `{/* Generated by apps/docs/scripts/generate.ts from data/dev-loop-reference.json and ${runnerOrigin}. Do not edit. */}
+  return `{/* Generated by apps/docs/scripts/generate.ts from data/dev-loop-reference.json, ${runnerOrigin} and data/dev-loop-commerce.json. Do not edit. */}
 
 ${section("Reference machine", reports.reference, "the release step `Reference measurement` of RELEASE_CHECKLIST.md")}
 
 ${section("GitHub runner", reports.runner, "the job `Benchmark the development loop` of release-readiness.yml")}
+
+${commerceSection(reports.commerce)}
 `;
 }
 
