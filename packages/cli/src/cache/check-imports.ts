@@ -40,6 +40,9 @@ const SCRIPT = /\.(?:[cm]?[jt]sx?)$/u;
 /** Module specifiers: static and dynamic imports, re-exports and `require`. */
 const SPECIFIER = /(?:from\s*|import\s*\(\s*|import\s+|require\s*\(\s*)["']([^"'\n]+)["']/gu;
 
+/** Triple-slash references to files, which the compiler reads as it reads imports. */
+const REFERENCE = /^\s*\/\/\/\s*<reference\s+path\s*=\s*["']([^"'\n]+)["']/gmu;
+
 /** Environment access no `process.env` view sees. */
 const UNSEEN_ENVIRONMENT = /\bBun\.env\b|\bimport\.meta\.env\b/u;
 
@@ -98,6 +101,17 @@ export function dependentModules(request: {
 }
 
 /**
+ * Lists every file a set of modules reaches through relative, alias and `#imports` specifiers
+ * and `/// <reference path>` lines, transitively, outside `node_modules`.
+ * @param projectRoot - Absolute project root, whose `tsconfig` aliases apply.
+ * @param starts - Absolute paths of the modules to start from.
+ * @returns The modules and every file they reach, as absolute paths.
+ */
+export function importClosure(projectRoot: string, starts: readonly string[]): ReadonlySet<string> {
+  return importWalker(projectRoot).closure(starts);
+}
+
+/**
  * Builds the import walk of one project: a reader that keeps each file's text and the closure
  * of a set of modules over relative, `paths` and `package.json#imports` specifiers.
  * @param projectRoot - Absolute project root.
@@ -122,6 +136,8 @@ function importWalker(projectRoot: string) {
       for (const match of text(file).matchAll(SPECIFIER))
         for (const target of Option.toArray(resolveSpecifier(file, match[1] ?? "", aliases)))
           if (!target.split(sep).includes("node_modules")) pending.push(target);
+      for (const match of text(file).matchAll(REFERENCE))
+        pending.push(resolve(dirname(file), match[1] ?? ""));
     }
     return seen;
   };

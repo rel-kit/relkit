@@ -3,7 +3,8 @@
  * the current sources is restored and completed as a fresh one would be, so no module is
  * evaluated. Otherwise the check runs as it does without a cache, its environment reads and
  * extra file writes are recorded, and a check that found no error is stored under the key
- * computed before it ran. The type-check is never cached here: it runs on a hit as on a miss.
+ * computed before it ran. The type-check is not stored here: both paths pass the key on, and the
+ * type-check's own verdict is kept under a digest that starts from it (`check-typecheck.ts`).
  */
 import { Effect, Option } from "effect";
 import { observeCli } from "../cli-runtime.js";
@@ -14,6 +15,7 @@ import type { CheckCacheRequest } from "../cache/check-cache.js";
 import { recordingCompiler, restoreCheckEffect } from "../cache/check-cache-writes.js";
 import { CheckEnvironmentReads } from "../cache/check-environment.js";
 import type { CacheOutcome, CheckLookup } from "../cache/check-cache.types.js";
+import type { TypecheckKey } from "../cache/typecheck-cache.types.js";
 import { completeCheck } from "./check-completion.js";
 import type { CheckOptions, CheckStage, PreparedCheck } from "./check.types.js";
 import type { CheckResult } from "./check-result.types.js";
@@ -47,10 +49,22 @@ export function cachedCheckEffect<E, R>(request: {
     yield* recordLookupSpans(lookup);
     if (Option.isSome(lookup.check)) {
       const prepared = yield* restoreCheckEffect(projectRoot, lookup.check.value);
-      return yield* completeCheck({ ...prepared, cache: lookup.outcome }, options);
+      return yield* completeCheck(
+        { ...prepared, cache: lookup.outcome },
+        { ...options, typecheckKey: typecheckKeyOf(lookup) },
+      );
     }
     return yield* freshCheck({ ...request, target, lookup });
   });
+}
+
+/**
+ * The part of a lookup's key the type-check digest starts from (design D10).
+ * @param lookup - The lookup.
+ * @returns Build identity and the input digest without the identity record.
+ */
+function typecheckKeyOf(lookup: CheckLookup): TypecheckKey {
+  return { identity: lookup.key.identity, sources: lookup.key.sources };
 }
 
 /**
@@ -115,6 +129,7 @@ function freshCheck<E, R>(request: {
     const result = yield* request
       .run({
         ...options,
+        typecheckKey: typecheckKeyOf(lookup),
         ...withOutcome(options.stage, lookup.outcome),
         onPrepared: (check) => {
           maybePrepared = Option.some(check);

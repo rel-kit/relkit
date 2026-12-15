@@ -82,6 +82,9 @@ above it. Standard output stays the same. Filing a bug about speed? Attach the J
 server is ready: [Time a slow start](/docs/operate/local-development#timings). Other commands, such
 as `start`, reject the option.
 
+`relkit build` adds `compare with the last build` and `record the build`:
+[Skip an unchanged build](#up-to-date-build).
+
 ## Reuse the last check [#cache]
 
 `check`, `build` and `dev` keep the last passing check in `.relkit/cache`. Nothing changed? The next
@@ -97,7 +100,7 @@ cache  hit, 212 files unchanged
 ```
 
 On a hit: no module runs, and a generated file that differs or is gone is written back. The
-type-check still runs every time.
+type-check has its own record: [Reuse the type-check](#typecheck-cache).
 
 | Use                          | Does                                                                |
 | ---------------------------- | ------------------------------------------------------------------- |
@@ -112,12 +115,12 @@ The next run checks from the start when one of these changes:
 | Project     | `package.json`, the `tsconfig.json` `extends` chain, `jsconfig.json`, `bunfig.toml`, the nearest lockfile.                            |
 | State       | `.relkit/state/identities.json`.                                                                                                      |
 | RelKit      | `@relkit/cli` and `relkit`: version and build. The runtime and its version. The check mode.                                           |
-| Location    | The project's absolute path. A moved project checks from the start.                                                                   |
 | Linked deps | A package linked from outside the package store, such as `link:` or a workspace link: its file names, sizes and modified times.       |
 | Environment | The value of a variable read while `relkit.config.ts` loads, or named in `environmentAllowlist`. Every variable if it uses `Bun.env`. |
 
 - No secret goes in the cache: only variable names and one SHA-256 digest of their values.
-- Files are compared by hash. Touching a file keeps the hit.
+- Files are compared by hash. Touching a file keeps the hit. A moved or renamed project keeps it
+  too: paths are stored relative to the root.
 - A check that ends with an error stores nothing. A damaged entry is a miss and is removed. The
   cache never makes a command fail.
 - `--json` output is the same. In `dev`, the hit is an `info` log line, scope `cache`.
@@ -127,6 +130,65 @@ The next run checks from the start when one of these changes:
   it is an input above. Changed one and got a stale hit? Run with `--no-cache`.
 - `--timings` adds `look up the cache`, `cache: hit` or `cache: miss`,
   `store the result in the cache` and `linked packages: N, stamped`.
+
+## Reuse the type-check [#typecheck-cache]
+
+`check` and `build` remember a passing type-check. Nothing it reads changed? The next run starts no
+compiler.
+
+| Input     | What counts                                                                                                                                                               |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Code      | Every `.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx`, `.mjs`, `.cjs` and `.json` file under the project root. Not in `node_modules`, `.git`, `.relkit` or the build output. |
+| Outside   | A file outside the root that one of those imports or names in `/// <reference path>`.                                                                                     |
+| Check     | The check inputs above.                                                                                                                                                   |
+| Generated | `.relkit/generated` as it is on disk, without `diagnostics.json`.                                                                                                         |
+
+When the compiler runs, `tsc` or `tsgo` gets
+`--incremental --tsBuildInfoFile .relkit/cache/typecheck/<mode>.tsbuildinfo`. Mode: `development`,
+`production` or `test`.
+
+- Always runs when a tsconfig in effect reaches outside the project root: `extends`, or `include`,
+  `files`, `references`, `paths`, `rootDirs`, `typeRoots` or `baseUrl` naming a path outside. Also
+  when a symlinked directory sits under the root.
+- A type-check with an error is never remembered.
+- `check` writes the generated files after its type-check. When they changed, the next `check`
+  type-checks again, against the new files, and remembers that one.
+- Your tsconfig sets `incremental` or `composite`? No flags added; yours apply.
+- `--no-cache` deletes the state file and runs the compiler.
+
+## Skip an unchanged build [#up-to-date-build]
+
+`build` records each good build in `.relkit/cache/build.json`. Nothing changed? The next build stops
+at once.
+
+```sh title="Terminal — application root"
+bun run build
+bun run build
+```
+
+```txt title="Second run"
+Build is up to date
+```
+
+No check, no type-check, no bundle. `.relkit/build` stays byte for byte. The recorded build's
+warnings print above that line.
+
+| Since the last build                               | Build                         |
+| -------------------------------------------------- | ----------------------------- |
+| A check input changed (table above)                | Runs                          |
+| A type-check input changed                         | Runs                          |
+| A file in `.relkit/build` edited, added or removed | Runs and restores it          |
+| The runtime or the build directory changed         | Runs                          |
+| A file under `public/` changed                     | Runs and copies it            |
+| `--no-cache`                                       | Runs everything, records anew |
+
+- Type error: the new build is dropped. `.relkit/build` keeps the last build; the command exits
+  non-zero. A stopped build leaves no stage directory.
+- After the check, the type-check and the bundler run at the same time. The check has written
+  `.relkit/generated` by then, so after a type error it holds this run's files, with the errors in
+  `diagnostics.json`.
+- The build's check has its own mode. A `dev` or development `check` result is never reused for it.
+- Not recorded, so always runs: a build from code given a `config` value or `typecheck: false`.
 
 ## Commands by artifact type [#commands-by-artifact-type]
 

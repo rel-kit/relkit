@@ -102,7 +102,7 @@ function fileHash(projectRoot: string, file: string) {
  * @param file - Absolute `tsconfig` path.
  * @returns Every file of the chain that exists; package entries are covered by the lockfile.
  */
-function tsconfigChain(file: string): readonly string[] {
+export function tsconfigChain(file: string): readonly string[] {
   const chain: string[] = [];
   let pending = [file];
   while (pending.length > 0) {

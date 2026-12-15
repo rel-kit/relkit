@@ -91,7 +91,7 @@ async function measureSize(functions: number, appsRoot: string): Promise<SizeMea
  */
 function printSize(size: SizeMeasurement, prefix = ""): void {
   console.log(
-    `${prefix}${size.functions} functions: reload p95 ${size.reload.p95Ms.toFixed(1)} ms (median ${size.reload.medianMs.toFixed(1)} ms, first start ${size.reload.firstStartMs.toFixed(0)} ms); ` +
+    `${prefix}${size.functions} functions: reload p95 ${size.reload.p95Ms.toFixed(1)} ms (median ${size.reload.medianMs.toFixed(1)} ms, first start ${size.reload.firstStartMs.toFixed(0)} ms${size.reload.settledAfterReadyMs === undefined ? "" : `, settled ${size.reload.settledAfterReadyMs.toFixed(0)} ms after it`}); ` +
       `check ${mebibytes(size.check.peakBytes)} vs tsc ${mebibytes(size.tsc.peakBytes)} (adds ${mebibytes(addedBytes(size))}, ${size.memoryRatio.toFixed(2)}×)`,
   );
 }

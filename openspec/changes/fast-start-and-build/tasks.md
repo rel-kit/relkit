@@ -79,14 +79,14 @@
 
 ## 5. Build and type-check
 
-- [ ] 5.1 Pass the incremental flags and a state file in `.relkit/cache/typecheck` to the project's compiler in `relkit check` and `relkit build` (`compiler/typescript-compiler.ts`), for the compilers task 1.9 allowed, and nothing when the project's `tsconfig` already sets `incremental` or `composite`. Verify with tests: the arguments for each case; a type error is reported with the same code, file, position and message as without the state; the evaluator has exited before the compiler starts.
-- [ ] 5.2 Compute the type-check digest of D10 and skip a type-check that passed under an equal digest; never skip when a `tsconfig` in effect names a path outside the project root. Verify with tests: an unchanged project starts no compiler; changing a test file that no descriptor imports runs it; a `tsconfig` with an `include` outside the root always runs it.
-- [ ] 5.3 Record each successful build in `.relkit/cache/build.json` (the two digests and a hash of every output file) and stop with "Build is up to date" when both digests match and every file under `.relkit/build` matches (D11). Verify with tests: the second build runs no check, compiler or bundler and leaves the output byte-identical; a hand-edited output file makes the build run and restores it; `--no-cache` runs everything.
-- [ ] 5.4 Run the type-check and the bundler together after the check when a build has to run, if task 1.9 allowed it; discard the stage when the type-check fails (`commands/build.ts`, `build-stage.ts`). Verify with tests: both are in flight together; a type error with a successful bundle exits non-zero and `.relkit/build` is the previous build; an interruption leaves no stage directory.
-- [ ] 5.5 Use the whole-result cache in the build's production check, with its own mode in the key (task 3.6 removed the per-file level). Verify with tests: a development result is not used as the production check.
-- [ ] 5.6 Run `relkit dev`'s parallel type-check pass at a lower scheduling priority (`os.setPriority` on the compiler process, through the process service) and start its check of a save only after the reload of that save is served or has failed (`dev-reload/typecheck-watch.ts`), so a reload no longer waits on CPU beside the compiler (task 1.9, from task 1.8). Verify with a test that the compiler starts after the swap of a save, a test that a type error is still reported, and the reload profile of task 1.8 at 500 functions with the pass on: its p95 is no more than 15 percent above the same run with the pass off, recorded in `evidence/profile.md`.
-- [ ] 5.7 Document the up-to-date build and what makes a build run, with the `docs-writer` agent. Verify `bun run test:docs`.
-- [ ] 5.8 The `effect-reviewer` agent passed the diff of this phase; its findings are fixed and it has read the new diff.
+- [x] 5.1 Pass the incremental flags and a state file in `.relkit/cache/typecheck` to the project's compiler in `relkit check` and `relkit build` (`compiler/typescript-compiler.ts`), for the compilers task 1.9 allowed, and nothing when the project's `tsconfig` already sets `incremental` or `composite`. Verify with tests: the arguments for each case; a type error is reported with the same code, file, position and message as without the state; the evaluator has exited before the compiler starts.
+- [x] 5.2 Compute the type-check digest of D10 and skip a type-check that passed under an equal digest; never skip when a `tsconfig` in effect names a path outside the project root. Verify with tests: an unchanged project starts no compiler; changing a test file that no descriptor imports runs it; a `tsconfig` with an `include` outside the root always runs it.
+- [x] 5.3 Record each successful build in `.relkit/cache/build.json` (the two digests and a hash of every output file) and stop with "Build is up to date" when both digests match and every file under `.relkit/build` matches (D11). Verify with tests: the second build runs no check, compiler or bundler and leaves the output byte-identical; a hand-edited output file makes the build run and restores it; `--no-cache` runs everything.
+- [x] 5.4 Run the type-check and the bundler together after the check when a build has to run, if task 1.9 allowed it; discard the stage when the type-check fails (`commands/build.ts`, `build-stage.ts`). Verify with tests: both are in flight together; a type error with a successful bundle exits non-zero and `.relkit/build` is the previous build; an interruption leaves no stage directory.
+- [x] 5.5 Use the whole-result cache in the build's production check, with its own mode in the key (task 3.6 removed the per-file level). Verify with tests: a development result is not used as the production check.
+- [x] 5.6 Run `relkit dev`'s parallel type-check pass at a lower scheduling priority (`os.setPriority` on the compiler process, through the process service) and start its check of a save only after the reload of that save is served or has failed (`dev-reload/typecheck-watch.ts`), so a reload no longer waits on CPU beside the compiler (task 1.9, from task 1.8). Verify with a test that the compiler starts after the swap of a save, a test that a type error is still reported, and the reload profile of task 1.8 at 500 functions with the pass on: its p95 is no more than 15 percent above the same run with the pass off, recorded in `evidence/profile.md`.
+- [x] 5.7 Document the up-to-date build and what makes a build run, with the `docs-writer` agent. Verify `bun run test:docs`.
+- [x] 5.8 The `effect-reviewer` agent passed the diff of this phase; its findings are fixed and it has read the new diff.
 
 ## 6. Check command
 
@@ -474,7 +474,7 @@ Each entry names its task and date.
 - 4.12 (2026-12-15, lead under the owner's delegation): fixed. `bin.ts` starts the warm server
   process only when the parser would run `dev`: only the root's shared `--json` may come before a
   command that runs (`cli-root-flags.ts` is shared with the command tree), so `relkit --project-root
-  dev check` starts nothing. The early start now completes before the CLI loads: an import of the
+dev check` starts nothing. The early start now completes before the CLI loads: an import of the
   module racing the command's own import saw it half-initialized ("Cannot access 'PRELOAD' before
   initialization"), because its runtime import waits for the runtime adapter.
 - 4.12, D6 (2026-12-15, lead under the owner's delegation): a seeded worker hashes a file again only
@@ -492,3 +492,89 @@ Each entry names its task and date.
   does not stamp files under `.relkit`, so an application module that imported a generated runtime file the
   check rewrites would keep the old copy there; no application imports such a file today, and the
   candidate path is unaffected.
+- 5.1 (2026-12-15, lead under the owner's delegation): the state file is named by the check mode
+  (`development`, `production`, `test`; dev's watch keeps `dev`), so a production build never reads a
+  development state. The programmatic API with `cache: "off"` passes no flags; `--no-cache` removes the state
+  file before the compiler runs. `runProjectCompilerEffect` now kills the compiler when its fiber is
+  interrupted, so an interrupted build leaves no compiler behind.
+- 5.2 (2026-12-15, lead under the owner's delegation): the digest uses the check key's `sources` (its inputs
+  without `.relkit/state/identities.json`), because the first check writes that file and would otherwise
+  change the digest it just stored. Generated files the check publishes (the artifacts and
+  `tsconfig.check.json`) are covered by a digest of the published outputs instead of the file walk, since they
+  are written after the compiler starts; dot entries in `.relkit/generated` (dev's stage directories) are
+  left out. Known limit, older than this change: a program that statically imports a published artifact
+  sees the previous check's copy; only dynamic imports, in examples, were found. A symlinked directory under
+  the root means no digest, so the compiler always runs there. Verdicts and records are read and written
+  through new `CliCache` operations (`readRecord`, `writeRecord`, `removeRecord`) so their atomic writes get
+  the CLI's cleanup service.
+- 5.3 (2026-12-15, lead under the owner's delegation): the build record is stored only when the production
+  cache entry's identity equals the identity the type-check ran under, and only for a plain build (cache on,
+  no replaced check, no configuration value, type-check on, no bundle input inventory). The unchanged build
+  measured 263 ms at 10 functions and 323 ms at 100 (medians of five, reference container;
+  `evidence/profile.md`), under the one-second budget.
+- 5.4 (2026-12-15, lead under the owner's delegation): the build asks the check for a deferred type-check
+  (`typecheck: "deferred"`), runs it beside filling the stage with `Effect.all(..., { concurrency: 2 })` and
+  activates only on success. When the type-check fails, `.relkit/generated` has already been published by the
+  check and is republished with the type diagnostics; only `.relkit/build` keeps the previous build. Before,
+  a type error stopped the build before the bundler; now the bundler's work is discarded.
+- 5.5 (2026-12-15, lead under the owner's delegation): no new code; the build already passes the cache with
+  mode `production`, which is part of the key. A test pins that a `dev --prepare` result is not reused.
+- 5.6 (2026-12-15, lead under the owner's delegation): the lower priority already exists
+  (`os.setPriority(pid, 10)` in `typecheck-watch.ts` since #175); the process service has no priority
+  operation and adding one would widen the public runtime API, so it stays a direct call. "Start its check of
+  a save after the reload" is a gate (`dev-reload/typecheck-gate.ts`): the watch worker holds it when a save
+  is admitted and releases it when the activation ends, success or failure (`Effect.ensuring`); while held,
+  the `tsc --watch` process group is stopped with `SIGSTOP` and resumed with `SIGCONT` (no-op on Windows), so
+  its own file watching sees the save and checks it after the reload. A checker started while held starts
+  paused, and the stop sends `SIGCONT` before `SIGTERM`.
+- 4.2 review, D9 (2026-12-15, lead under the owner's delegation): the first save after `Ready` waited
+  for the check worker started after readiness and then ran a cold first check (worker load, configuration,
+  evaluator child, cold normalisation): about 1.4 to 1.75 s at 100 functions against about 600 ms warm, even
+  6 s after `Ready`. The worker now checks once as soon as it is started (`Dev.checkOnce` with the seed, a
+  `dev-warm` generation, `dev.compiler.warm`), so its evaluator child and normalisation are warm before the
+  first save; that check does not replace the files the next save must reimport. A save that arrives before
+  then queues behind it on the same permit, the shortest correct path, since the worker cannot serve it
+  sooner. An early save is still slower than a warm one (1571 ms 150 ms after `Ready` at 100 functions), so
+  the session emits "settled" when the worker's first check and the type-check's first pass have ended: a
+  `settled` line under `--timings`, `{"settled":{afterReady,worker,typecheck}}` under `--timings=json` and a
+  debug `dev.session.settled` event. The reload benchmark measures a warm session: it waits for that line
+  before its saves (releases without it are measured from readiness). Documented on the benchmark page and
+  in local development. At 100 functions settle took 1531, 1555 and 1593 ms after `Ready`, at 500 4781 ms
+  (host).
+- 5.1 review (2026-12-15, lead under the owner's delegation): killing the launcher left TypeScript 7's
+  native compiler running. The compiler is spawned in its own process group and stopped through
+  `stopProcessTree` (`SIGCONT`, `SIGTERM` to the group, `SIGKILL` after the grace), the helper the watch
+  stop now shares.
+- 5.2 review (2026-12-15, lead under the owner's delegation), replacing the published-outputs digest:
+  `.relkit/generated` (the configured directory, resolved against the root) is hashed as it is on disk,
+  without its dot entries, `tsconfig.check.json` and `diagnostics.json`, because the compiler type-checks
+  against the files on disk. `relkit check` publishes after its type-check, so a check whose artifacts
+  changed stores no verdict and the next one stores it; this also closes the static-import limit noted in
+  5.2. The configured build directory and `.relkit-build-*` stage directories are skipped. Every hashed
+  script's relative and alias imports and `/// <reference path>` targets are followed with
+  `importClosure` (`check-imports.ts`); a target outside the root is hashed under its absolute path, so a
+  test or script that reaches outside cannot keep a stale verdict. The walks in `typecheck-digest.ts` and
+  `build-record.ts` use synchronous `node:fs`, the same exception as 2.11.
+- 5.3 review (2026-12-15, lead under the owner's delegation): `public/`, which the build copies, was not in
+  the record; every file under it is now hashed into `build.json` (`publicFiles`) and compared.
+- 5.4 review (2026-12-15, lead under the owner's delegation): the deferred build keeps publishing
+  `.relkit/generated` before its type-check. The compiler type-checks against those files, which come from
+  a check that passed, and writing only `diagnostics.json` until the type-check passes would type-check the
+  bundle against stale artifacts. On a type error `.relkit/generated` holds that run's files with the type
+  diagnostics; `.relkit/build` keeps the last build. Documented under "Skip an unchanged build".
+- 5.6 review (2026-12-15, lead under the owner's delegation): the gate's pause closure is detached when the
+  checker exits or the watch stops, and is not signalled once the checker has exited; a `process` `exit`
+  handler sends `SIGCONT` to a running checker. Known limit: when the CLI is killed with `SIGKILL` while a
+  save holds the gate, nothing resumes the stopped group from the CLI; the kernel sends `SIGHUP` and
+  `SIGCONT` to the orphaned stopped process group, which ends the checker.
+- 5.x memory (2026-12-15, lead under the owner's delegation): on this host the 100-function benchmark
+  flagged `relkit check` adding 287 MiB to plain `tsc` (590 against 303 MiB), over the 260 MiB budget; the
+  reference container measured 201 MiB before this phase. A cached check peaks at 187 MiB and the
+  incremental flags did not raise `tsc`'s own peak in a direct comparison; left for the phase 7 measurement.
+- 5.1–5.7 traits (2026-12-15, lead under the owner's delegation): `check_traits` findings fixed where they
+  applied (a pure walk predicate, `maybe` names for Option bindings in `build.ts`). Kept per AGENTS.md and
+  the surrounding RelKit code: named imports rather than namespaces, the doc comment on every function,
+  positional parameters matching the existing compiler and watch helpers, and the existing clock reads in `typecheck-watch.ts`, which this phase did not touch.
+- 5.8 (2026-12-15, lead): the reviewer's second read passed after one fix (a checker that exits before its
+  first pass now still ends the first pass, so `settled` always comes). Kept: the digest's import walk reads
+  every script under the root, large bundled files included; that costs time, never correctness.

@@ -23,12 +23,24 @@ import { defaultBuildRuntime } from "../runtime/index.js";
  * @returns Lazy successful build requiring filesystem/compiler/process authority;
  * typed adapter failures, defects and interruption remain visible to rollback.
  */
-export const stageBuildEffect = Effect.fn("Project.stageBuild")(
+export const stageBuildEffect = Effect.fn("Project.stageBuild")(function* (
+  input: BuildStageInputs,
+) {
+  const cohort = yield* fillStageEffect(input);
+  return yield* activateStage(input, cohort);
+});
+
+/**
+ * Fills a stage without publishing it, so a build can still discard it (design D11).
+ * @param input - Owned stage, accepted check and immutable build options.
+ * @returns The loaded cohort once every file of the stage is written.
+ */
+export const fillStageEffect = Effect.fn("Project.fillStage")(
   function* (input: BuildStageInputs) {
     const cohort = yield* loadBuildStageCohort(input);
     if (keepsGeneration(input, cohort)) {
       yield* stageKeptGeneration(input, cohort);
-      return yield* activateStage(input, cohort);
+      return cohort;
     }
     yield* writeBuildAssets(input, cohort);
     yield* writeBuildServer(input, cohort);
@@ -51,7 +63,7 @@ export const stageBuildEffect = Effect.fn("Project.stageBuild")(
         input.options.runtime ?? defaultBuildRuntime(),
       );
     yield* writeBuildMetadata(input, cohort);
-    return yield* activateStage(input, cohort);
+    return cohort;
   },
   (effect, _input: BuildStageInputs) => observeCli("build.stage", effect),
 );
@@ -62,7 +74,7 @@ export const stageBuildEffect = Effect.fn("Project.stageBuild")(
  * @param cohort - Loaded cohort.
  * @returns The build result.
  */
-const activateStage = Effect.fn("Project.activateStage")(function* (
+export const activateStage = Effect.fn("Project.activateStage")(function* (
   input: BuildStageInputs,
   cohort: BuildStageCohort,
 ) {

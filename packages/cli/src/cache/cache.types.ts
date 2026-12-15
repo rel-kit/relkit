@@ -40,6 +40,14 @@ export interface CacheStoreRequest extends CacheSlot {
   readonly check: CachedCheck;
 }
 
+/** Names one record kept in the cache directory. */
+export interface CacheRecordRequest {
+  /** Absolute project root. */
+  readonly projectRoot: string;
+  /** Path inside `.relkit/cache`, such as `build.json`. */
+  readonly file: string;
+}
+
 /** What one cache read can fail with; every caller treats both as a miss. */
 export type CacheReadError = CacheEntryDamaged | CacheEntryUnreadable;
 
@@ -72,6 +80,28 @@ export interface CacheCapabilities {
    * @returns Completion; a missing cache is not a failure.
    */
   readonly remove: (slot: CacheSlot) => Effect.Effect<void, CliAdapterError>;
+  /**
+   * Reads a record kept beside the check entries, such as a type-check verdict or `build.json`.
+   * @param request - Project root and the file's path inside the cache directory.
+   * @returns The text; none when absent; an unreadable file is a typed failure.
+   */
+  readonly readRecord: (
+    request: CacheRecordRequest,
+  ) => Effect.Effect<Option.Option<string>, CacheReadError>;
+  /**
+   * Writes such a record atomically.
+   * @param request - Project root, the file's path inside the cache directory and its text.
+   * @returns Completion once the file is in place.
+   */
+  readonly writeRecord: (
+    request: CacheRecordRequest & { readonly text: string },
+  ) => Effect.Effect<void, CliAdapterError>;
+  /**
+   * Removes such a record; a record that is already gone is not a failure.
+   * @param request - Project root and the file's path inside the cache directory.
+   * @returns Completion.
+   */
+  readonly removeRecord: (request: CacheRecordRequest) => Effect.Effect<void, CliAdapterError>;
   /**
    * Deletes `.relkit/cache` and nothing else.
    * @param projectRoot - Absolute project root.

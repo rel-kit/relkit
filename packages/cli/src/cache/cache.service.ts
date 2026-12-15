@@ -17,6 +17,7 @@ import type {
   CacheCapabilities,
   CacheEntry,
   CacheIndex,
+  CacheRecordRequest,
   CacheSlot,
   CacheStoreRequest,
 } from "./cache.types.js";
@@ -140,6 +141,22 @@ export class CliCache extends Context.Service<CliCache, CacheCapabilities>()("re
       yield* prune(directory, next);
     });
 
+    const readRecord = Effect.fn("CliCache.readRecord")((request: CacheRecordRequest) =>
+      readCacheText(files, { directory: cacheDirectory(request.projectRoot), file: request.file }),
+    );
+
+    const writeRecord = Effect.fn("CliCache.writeRecord")(
+      (request: CacheRecordRequest & { readonly text: string }) =>
+        writeAtomic(files, {
+          path: join(cacheDirectory(request.projectRoot), request.file),
+          text: request.text,
+        }),
+    );
+
+    const removeRecord = Effect.fn("CliCache.removeRecord")((request: CacheRecordRequest) =>
+      files.remove(join(cacheDirectory(request.projectRoot), request.file)),
+    );
+
     const clear = Effect.fn("CliCache.clear")((projectRoot: string) =>
       files.remove(cacheDirectory(projectRoot)),
     );
@@ -151,6 +168,13 @@ export class CliCache extends Context.Service<CliCache, CacheCapabilities>()("re
         observeCli("cache.store", store(request).pipe(Effect.provideService(CliCleanup, cleanup))),
       remove: (slot) =>
         observeCli("cache.remove", remove(slot).pipe(Effect.provideService(CliCleanup, cleanup))),
+      readRecord: (request) => observeCli("cache.readRecord", readRecord(request)),
+      writeRecord: (request) =>
+        observeCli(
+          "cache.writeRecord",
+          writeRecord(request).pipe(Effect.provideService(CliCleanup, cleanup)),
+        ),
+      removeRecord: (request) => observeCli("cache.removeRecord", removeRecord(request)),
       clear: (projectRoot) => observeCli("cache.clear", clear(projectRoot)),
     };
     return service;

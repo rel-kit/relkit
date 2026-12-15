@@ -144,7 +144,7 @@ function strings(value: unknown): readonly string[] {
  * @param path - Absolute path.
  * @returns The parsed value, or none when the file is absent or does not parse.
  */
-function readJson(path: string): Option.Option<unknown> {
+export function readJson(path: string): Option.Option<unknown> {
   if (!existsSync(path)) return Option.none();
   return parseJson(withoutComments(readFileSync(path, "utf8")));
 }

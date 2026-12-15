@@ -529,3 +529,56 @@ Same container and procedure after the phase 4 review fixes (task 4.12), host lo
 against 146 in the margin pass, so most of the rise is the host. Stages that the fixes touch, at
 100 functions: `initial check` 79 to 96 (`look up the cache` 52 to 55), `start the server process`
 91 to 84, `generate the server` 25 to 29, `wait for readiness` 137 to 147.
+
+## Unchanged `relkit build` (task 5.3)
+
+`bun scripts/dev-loop-benchmark/unchanged-build.ts --container --sizes 10,100 --runs 5` in the reference
+container (4 CPUs, load 1.75 at the end). Each size: one build fills the cache and `.relkit/build`, then five
+builds with nothing changed, each judged by its wall time from spawn to exit; every one printed
+`Build is up to date`. Budget: under 1000 ms.
+
+| App  | First build (ms) | Runs (ms)               | Median wall (ms) | Median `--timings` total (ms) | Largest stages of the last run                            |
+| ---- | ---------------: | ----------------------- | ---------------: | ----------------------------: | --------------------------------------------------------- |
+| f10  |             1930 | 274, 258, 253, 267, 263 |              263 |                           253 | `cli.load` 138, `cli.loadCommand` 70, `build.upToDate` 17 |
+| f100 |             2887 | 305, 323, 353, 331, 299 |              323 |                           310 | `cli.load` 137, `cli.loadCommand` 73, `build.upToDate` 32 |
+
+The comparison itself (key, type-check digest, hash of every output file) is 17 to 32 ms; the rest is
+loading the CLI.
+
+## Reload at 500 functions after task 5.6
+
+`bun scripts/benchmark-dev-loop.ts --sizes 500 --saves 10` on this host (Apple M1 Pro, load 4.3 and 5.6 at the
+start), once with the type-check pass on and once with `RELKIT_DEV_TYPECHECK=0`, one after the other, with
+the CLI built from this phase. With ten saves the p95 is the slowest save.
+
+| Type-check pass | Saves (ms)                                                 | Median |  p95 | p95 without the first save |
+| --------------- | ---------------------------------------------------------- | -----: | ---: | -------------------------: |
+| on              | 5225, 1897, 1878, 1838, 1833, 1794, 1862, 1839, 1927, 1884 |   1870 | 5225 |                       1927 |
+| off             | 5064, 1848, 1750, 1682, 1787, 1869, 1814, 1726, 1878, 1728 |   1800 | 5064 |                       1878 |
+
+- The pass now adds 3.2 percent to the p95 (5225 against 5064 ms), within the 15 percent of task 5.6;
+  without the first save, 2.6 percent (1927 against 1878 ms). Task 1.8 measured 4010 against 2036 ms.
+- The first save is about 5 s with the pass on or off: this benchmark saves right after readiness, and since
+  task 4.2 a save that arrives before the check worker is up waits for it. Task 1.8 waited 1.5 s after
+  readiness, so its first save did not include the worker's start.
+
+## First save and settled session after the phase 5 review
+
+What the first save waited for at 100 functions, without the warm-up check: the worker's load (about
+390 ms warm, 3 s cold), the configuration (about 160 ms), the evaluator's load (130 to 150 ms), the evaluator
+child (138 ms with the seed's 21 files, 555 to 700 ms without one, 212 files) and a cold normalisation
+(about 390 ms against 206 warm). A save 6 s after `Ready` still took 1.4 to 1.75 s against about 600 ms
+warm. With the warm-up check, a save 3 s after `Ready` took 739 ms and one 150 ms after it 1571 ms.
+
+`bun scripts/benchmark-dev-loop.ts --sizes <n>` on this host (Apple M1 Pro), type-check pass on, the CLI
+built from this review; the benchmark waits for the `settled` line before its saves.
+
+| Functions | Run | Reload p95 (ms) | Median (ms) | Settled after `Ready` (ms) |
+| --------: | --: | --------------: | ----------: | -------------------------: |
+|       100 |   1 |             583 |         531 |                       1531 |
+|       100 |   2 |             575 |         532 |                       1555 |
+|       100 |   3 |             577 |         542 |                       1593 |
+|       500 |   1 |            1844 |        1734 |                       4781 |
+
+The published phase 1 value at 500 functions is 2909 ms (reference container). The container run of this
+review needs the change committed: the container copies tracked files only.

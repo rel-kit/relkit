@@ -111,9 +111,11 @@ function formatCheckResult(result: CheckResult) {
  * Formats stable build diagnostics.
  * @param result - Complete build result.
  * @returns Lazy human output with the build's checked project source authority; a build that
- *   succeeded prints its warnings above the line that names the build directory.
+ *   succeeded prints its warnings above the line that names the build directory, or says that
+ *   the build is up to date when nothing changed since the last one.
  */
 function formatBuildResult(result: BuildResult) {
+  if (result.ok && result.upToDate === true) return withWarnings(result, "Build is up to date");
   if (result.ok) return withWarnings(result, `Built ${result.buildDirectory}`);
   return formatDiagnosticsEffect(result.diagnostics, { projectRoot: result.projectRoot }).pipe(
     Effect.map((text) => text || "Application build failed."),

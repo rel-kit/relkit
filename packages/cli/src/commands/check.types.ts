@@ -12,6 +12,8 @@ import type { CompilerRun } from "../compiler/typescript-compiler.js";
 import type { CliAdapterError } from "../cli-errors.js";
 import type { CacheOutcome, CheckCachePolicy } from "../cache/check-cache.types.js";
 import type { CachedSeed } from "../cache/cache.types.js";
+import type { TypecheckDigestRecord, TypecheckKey } from "../cache/typecheck-cache.types.js";
+import type { DeferredTypecheck } from "./check-deferred.types.js";
 
 /** Options for one deterministic project compilation; generation IDs isolate module imports. */
 export interface CheckOptions {
@@ -24,8 +26,22 @@ export interface CheckOptions {
   readonly networkAllowlist?: readonly string[];
   readonly signal?: AbortSignal;
   readonly mode?: "development" | "test" | "production";
-  /** False skips type-checking; `relkit dev` type-checks in a parallel watch process instead. */
-  readonly typecheck?: boolean;
+  /**
+   * False skips type-checking; `relkit dev` type-checks in a parallel watch process instead.
+   * `deferred` publishes the check without its type-check and hands the type-check to
+   * `onDeferredTypecheck`, so `relkit build` runs it beside the bundler (design D11).
+   */
+  readonly typecheck?: boolean | "deferred";
+  /**
+   * Receives the type-check of a `deferred` check.
+   * @param typecheck - Runs the type-check and publishes the check again with its diagnostics.
+   * @returns Completion once the type-check is kept.
+   */
+  readonly onDeferredTypecheck?: (typecheck: DeferredTypecheck) => Effect.Effect<void>;
+  /** The key of the check's cache lookup, which the type-check digest starts from (design D10). */
+  readonly typecheckKey?: TypecheckKey;
+  /** The build output, which the type-check digest leaves out (design D10). */
+  readonly buildDirectory?: string;
   /** Runs one stage of the check instead of all of it. */
   readonly stage?: CheckStage;
   /** How the check uses `.relkit/cache`; absent reads and stores nothing. */
@@ -67,10 +83,12 @@ export interface PendingCheck {
   readonly plan: CheckProbePlan;
   /** What the cache did for this check, for the stage that prints it. */
   readonly cache?: CacheOutcome;
+  /** The type-check digest the compiler runs under, for the stage that stores its verdict. */
+  readonly typecheck?: { readonly mode: string; readonly record: TypecheckDigestRecord };
 }
 
 /** A check whose sources are evaluated and whose type-check has not run. */
-export type PreparedCheck = Omit<PendingCheck, "plan">;
+export type PreparedCheck = Omit<PendingCheck, "plan" | "typecheck">;
 
 /** Part of a check that this process runs when the compiler runs between two processes. */
 export type CheckStage =

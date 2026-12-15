@@ -145,4 +145,9 @@ export interface DevOptions {
    * @returns Lazy session cache invalidation before the next compilation.
    */
   readonly sourceChangedEffect?: (files: readonly string[]) => Effect.Effect<void>;
+  /**
+   * Called once the activation of a save has been served or has failed.
+   * @returns Lazy completion; `relkit dev` resumes its type-check here.
+   */
+  readonly sourceSettledEffect?: () => Effect.Effect<void>;
 }

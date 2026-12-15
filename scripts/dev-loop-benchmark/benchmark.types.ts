@@ -26,6 +26,8 @@ export interface ReloadMeasurement {
   readonly maximumMs: number;
   /** Milliseconds from launching `relkit dev` to the first correct response. */
   readonly firstStartMs: number;
+  /** Milliseconds from readiness to the settled session, when the CLI reports it. */
+  readonly settledAfterReadyMs?: number;
 }
 
 /** Options for one reload measurement. */

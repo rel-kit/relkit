@@ -82,11 +82,21 @@ in milliseconds. Reloads print none. `check` and `build` take the same option:
 | `wait for readiness`                 | Until the backend is ready.                |
 | `provider ready (<category>.<name>)` | One provider entry, until it is ready.     |
 
+After `Ready`, the check worker checks once and the type-check runs its first pass. Then one more
+line prints. Saves from then on take the warm path; an earlier save waits for the worker.
+
+```txt title="stderr"
+settled  1531 ms after Ready (check worker 1048 ms, type-check 1531 ms)
+```
+
+With `--timings=json`: `{"settled":{"afterReady","worker","typecheck"}}`. The Inspector gets it as
+`dev.session.settled` at debug level.
+
 ## Good to know
 
 - Type errors never block a reload. They show in the terminal and as `dev.typecheck.failed` in the
-  Inspector. The watcher is `tsc --watch` (`tsgo` if installed). `RELKIT_DEV_TYPECHECK=0` turns it
-  off.
+  Inspector. The watcher is `tsc --watch` (`tsgo` if installed). A save pauses it until that reload
+  is served or fails. `RELKIT_DEV_TYPECHECK=0` turns it off.
 - `inspector.enabled` starts only a private, authenticated bridge on `127.0.0.1:0`. No UI. The
   [Inspector](/docs/operate/inspector) tool owns port 3210 and history. Stop it: the backend keeps
   serving.

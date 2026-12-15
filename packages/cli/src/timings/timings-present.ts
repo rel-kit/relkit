@@ -85,3 +85,38 @@ export function presentTimingsEffect(write: (line: string) => void): Effect.Effe
     yield* Effect.sync(() => presentTimings({ recorder, write }));
   });
 }
+
+/** How long after "Ready" a `relkit dev` session settled, in milliseconds. */
+export interface SessionSettled {
+  /** The later of the two below. */
+  readonly afterReady: number;
+  /** The check worker's start and first check. */
+  readonly worker: number;
+  /** The type-check's first pass. */
+  readonly typecheck: number;
+}
+
+/**
+ * Prints, after the start's report, when the session settled: one JSON document or one line.
+ * @param write - Standard error sink.
+ * @param settled - Milliseconds after "Ready".
+ * @returns Nothing; without a recorder it does nothing.
+ */
+export function presentSettledEffect(
+  write: (line: string) => void,
+  settled: SessionSettled,
+): Effect.Effect<void> {
+  return Effect.gen(function* () {
+    const recorder = yield* CliTimings;
+    if (recorder === undefined) return;
+
+    const { afterReady, worker, typecheck } = settled;
+    yield* Effect.sync(() =>
+      write(
+        recorder.format === "json"
+          ? `\n${JSON.stringify({ settled })}`
+          : `settled  ${afterReady} ms after Ready (check worker ${worker} ms, type-check ${typecheck} ms)`,
+      ),
+    );
+  });
+}

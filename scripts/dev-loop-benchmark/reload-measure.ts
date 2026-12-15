@@ -1,12 +1,16 @@
 /**
  * Measures save-to-serving latency against a running `relkit dev`. It starts the CLI from
  * this checkout in a generated application on a free port, waits for the edited route's
- * first correct response, then rewrites the handler `saves` times; each sample runs from
- * the file write to the first response that carries the new revision. The dev process
- * group is terminated and reaped before the measurement returns, also on failure.
+ * first correct response and for the session to settle, then rewrites the handler `saves`
+ * times; each sample runs from the file write to the first response that carries the new
+ * revision. The budget is for a warm session: a CLI that reports when its session settled
+ * (`--timings` prints `settled` once the check worker has checked once and the type-check's
+ * first pass ended) is waited for; an older release without that report is measured from
+ * readiness. The dev process group is terminated and reaped before the measurement returns,
+ * also on failure.
  */
-import { writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { functionSource } from "./app-generator.js";
 import type { BenchmarkApp, ReloadMeasurement, ReloadOptions } from "./benchmark.types.js";
 
@@ -24,18 +28,25 @@ export async function measureReloads(
   const port = await freePort();
   const url = `http://127.0.0.1:${port}${app.route}`;
   const startedAt = performance.now();
-  const child = Bun.spawn([process.execPath, options.cli, "dev"], {
-    cwd: app.root,
-    env: { ...process.env, PORT: String(port), NO_COLOR: "1", RELKIT_INSPECTOR_PORT: undefined },
-    stdin: "ignore",
-    stdout: "pipe",
-    stderr: "pipe",
-    detached: true,
-  });
+  const settles = existsSync(join(dirname(options.cli), "commands/dev-session-settle.js"));
+  const child = Bun.spawn(
+    [process.execPath, options.cli, "dev", ...(settles ? ["--timings=json"] : [])],
+    {
+      cwd: app.root,
+      env: { ...process.env, PORT: String(port), NO_COLOR: "1", RELKIT_INSPECTOR_PORT: undefined },
+      stdin: "ignore",
+      stdout: "pipe",
+      stderr: "pipe",
+      detached: true,
+    },
+  );
   const output = collect(child);
   try {
     await waitForBody(url, "f0 v0", options.startDeadlineMs, output);
     const firstStartMs = performance.now() - startedAt;
+    const settledAfterReadyMs = settles
+      ? await waitForSettled(output, options.startDeadlineMs)
+      : undefined;
     const samplesMs: number[] = [];
     for (let save = 1; save <= options.saves; save += 1) {
       await Bun.sleep(150);
@@ -46,7 +57,11 @@ export async function measureReloads(
       await waitForBody(url, `f0 ${revision}`, options.saveDeadlineMs, output);
       samplesMs.push(performance.now() - savedAt);
     }
-    return { ...summarize(samplesMs), firstStartMs };
+    return {
+      ...summarize(samplesMs),
+      firstStartMs,
+      ...(settledAfterReadyMs === undefined ? {} : { settledAfterReadyMs }),
+    };
   } finally {
     await stopGroup(child);
     writeFileSync(join(app.root, app.editedFile), functionSource(0, "v0"));
@@ -107,6 +122,25 @@ export async function waitForBody(
   throw new Error(
     `${url} did not serve "${expected}" within ${deadlineMs} ms.\n${output().slice(-4_000)}`,
   );
+}
+
+/**
+ * Waits for the `settled` document `relkit dev --timings=json` prints after readiness.
+ * @param output - Accumulated dev output.
+ * @param deadlineMs - Milliseconds before giving up.
+ * @returns Milliseconds from readiness to the settled session, as the CLI measured them.
+ */
+async function waitForSettled(output: () => string, deadlineMs: number): Promise<number> {
+  const deadline = performance.now() + deadlineMs;
+  while (performance.now() < deadline) {
+    const line = output()
+      .split("\n")
+      .find((candidate) => candidate.startsWith('{"settled"'));
+    if (line !== undefined)
+      return (JSON.parse(line) as { settled: { afterReady: number } }).settled.afterReady;
+    await Bun.sleep(10);
+  }
+  throw new Error(`relkit dev did not settle within ${deadlineMs} ms.\n${output().slice(-4_000)}`);
 }
 
 /**

@@ -31,6 +31,9 @@ export function createDevChecker(): DevChecker {
   let reimported: readonly string[] = [];
   // A cached start's seed, sent to the worker before its first check (design D6).
   let seed: DevCheckSeed | undefined;
+  // Whether the running worker has checked once: its first check loads the check code, starts
+  // the warm evaluator and imports the seeded modules, which a warm-up does ahead of the saves.
+  let warmed = false;
   const serial = Semaphore.makeUnsafe(1);
   const close = Effect.promise(async () => {
     const owned = worker;
@@ -46,6 +49,7 @@ export function createDevChecker(): DevChecker {
       cliTry("dev.compiler.spawn", () => startWorker(projectRoot)),
     );
     worker = started;
+    warmed = false;
     const pending = seed?.projectRoot === projectRoot ? seed : undefined;
     seed = undefined;
     if (pending !== undefined) {
@@ -55,37 +59,51 @@ export function createDevChecker(): DevChecker {
     }
     return started;
   });
-  const check = Effect.fn("Dev.check")(
-    function* (request: DevCheckRequest) {
-      const owned = yield* ready(request.projectRoot);
-      nextId += 1;
-      const id = nextId;
-      const timings = (yield* activeTimings) !== undefined;
-      const response = yield* cliPromise("dev.compiler.check", () =>
-        owned.request({ ...request, id, ...(timings ? { timings } : {}) }),
-      );
-      let spans: readonly ReportedSpan[] = [];
-      const result = yield* cliTry("dev.compiler.result", (): CheckResult => {
-        if (!Schema.is(devCheckResponseSchema)(response))
-          throw new TypeError("Development compiler returned an invalid response.");
-        if ("error" in response) throw new Error(response.error);
-        reimported = response.reimported ?? [];
-        spans = response.timings ?? [];
-        return response.result;
-      });
-      // The worker's spans nest under this check's span, measured from the same origin.
-      yield* recordReportedSpans(spans);
+  /** Runs one check in the worker; a warm-up keeps the last save's `reimported`. */
+  const request = Effect.fn("Dev.checkOnce")(function* (message: DevCheckRequest, warmUp: boolean) {
+    const owned = yield* ready(message.projectRoot);
+    nextId += 1;
+    const id = nextId;
+    const timings = (yield* activeTimings) !== undefined;
+    const response = yield* cliPromise("dev.compiler.check", () =>
+      owned.request({ ...message, id, ...(timings ? { timings } : {}) }),
+    );
+    warmed = true;
+    let spans: readonly ReportedSpan[] = [];
+    const result = yield* cliTry("dev.compiler.result", (): CheckResult => {
+      if (!Schema.is(devCheckResponseSchema)(response))
+        throw new TypeError("Development compiler returned an invalid response.");
+      if ("error" in response) throw new Error(response.error);
+      if (!warmUp) reimported = response.reimported ?? [];
+      spans = response.timings ?? [];
+      return response.result;
+    });
+    // The worker's spans nest under this check's span, measured from the same origin.
+    yield* recordReportedSpans(spans);
 
-      return result;
-    },
+    return result;
+  });
+  const check = Effect.fn("Dev.check")(
+    (message: DevCheckRequest) => request(message, false),
     (effect) => observeCli("dev.compiler.check", serial.withPermits(1)(effect)),
   );
   const prime = (next: DevCheckSeed) =>
     Effect.sync(() => {
       seed = next;
     });
+  // Starts and seeds the worker, then checks once with nothing changed, so the first save
+  // takes the warm path; a worker that already checked a save is warm and checks nothing.
   const warm = (projectRoot: string) =>
-    serial.withPermits(1)(ready(projectRoot)).pipe(Effect.asVoid);
+    serial.withPermits(1)(
+      Effect.gen(function* () {
+        const owned = yield* ready(projectRoot);
+        if (warmed && worker === owned) return;
+        yield* observeCli(
+          "dev.compiler.warm",
+          request({ projectRoot, generationId: "dev-warm" }, true),
+        );
+      }),
+    );
   return { check, close, prime, warm, reimported: () => reimported };
 }
 

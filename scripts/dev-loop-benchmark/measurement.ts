@@ -66,6 +66,9 @@ function medianSize(measured: readonly SizeMeasurement[]): SizeMeasurement {
       p95Ms: of((size) => size.reload.p95Ms),
       maximumMs: of((size) => size.reload.maximumMs),
       firstStartMs: of((size) => size.reload.firstStartMs),
+      ...(measured.every((size) => size.reload.settledAfterReadyMs !== undefined)
+        ? { settledAfterReadyMs: of((size) => size.reload.settledAfterReadyMs ?? 0) }
+        : {}),
     },
     check: {
       peakBytes: of((size) => size.check.peakBytes),

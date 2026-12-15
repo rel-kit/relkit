@@ -35,6 +35,8 @@ export interface BuildResult {
   readonly activationFingerprint?: RuntimeActivationFingerprint;
   readonly diagnostics: readonly Diagnostic[];
   readonly artifacts: readonly string[];
+  /** True when nothing changed since the recorded build, which ran no check and wrote nothing. */
+  readonly upToDate?: boolean;
 }
 
 /** Inputs owned by a single build stage; the public directory is published only after success. */
