@@ -69,7 +69,8 @@ path.
 
 - A fast run with an empty cache. It is measured and published.
 - A faster graph build for very large applications. At 500 functions a warm reload takes 2.9 s; making
-  the graph step itself incremental is its own change if phase 1 shows it is the limit.
+  the graph step itself incremental is its own change if phase 1's reload profile (task 1.8) shows it
+  is the limit.
 - A shared or remote cache, or a cache that survives moving the project.
 - Changing what the production server does at start, or how providers connect.
 - Changing the reload path's budgets.
