@@ -31,6 +31,14 @@ const evaluate = Effect.fn("Discovery.evaluateWarm")(function* (message: WarmEva
   const request = yield* decodeEvaluatorRequest(message.request);
   const root = resolve(request.projectRoot);
   if (message.full) results.clear();
+  // Snapshots from a cached check stand for modules this child has not imported.
+  for (const module of message.seed ?? [])
+    results.set(resolve(root, module.file), {
+      module,
+      failure: undefined,
+      stdout: "",
+      stderr: "",
+    });
   // Stamps from before evaluation: a save landing while candidates load is reported next time.
   const before = reloader.stamps();
   const changed = [...reloader.changed(), ...message.invalidate.map((file) => resolve(root, file))];

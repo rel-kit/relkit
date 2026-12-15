@@ -32,7 +32,8 @@ export const restoreCheckEffect = Effect.fn("Cache.restoreCheck")(function* (
     diagnostics: check.diagnostics,
     outputs: check.outputs,
     ...(check.graphHash === undefined ? {} : { graphHash: check.graphHash }),
-    config: check.config,
+    // The one absolute path a result holds; the entry may come from where the project was before.
+    config: { ...check.config, projectRoot },
   } satisfies PreparedCheck;
 });
 

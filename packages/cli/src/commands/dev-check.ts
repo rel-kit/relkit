@@ -13,7 +13,7 @@ import { cliPromise, cliTry } from "../cli-errors.js";
 import { observeCli, runCliEffect } from "../cli-runtime.js";
 import { devCheckResponseSchema } from "./dev-check.schemas.js";
 import type { CheckResult } from "./check-result.js";
-import type { DevCheckRequest } from "./dev-check.types.js";
+import type { DevCheckRequest, DevCheckSeed } from "./dev-check.types.js";
 import type { ReportedSpan } from "../timings/timings.types.js";
 import { activeTimings, recordReportedSpans } from "../timings/timings.service.js";
 import { timingsOriginEnvironment } from "../timings/timings-process.js";
@@ -29,22 +29,35 @@ export function createDevChecker(): DevChecker {
   let worker: DevCheckerWorker | undefined;
   let nextId = 0;
   let reimported: readonly string[] = [];
+  // A cached start's seed, sent to the worker before its first check (design D6).
+  let seed: DevCheckSeed | undefined;
   const serial = Semaphore.makeUnsafe(1);
   const close = Effect.promise(async () => {
     const owned = worker;
     worker = undefined;
     if (owned !== undefined) await stopWorker(owned);
   });
+  /** Starts the worker for a root, seeded when a cached start left a seed for it. */
+  const ready = Effect.fn("Dev.checkWorker")(function* (projectRoot: string) {
+    if (worker !== undefined && worker.root === projectRoot && !worker.exited) return worker;
+    yield* close;
+    const started = yield* observeCli(
+      "dev.compiler.spawn",
+      cliTry("dev.compiler.spawn", () => startWorker(projectRoot)),
+    );
+    worker = started;
+    const pending = seed?.projectRoot === projectRoot ? seed : undefined;
+    seed = undefined;
+    if (pending !== undefined) {
+      nextId += 1;
+      const id = nextId;
+      yield* cliPromise("dev.compiler.seed", () => started.request({ id, seed: pending }));
+    }
+    return started;
+  });
   const check = Effect.fn("Dev.check")(
     function* (request: DevCheckRequest) {
-      if (worker === undefined || worker.root !== request.projectRoot || worker.exited) {
-        yield* close;
-        worker = yield* observeCli(
-          "dev.compiler.spawn",
-          cliTry("dev.compiler.spawn", () => startWorker(request.projectRoot)),
-        );
-      }
-      const owned = worker;
+      const owned = yield* ready(request.projectRoot);
       nextId += 1;
       const id = nextId;
       const timings = (yield* activeTimings) !== undefined;
@@ -67,7 +80,13 @@ export function createDevChecker(): DevChecker {
     },
     (effect) => observeCli("dev.compiler.check", serial.withPermits(1)(effect)),
   );
-  return { check, close, reimported: () => reimported };
+  const prime = (next: DevCheckSeed) =>
+    Effect.sync(() => {
+      seed = next;
+    });
+  const warm = (projectRoot: string) =>
+    serial.withPermits(1)(ready(projectRoot)).pipe(Effect.asVoid);
+  return { check, close, prime, warm, reimported: () => reimported };
 }
 
 /**

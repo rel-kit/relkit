@@ -5,7 +5,11 @@ import type {
   RuntimeActivationFingerprint,
   RuntimeIntegrationPlanReference,
 } from "../contracts/index.js";
-import type { ApplicationGraph, GraphCanonicalizationOptions } from "../graph/index.js";
+import type {
+  ApplicationGraph,
+  GraphCanonicalizationOptions,
+  RegistrationPlan,
+} from "../graph/index.js";
 import type { InvocationTarget } from "./invoke-types.js";
 
 /** Opaque manifest callable; target schemas validate its native arguments. */
@@ -32,6 +36,13 @@ export interface RuntimeManifestInput {
 export interface FunctionRegistryOptions extends GraphCanonicalizationOptions {
   readonly graph: ApplicationGraph;
   readonly manifest: RuntimeManifestInput;
+  /**
+   * The registration plan already built from this same graph object. Its hash stands for the
+   * graph, which is then not validated and hashed a second time; the manifest must still match it.
+   * The caller must have validated the graph already, as the compiler does for a generated
+   * server: with a plan, a graph of the wrong shape is no longer reported here.
+   */
+  readonly plan?: Pick<RegistrationPlan, "graphHash">;
 }
 
 /** Stable public diagnostic codes for graph and manifest mismatches. */

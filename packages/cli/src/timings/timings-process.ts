@@ -20,8 +20,13 @@ const TIMINGS_OPTIONS: Readonly<Record<string, TimingsFormat>> = {
   "--timings=json": "json",
 };
 
-/** This process's origin once a timed invocation took it. */
-let origin: number | undefined;
+/**
+ * This process's origin once a timed invocation took it. The published `bin.js` is bundled with
+ * its own copy of this module, apart from the command code it loads, so both copies keep the
+ * origin in one global slot: the copy that takes and removes the variable shares what it read.
+ */
+const ORIGIN_SLOT = Symbol.for("relkit.cli.timingsOrigin");
+const shared = globalThis as { [ORIGIN_SLOT]?: number };
 
 /**
  * Reads one argument as the `--timings` option.
@@ -67,8 +72,8 @@ export function takeTimingsOrigin(
   environment: Record<string, string | undefined> = process.env,
 ): void {
   const passed = passedOrigin(environment);
-  if (origin !== undefined || timingsFormatOf(argv) === undefined) return;
-  origin = passed ?? performance.timeOrigin;
+  if (shared[ORIGIN_SLOT] !== undefined || timingsFormatOf(argv) === undefined) return;
+  shared[ORIGIN_SLOT] = passed ?? performance.timeOrigin;
 }
 
 /**
@@ -80,8 +85,8 @@ export function takeWorkerTimingsOrigin(
   environment: Record<string, string | undefined> = process.env,
 ): number {
   const passed = passedOrigin(environment);
-  origin ??= passed ?? performance.timeOrigin;
-  return origin;
+  shared[ORIGIN_SLOT] ??= passed ?? performance.timeOrigin;
+  return shared[ORIGIN_SLOT];
 }
 
 /**
@@ -105,6 +110,7 @@ function passedOrigin(environment: Record<string, string | undefined>): number |
  * @returns The origin as an environment entry, or nothing without a timed invocation.
  */
 export function timingsOriginEnvironment(): Readonly<Record<string, string>> {
+  const origin = shared[ORIGIN_SLOT];
   return origin === undefined ? {} : { [TIMINGS_ORIGIN_VARIABLE]: `${origin}:${process.pid}` };
 }
 
@@ -113,7 +119,7 @@ export function timingsOriginEnvironment(): Readonly<Record<string, string>> {
  * @returns Milliseconds since the epoch, this process's start when no origin was taken.
  */
 export function timingsOrigin(): number {
-  return origin ?? performance.timeOrigin;
+  return shared[ORIGIN_SLOT] ?? performance.timeOrigin;
 }
 
 /**

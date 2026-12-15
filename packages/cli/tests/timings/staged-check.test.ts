@@ -28,14 +28,16 @@ const TSCONFIG = JSON.stringify({
 });
 
 const BIN = fileURLToPath(new URL("../../src/bin.ts", import.meta.url));
+// The published entry is bundled apart from the command code it loads.
+const BUILT_BIN = fileURLToPath(new URL("../../dist/bin.js", import.meta.url));
 
 /**
  * Runs the executable and returns its standard error lines.
  * @param args - CLI arguments.
  * @returns Exit status and the lines written to standard error.
  */
-async function bin(args: readonly string[]) {
-  const child = Bun.spawn([process.execPath, BIN, ...args], {
+async function bin(args: readonly string[], entry = BIN) {
+  const child = Bun.spawn([process.execPath, entry, ...args], {
     stdout: "ignore",
     stderr: "pipe",
     // A stale origin a parent left in the environment, a day before this run.
@@ -73,4 +75,19 @@ test("a check that runs every stage prints one table with the type-check process
   expect(lines.filter((line) => line === "timings")).toHaveLength(1);
   expect(lines.some((line) => /^ {2}check: type-check +\d+ ms$/.test(line))).toBe(true);
   expect(total(lines)).toBeLessThan(60_000);
+}, 120_000);
+
+test("the built executable's staged check totals the whole invocation", async () => {
+  const root = await copyProject("tests/compiler/fixtures/valid-minimal");
+  await writeFile(join(root, "tsconfig.json"), TSCONFIG);
+  const { code, lines } = await bin(["check", "--project-root", root, "--timings=json"], BUILT_BIN);
+  expect(code).toBe(0);
+  const report = lines.find((line) => line.startsWith('{"timings"'));
+  const { timings } = JSON.parse(report ?? "{}") as {
+    timings: { total: number; stages: { name: string; start: number; duration: number }[] };
+  };
+  const prepare = timings.stages.find((stage) => stage.name === "check.stage.prepare");
+  // The last stage's process alone is shorter than the first stage the starting process timed.
+  expect(prepare).toBeDefined();
+  expect(timings.total).toBeGreaterThanOrEqual(prepare!.start + prepare!.duration);
 }, 120_000);

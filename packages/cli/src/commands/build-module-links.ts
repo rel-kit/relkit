@@ -30,7 +30,8 @@ export const linkBuildModules = Effect.fn("Project.buildModuleLinks")(function* 
 
 /**
  * Links the framework packages the generated server imports into a module directory that
- * outlives the call; a development generation runs its TypeScript entry against it.
+ * outlives the call; a development generation runs its TypeScript entry against it. A link that
+ * already leads to the package is left as it is.
  * @param files - Build-owned filesystem capabilities.
  * @param directory - Module directory, created if missing.
  * @param projectRoot - Actual consuming application root, preferred for resolution.
@@ -57,7 +58,26 @@ export const linkFrameworkModules = Effect.fn("Project.frameworkModuleLinks")(fu
         "build.frameworkDependency",
         new Error(`Build producer dependency ${name} is missing.`),
       );
-    yield* files.mkdir(dirname(join(directory, name)));
-    yield* files.symlink(identity.root, join(directory, name));
+    const target = join(directory, name);
+    if (yield* sameDirectory(files, target, identity.root)) continue;
+    yield* files.mkdir(dirname(target));
+    // Made beside it and renamed over it: a process importing through the link never misses it.
+    const temporary = `${target}.link-${process.pid}-${Date.now().toString(36)}`;
+    yield* files.symlink(identity.root, temporary);
+    yield* files.rename(temporary, target);
   }
 });
+
+/**
+ * Tells whether a path already leads to a directory.
+ * @param files - Filesystem capabilities.
+ * @param path - Link or directory, which may be missing or dangling.
+ * @param directory - Directory it should lead to.
+ * @returns Whether both resolve to the same directory.
+ */
+function sameDirectory(files: FileSystemCapabilities, path: string, directory: string) {
+  return Effect.all([files.stat(path), files.stat(directory)]).pipe(
+    Effect.map(([actual, expected]) => actual.dev === expected.dev && actual.ino === expected.ino),
+    Effect.orElseSucceed(() => false),
+  );
+}

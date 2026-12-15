@@ -41,6 +41,18 @@ curl -i http://localhost:3000/_relkit/v1/health/ready
 
 HTTP `200`. Still on the old version? Run `bun run check` and fix its first diagnostic.
 
+## Start from the cache [#cached-start]
+
+`bun run dev` stores its check and its generated server in `.relkit/cache`. A second start with no
+file changed reuses both: no module is evaluated before `Ready`. The check worker starts after
+`Ready`. A save made before it is up waits for it, then reloads as usual.
+
+| Since the last start          | Start                                     |
+| ----------------------------- | ----------------------------------------- |
+| Nothing changed               | Reuses the check and the generated server |
+| A file of `src` or the config | Checks again, as the first start did      |
+| A file in `.relkit/cache`     | Writes it again                           |
+
 ## Prepare without serving [#prepare-without-serving]
 
 `bunx --no-install relkit dev --prepare` checks the project like `bun run dev`, then exits. For CI.
@@ -59,10 +71,14 @@ in milliseconds. Reloads print none. `check` and `build` take the same option:
 
 | Dev stage                            | Time spent                                 |
 | ------------------------------------ | ------------------------------------------ |
+| `load the CLI`                       | Loading `relkit` itself.                   |
+| `load the command`                   | Loading the code of `relkit dev`.          |
+| `cache: hit` or `cache: miss`        | Whether the last check was reused.         |
 | `start the check worker`             | Starting the process that checks your app. |
 | `load the check worker`              | Loading it.                                |
 | `check in the worker`                | Checking your app.                         |
 | `start the server process`           | Starting your backend.                     |
+| `wait for the warm server process`   | Until the early backend loads your code.   |
 | `wait for readiness`                 | Until the backend is ready.                |
 | `provider ready (<category>.<name>)` | One provider entry, until it is ready.     |
 

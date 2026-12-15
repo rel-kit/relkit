@@ -67,6 +67,7 @@ export const projectLayer = Layer.effect(
           Effect.provideService(CliFileSystem, files),
           Effect.provideService(CliCache, cache),
         ),
+      warmDevelopment: (projectRoot) => devChecker.warm(projectRoot),
       build: (options) =>
         buildProjectEffect(options).pipe(
           Effect.provideService(DependencySource, dependencySource),

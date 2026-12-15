@@ -377,6 +377,10 @@
       "types": "./dist/runtime-hono/prepared-app.d.ts",
       "import": "./dist/runtime-hono/prepared-app.js"
     },
+    "./runtime-hono/transports": {
+      "types": "./dist/runtime-hono/selected-transports.d.ts",
+      "import": "./dist/runtime-hono/selected-transports.js"
+    },
     "./runtime-hono/mcp": {
       "types": "./dist/runtime-hono/mcp.d.ts",
       "import": "./dist/runtime-hono/mcp.js"
@@ -421,7 +425,7 @@
     "ws": "8.23.0"
   },
   "scripts": {
-    "build": "tsc -b && bun run ../../scripts/write-build-id.ts dist",
+    "build": "tsc -b && bun run ../../scripts/narrow-effect-dist.ts dist && bun run ../../scripts/write-build-id.ts dist",
     "check": "tsc -b --pretty false",
     "typecheck": "tsc -b --pretty false && tsc -p tsconfig.tests.json --pretty false",
     "test": "vitest run --config vitest.config.ts"

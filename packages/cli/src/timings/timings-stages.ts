@@ -10,6 +10,7 @@
 export const TIMING_STAGES = {
   "cli.load": "load the CLI",
   "command.parse": "parse arguments",
+  "cli.loadCommand": "load the command",
   "auth.staleGate": "check generated auth files",
   "dev.ports": "read ports from the configuration",
   "dev.initial.check": "initial check",
@@ -40,6 +41,7 @@ export const TIMING_STAGES = {
   "dev.generation.write": "write the generation",
   "dev.environment.resolve": "read .env files",
   "dev.candidate.start": "start the server process",
+  "dev.candidate.prewarm": "wait for the warm server process",
   "dev.candidate.verify": "wait for readiness",
   "provider.ready": "provider ready",
 } as const satisfies Readonly<Record<string, string>>;

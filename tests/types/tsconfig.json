@@ -124,6 +124,9 @@
       "relkit/runtime/bun": ["../../packages/relkit/src/runtime/bun/index.ts"],
       "relkit/runtime/node": ["../../packages/relkit/src/runtime/node/index.ts"],
       "relkit/runtime-hono/prepared": ["../../packages/relkit/src/runtime-hono/prepared-app.ts"],
+      "relkit/runtime-hono/transports": [
+        "../../packages/relkit/src/runtime-hono/selected-transports.ts"
+      ],
       "relkit/runtime-hono/mcp": ["../../packages/relkit/src/runtime-hono/mcp.ts"],
       "relkit/runtime-hono/scalar": ["../../packages/relkit/src/runtime-hono/scalar.ts"],
       "relkit/schema": ["../../packages/relkit/src/app/schema.ts"],

@@ -6,7 +6,11 @@
  */
 import { Schema } from "effect";
 import { LoadedToolingConfigSchema } from "../compiler/index.js";
-import { diagnosticSchema, generatedOutputsSchema } from "../commands/dev-check.schemas.js";
+import {
+  cachedSeedSchema,
+  diagnosticSchema,
+  generatedOutputsSchema,
+} from "../commands/dev-check.schemas.js";
 
 /** The format version this CLI writes and reads; an index of another version is a miss. */
 export const CACHE_FORMAT = 1;
@@ -37,6 +41,8 @@ export const cacheIndexSchema = Schema.Struct({
 /** One file the check wrote beside its generated artifacts, relative to the project root. */
 const cachedWriteSchema = Schema.Struct({ path: Schema.String, text: Schema.String });
 
+export { cachedSeedSchema };
+
 /**
  * A check result before its type-check: what the check derived from the sources. Publishing it
  * (check levels, the type-check, writing the artifacts) runs on a hit as it does on a miss.
@@ -48,6 +54,8 @@ export const cachedCheckSchema = Schema.Struct({
   config: LoadedToolingConfigSchema,
   /** Declaration registries and route checks the check wrote before publishing. */
   writes: Schema.Array(cachedWriteSchema),
+  /** The development check worker's seed, when the check evaluated every module in one pass. */
+  seed: Schema.optionalKey(cachedSeedSchema),
 });
 
 /** Parses an index from its JSON text. */

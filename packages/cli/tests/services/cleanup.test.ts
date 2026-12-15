@@ -39,6 +39,8 @@ it.effect("failed bundling retains its primary failure and separate unlink evide
         filesystemTestLayer({
           mkdir: () => Effect.void,
           symlink: () => Effect.void,
+          rename: () => Effect.void,
+          stat: () => Effect.fail(failure("missing")),
           remove: () => Effect.fail(failure("unlink failed")),
         }),
         Layer.succeed(

@@ -1,8 +1,7 @@
 import { Effect } from "effect";
 import { observeCli } from "./cli-runtime.js";
 import { executeCommandEffect } from "./command-dispatch.js";
-import { resolveRootMenuEffect } from "./root-menu.js";
-import { executeScaffoldCommandEffect } from "./scaffold-command.js";
+import { loadCommand } from "./command-load.js";
 import { createCliStatusEffect } from "./cli-status.js";
 import { createCliLoggerEffect } from "./cli-logger.js";
 import {
@@ -40,15 +39,24 @@ export const runCliProgram = Effect.fn("Cli.invocation")(
     json: boolean,
     signal: AbortSignal,
   ) {
-    const input = yield* resolveRootMenuEffect(argv, {
-      enabled:
-        !json &&
-        !(runtime.ci ?? Boolean(process.env.CI)) &&
-        (runtime.tty ?? process.stdin.isTTY) === true,
-      signal,
-      ...(runtime.cwd ? { cwd: runtime.cwd } : {}),
-      ...(runtime.promptDriver ? { promptDriver: runtime.promptDriver } : {}),
-    });
+    const menu =
+      argv.length === 0 &&
+      !json &&
+      !(runtime.ci ?? Boolean(process.env.CI)) &&
+      (runtime.tty ?? process.stdin.isTTY) === true;
+    // The menu and its prompts load only when no command was given at an interactive terminal.
+    const input = menu
+      ? yield* loadCommand(
+          () => import("./root-menu.js"),
+          ({ resolveRootMenuEffect }) =>
+            resolveRootMenuEffect(argv, {
+              enabled: true,
+              signal,
+              ...(runtime.cwd ? { cwd: runtime.cwd } : {}),
+              ...(runtime.promptDriver ? { promptDriver: runtime.promptDriver } : {}),
+            }),
+        )
+      : argv;
     if (hasAction(input, "help", "h") && hasAction(input, "version", "v")) {
       reporter.error("RELKIT_CLI_USAGE", "--help and --version are exclusive");
       return CLI_EXIT_CODES.usage;
@@ -129,7 +137,14 @@ const executeInvocationEffect = Effect.fn("Cli.command")(
               runtime.io ? io.stderr(message) : status.message(message),
           }),
     };
-    const scaffold = yield* executeScaffoldCommandEffect(invocation, context, runtime);
+    const scaffold =
+      invocation.command === "create" || invocation.command === "add"
+        ? yield* loadCommand(
+            () => import("./scaffold-command.js"),
+            ({ executeScaffoldCommandEffect }) =>
+              executeScaffoldCommandEffect(invocation, context, runtime),
+          )
+        : undefined;
     const result = scaffold ?? (yield* executeCommandEffect(invocation, context));
     status.finish(result === CLI_EXIT_CODES.success);
     return result;

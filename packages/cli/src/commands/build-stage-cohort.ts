@@ -14,7 +14,7 @@ import { parseJobsManifest } from "./build-jobs.js";
 import { rebaseManifest } from "./build-support.js";
 import { preparedRuntimeManifest } from "./build-prepared-manifest.js";
 import { captureProductionDependencies } from "./build-production-dependencies.js";
-import { selectedHttpCapabilities } from "relkit/runtime-hono/prepared";
+import { selectedHttpCapabilities } from "relkit/runtime-hono/transports";
 import type { BuildStageCohort, BuildStageInputs } from "./build.types.js";
 
 /**
@@ -27,7 +27,15 @@ export const loadBuildStageCohort = Effect.fn("Project.buildCohort")(function* (
   input: BuildStageInputs,
 ) {
   const { projectRoot, stage, checked } = input;
-  const graph = yield* parseBuildGraph(checked.outputs.graph, projectRoot);
+  // A development stage takes the graph its check just validated; the hash below still proves it
+  // is that graph. A build validates it again (design D9).
+  const graph =
+    input.options.mode === "development"
+      ? yield* cliTry(
+          "build.graph.json",
+          () => JSON.parse(checked.outputs.graph) as ApplicationGraph,
+        )
+      : yield* parseBuildGraph(checked.outputs.graph, projectRoot);
   const graphHash = hashGraph(graph);
   if (graphHash !== checked.graphHash)
     return yield* cliAdapterError("build.graphHash", new Error("Graph changed before build."));

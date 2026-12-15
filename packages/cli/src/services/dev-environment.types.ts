@@ -24,4 +24,11 @@ export interface DevEnvironmentOperations {
    * @returns Fresh child values; native failures reject only this candidate.
    */
   readonly resolve: (root: string) => Effect.Effect<DevelopmentEnvironment, CliAdapterError>;
+  /**
+   * Starts loading a project's values now; the next `resolve` of the root takes the result.
+   * Nothing is stored beyond that one resolution.
+   * @param root - Canonical application root.
+   * @returns Completion as soon as the load has started.
+   */
+  readonly prefetch: (root: string) => Effect.Effect<void>;
 }

@@ -2,7 +2,12 @@
 import type { Effect, Option, Schema } from "effect";
 import type { CliAdapterError } from "../cli-errors.js";
 import type { CacheEntryDamaged, CacheEntryUnreadable } from "./cache.errors.js";
-import type { cacheEntrySchema, cacheIndexSchema, cachedCheckSchema } from "./cache.schemas.js";
+import type {
+  cacheEntrySchema,
+  cacheIndexSchema,
+  cachedCheckSchema,
+  cachedSeedSchema,
+} from "./cache.schemas.js";
 
 /** One index entry. */
 export type CacheEntry = Schema.Schema.Type<typeof cacheEntrySchema>;
@@ -12,6 +17,9 @@ export type CacheIndex = Schema.Schema.Type<typeof cacheIndexSchema>;
 
 /** A stored check, before its type-check. */
 export type CachedCheck = Schema.Schema.Type<typeof cachedCheckSchema>;
+
+/** The development check worker's seed stored with a check. */
+export type CachedSeed = Schema.Schema.Type<typeof cachedSeedSchema>;
 
 /** The check modes the cache keeps one entry for. */
 export type CacheMode = "development" | "test" | "production";

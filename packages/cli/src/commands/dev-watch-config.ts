@@ -1,4 +1,5 @@
 /** Watches effective TypeScript option inputs, including inherited/aliased configuration changes. */
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import ts from "../typescript-parser.js";
 import { Effect } from "effect";
@@ -17,6 +18,10 @@ export const effectiveWatchConfigPaths = Effect.fn("Dev.watchConfigPaths")(
     cliTry("dev.watch.config", () => {
       const path = join(root, "tsconfig.json"),
         files = new Set([path]);
+      // Without `extends`, the parser reads this one file: the compiler (about 100 ms to load)
+      // is not needed, and `relkit dev` does not load it after "Ready".
+      if (!existsSync(path) || !/"extends"\s*:/u.test(readFileSync(path, "utf8")))
+        return [...files];
       const readFile = (file: string): string | undefined => {
         files.add(resolve(file));
         return ts.sys.readFile(file);

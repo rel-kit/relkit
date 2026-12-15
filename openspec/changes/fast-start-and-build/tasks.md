@@ -64,18 +64,18 @@
 
 ## 4. Start path
 
-- [ ] 4.1 Keep the last accepted development generation at `.relkit/cache/generation/<fingerprint>/` with a hash of each file in the index, and reuse it on a whole-result hit when the fingerprint and every hash match; re-create its framework module links every time; write it again from the stored result when anything differs (D8). Verify with tests: an unchanged restart writes no generation file; an edited generation file is rewritten; a project copied to another directory starts and serves the same response.
-- [ ] 4.2 On a whole-result hit, start no check worker before "Ready"; start it afterwards in the background (task 3.6 removed the per-file seed of 3.4: see "Decided", 3.6, for what seeds it now); a save that arrives first waits for it (D6). Verify with a test that samples the process tree until readiness and finds no worker and no evaluator, and a test that a save sent at the moment of readiness is served.
-- [ ] 4.3 Take the development ports and the Inspector settings from the check's result instead of importing `relkit.config.ts` in the CLI process (`commands/dev-inspector.ts`). Verify with a test that counts evaluations of a fixture's configuration during one start: one on a miss, none in the CLI process on a hit.
-- [ ] 4.4 Start the environment helper (`services/dev-environment.service.ts`) at the same time as the cache lookup and await it where the environment is first used; store none of its output. Verify with a test whose fake helper takes a fixed time: the start is not longer by that time; and with the secrets test of 2.7 still passing.
-- [ ] 4.5 Probe liveness and readiness together in development by setting the supervisor's existing option (`supervisor/verification-service.ts`). Verify with the supervisor's verification tests and a test that both probes are in flight together.
-- [ ] 4.6 Start the development type-check with its incremental state in `.relkit/cache/typecheck`, for the compilers task 1.9 allowed, unless the project's `tsconfig` sets `incremental` or `composite` (`dev-reload/typecheck-watch.ts`). Verify with a test of the arguments for each case and that a type error is still reported after a restart.
-- [ ] 4.7 Carry out every "cut" and "after Ready" decision recorded by task 1.9 for the start path. Verify each with the timings test of 1.2 extended to assert the stage is gone from the path before readiness.
-- [ ] 4.8 Verify the whole start in one test on a fixture application: first start, stop, second start evaluates no application module and its first response equals the first start's; then three files change while it is stopped and the third start serves the changed handlers (a whole-result miss after task 3.6).
-- [ ] 4.9 Confirm that a project made by `create-relkit` starts from a full cache: its preparation step already runs `relkit dev --prepare` (`packages/create-relkit/src/generate-preparation.ts`). Verify with the generator's preparation test extended to assert the first `dev` start evaluates no application module, for the `minimal` template.
-- [ ] 4.10 Load only the modules of the command that runs (`bin.ts`, `main.ts`, the command table), so that loading the CLI before `relkit dev`'s first stage takes under 150 ms at 100 functions on the reference machine; today `relkit --version` takes about 420 ms against 17 ms for `bun -e 0` (task 1.9, D9). Verify with the timings test of 1.2 extended to assert the "load the CLI" line, and `relkit --version` timed before and after in `evidence/profile.md`.
-- [ ] 4.11 Document the cached start on the development page with the `docs-writer` agent. Verify `bun run test:docs`.
-- [ ] 4.12 The `effect-reviewer` agent passed the diff of this phase; its findings are fixed and it has read the new diff.
+- [x] 4.1 Keep the last accepted development generation at `.relkit/cache/generation/<fingerprint>/` with a hash of each file in the index, and reuse it on a whole-result hit when the fingerprint and every hash match; re-create its framework module links every time; write it again from the stored result when anything differs (D8). Verify with tests: an unchanged restart writes no generation file; an edited generation file is rewritten; a project copied to another directory starts and serves the same response.
+- [x] 4.2 On a whole-result hit, start no check worker before "Ready"; start it afterwards in the background (task 3.6 removed the per-file seed of 3.4: see "Decided", 3.6, for what seeds it now); a save that arrives first waits for it (D6). Verify with a test that samples the process tree until readiness and finds no worker and no evaluator, and a test that a save sent at the moment of readiness is served.
+- [x] 4.3 Take the development ports and the Inspector settings from the check's result instead of importing `relkit.config.ts` in the CLI process (`commands/dev-inspector.ts`). Verify with a test that counts evaluations of a fixture's configuration during one start: one on a miss, none in the CLI process on a hit.
+- [x] 4.4 Start the environment helper (`services/dev-environment.service.ts`) at the same time as the cache lookup and await it where the environment is first used; store none of its output. Verify with a test whose fake helper takes a fixed time: the start is not longer by that time; and with the secrets test of 2.7 still passing.
+- [x] 4.5 Probe liveness and readiness together in development by setting the supervisor's existing option (`supervisor/verification-service.ts`). Verify with the supervisor's verification tests and a test that both probes are in flight together.
+- [x] 4.6 Start the development type-check with its incremental state in `.relkit/cache/typecheck`, for the compilers task 1.9 allowed, unless the project's `tsconfig` sets `incremental` or `composite` (`dev-reload/typecheck-watch.ts`). Verify with a test of the arguments for each case and that a type error is still reported after a restart.
+- [x] 4.7 Carry out every "cut" and "after Ready" decision recorded by task 1.9 for the start path. Verify each with the timings test of 1.2 extended to assert the stage is gone from the path before readiness.
+- [x] 4.8 Verify the whole start in one test on a fixture application: first start, stop, second start evaluates no application module and its first response equals the first start's; then three files change while it is stopped and the third start serves the changed handlers (a whole-result miss after task 3.6).
+- [x] 4.9 Confirm that a project made by `create-relkit` starts from a full cache: its preparation step already runs `relkit dev --prepare` (`packages/create-relkit/src/generate-preparation.ts`). Verify with the generator's preparation test extended to assert the first `dev` start evaluates no application module, for the `minimal` template.
+- [x] 4.10 Load only the modules of the command that runs (`bin.ts`, `main.ts`, the command table), so that loading the CLI before `relkit dev`'s first stage takes under 150 ms at 100 functions on the reference machine; today `relkit --version` takes about 420 ms against 17 ms for `bun -e 0` (task 1.9, D9). Verify with the timings test of 1.2 extended to assert the "load the CLI" line, and `relkit --version` timed before and after in `evidence/profile.md`.
+- [x] 4.11 Document the cached start on the development page with the `docs-writer` agent. Verify `bun run test:docs`.
+- [x] 4.12 The `effect-reviewer` agent passed the diff of this phase; its findings are fixed and it has read the new diff.
 
 ## 5. Build and type-check
 
@@ -342,3 +342,153 @@ Each entry names its task and date.
   follow). D6 now seeds the worker started after "Ready" from the evaluator's per-file output stored inside
   the whole result, under the whole result's own key: no per-file key, so no new stale-hit path. Task 4.2
   carries it out.
+- 4.10 (2026-12-15, lead under the owner's delegation): cut. `command-dispatch.ts` imports each
+  command's modules on demand (`command-load.ts`, timed as "load the command"); the root menu and the
+  scaffold command load only when used; the TypeScript parser bundle is a lazy module that loads the
+  compiler on first use. `relkit --version` went from 390–430 ms to 150–160 ms on the host.
+- 4.10 (2026-12-15, lead under the owner's delegation): cut. A linked `relkit` or `@relkit/cli` is stamped
+  by its `*.tsbuildinfo` files instead of every file under `dist` (about 90 ms at 7,500 files).
+- 4.10 (2026-12-15, lead under the owner's delegation): cut. The `tsc --watch` configuration list skips
+  the TypeScript compiler when `tsconfig.json` has no `extends`; loading it after "Ready" held the first
+  proxied request about 150 ms.
+- 4.3 (2026-12-15, lead under the owner's delegation): cut. On a hit the ports come from the checked
+  configuration (`configuredPortsEffect`); the configuration module is loaded only on a miss.
+- 4.4 (2026-12-15, lead under the owner's delegation): cut. The environment helper is forked before the
+  initial check (`CliDevEnvironment.prefetch`) and joined by the first resolve.
+- 4.5 (2026-12-15, lead under the owner's delegation): cut. Development sets
+  `candidateVerificationConcurrentHealth`.
+- 4.2 (2026-12-15, lead under the owner's delegation): a development check that evaluated every module
+  with no failure or evaluator warning stores the seed (per-module output and watch index) in the whole
+  result. On a hit the CLI keeps it with the input hashes of the key; the worker starts after "Ready" and
+  takes it. Its first check compares content hashes, and evaluates again the changed files, every seeded
+  module whose import closure holds one, and every module those import: a re-imported module refers to
+  the objects of its imports, so a seeded snapshot from another process cannot stand beside it (a first
+  cut without that rule failed with RELKIT_MISSING_TARGET on the service of the changed function).
+- 4.7, D9 (2026-12-15, lead under the owner's delegation): cut. "wait for readiness" was kept by 1.9 as the
+  server child importing the application; most of it is the framework (`effect` about 90 ms, `relkit` modules
+  about 200 ms at 100 functions on the host), not the application. `relkit dev` now starts the server
+  process as soon as the command is known (`supervisor/candidate-prewarm.ts`): it imports the framework
+  modules the last generation's entry imported (recorded in `.relkit/cache/server-prewarm.ts`) while the CLI
+  loads, checks and generates, and the first candidate takes it over IPC with its entry and environment.
+  It then imports the application modules of the last `runtime.manifest.ts`, with the `.env` files of the
+  mode, stamping each file (mtime and size) before its import and recording which `process.env`
+  variables the imports read. After the check the CLI keeps the process only when every stamp still
+  matches, and at the hand-over only when every variable read has the candidate's value (listing
+  `process.env` counts as reading all); otherwise it stops it and spawns as before, so the server never
+  runs a file the check did not read or a value the candidate would not get. Reads through `Bun.env` or
+  `import.meta.env` are not tracked; only variables the CLI adds for the candidate (`PORT`, `RELKIT_*`)
+  can differ there. Bun only; on Node, without a record, or for later candidates the process starts as
+  before. Host, 100 functions: unchanged start 1190 to 880 ms wall with the framework only, about 820 ms
+  with the application.
+- 4.7 (2026-12-15, lead under the owner's delegation): cut. The runtime's record redaction looked up the
+  configured key set by joining the whole key list for every key it visited; it now looks the set up by the
+  list's identity and memoizes the built-in pattern per key spelling. Same output. About a quarter of each
+  request's CPU on a 100-function app was redaction.
+- 4.7 (2026-12-15, lead under the owner's delegation): keep, because bundling the generated server into one
+  file was slower to start (750 to 850 ms against 600 ms on the host: Bun parses the 7 MB bundle) and
+  importing `effect` by subpath instead of its barrel would touch about 1,500 imports in `relkit`.
+- 4.1, D8 (2026-12-15, lead under the owner's delegation): the stage links its graph, OpenAPI document,
+  manifests and `server/` to `.relkit/cache/generation/<key>/` instead of the generation running from the
+  cache directory itself: the supervisor's candidate directory, cleanup and reload paths stay as they are.
+  The key covers the CLI identity, the runtime, the activation fingerprint, the tooling, the production
+  dependencies and every check output; `files.json` holds a hash per file. The last three generations are
+  kept, because a running server may still lazy-load from the previous one. Projects with job workers or PDF
+  files write their stage as before: their staged files depend on the stage's location.
+- 4.1, D9 (2026-12-15, lead under the owner's delegation): cut. A development stage no longer decodes and
+  validates the checked graph a second time (29 of its 51 ms on the host at 100 functions): its check
+  validated it, and the stage still hashes it against the check's graph hash. `relkit build` validates as
+  before.
+- 4.7 (2026-12-15, lead under the owner's delegation): keep, because the server's own graph and manifest
+  verification at activation (about 45 ms at 100 functions) is the runtime's check of the pair it serves,
+  shared with production.
+- 4.7, D9 (2026-12-15, lead under the owner's delegation): cut. The check for the prewarmed process
+  waits for its report before the first candidate spawns, after the generation is written, instead of
+  right after the initial check: in the container the report came about 200 ms after the check, and
+  the wait there held the generation back. Container, 100 functions: 1190 to 986 ms wall median.
+- 4.10 (2026-12-15, lead under the owner's delegation): keep, because the remaining `load the command`
+  time (about 160 ms in the container) is mostly the `relkit/runtime-hono/prepared` barrel (about 60 ms
+  and 600 modules on the host), which the build stage imports for two leaf values
+  (`selectedHttpCapabilities`, `HTTP_TRANSPORT_REQUIREMENTS`). Cutting it needs a new public `relkit`
+  subpath export for that leaf; it is left for a change that may add public API.
+- 4.2 (2026-12-15, lead under the owner's delegation): the test asserts the readiness table instead
+  of sampling the process tree. The worker starts right after "Ready" is written, and a process
+  listing taken before the test reads the line sees it, so the sample failed about one run in four
+  with nothing wrong; the table lists every stage that ran before "Ready", worker stages included.
+- 4.9, D3 (2026-12-15, lead under the owner's delegation): the project root leaves the cache
+  identity. `create-relkit` runs `relkit dev --prepare` in a stage directory and renames it to the
+  destination, so a key with the root missed on the first start of every new project. A stored
+  result names files relative to the root except `config.projectRoot`, which the hit sets to the
+  current root. A moved project now hits, contrary to D3's "a moved project is simply a miss"; the
+  kept generation's key never held the root. The test is a new file,
+  `packages/create-relkit/tests/generation-prepared-start.test.ts`, that stages, prepares and
+  renames as creation does, instead of an extension of the preparation test, which installs nothing.
+- 1.2, phase-1 bug (2026-12-15, lead under the owner's delegation): a staged `relkit check
+--timings` from the built CLI totalled only its last process. `dist/bin.js` is bundled with its
+  own copy of the origin module, which took and removed `RELKIT_TIMINGS_ORIGIN` before the command
+  code's copy read it. The origin now lives in one global slot both copies share; the source entry
+  never showed it, so the staged-check test also runs the built executable.
+- 4.11 (2026-12-15, lead under the owner's delegation): written with the `relkit-docs` skill in
+  this session rather than the `docs-writer` agent, to keep the phase in one session.
+- 4.10 (2026-12-15, lead under the owner's delegation): cut, replacing the earlier "keep". No
+  existing subpath exposes `selected-transports.ts` alone, and the CLI uses no unlisted export, so
+  `relkit/runtime-hono/transports` is added as an internal subpath: `runtime-hono` is an internal
+  area of the docs export audit, so the path is listed as internal and gets no reference page. The
+  dev command then loads about 700 modules instead of 1210; `load the command` went from 170 to
+  81 ms in the container.
+- 4.10 (2026-12-15, lead under the owner's delegation): cut. `relkit` and `@relkit/cli` run
+  `scripts/narrow-effect-dist.ts` after `tsc -b`: each single-line `import { … } from "effect"`
+  whose names the installed barrel re-exports becomes imports of those modules, on the same line so
+  source maps hold. Loading the CLI no longer loads the whole Effect barrel; `load the CLI` went
+  from 164 to 146 ms in the container, `relkit --version` from 181 to 155 ms on the host. The
+  test `cli-load-modules` asserts neither barrel loads.
+- 4.7 (2026-12-15, lead under the owner's delegation): cut. `bin.ts` starts the warm server process
+  for `relkit dev` before it loads the CLI; the command's own start finds it running. The new
+  `wait for the warm server process` sub-span of `start the server process` reads 0 ms in the
+  container.
+- 4.7/D9 (2026-12-15, lead under the owner's delegation): cut. The server process validated and
+  hashed its embedded graph twice while activating. `createFunctionRegistry` takes an optional
+  `plan` (internal `relkit/engine`), whose hash stands for the graph it was built from; the
+  manifest must still match it. The generated server passes the plan it already checked against the
+  graph hash. `wait for readiness` went from 180 to 137 ms in the container at 100 functions.
+- 1.2 (2026-12-15, lead under the owner's delegation): fixed. Phase 1 added `providerReadiness` to
+  the development readiness response, and verification copied it into every result. It is now
+  copied only when the server sends it, so a production result has none, as
+  `verification.test.ts` expects; a new case covers both. `build-runtime-owner-bun` copies the
+  timings modules `cli-runtime.ts` has imported since phase 1.
+- 4.12 (2026-12-15, lead under the owner's delegation): fixed the reviewer's findings, each with a
+  test seen failing first. The kept generation's `files.json` is decoded with Schema, and a missing,
+  empty, damaged or `null` index means the generation is written again (`JSON.parse` in a map died on
+  `null`); it is written through a staged rename and written again on reuse, so its time says when the
+  generation was last used. Pruning keeps every generation a `.dev-*` stage links to. Framework links
+  are changed only when they lead elsewhere, by renaming a new link over the old one, so a running
+  server of the same generation never misses one.
+- 4.12 (2026-12-15, lead under the owner's delegation): fixed. The prefetched environment is reused
+  only when the size and time of every dotenv file still match what they were at the prefetch;
+  otherwise it is interrupted and read again.
+- 4.12, D9 (2026-12-15, lead under the owner's delegation): fixed. The warm server process stamps
+  every project file the runtime loaded during its imports (helpers, schemas, platform and
+  configuration imports), not only the manifest's modules, and a file saved during the import gets a
+  stamp that never matches. `Object.hasOwn` and `in` on `process.env` count as reads. The report is
+  decoded with Schema. A candidate whose start is already cancelled stops the process it took, and the
+  wait for its report ends when the start is cancelled or interrupted.
+- 4.12 (2026-12-15, lead under the owner's delegation): fixed. `bin.ts` starts the warm server
+  process only when the parser would run `dev`: only the root's shared `--json` may come before a
+  command that runs (`cli-root-flags.ts` is shared with the command tree), so `relkit --project-root
+  dev check` starts nothing. The early start now completes before the CLI loads: an import of the
+  module racing the command's own import saw it half-initialized ("Cannot access 'PRELOAD' before
+  initialization"), because its runtime import waits for the runtime adapter.
+- 4.12, D6 (2026-12-15, lead under the owner's delegation): a seeded worker hashes a file again only
+  when its size or time changed since it was last hashed, instead of every input file on every check
+  until each seeded module was imported again.
+- 4.12 (2026-12-15, lead under the owner's delegation): keep the `| undefined` lookups of the new
+  code (`commandWord`, prewarm stamps, the seed's `pending`) against
+  `represent-missing-lookups-explicitly`: they are plain-function boundaries of the CLI start, which
+  RelKit writes with `undefined` throughout, and an `Option` there would be converted at each caller.
+- 4.12 (2026-12-15, lead under the owner's delegation): keep the `switch` copied into
+  `command-dispatch-tools.ts` against `dispatch-unions-exhaustively`: it is the existing dispatch of
+  `command-dispatch.ts` moved so tool commands load on demand, with its `default` that fails with
+  `RELKIT_COMMAND_UNAVAILABLE`; rewriting it with `Match` is outside this change.
+- 4.12 (2026-12-15, lead): the reviewer's second read passed. Kept as a known limit: the warm server process
+  does not stamp files under `.relkit`, so an application module that imported a generated runtime file the
+  check rewrites would keep the old copy there; no application imports such a file today, and the
+  candidate path is unaffected.

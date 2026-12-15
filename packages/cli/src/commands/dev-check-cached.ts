@@ -33,7 +33,16 @@ export const cachedDevelopmentCheckEffect = Effect.fn("Dev.cachedCheck")(functio
   const lookup = maybeLookup.value;
   yield* recordLookupSpans(lookup);
   if (Option.isSome(lookup.check)) {
-    const prepared = yield* restoreCheckEffect(request.projectRoot, lookup.check.value);
+    const stored = lookup.check.value;
+    // The worker started after "Ready" takes the stored evaluator output (design D6).
+    if (stored.seed !== undefined)
+      yield* checker.prime({
+        projectRoot: request.projectRoot,
+        modules: stored.seed.modules,
+        watch: stored.seed.watch,
+        hashes: lookup.key.hashes,
+      });
+    const prepared = yield* restoreCheckEffect(request.projectRoot, stored);
     return yield* completeCheck({ ...prepared, cache: lookup.outcome }, { typecheck: false });
   }
   const result = yield* checker.check({ ...request, cache: "refresh" });

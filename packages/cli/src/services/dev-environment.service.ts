@@ -6,8 +6,8 @@
  */
 import { join } from "node:path";
 import { parseEnv } from "node:util";
-import { Context, Effect, Layer, Schema, Semaphore } from "effect";
-import { cliAdapterError, cliTry } from "../cli-errors.js";
+import { Context, Effect, Fiber, Layer, Schema, Semaphore } from "effect";
+import { cliAdapterError, cliTry, type CliAdapterError } from "../cli-errors.js";
 import { observeCli } from "../cli-runtime.js";
 import { developmentEnvironmentFiles } from "../commands/dev-environment-files.js";
 import { CliFileSystem, fileSystemLayer } from "./filesystem.service.js";
@@ -39,7 +39,15 @@ export class CliDevEnvironment extends Context.Service<
       const names = developmentEnvironmentFiles(baseline.NODE_ENV);
       const projects = new Map<string, Set<string>>();
       const serial = yield* Semaphore.make(1);
-      const resolve = Effect.fn("DevEnvironment.resolve")((root: string) =>
+      const scope = yield* Effect.scope;
+      const early = new Map<
+        string,
+        {
+          readonly fiber: Fiber.Fiber<DevelopmentEnvironment, CliAdapterError>;
+          readonly stamps: string;
+        }
+      >();
+      const load = Effect.fn("DevEnvironment.resolve")((root: string) =>
         observeCli(
           "dev.environment.resolve",
           serial.withPermits(1)(
@@ -57,9 +65,45 @@ export class CliDevEnvironment extends Context.Service<
           ),
         ),
       );
-      return { resolve } satisfies DevEnvironmentOperations;
+      // The first resolution of a root takes what `prefetch` started, so the helper process ran
+      // beside the cache lookup instead of before the server start (design D9). A dotenv file
+      // that changed since then, as after a failed initial check, makes it read the files again.
+      const resolve = (root: string) =>
+        Effect.gen(function* () {
+          const started = early.get(root);
+          early.delete(root);
+          if (started === undefined) return yield* load(root);
+          if (started.stamps === (yield* environmentStamps(files, root, names)))
+            return yield* Fiber.join(started.fiber);
+          yield* Fiber.interrupt(started.fiber);
+          return yield* load(root);
+        });
+      const prefetch = (root: string) =>
+        Effect.gen(function* () {
+          if (early.has(root)) return;
+          const stamps = yield* environmentStamps(files, root, names);
+          const fiber = yield* Effect.forkIn(load(root), scope);
+          early.set(root, { fiber, stamps });
+        });
+      return { resolve, prefetch } satisfies DevEnvironmentOperations;
     }),
 }) {}
+
+/**
+ * Describes a project's dotenv files as they are now.
+ * @param files - Filesystem service.
+ * @param root - Application directory.
+ * @param names - Dotenv file names, in load order.
+ * @returns Size and modification time of each, or its absence, as one string.
+ */
+function environmentStamps(files: FileSystemCapabilities, root: string, names: readonly string[]) {
+  return Effect.forEach(names, (name) =>
+    files.stat(join(root, name)).pipe(
+      Effect.map((stats) => `${name} ${stats.size} ${stats.mtimeMs}`),
+      Effect.orElseSucceed(() => `${name} absent`),
+    ),
+  ).pipe(Effect.map((stamps) => stamps.join("\n")));
+}
 
 /** Supplies the resolver's native filesystem and joined subprocess authority. */
 export const devEnvironmentLayer = Layer.effect(CliDevEnvironment, CliDevEnvironment.make()).pipe(

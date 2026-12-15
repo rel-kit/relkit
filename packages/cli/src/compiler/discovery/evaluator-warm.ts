@@ -22,6 +22,7 @@ import { evaluateCandidatesEffect } from "./evaluator.js";
 import { runtime, scriptCommand } from "../../runtime/index.js";
 import type { RuntimeSubprocess } from "relkit/runtime";
 import type { EvaluatorOptions } from "./evaluator-request.types.js";
+import type { EvaluatorModuleResult } from "./evaluator-protocol.types.js";
 import type {
   WarmEvaluation,
   WarmEvaluator,
@@ -50,7 +51,11 @@ export function createWarmEvaluator(): WarmEvaluator {
     child = undefined;
   };
   const evaluate = Effect.fn("Discovery.evaluateWarmCandidates")(
-    function* (options: EvaluatorOptions, invalidate: readonly string[]) {
+    function* (
+      options: EvaluatorOptions,
+      invalidate: readonly string[],
+      seed?: readonly EvaluatorModuleResult[],
+    ) {
       const request = yield* createEvaluatorRequestEffect(options).pipe(Effect.orDie);
       const key = `${request.projectRoot}\0${request.environmentAllowlist.join(",")}\0${resolutionStamp(request.projectRoot)}`;
       const full = child === undefined || child.key !== key || child.process.exitCode !== null;
@@ -60,7 +65,14 @@ export function createWarmEvaluator(): WarmEvaluator {
       }
       const owner = child!;
       nextId += 1;
-      const message: WarmEvaluatorRequest = { id: nextId, request, invalidate, full };
+      // A seed only fills a new child; a running one already holds its modules.
+      const message: WarmEvaluatorRequest = {
+        id: nextId,
+        request,
+        invalidate,
+        full,
+        ...(full && seed !== undefined ? { seed } : {}),
+      };
       const reply = yield* Effect.callback<WarmEvaluatorReply | undefined>((resume) => {
         owner.pending.set(message.id, (value) => resume(Effect.succeed(value)));
         owner.process.send(message);

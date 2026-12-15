@@ -16,7 +16,9 @@ import {
 } from "../compiler/index.js";
 import type { WatchDependencyIndex } from "../compiler/index.js";
 import { checkProjectEffect } from "./check.js";
-import { devCheckRequestSchema } from "./dev-check.schemas.js";
+import { devCheckRequestSchema, devCheckSeedMessageSchema } from "./dev-check.schemas.js";
+import { acceptSeed, seedInvalidation, storableSeed, type SeedBaseline } from "./dev-check-seed.js";
+import type { EvaluatorResponse } from "../compiler/discovery/evaluator-protocol.types.js";
 import { projectCapabilitiesLayer } from "../services/project-capabilities.js";
 import { cliTry } from "../cli-errors.js";
 import { runCliEffect } from "../cli-runtime.js";
@@ -32,6 +34,8 @@ const timingsOrigin = takeWorkerTimingsOrigin();
 const warm = createWarmEvaluator();
 let index: WatchDependencyIndex | undefined;
 const stamps = new Map<string, string>();
+// Set by a seed from a cached check until every seeded module was imported again (design D6).
+let baseline: SeedBaseline | undefined;
 
 /**
  * Lists indexed sources whose file changed since the previous check, with descriptor dependents.
@@ -40,9 +44,14 @@ const stamps = new Map<string, string>();
  */
 function invalidatedSources(projectRoot: string): readonly string[] {
   if (index === undefined) return [];
-  const changed = [...index.sourceFiles.keys()].filter(
-    (file) => stamps.get(file) !== stampOf(`${projectRoot}/${file}`),
-  );
+  const seeded = baseline?.projectRoot === projectRoot ? seedInvalidation(baseline) : [];
+  const changed = [
+    ...seeded,
+    ...[...index.sourceFiles.keys()].filter(
+      // A seeded worker has no stamps yet: the seed's hashes decide for its first check.
+      (file) => stamps.size > 0 && stamps.get(file) !== stampOf(`${projectRoot}/${file}`),
+    ),
+  ];
   if (changed.length === 0) return [];
   const invalidation = invalidateWatchDependencies(index, changed, projectRoot);
   return [...new Set([...changed, ...invalidation.affectedFiles])].sort();
@@ -86,6 +95,9 @@ const answer = Effect.fn("Dev.checkWorker.answer")(function* (message: object) {
   });
   const invalidate = invalidatedSources(request.projectRoot);
   let reimported: readonly string[] = [];
+  let evaluated: EvaluatorResponse | undefined;
+  const seed = baseline?.projectRoot === request.projectRoot ? baseline.pending : undefined;
+  if (baseline !== undefined) baseline.pending = undefined;
   // With --timings the reply carries this check's spans, measured from the invocation's origin.
   const timings = request.timings ? yield* workerRecorder : undefined;
   const result = yield* checkProjectEffect({
@@ -94,13 +106,16 @@ const answer = Effect.fn("Dev.checkWorker.answer")(function* (message: object) {
     mode: "development",
     typecheck: false,
     evaluate: (options) =>
-      warm.evaluate(options, invalidate).pipe(
+      warm.evaluate(options, invalidate, seed).pipe(
         Effect.map((evaluation) => {
           reimported = evaluation.reimported;
+          evaluated = evaluation.response;
+          forgetSeeded(request.projectRoot, reimported);
           return evaluation.response;
         }),
       ),
     onWatchIndex: (next) => recordSources(request.projectRoot, next),
+    seed: () => storableSeed(evaluated, reimported, index),
   }).pipe(Effect.provideService(CliTimings, timings));
   return {
     id: request.id,
@@ -110,10 +125,37 @@ const answer = Effect.fn("Dev.checkWorker.answer")(function* (message: object) {
   } satisfies DevCheckResponse;
 });
 
+/**
+ * Takes a seed from a cached check: the watch index and the modules the evaluator would import.
+ * @param message - Untrusted IPC message.
+ * @returns True when the message was a seed and was answered.
+ */
+function takeSeed(message: object): boolean {
+  if (!Schema.is(devCheckSeedMessageSchema)(message)) return false;
+  const accepted = acceptSeed(message.seed);
+  index = accepted.index;
+  stamps.clear();
+  baseline = accepted.baseline;
+  process.send?.({ id: message.id, seeded: true });
+  return true;
+}
+
+/**
+ * Drops modules imported again from the seed; with none left, stamps alone decide.
+ * @param projectRoot - Application root.
+ * @param reimported - Root-relative modules the warm evaluator imported.
+ */
+function forgetSeeded(projectRoot: string, reimported: readonly string[]): void {
+  if (baseline === undefined) return;
+  for (const file of reimported) baseline.modules.delete(`${projectRoot}/${file}`);
+  if (baseline.modules.size === 0) baseline = undefined;
+}
+
 let queue = Promise.resolve();
 process.on("message", (message: object) => {
   // One check at a time: the warm evaluator and the source stamps are shared state.
   queue = queue.then(async () => {
+    if (takeSeed(message)) return;
     const response = await runCliEffect(
       answer(message).pipe(
         Effect.catchCause((cause) =>

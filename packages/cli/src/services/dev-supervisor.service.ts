@@ -3,7 +3,8 @@ import { Context, Effect, Layer, Semaphore } from "effect";
 import { startCandidate, verifyCandidate, type CandidateOptions } from "../supervisor/index.js";
 import { cliPromise } from "../cli-errors.js";
 import { observeCli } from "../cli-runtime.js";
-import { recordSequenceEndingNow } from "../timings/timings.service.js";
+import { recordSequenceEndingNow, recordSpanAt } from "../timings/timings.service.js";
+import { takePrewarmWait } from "../supervisor/candidate-prewarm.js";
 import { ownedNativePromise } from "./owned-promise.js";
 import { CliDevEnvironment, devEnvironmentLayer } from "./dev-environment.service.js";
 import type { DevSupervisorOperations } from "./dev-supervisor.types.js";
@@ -37,19 +38,23 @@ export const devSupervisorLayer = Layer.effect(
       start: (options) =>
         observeCli(
           "dev.candidate.start",
-          environment
-            .resolve(options.projectRoot)
-            .pipe(
-              Effect.flatMap((values) =>
-                ownedNativePromise("dev.candidate.start", (signal) =>
-                  startWithProbeToken(
-                    { ...options, environment: { ...values, ...options.environment } },
-                    signal,
-                    probeTokens,
-                  ),
+          environment.resolve(options.projectRoot).pipe(
+            Effect.flatMap((values) =>
+              ownedNativePromise("dev.candidate.start", (signal) =>
+                startWithProbeToken(
+                  { ...options, environment: { ...values, ...options.environment } },
+                  signal,
+                  probeTokens,
                 ),
               ),
             ),
+            Effect.tap(() => {
+              const wait = takePrewarmWait();
+              return wait === undefined
+                ? Effect.void
+                : recordSpanAt("dev.candidate.prewarm", wait.start, wait.duration);
+            }),
+          ),
         ),
       verify: (options) =>
         observeCli(

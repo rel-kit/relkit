@@ -83,6 +83,22 @@ export function recordReportedSpans(spans: readonly ReportedSpan[]): Effect.Effe
 }
 
 /**
+ * Adds one finished span that ran outside the recorder's fibers, under the current span.
+ * @param name - Operation label.
+ * @param start - Start in epoch milliseconds.
+ * @param duration - Milliseconds.
+ * @returns Nothing; without a recording recorder it does nothing.
+ */
+export function recordSpanAt(name: string, start: number, duration: number): Effect.Effect<void> {
+  return Effect.gen(function* () {
+    const recorder = yield* activeTimings;
+    if (recorder === undefined) return;
+
+    yield* recordReportedSpans([{ name, duration, start: start - recorder.origin }]);
+  });
+}
+
+/**
  * Adds spans another process ran one after the other, the last of them ending now.
  * @param spans - Names, durations and details in the order they ran.
  * @returns Nothing; without a recording recorder it does nothing.

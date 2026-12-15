@@ -62,6 +62,48 @@ export function scanImports(request: {
   readonly sources: readonly string[];
 }): ImportScan {
   const { projectRoot } = request;
+  const { closure, text } = importWalker(projectRoot);
+  const fromConfig = closure([request.config]);
+  const scripts = request.sources.filter((file) => SCRIPT.test(file));
+  const all = closure([request.config, ...scripts.map((file) => join(projectRoot, file))]);
+  const source = `${join(projectRoot, "src")}${sep}`;
+  return {
+    outside: [...all].filter((file) => !file.startsWith(source)),
+    wholeEnvironment: [...fromConfig].some((file) => UNSEEN_ENVIRONMENT.test(text(file))),
+  };
+}
+
+/**
+ * Finds the modules among `candidates` a seeded check worker must evaluate again when `changed`
+ * files changed (task 4.2 of `fast-start-and-build`): those whose import closure holds a changed
+ * file, by the same walk as the cache key, and every candidate those import. A module evaluated
+ * again refers to the objects of the modules it imports, so they are evaluated in the same pass.
+ * @param request - Absolute project root, candidate modules and changed files (absolute).
+ * @returns Candidates to evaluate again.
+ */
+export function dependentModules(request: {
+  readonly projectRoot: string;
+  readonly candidates: readonly string[];
+  readonly changed: ReadonlySet<string>;
+}): readonly string[] {
+  if (request.changed.size === 0) return [];
+  const { closure } = importWalker(request.projectRoot);
+  const reached = new Set<string>();
+  for (const file of request.candidates) {
+    const imports = closure([file]);
+    if ([...imports].some((target) => request.changed.has(target)))
+      for (const target of imports) reached.add(target);
+  }
+  return request.candidates.filter((file) => reached.has(file));
+}
+
+/**
+ * Builds the import walk of one project: a reader that keeps each file's text and the closure
+ * of a set of modules over relative, `paths` and `package.json#imports` specifiers.
+ * @param projectRoot - Absolute project root.
+ * @returns The closure and the text reader.
+ */
+function importWalker(projectRoot: string) {
   const aliases = importAliases(projectRoot);
   const texts = new Map<string, string>();
   const text = (file: string) => {
@@ -83,14 +125,7 @@ export function scanImports(request: {
     }
     return seen;
   };
-  const fromConfig = closure([request.config]);
-  const scripts = request.sources.filter((file) => SCRIPT.test(file));
-  const all = closure([request.config, ...scripts.map((file) => join(projectRoot, file))]);
-  const source = `${join(projectRoot, "src")}${sep}`;
-  return {
-    outside: [...all].filter((file) => !file.startsWith(source)),
-    wholeEnvironment: [...fromConfig].some((file) => UNSEEN_ENVIRONMENT.test(text(file))),
-  };
+  return { closure, text };
 }
 
 /**

@@ -104,26 +104,29 @@ export const createFunctionRegistryEffect = Effect.fn("Engine.createFunctionRegi
                 graph: graphOrOptions.graph,
                 manifest: graphOrOptions.manifest,
                 hashOptions: graphOrOptions,
+                planned: graphOrOptions.plan?.graphHash,
               }
             : {
                 graph: graphOrOptions as ApplicationGraph,
                 manifest: manifest as RuntimeManifestInput,
                 hashOptions: options,
+                planned: undefined,
               };
         const graph = input.graph;
         const runtimeManifest = input.manifest;
         const issues = versionIssues(graph, runtimeManifest);
 
-        let graphHash: string | undefined;
-        try {
-          validateGraphShape(graph, input.hashOptions.projectRoot);
-          graphHash = hashGraph(graph, input.hashOptions);
-        } catch (error) {
-          issues.push({
-            code: "RELKIT_GRAPH_INVALID",
-            message: error instanceof Error ? error.message : "Graph canonicalization failed.",
-          });
-        }
+        let graphHash: string | undefined = input.planned;
+        if (graphHash === undefined)
+          try {
+            validateGraphShape(graph, input.hashOptions.projectRoot);
+            graphHash = hashGraph(graph, input.hashOptions);
+          } catch (error) {
+            issues.push({
+              code: "RELKIT_GRAPH_INVALID",
+              message: error instanceof Error ? error.message : "Graph canonicalization failed.",
+            });
+          }
         if (graphHash !== undefined && runtimeManifest.graphHash !== graphHash) {
           issues.push({
             code: "RELKIT_GRAPH_MANIFEST_MISMATCH",

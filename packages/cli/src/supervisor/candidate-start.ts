@@ -1,4 +1,5 @@
 import type { RuntimeSubprocess } from "relkit/runtime";
+import { verifyServerPrewarm } from "./candidate-prewarm.js";
 import { Cause, Effect, Exit, Fiber, Scope } from "effect";
 import { observeExecution } from "relkit/contracts/operation";
 import { childEnvironment, emit, emitFailure } from "./candidate-process.js";
@@ -72,6 +73,16 @@ export function startCompiledCandidate(
         if (Exit.isFailure(exit)) throw Cause.squash(exit.cause);
       }));
     const stopFinalizer = stopEffect.pipe(Effect.catch((error) => Effect.die(error)));
+    // A process `relkit dev` started early is kept only if it imported the files the check read.
+    // Up to seconds of waiting, so interruption and the start's own cancellation end it.
+    yield* Effect.interruptible(
+      Effect.promise((interrupted) =>
+        verifyServerPrewarm(
+          options.projectRoot,
+          options.signal ? AbortSignal.any([interrupted, options.signal]) : interrupted,
+        ),
+      ),
+    );
     child = yield* Effect.acquireRelease(
       Effect.try({
         try: () => platform.spawn(compiled.entrypoint, options, environment),

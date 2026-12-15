@@ -1,5 +1,6 @@
 import { Schema } from "effect";
 import { LoadedToolingConfigSchema } from "../compiler/index.js";
+import { EvaluatorModuleResult } from "../compiler/discovery/evaluator-protocol-schema.js";
 
 /** Data-only request admitted by the isolated compiler process. */
 export const devCheckRequestSchema = Schema.Struct({
@@ -10,6 +11,32 @@ export const devCheckRequestSchema = Schema.Struct({
   timings: Schema.optionalKey(Schema.Boolean),
   /** How the worker's check uses the project cache; absent reads and stores nothing. */
   cache: Schema.optionalKey(Schema.Literals(["reuse", "refresh", "off"])),
+});
+/**
+ * What the evaluator produced for each module of a development check, and the watch index of
+ * its descriptors. A cached `relkit dev` start seeds its check worker with it, so the worker
+ * evaluates nothing until a file changes (design D6). It lives under the whole result's key.
+ */
+export const cachedSeedSchema = Schema.Struct({
+  modules: Schema.Array(EvaluatorModuleResult),
+  watch: Schema.Array(
+    Schema.Struct({
+      id: Schema.String,
+      sourceFile: Schema.String,
+      dependencies: Schema.Array(Schema.String),
+    }),
+  ),
+});
+
+/** The message that seeds the worker from a cached check (design D6). */
+export const devCheckSeedMessageSchema = Schema.Struct({
+  id: Schema.Number,
+  seed: Schema.Struct({
+    projectRoot: Schema.String,
+    modules: cachedSeedSchema.fields.modules,
+    watch: cachedSeedSchema.fields.watch,
+    hashes: Schema.Array(Schema.String),
+  }),
 });
 /** One span the worker recorded, measured from the invocation's shared origin. */
 const timingSpan = Schema.Struct({

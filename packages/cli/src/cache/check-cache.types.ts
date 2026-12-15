@@ -39,6 +39,8 @@ export interface CheckKey {
   readonly linked: number;
   /** Whether the configuration reads the environment where no view records it. */
   readonly wholeEnvironment: boolean;
+  /** One `<root-relative path> <sha256>` line per input file, as hashed for this key. */
+  readonly hashes: readonly string[];
 }
 
 /** The outcome of a lookup. */

@@ -1,6 +1,7 @@
 import type { CheckResult } from "./check-result.js";
 import type { TimingSpan } from "../timings/timings.types.js";
 import type { CheckCachePolicy } from "../cache/check-cache.types.js";
+import type { CachedSeed } from "../cache/cache.types.js";
 
 /** Data-only input for one development check, isolated from the stable HTTP proxy. */
 export interface DevCheckRequest {
@@ -28,3 +29,22 @@ export type DevCheckResponse =
       readonly timings?: readonly TimingSpan[];
     }
   | { readonly id: number; readonly error: string };
+
+/**
+ * The seed a cached start hands to the check worker started after "Ready" (design D6): the
+ * stored per-module evaluator output and watch index, and the content hash of every input file
+ * at the lookup that found them.
+ */
+export interface DevCheckSeed {
+  readonly projectRoot: string;
+  readonly modules: CachedSeed["modules"];
+  readonly watch: CachedSeed["watch"];
+  /** `<root-relative path> <sha256>` lines of the lookup's key. */
+  readonly hashes: readonly string[];
+}
+
+/** The message that seeds the worker; it is answered with `{ id, seeded: true }`. */
+export interface DevCheckSeedMessage {
+  readonly id: number;
+  readonly seed: DevCheckSeed;
+}

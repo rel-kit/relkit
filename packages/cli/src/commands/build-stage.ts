@@ -13,7 +13,8 @@ import { join } from "node:path";
 import { buildArtifacts } from "./build-manifest.js";
 import { loadBuildStageCohort } from "./build-stage-cohort.js";
 import { writeBuildAssets, writeBuildMetadata, writeBuildServer } from "./build-stage-files.js";
-import type { BuildResult, BuildStageInputs } from "./build.types.js";
+import type { BuildResult, BuildStageCohort, BuildStageInputs } from "./build.types.js";
+import { keepsGeneration, stageKeptGeneration } from "./build-stage-reuse.js";
 import { defaultBuildRuntime } from "../runtime/index.js";
 
 /**
@@ -25,6 +26,10 @@ import { defaultBuildRuntime } from "../runtime/index.js";
 export const stageBuildEffect = Effect.fn("Project.stageBuild")(
   function* (input: BuildStageInputs) {
     const cohort = yield* loadBuildStageCohort(input);
+    if (keepsGeneration(input, cohort)) {
+      yield* stageKeptGeneration(input, cohort);
+      return yield* activateStage(input, cohort);
+    }
     yield* writeBuildAssets(input, cohort);
     yield* writeBuildServer(input, cohort);
     // Development runs server/index.ts directly, so a save never runs the production bundler;
@@ -46,18 +51,31 @@ export const stageBuildEffect = Effect.fn("Project.stageBuild")(
         input.options.runtime ?? defaultBuildRuntime(),
       );
     yield* writeBuildMetadata(input, cohort);
-    // Pending cancellation must win before the short publication transaction.
-    yield* Effect.yieldNow;
-    yield* activateBuildEffect(input.stage, input.buildDirectory);
-    return Object.freeze({
-      ok: true,
-      projectRoot: input.projectRoot,
-      buildDirectory: input.buildDirectory,
-      graphHash: cohort.graphHash,
-      activationFingerprint: cohort.activationFingerprint,
-      diagnostics: input.checked.diagnostics,
-      artifacts: buildArtifacts(cohort.jobsManifest !== undefined),
-    }) satisfies BuildResult;
+    return yield* activateStage(input, cohort);
   },
   (effect, _input: BuildStageInputs) => observeCli("build.stage", effect),
 );
+
+/**
+ * Publishes a filled stage.
+ * @param input - Stage inputs.
+ * @param cohort - Loaded cohort.
+ * @returns The build result.
+ */
+const activateStage = Effect.fn("Project.activateStage")(function* (
+  input: BuildStageInputs,
+  cohort: BuildStageCohort,
+) {
+  // Pending cancellation must win before the short publication transaction.
+  yield* Effect.yieldNow;
+  yield* activateBuildEffect(input.stage, input.buildDirectory);
+  return Object.freeze({
+    ok: true,
+    projectRoot: input.projectRoot,
+    buildDirectory: input.buildDirectory,
+    graphHash: cohort.graphHash,
+    activationFingerprint: cohort.activationFingerprint,
+    diagnostics: input.checked.diagnostics,
+    artifacts: buildArtifacts(cohort.jobsManifest !== undefined),
+  }) satisfies BuildResult;
+});

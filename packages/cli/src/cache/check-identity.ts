@@ -1,14 +1,16 @@
 /**
  * The build identity a cached check depends on (design D3 items 1 to 3, design D4): the cache
- * format, the project root, the runtime, the version and build identity of `relkit` and
- * `@relkit/cli`, and a stamp of every other dependency linked from outside the package store.
+ * format, the runtime, the version and build identity of `relkit` and `@relkit/cli`, and a stamp
+ * of every other dependency linked from outside the package store. The project root is not part
+ * of it: a stored result names files relative to the root, so a project checked in the stage
+ * directory `create-relkit` renames to its destination keeps its result.
  * A RelKit package's build writes `dist/build-id`, a hash of its emitted files, so a rebuilt
  * linked checkout is a new identity even though its version is not. Where that file is absent
  * (a package run from its sources) the package's code directory is stamped instead. A stamp
  * lists file names, sizes and modification times: the one place the cache trusts stamps, and
  * only for code the project does not own.
  */
-import { existsSync, lstatSync, readFileSync, realpathSync } from "node:fs";
+import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Array, Effect, Option, Order, pipe } from "effect";
@@ -44,15 +46,25 @@ export const checkIdentityEffect = Effect.fn("Cache.checkIdentity")(function* (
     const linked = linkedPackages(projectRoot);
     const parts = [
       `format ${CACHE_FORMAT}`,
-      `root ${projectRoot}`,
       `runtime ${runtime.name} ${process.versions.bun ?? process.version}`,
-      `@relkit/cli ${cliIdentity()}`,
+      `@relkit/cli ${runningCliIdentity()}`,
       `relkit ${installedRelkitIdentity(projectRoot)}`,
       ...linked.map(([name, directory]) => `linked ${name} ${stampPackage(directory)}`),
     ];
     return { digest: sha256Lines(parts), linked: linked.length };
   });
 });
+
+let runningIdentity: string | undefined;
+
+/**
+ * Identifies the running CLI once per process: what its generated files depend on.
+ * @returns Version and build identity, or version and a stamp of its source directory.
+ */
+export function runningCliIdentity(): string {
+  runningIdentity ??= cliIdentity();
+  return runningIdentity;
+}
 
 /**
  * Identifies the running CLI by its version and the build identity of the code it runs.
@@ -94,7 +106,24 @@ function packageIdentity(directory: string, code: string): string {
   if (!existsSync(buildId)) return `${version} stamp ${stampDirectory(code)}`;
   const identity = `${version} ${readFileSync(buildId, "utf8").trim()}`;
   // A checkout outside the package store can be rebuilt by `tsc -b` without a new build-id.
-  return isStored(directory) ? identity : `${identity} stamp ${stampDirectory(code)}`;
+  return isStored(directory) ? identity : `${identity} stamp ${stampBuild(code)}`;
+}
+
+/**
+ * Stamps a linked checkout's build output. `tsc -b` rewrites its build-info file whenever it
+ * emits, so that file's stamp changes with every rebuild; walking the whole output (7,500 files
+ * in `relkit`, about 90 ms) is the fallback when there is none (task 4.10 of
+ * `fast-start-and-build`).
+ * @param code - Directory holding the code that runs.
+ * @returns The stamp of its build-info files, or of the whole directory.
+ */
+function stampBuild(code: string): string {
+  const infos = readdirSync(code)
+    .filter((name) => name.endsWith(".tsbuildinfo"))
+    .sort();
+  return infos.length === 0
+    ? stampDirectory(code)
+    : infos.map((name) => `${name} ${stampDirectory(join(code, name))}`).join(" ");
 }
 
 /**

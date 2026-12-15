@@ -12,7 +12,7 @@ import { applyCheckLevels } from "../compiler/check-levels.js";
 import { IDENTITY_MOVED } from "../commands/check-identity-moves.js";
 import type { PreparedCheck } from "../commands/check.types.js";
 import { CliCache } from "./cache.service.js";
-import type { CacheEntry, CacheMode, CachedCheck } from "./cache.types.js";
+import type { CacheEntry, CacheMode, CachedCheck, CachedSeed } from "./cache.types.js";
 import { environmentDigest, WHOLE_ENVIRONMENT } from "./check-environment.js";
 import { checkIdentityEffect } from "./check-identity.js";
 import { checkInputsEffect } from "./check-inputs.js";
@@ -45,6 +45,7 @@ export const checkKeyEffect = Effect.fn("Cache.checkKey")(function* (request: Ch
     files: inputs.files,
     linked: identity.linked,
     wholeEnvironment: inputs.wholeEnvironment,
+    hashes: inputs.hashes,
   } satisfies CheckKey;
 });
 
@@ -111,6 +112,7 @@ export const storeCheckEffect = Effect.fn("Cache.storeCheck")(function* (
     readonly environment: readonly string[];
     readonly prepared: PreparedCheck;
     readonly writes: ReadonlyMap<string, string>;
+    readonly seed?: CachedSeed | undefined;
   },
 ) {
   const { prepared } = request;
@@ -146,6 +148,7 @@ export const storeCheckEffect = Effect.fn("Cache.storeCheck")(function* (
           diagnostics: prepared.diagnostics.filter(({ code }) => code !== IDENTITY_MOVED),
         },
         request.writes,
+        request.seed,
       ),
     })
     .pipe(
@@ -166,6 +169,7 @@ function cachedCheckOf(
   projectRoot: string,
   prepared: PreparedCheck,
   writes: ReadonlyMap<string, string>,
+  seed: CachedSeed | undefined,
 ): CachedCheck {
   return {
     diagnostics: prepared.diagnostics,
@@ -176,5 +180,6 @@ function cachedCheckOf(
       path: relative(projectRoot, path).replaceAll("\\", "/"),
       text,
     })),
+    ...(seed === undefined ? {} : { seed }),
   };
 }

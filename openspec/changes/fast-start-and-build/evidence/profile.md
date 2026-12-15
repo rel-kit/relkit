@@ -459,3 +459,73 @@ step at 500 functions, which alone takes about half of the 2000 ms budget.
 
 "Rest" is the time outside "evaluate modules", which a per-file record cannot shorten (D5). It is over one
 second for both commands, so the per-file level was removed ("Decided", 3.6).
+
+## Loading the CLI after task 4.10
+
+`relkit --version` with the command table loaded on demand: 170 to 300 ms over five runs on the host
+(load 6 to 9; 150 to 160 ms at load 4), against 390 to 430 ms before the change on the same host and 415 to
+502 ms in the 1.9 profile. `relkit dev`'s "load the CLI" line is 150 to 175 ms at 100 functions, followed by
+"load the command" (110 to 180 ms), the dev command's own modules.
+
+## Unchanged `relkit dev` start after phase 4
+
+Reference container (4 CPUs), 5 runs each, spawn to the first correct body, nothing changed, warm
+cache. Medians: 989 ms wall (877 ms `total`) at 100 functions, 731 ms wall (609 ms) at 10. Phase 3
+measured 1915 ms at 100. Stage medians at 100 functions:
+
+| Stage                      |  ms |
+| -------------------------- | --: |
+| load the CLI               | 164 |
+| parse arguments            |  14 |
+| load the command           | 170 |
+| check generated auth files |   4 |
+| initial check              |  74 |
+| look up the cache          |  53 |
+| start the session          | 363 |
+| start the server process   | 142 |
+| generate the server        |  46 |
+| wait for readiness         | 180 |
+
+`load the CLI` stays above the 150 ms of task 4.10 in the container (150 to 160 ms on the host).
+
+### Margin pass
+
+Same container and procedure after the cuts below. Medians: 798 ms wall (689 ms `total`) at 100
+functions, runs 763 to 856 ms; 596 ms wall (468 ms) at 10. Stage medians:
+
+| Stage                            | 100 functions | 10 functions |
+| -------------------------------- | ------------: | -----------: |
+| load the CLI                     |           146 |          146 |
+| parse arguments                  |            17 |           20 |
+| load the command                 |            81 |           86 |
+| check generated auth files       |             9 |            6 |
+| initial check                    |            79 |           34 |
+| look up the cache                |            52 |           20 |
+| start the session                |           266 |          152 |
+| start the server process         |            91 |           39 |
+| generate the server              |            25 |           16 |
+| wait for the warm server process |             0 |            0 |
+| wait for readiness               |           137 |           75 |
+
+- `load the CLI` 164 to 146: `relkit` and `@relkit/cli` rewrite their emitted `effect` barrel
+  imports to the module of each name (`scripts/narrow-effect-dist.ts`), so the CLI no longer loads
+  all of Effect (main.js: 660 to 578 modules on the host).
+- `load the command` 170 to 81: the build stage takes its two transport values from the leaf
+  `relkit/runtime-hono/transports` instead of the `relkit/runtime-hono/prepared` barrel (dev
+  command: about 1210 to 700 modules).
+- `wait for readiness` 180 to 137: a CPU profile of the server process showed its activation
+  validating and hashing the embedded graph twice, once for the registration plan and once for the
+  function registry (about 36 ms of 120 on the host). The registry now takes the plan's hash.
+- `wait for the warm server process` is the new sub-span of the wait for the process started
+  early; it is 0 because `bin.ts` now starts that process before the CLI loads.
+
+`relkit --version` on the host, median of 11: 181 ms before, 155 ms after.
+
+### After the review fixes
+
+Same container and procedure after the phase 4 review fixes (task 4.12), host load average about
+4.6. Medians: 901 ms wall (773 ms `total`) at 100 functions, runs 821, 831, 901, 915 and 1242 ms;
+663 ms wall (520 ms) at 10. `load the CLI`, which the fixes do not touch, read 162 and 183 ms
+against 146 in the margin pass, so most of the rise is the host. Stages that the fixes touch, at
+100 functions: `initial check` 79 to 96 (`look up the cache` 52 to 55), `start the server process`
+91 to 84, `generate the server` 25 to 29, `wait for readiness` 137 to 147.

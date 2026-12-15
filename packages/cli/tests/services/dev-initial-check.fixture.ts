@@ -3,6 +3,7 @@ import { loadConfig } from "../../src/compiler/index.js";
 import { Effect, Layer } from "effect";
 import { CliDevCapture } from "../../src/commands/dev-capture.service.js";
 import { CliPortProbe } from "../../src/commands/port-availability.service.js";
+import { CliDevEnvironment } from "../../src/services/dev-environment.service.js";
 import { CliDevSupervisor } from "../../src/services/dev-supervisor.service.js";
 import { CliSourceWatch } from "../../src/services/source-watch.service.js";
 import { cleanupLayer } from "../../src/services/cleanup.service.js";
@@ -58,6 +59,11 @@ export function initialCheckTestLayer(
       }),
     ),
     Layer.succeed(CliPortProbe, CliPortProbe.of({ check: forbidden })),
+    // The command starts loading `.env` beside its check; only the session resolves it.
+    Layer.succeed(
+      CliDevEnvironment,
+      CliDevEnvironment.of({ resolve: forbidden, prefetch: () => Effect.void }),
+    ),
     telemetryForbiddenLayer,
     Layer.succeed(
       CliProject,

@@ -123,7 +123,10 @@ export function createVerificationLayer(options: CandidateVerificationOptions) {
                   apiVersion: API_VERSION,
                   environmentReady: true as const,
                   providerReady: true as const,
-                  providerReadiness: providerReadinessOf(ready.payload),
+                  // Development servers list it; a production server's response has no such field.
+                  ...("providerReadiness" in ready.payload
+                    ? { providerReadiness: providerReadinessOf(ready.payload) }
+                    : {}),
                 });
               });
               return yield* workflow.pipe(

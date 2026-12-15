@@ -4,12 +4,20 @@ import { join } from "node:path";
 import { cliTry } from "../cli-errors.js";
 import { cleanupEffect } from "../services/cleanup.service.js";
 import { CliFileSystem } from "../services/filesystem.service.js";
+import { CliProject } from "../services/project.service.js";
 import { acquireDevSessionEffect } from "./dev.js";
 import { acquireDevCommandSupport } from "./dev-command-support.js";
 import { acquireTypecheckWatch } from "../dev-reload/typecheck-watch.js";
 import type { DevSession } from "./dev-session.js";
 import { presentTimingsEffect } from "../timings/timings-present.js";
 import type { DevCommandSessionState, DevCommandSupport } from "./dev-command-session.types.js";
+
+/** Fixed supervisor settings of `relkit dev`. */
+export const DEV_SESSION_OPTIONS = {
+  candidateStopTimeoutMs: 30_000,
+  // Liveness and readiness are polled together: a start waits for the later one only.
+  candidateVerificationConcurrentHealth: true,
+} as const;
 
 /**
  * Runs support and session work within the command's session lifetime.
@@ -27,6 +35,11 @@ export const runDevCommandSession = Effect.fn("Dev.runCommandSession")(
           state.context.io?.stderr ?? ((line) => process.stderr.write(`${line}\n`)),
         );
         yield* installCommandHangup(session);
+        // The check worker starts now, in the background: a cached start ran none before
+        // "Ready", and a save that arrives first waits for it (design D6). A worker that fails
+        // to start is started again by that save, which reports the failure.
+        const project = yield* CliProject;
+        yield* Effect.forkScoped(Effect.ignore(project.warmDevelopment(state.projectRoot)));
         // Types are reported by a parallel watch process; reloads never wait for it.
         if (process.env.RELKIT_DEV_TYPECHECK !== "0")
           yield* acquireTypecheckWatch(state.projectRoot, session.log);
@@ -66,7 +79,7 @@ const acquireCommandSession = Effect.fn("Dev.acquireCommandSession")(function* (
     reload: compiler.reloadEffect,
     compilerCloseEffect: compiler.closeEffect,
     sourceChangedEffect: () => compiler.invalidateEffect,
-    candidateStopTimeoutMs: 30_000,
+    ...DEV_SESSION_OPTIONS,
     logger,
     terminal,
     environment: {

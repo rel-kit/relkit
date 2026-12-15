@@ -133,6 +133,7 @@ function freshCheck<E, R>(request: {
         environment: [...reads, ...(options.environmentAllowlist ?? [])],
         prepared: maybePrepared.value,
         writes,
+        seed: options.seed?.(),
       });
     return { ...result, cache: lookup.outcome };
   });

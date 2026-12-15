@@ -41,6 +41,8 @@ export interface CheckInputs {
   readonly files: number;
   /** Whether the configuration reads the environment where no view records it. */
   readonly wholeEnvironment: boolean;
+  /** One `<root-relative path> <sha256>` line per input file, sorted by path. */
+  readonly hashes: readonly string[];
 }
 
 /**
@@ -76,6 +78,7 @@ export const checkInputsEffect = Effect.fn("Cache.checkInputs")(function* (reque
     sources: sha256Lines([`mode ${request.mode}`, ...authored]),
     files: sorted.length,
     wholeEnvironment: scan.wholeEnvironment,
+    hashes,
   } satisfies CheckInputs;
 });
 

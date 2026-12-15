@@ -11,6 +11,8 @@ import { abortInvocation, installInvocationSignals } from "./invocation-signals.
 import { runStagedCheck, shouldStageCheck } from "./check-stages.js";
 import { handOffToBun, shouldHandOffToBun } from "./runtime/bun-handoff.js";
 import { takeTimingsOrigin } from "./timings/timings-process.js";
+import { projectRootOf } from "./project-root-option.js";
+import { startsDevServer } from "./cli-command-word.js";
 
 /**
  * Runs one executable invocation and removes its temporary native signal handlers.
@@ -54,6 +56,24 @@ async function selectedCommand(args: readonly string[], signal: AbortSignal): Pr
   return runCli(args, { signal, installSignalHandlers: false });
 }
 
+/**
+ * Starts the server process of `relkit dev` before the CLI itself loads (design D9); the command
+ * starts it too when the CLI runs another way, and the first start wins. The module is loaded
+ * before the CLI: it waits for the runtime adapter, and an import of a module still waiting can
+ * see it half-initialized from the command's own import.
+ * @param args - Literal CLI arguments.
+ * @returns Completion once the process is spawned or skipped.
+ */
+async function startDevServerEarly(args: readonly string[]): Promise<void> {
+  if (!startsDevServer(args)) return;
+  try {
+    const prewarm = await import("./supervisor/candidate-prewarm.js");
+    prewarm.startServerPrewarm(projectRootOf(args, process.cwd()));
+  } catch {
+    // The command starts it, or starts its server the ordinary way.
+  }
+}
+
 // Node 22 has no `import.meta.main`; compare the entry script with this module instead.
 const main =
   import.meta.main ??
@@ -69,6 +89,7 @@ if (main) {
   else if (shouldStageCheck(process.argv.slice(2)))
     process.exitCode = await runStagedCheck(fileURLToPath(import.meta.url), process.argv.slice(2));
   else {
+    await startDevServerEarly(process.argv.slice(2));
     // On Node the CLI imports `relkit.config.ts` itself, so it registers the TypeScript hooks.
     if (typeof process.versions.bun !== "string")
       await import("./runtime/node/typescript-register.js");

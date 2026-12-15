@@ -11,6 +11,7 @@ import type { Diagnostic } from "relkit/diagnostics";
 import type { CompilerRun } from "../compiler/typescript-compiler.js";
 import type { CliAdapterError } from "../cli-errors.js";
 import type { CacheOutcome, CheckCachePolicy } from "../cache/check-cache.types.js";
+import type { CachedSeed } from "../cache/cache.types.js";
 
 /** Options for one deterministic project compilation; generation IDs isolate module imports. */
 export interface CheckOptions {
@@ -47,6 +48,11 @@ export interface CheckOptions {
    * @param check - The prepared check.
    */
   readonly onPrepared?: (check: PreparedCheck) => void;
+  /**
+   * The check worker's seed to store with the result, read after the check ran.
+   * @returns The per-module evaluator output and watch index, or none when evaluation was partial.
+   */
+  readonly seed?: () => CachedSeed | undefined;
 }
 
 /** A check that waits for the compiler: plain data another process can finish. */

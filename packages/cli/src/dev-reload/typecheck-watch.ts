@@ -25,6 +25,7 @@ import { parseTypecheckLine } from "./typecheck-output.js";
 import type { DevLog } from "../commands/dev.types.js";
 import type { TypecheckDiagnostic } from "./typecheck-output.types.js";
 import { projectCompilerCommand } from "../compiler/typescript-compiler.js";
+import { incrementalTypecheckArguments } from "../compiler/typescript-incremental.js";
 import { filesSavedSince, savedOnlyBefore } from "./typecheck-stale.js";
 import { spawnWatchProcess, stopWatchProcess } from "./watch-process.js";
 
@@ -65,7 +66,7 @@ export const acquireTypecheckWatch = Effect.fn("Dev.typecheckWatch")(function* (
  * @param projectRoot - Application root.
  * @returns Command line, or undefined when no checker or config exists.
  */
-function typecheckCommand(projectRoot: string): readonly string[] | undefined {
+export function typecheckCommand(projectRoot: string): readonly string[] | undefined {
   const config = join(projectRoot, "tsconfig.json");
   if (!existsSync(config)) return undefined;
   const compiler = projectCompilerCommand(projectRoot);
@@ -74,6 +75,8 @@ function typecheckCommand(projectRoot: string): readonly string[] | undefined {
     ...compiler,
     "--watch",
     "--noEmit",
+    // A restart starts from the last session's state instead of a cold pass (design D10).
+    ...incrementalTypecheckArguments({ projectRoot, configPath: config, name: "dev" }),
     "--pretty",
     "false",
     "--preserveWatchOutput",

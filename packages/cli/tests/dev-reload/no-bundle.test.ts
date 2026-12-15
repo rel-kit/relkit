@@ -36,19 +36,14 @@ test(
       await dev.waitFor("/a1", "a1 v0");
       fixture.write("src/services/alpha/functions/a1.function.ts", functionSource("a1", "v1"));
       await dev.waitFor("/a1", "a1 v1");
-      const bundles = [
-        ...new Bun.Glob(".relkit/generated/**/server/index.js").scanSync({
-          cwd: fixture.root,
-          dot: true,
-        }),
-      ];
+      // A development generation's `server` directory is a link to the kept generation.
+      const written = (name: string) =>
+        [".relkit/generated", ".relkit/cache/generation"].flatMap((base) => [
+          ...new Bun.Glob(`${base}/**/server/${name}`).scanSync({ cwd: fixture.root, dot: true }),
+        ]);
+      const bundles = written("index.js");
       expect(bundles).toEqual([]);
-      const entries = [
-        ...new Bun.Glob(".relkit/generated/**/server/index.ts").scanSync({
-          cwd: fixture.root,
-          dot: true,
-        }),
-      ];
+      const entries = written("index.ts");
       expect(entries.length).toBeGreaterThan(0);
     } finally {
       await dev.stop();

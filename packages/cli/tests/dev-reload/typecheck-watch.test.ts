@@ -4,6 +4,8 @@
  * log record with its location. The watch-output parser is covered separately.
  */
 import { afterAll, expect, test } from "bun:test";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { parseTypecheckLine } from "../../src/dev-reload/typecheck-output.js";
 import { createDevFixture, functionSource, startDev } from "./dev-reload.fixture.js";
 
@@ -39,7 +41,7 @@ test("parses diagnostics and pass boundaries of tsc --watch output", () => {
 });
 
 const fixture = createDevFixture();
-const dev = await startDev(fixture.root);
+let dev = await startDev(fixture.root);
 
 afterAll(async () => {
   await dev.stop();
@@ -58,6 +60,20 @@ test(
     await dev.waitFor("/a2", "a2 v1");
     // The terminal prints the diagnostic, not the event's name. The save lands while the checker
     // may still be on its first pass, which must not leave the error unreported.
+    const deadline = Date.now() + 240_000;
+    while (!dev.output().includes("TS2322") && Date.now() < deadline) await Bun.sleep(200);
+    expect(dev.output()).toContain("src/services/alpha/functions/a2.function.ts:");
+    expect(dev.output()).toContain("TS2322");
+  },
+  { timeout: 300_000 },
+);
+
+test(
+  "a restart keeps the checker's state in .relkit/cache and still reports the type error",
+  async () => {
+    await dev.stop();
+    expect(existsSync(join(fixture.root, ".relkit/cache/typecheck/dev.tsbuildinfo"))).toBe(true);
+    dev = await startDev(fixture.root);
     const deadline = Date.now() + 240_000;
     while (!dev.output().includes("TS2322") && Date.now() < deadline) await Bun.sleep(200);
     expect(dev.output()).toContain("src/services/alpha/functions/a2.function.ts:");

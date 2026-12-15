@@ -93,7 +93,7 @@
     }
   },
   "scripts": {
-    "build": "tsc -b && bun run ../../scripts/prune-cli-output.ts && bun run ../../scripts/package-editor.ts && bun run ../../scripts/package-typescript-parser.ts && bun run ../../scripts/package-dev-bootstrap.ts && bun run ../../scripts/write-build-id.ts dist",
+    "build": "tsc -b && bun run ../../scripts/prune-cli-output.ts && bun run ../../scripts/package-editor.ts && bun run ../../scripts/package-typescript-parser.ts && bun run ../../scripts/narrow-effect-dist.ts dist && bun run ../../scripts/package-dev-bootstrap.ts && bun run ../../scripts/write-build-id.ts dist",
     "check": "tsc -b --pretty false",
     "typecheck": "tsc -b --pretty false && tsc -p tsconfig.tests.json --pretty false && bun run ../../scripts/package-editor.ts"
   },

@@ -74,6 +74,29 @@ describe("function registry", () => {
     expect(() => ((registry as { handlers: unknown }).handlers = {})).toThrow();
   });
 
+  test("takes the hash of a plan built from the graph instead of hashing it again", () => {
+    const checked = manifest();
+    // A source the validator would reject: only the plan's hash can admit it.
+    const unvalidated = {
+      ...graph(),
+      nodes: graph().nodes.map((node) => ({ ...node, source: { file: "/abs.ts", line: 0 } })),
+    } as unknown as ApplicationGraph;
+    expect(() => createFunctionRegistry(unvalidated, checked)).toThrow();
+    const registry = createFunctionRegistry({
+      graph: unvalidated,
+      manifest: checked,
+      plan: { graphHash: checked.graphHash },
+    });
+    expect([...registry.keys()]).toEqual(["orders.create", "orders.get"]);
+    expect(() =>
+      createFunctionRegistry({
+        graph: graph(),
+        manifest: checked,
+        plan: { graphHash: "sha256:other" },
+      }),
+    ).toThrow(/does not match graph hash/u);
+  });
+
   test("rejects stale versions and graph-hash mismatches before registration", () => {
     const staleGraph = {
       ...graph(),
