@@ -90,7 +90,7 @@ function withDelay(source: string, delayMs: number): string {
  * @param deadlineMs - Milliseconds before giving up.
  * @param output - Accumulated dev output, quoted in the failure.
  */
-async function waitForBody(
+export async function waitForBody(
   url: string,
   expected: string,
   deadlineMs: number,
@@ -114,7 +114,7 @@ async function waitForBody(
  * @param child - Spawned dev process.
  * @returns Reader of the text collected so far.
  */
-function collect(child: Bun.Subprocess<"ignore", "pipe", "pipe">): () => string {
+export function collect(child: Bun.Subprocess<"ignore", "pipe", "pipe">): () => string {
   let text = "";
   const decoder = new TextDecoder();
   for (const stream of [child.stdout, child.stderr])
@@ -128,7 +128,7 @@ function collect(child: Bun.Subprocess<"ignore", "pipe", "pipe">): () => string 
  * Terminates the dev process group and waits for the leader to exit.
  * @param child - Spawned detached dev process.
  */
-async function stopGroup(child: Bun.Subprocess): Promise<void> {
+export async function stopGroup(child: Bun.Subprocess): Promise<void> {
   const signal = (name: NodeJS.Signals) => {
     try {
       process.kill(-child.pid, name);
@@ -149,7 +149,7 @@ async function stopGroup(child: Bun.Subprocess): Promise<void> {
  * Reserves an ephemeral port and releases it for the dev server.
  * @returns A port that was free a moment ago.
  */
-async function freePort(): Promise<number> {
+export async function freePort(): Promise<number> {
   const server = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch: () => new Response() });
   const port = server.port;
   await server.stop(true);

@@ -442,3 +442,20 @@ What it shows:
 
 So the miss comes first from the type-check pass competing for CPU with the reload, and second from the graph
 step at 500 functions, which alone takes about half of the 2000 ms budget.
+
+## Three files changed, per-file decision (task 3.6)
+
+`bun scripts/dev-loop-benchmark/changed-files.ts --container --size 100 --runs 5`: the reference container
+(4 CPUs, 6 GiB, no swap; container load 2.7 at the end), 100-function app. Each run fills the cache, rewrites
+`f0`, `f50` and `f99`, and measures the next command, a whole-result miss that evaluates all 212 files.
+`relkit dev` is judged by its `--timings` total to readiness, `relkit check` by its wall time to exit.
+
+| Command                       | Runs (ms)                     | Median | Evaluate | Rest | Rest, CLI loads at 150 ms |
+| ----------------------------- | ----------------------------- | -----: | -------: | ---: | ------------------------: |
+| `relkit dev`, three changed   | 4316, 6156, 6181, 7160, 17742 |   6181 |     1528 | 4828 |                      4103 |
+| `relkit check`, three changed | 3646, 4749, 4252, 4972, 3555  |   4252 |     1245 | 2860 |                      2205 |
+| `relkit dev`, unchanged (hit) | 1871, 1915, 3634, 1548, 5838  |   1915 |        0 | 1915 |                      1541 |
+| `relkit check`, unchanged     | 1685, 1827, 1927, 3270, 1969  |   1927 |        0 | 1927 |                      1165 |
+
+"Rest" is the time outside "evaluate modules", which a per-file record cannot shorten (D5). It is over one
+second for both commands, so the per-file level was removed ("Decided", 3.6).

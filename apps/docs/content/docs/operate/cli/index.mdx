@@ -123,6 +123,8 @@ The next run checks from the start when one of these changes:
 - `--json` output is the same. In `dev`, the hit is an `info` log line, scope `cache`.
 - Not seen: a variable read through a `process.env` object a module kept from before the load.
   Changed one and got a stale hit? Run with `--no-cache`.
+- Not seen: a file a module reads as it loads, such as a `readFile`, a `Bun.file` or a glob, unless
+  it is an input above. Changed one and got a stale hit? Run with `--no-cache`.
 - `--timings` adds `look up the cache`, `cache: hit` or `cache: miss`,
   `store the result in the cache` and `linked packages: N, stamped`.
 

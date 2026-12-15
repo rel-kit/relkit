@@ -161,6 +161,11 @@ If either is not under one second, the per-file level is removed: its code, the 
 of reuse" and its scenarios, and the budget rows for a few changed files become reported, not judged.
 The whole-result cache does not depend on it.
 
+**Removed by task 3.6** (15 December 2026): with three files changed at 100 functions the reference
+container measured 6.2 s for `relkit dev` and 4.3 s for `relkit check`, of which evaluation was 1.5 s and
+1.2 s, so no per-file record could bring either under one second. The rest of this section describes
+the level as it was proposed; it is not built.
+
 After a file is evaluated, the worker already has its descriptors, its diagnostics and the files it
 imports, as data it sends between processes. The record is that data, stored under the hash of: the
 file's content hash, the content hashes of every file it imports transitively inside the project, and
@@ -182,11 +187,12 @@ with no error diagnostic.
 
 ### D6. The same path serves a cold start and a save
 
-Today a save is incremental only because the worker remembers the previous check in memory. With D5 the
-worker can be seeded from the cache instead. So:
+Today a save is incremental only because the worker remembers the previous check in memory. The whole
+result stores the evaluator's per-file output (descriptors, diagnostics, import list) beside the graph,
+under the whole result's own key, so the worker can be seeded from a hit. So:
 
 - On a whole-result hit, `relkit dev` starts no worker before "Ready". The worker starts afterwards, in
-  the background, seeded with the per-file records, and evaluates nothing.
+  the background, seeded with the per-file output stored in the whole result, and evaluates nothing.
 - The first save goes through the worker's existing incremental path with that seed.
 - A save that arrives before the worker is up waits for it. The wait is bounded by process start, not
   by a full check.
@@ -296,7 +302,6 @@ The approved plan said `relkit check` would become one process. That conflicts w
 above, so it is not done. What changes:
 
 - With a whole-result hit and a matching type-check digest, `relkit check` starts no child process.
-- With a partial hit, the evaluator child imports only the changed files.
 - Whether the first and third of the three stages can run in the parent is decided by the phase 1
   profile, under one rule: the published memory budgets still hold.
 
@@ -308,8 +313,8 @@ above, so it is not done. What changes:
 - `relkit cache clear` removes `.relkit/cache`.
 - `relkit dev --prepare` stays a finite check and stores its result, so `create-relkit` leaves a full
   cache.
-- Human output gains at most one line per run: `cache  hit, 412 files unchanged`,
-  `cache  2 of 412 files changed, 5 evaluated`, or `Build is up to date`. With `--log-level` below
+- Human output gains at most one line per run: `cache  hit, 412 files unchanged` or
+  `Build is up to date`. With `--log-level` below
   `info` it prints nothing. The wording is written with the `docs-writer` agent.
 
 ### D16. Benchmark and budgets
@@ -328,8 +333,8 @@ budgets and their release policy are in the `development-loop` delta. Commerce i
 six cases on the reference machine, outside the container, with its local defaults, and published as a
 row of its own.
 
-The 10 and 100 rows of the unchanged and three-changed cases are what this change must meet before it
-is archived (task 8.3). If phase 1's profile shows a row cannot be met by this design, for example
+The 10 and 100 rows of the unchanged cases are what this change must meet before it
+is archived (task 8.3); the three-changed rows are published without a budget since task 3.6. If phase 1's profile shows a row cannot be met by this design, for example
 because the server child alone takes longer, the finding and the options go to the owner in the phase 1
 report, and the work continues on every part the finding does not touch.
 
@@ -354,8 +359,8 @@ and scoped ownership of temporary files so an interruption leaves none.
 
 ## Risks / Trade-offs
 
-- [A cached result that is wrong is worse than a slow one] → The key is content only; the per-file
-  record includes its transitive imports; a compiler test runs every fixture cached and clean and
+- [A cached result that is wrong is worse than a slow one] → The key is content only and covers every
+  file the check's sources import, inside or outside `src`; a compiler test runs every fixture cached and clean and
   compares bytes; `--no-cache` and `relkit cache clear` exist; a failed check is never stored.
 - [A module reads a file at import time that the check does not know about] → Same limit as a reload
   today. The docs say so, with `--no-cache` as the way out. Phase 1 lists what commerce and the

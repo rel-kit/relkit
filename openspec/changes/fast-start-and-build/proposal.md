@@ -35,9 +35,8 @@ already records. Phase 1 measures before anything is built.
   one line per stage with its duration, and one line per provider for the time it took to become ready.
   `--timings=json` writes the same as JSON for the benchmark.
 - **A cache of the check's result, kept between runs** in `.relkit/cache`, keyed by content hashes of
-  every input. Two levels: the whole result (nothing changed: no worker, no evaluator) and one file
-  (a few files changed: only they and what imports them are evaluated). A miss runs exactly the code
-  that runs today. A cached result is the same, byte for byte, as a clean check of the same sources.
+  every input. It holds the whole result (nothing changed: no worker, no evaluator); a per-file level
+  was measured and removed under design D5 (task 3.6). A miss runs exactly the code that runs today. A cached result is the same, byte for byte, as a clean check of the same sources.
 - **A cached start.** With an unchanged project `relkit dev` reuses the last check and the last
   generation and only starts the server. The first save after such a start is an incremental reload.
 - **A build that does only what changed.** With nothing changed `relkit build` verifies the existing
@@ -52,7 +51,7 @@ already records. Phase 1 measures before anything is built.
   `create-relkit` starts from a full cache.
 - **Budgets that are judged.** The development-loop benchmark gains six measurements per size (start
   and build, each with nothing changed, three files changed and an empty cache) and a budget of one
-  second for the first four at 10 and 100 functions. The benchmarks page publishes all of them, with
+  second for the two unchanged ones at 10 and 100 functions; the rest are published without one. The benchmarks page publishes all of them, with
   the commerce example as a real application.
 - **Effect rules and a reviewer.** Every code change of this change follows the `use-effect` skill and
   passes the traits check, and a new `effect-reviewer` agent, which did not write the code, passes each

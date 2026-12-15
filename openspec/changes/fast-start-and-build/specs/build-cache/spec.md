@@ -39,7 +39,7 @@ added or deleted source file SHALL be a change.
 #### Scenario: A file changes and keeps its size and time
 
 - **WHEN** a source file's content changes while its size and modification time stay the same
-- **THEN** the cached result is not used for that file
+- **THEN** the cached result is not used
 
 #### Scenario: A new file appears
 
@@ -57,7 +57,7 @@ found unset included.
 #### Scenario: A dependency is upgraded
 
 - **WHEN** the lockfile changes
-- **THEN** no cached result of any level is used and the check runs in full
+- **THEN** no cached result is used and the check runs in full
 
 #### Scenario: A variable the check read changes
 
@@ -78,7 +78,7 @@ found unset included.
 #### Scenario: The compiler options change
 
 - **WHEN** a `tsconfig` file in effect changes
-- **THEN** no cached result of any level is used
+- **THEN** no cached result is used
 
 ### Requirement: Linked packages are covered
 
@@ -90,24 +90,6 @@ linked package is a change. The CLI SHALL say that linked packages were found wh
 
 - **WHEN** a project links `relkit` from a local checkout and that package is rebuilt
 - **THEN** the next run does not use a result stored before the rebuild
-
-### Requirement: Two levels of reuse
-
-The cache SHALL hold a result for the whole project and a result for each evaluated file. When every
-input is unchanged, no application module SHALL be evaluated. When some files changed, only those files
-and the files that import them, directly or through other files, SHALL be evaluated. A missing level
-SHALL fall back to the next, and to a full check when neither is usable.
-
-#### Scenario: One handler changes
-
-- **WHEN** one function file changes in a project of 100 functions and a command runs in a new process
-- **THEN** that file and its importers are evaluated and the other files are not
-
-#### Scenario: A shared helper changes
-
-- **WHEN** a helper imported by twelve descriptor files changes
-- **THEN** those twelve files are evaluated again and the result names the same descriptors as a full
-  check
 
 ### Requirement: A damaged or foreign cache is a miss
 

@@ -10,6 +10,11 @@ import { generateBenchmarkApp } from "../dev-loop-benchmark/app-generator.js";
 import { budgetViolations, DEV_LOOP_BUDGETS } from "../dev-loop-benchmark/budgets.js";
 import { overlaps, summarizeTree } from "../dev-loop-benchmark/memory-measure.js";
 import { summarize } from "../dev-loop-benchmark/reload-measure.js";
+import {
+  parseTimings,
+  spreadFunctions,
+  stageSum,
+} from "../dev-loop-benchmark/cached-run-measure.js";
 import type { BenchmarkHost, SizeMeasurement } from "../dev-loop-benchmark/benchmark.types.js";
 
 const root = resolve(import.meta.dir, "../..");
@@ -161,4 +166,23 @@ test("the advisory gate turns a missed budget into a warning annotation and exit
     "::warning::Budget missed: 100 functions: reload p95 1450.0 ms is not below 1000 ms",
   );
   expect(gate.stdout.toString()).toContain("1 budget(s) missed; none of them blocks.");
+});
+
+test("reads a --timings=json report and sums named stages", () => {
+  const stages = [
+    { name: "cli.load", label: "load the CLI", duration: 400, depth: 0 },
+    { name: "project.evaluate", label: "evaluate modules", duration: 250, depth: 2 },
+    { name: "project.evaluate", label: "evaluate modules", duration: 50, depth: 2 },
+  ];
+  const stderr = `cache  hit\n{"timings":${JSON.stringify({ total: 900, outside: 10, stages })}}\n`;
+  const run = { wallMs: 950, ...parseTimings(stderr) };
+  expect(run.totalMs).toBe(900);
+  expect(stageSum(run, ["project.evaluate"])).toBe(300);
+  expect(() => parseTimings("no report")).toThrow("No --timings=json report");
+});
+
+test("spreads changed handlers over the application", () => {
+  const app = { root: "", functions: 100, editedFile: "", route: "/f0" };
+  expect(spreadFunctions(app, 3)).toEqual([0, 50, 99]);
+  expect(spreadFunctions(app, 1)).toEqual([0]);
 });

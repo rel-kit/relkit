@@ -24,13 +24,7 @@ the option the output SHALL be unchanged.
 
 The timings of `relkit dev` SHALL separate at least loading the CLI, the cache lookup, evaluation,
 building the graph, writing the generation, starting the server, and the time each provider took to
-become ready, named by its configuration entry. The evaluation line SHALL state how many files were
-evaluated.
-
-#### Scenario: A few files changed
-
-- **WHEN** `relkit dev --timings` starts after three files changed
-- **THEN** the evaluation line states the number of files evaluated
+become ready, named by its configuration entry.
 
 #### Scenario: A slow provider
 
@@ -55,11 +49,6 @@ check.
 
 - **WHEN** a handler is saved right after a start that used the cache
 - **THEN** the next request uses the new handler within the reload budget
-
-#### Scenario: A few files changed while the server was stopped
-
-- **WHEN** three files change while `relkit dev` is not running and it is started again
-- **THEN** only those files and their importers are evaluated before readiness
 
 ### Requirement: A start does no work twice
 
@@ -103,8 +92,7 @@ check. A type error SHALL fail the build and the bundle of that run SHALL NOT be
 
 For generated benchmark apps with 10, 100 and 500 functions, the time from the command's start to the
 first correct response of `relkit dev`, and to a successful exit of `relkit build`, SHALL be under 1 s
-when nothing changed since the last run. With three files changed since the last run it SHALL be under
-1 s at 10 and 100 functions.
+when nothing changed since the last run.
 
 #### Scenario: A cached start is too slow
 
@@ -112,20 +100,15 @@ when nothing changed since the last run. With three files changed since the last
 - **THEN** the benchmark job reports the measured value and host as a missed budget, and the published
   benchmarks page shows the budget as not met
 
-#### Scenario: A build after a small edit
-
-- **WHEN** three files change in the 100-function app and `relkit build` runs
-- **THEN** the build exits successfully in under 1 s on the reference container
-
 ### Requirement: Start and build times without a budget are published
 
-A start and a build with three files changed at 500 functions, and a start and a build with an empty
-cache at every size, SHALL be measured and published without a budget. The commerce example SHALL be
+A start and a build with three files changed, and a start and a build with an empty cache, SHALL be
+measured and published without a budget at every size. The commerce example SHALL be
 measured on the reference machine for the same cases as the benchmark apps.
 
-#### Scenario: The largest app
+#### Scenario: Three files changed
 
-- **WHEN** the 500-function start with three files changed takes longer than 1 s
+- **WHEN** a start with three files changed takes longer than 1 s at any size
 - **THEN** the value is published and no budget is reported as missed
 
 #### Scenario: Empty cache
