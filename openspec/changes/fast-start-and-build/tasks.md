@@ -39,17 +39,17 @@
 
 ## 2. Whole-result cache
 
-- [ ] 2.1 Add the `cache` area to `packages/cli/src`: a `Cache` service with the layout of D2, a schema for the index and every payload, hash verification on read, writes through the filesystem service's `stage` and `rename` with the index last, and removal of payloads the index no longer names (D7). A live layer over the CLI filesystem service and a test layer in memory share one contract test. Typed failures for an unreadable and a damaged entry; callers turn both into a miss. Verify with tests under `packages/cli/tests/cache`: a truncated payload, a wrong hash, an unknown format version and another build identity are each a miss that removes the entry; an interruption during a write leaves no temporary file and the previous index; then `bun run --cwd packages/cli typecheck`.
-- [ ] 2.2 Compute the whole-result digest of D3 from the same source list the check reads (`readCheckSources`), with paths relative to the project root, and one combined digest of the environment variables the check read: record the names read, unset ones included, through a recording view of the environment in the evaluator child and the configuration load, store the names with the result, and compare the digest of their current values at lookup. Verify with tests: touching a file without changing it keeps the digest; changing a file while keeping its size and modification time changes it; adding or deleting a source file changes it; changing a `tsconfig`, `package.json`, the lockfile, the mode or an allowlisted variable changes it.
-- [ ] 2.3 Write a `build-id` file into the `dist` of `relkit` and `@relkit/cli` at build time, a hash of the emitted files, and use `version + build-id` in the key. For every other dependency that resolves outside the package store, include a digest of its directory's file names, sizes and modification times (D4), and print `linked packages: N, stamped` in the timings. Verify with tests on a fixture that links a package: rebuilding it changes the key, and an installed package's key does not depend on file times; verify `bun run build --filter=@relkit/cli` writes the file.
-- [ ] 2.4 Look the whole result up before the check worker and the evaluator are started, in the development check (`commands/dev-initial-check.ts`, `dev-check.ts`) and in `checkProjectEffect` (`commands/check.ts`); on a hit, write any generated file whose hash differs and return the stored result; on a miss run today's path and store its result. Store nothing for a check that ends with an error diagnostic. Verify with tests: the second check of a fixture starts no evaluator and returns an equal result; a failed check is reported again on the next run; a deleted generated file is restored on a hit.
-- [ ] 2.5 Add `--no-cache` to `relkit dev`, `relkit check` and `relkit build`, the command `relkit cache clear`, and let `relkit dev --prepare` store its result (`command-dispatch.ts`). Verify with tests: `--no-cache` evaluates everything and the next plain run is a hit; `relkit cache clear` removes `.relkit/cache` only and succeeds when it is absent; `--prepare` leaves a cache that the next check hits.
-- [ ] 2.6 Add a compiler test that runs every fixture under `tests/compiler` three ways (empty cache, full cache, `--no-cache`) and compares the diagnostics, the graph hash, the activation fingerprint and every generated file byte for byte. Verify `bun run test:compiler`.
-- [ ] 2.7 Add the secrets test of D12: a fixture whose `.env` sets known values for two secret-looking variables runs `relkit dev --prepare`, `relkit check` and `relkit build`, and no file under `.relkit/cache` contains either value; changing one value makes the next check a miss.
-- [ ] 2.8 Add a test that runs `relkit check` and `relkit dev --prepare` in one fixture at the same time, twenty times: both succeed every time and the cache is complete afterwards.
-- [ ] 2.9 Print one line for the cache state in human output (`cache  hit, N files unchanged`), nothing below the `info` log level, with the `docs-writer` agent; document the cache, `--no-cache` and `relkit cache clear`, and regenerate the CLI reference. Verify `bun scripts/generate.ts --cli-only --check` and `bun run test:docs`.
-- [ ] 2.10 Add changesets for `@relkit/cli` and `relkit`. Verify the changelog check of `bun run check`.
-- [ ] 2.11 The `effect-reviewer` agent passed the diff of this phase; its findings are fixed and it has read the new diff.
+- [x] 2.1 Add the `cache` area to `packages/cli/src`: a `Cache` service with the layout of D2, a schema for the index and every payload, hash verification on read, writes through the filesystem service's `stage` and `rename` with the index last, and removal of payloads the index no longer names (D7). A live layer over the CLI filesystem service and a test layer in memory share one contract test. Typed failures for an unreadable and a damaged entry; callers turn both into a miss. Verify with tests under `packages/cli/tests/cache`: a truncated payload, a wrong hash, an unknown format version and another build identity are each a miss that removes the entry; an interruption during a write leaves no temporary file and the previous index; then `bun run --cwd packages/cli typecheck`.
+- [x] 2.2 Compute the whole-result digest of D3 from the same source list the check reads (`readCheckSources`), with paths relative to the project root, and one combined digest of the environment variables the check read: record the names read, unset ones included, through a recording view of the environment in the evaluator child and the configuration load, store the names with the result, and compare the digest of their current values at lookup. Verify with tests: touching a file without changing it keeps the digest; changing a file while keeping its size and modification time changes it; adding or deleting a source file changes it; changing a `tsconfig`, `package.json`, the lockfile, the mode or an allowlisted variable changes it.
+- [x] 2.3 Write a `build-id` file into the `dist` of `relkit` and `@relkit/cli` at build time, a hash of the emitted files, and use `version + build-id` in the key. For every other dependency that resolves outside the package store, include a digest of its directory's file names, sizes and modification times (D4), and print `linked packages: N, stamped` in the timings. Verify with tests on a fixture that links a package: rebuilding it changes the key, and an installed package's key does not depend on file times; verify `bun run build --filter=@relkit/cli` writes the file.
+- [x] 2.4 Look the whole result up before the check worker and the evaluator are started, in the development check (`commands/dev-initial-check.ts`, `dev-check.ts`) and in `checkProjectEffect` (`commands/check.ts`); on a hit, write any generated file whose hash differs and return the stored result; on a miss run today's path and store its result. Store nothing for a check that ends with an error diagnostic. Verify with tests: the second check of a fixture starts no evaluator and returns an equal result; a failed check is reported again on the next run; a deleted generated file is restored on a hit.
+- [x] 2.5 Add `--no-cache` to `relkit dev`, `relkit check` and `relkit build`, the command `relkit cache clear`, and let `relkit dev --prepare` store its result (`command-dispatch.ts`). Verify with tests: `--no-cache` evaluates everything and the next plain run is a hit; `relkit cache clear` removes `.relkit/cache` only and succeeds when it is absent; `--prepare` leaves a cache that the next check hits.
+- [x] 2.6 Add a compiler test that runs every fixture under `tests/compiler` three ways (empty cache, full cache, `--no-cache`) and compares the diagnostics, the graph hash, the activation fingerprint and every generated file byte for byte. Verify `bun run test:compiler`.
+- [x] 2.7 Add the secrets test of D12: a fixture whose `.env` sets known values for two secret-looking variables runs `relkit dev --prepare`, `relkit check` and `relkit build`, and no file under `.relkit/cache` contains either value; changing one value makes the next check a miss.
+- [x] 2.8 Add a test that runs `relkit check` and `relkit dev --prepare` in one fixture at the same time, twenty times: both succeed every time and the cache is complete afterwards.
+- [x] 2.9 Print one line for the cache state in human output (`cache  hit, N files unchanged`), nothing below the `info` log level, with the `docs-writer` agent; document the cache, `--no-cache` and `relkit cache clear`, and regenerate the CLI reference. Verify `bun scripts/generate.ts --cli-only --check` and `bun run test:docs`.
+- [x] 2.10 Add changesets for `@relkit/cli` and `relkit`. Verify the changelog check of `bun run check`.
+- [x] 2.11 The `effect-reviewer` agent passed the diff of this phase; its findings are fixed and it has read the new diff.
 
 ## 3. Per-file cache
 
@@ -225,3 +225,77 @@ Each entry names its task and date.
   a programmatic `runCli` call measures "load the CLI" and the total from the process start, and a second
   timed call in one process reuses the first call's origin; a staged check interrupted during its
   type-check reports only its last process. Neither changes a command's result or its exit code.
+- 2.4 (2026-12-15, lead under the owner's delegation): the cache keeps the prepared check, the result before
+  the type-check; `tsc` still runs on every `relkit check` and `relkit build` (skipping it is phase 5, D10).
+  Nothing is stored when the levelled prepared diagnostics hold an error; a type error is reported again
+  because the type-check runs again. `checkProjectEffect` defaults to `cache: "off"`; the commands pass
+  `reuse`, or `refresh` with `--no-cache`. A check given a configuration value (`options.config`) never
+  uses the cache. If the key cannot be computed the check runs without the cache instead of failing.
+- 2.2 (2026-12-15, lead under the owner's delegation): the input list is a superset of `readCheckSources`,
+  so the lookup imports nothing: every file under `src/`, the configuration module and the relative files it
+  imports outside `src` (followed transitively), the relative `extends` chain of `tsconfig.json`,
+  `package.json`, `jsconfig.json`, `bunfig.toml`, the nearest lockfile upwards, and
+  `.relkit/state/identities.json`. Contents are hashed (phase 1: 5 ms at 100 functions, 26 ms at 500).
+- 2.2, environment (2026-12-15, lead under the owner's delegation): the configuration load runs under a
+  recording `process.env` proxy that records names, unset ones included. The evaluator child is not
+  instrumented: its environment is exactly `environmentAllowlist`, so those names stand for what it can
+  read, with no change to the evaluator protocol. Names are stored; values only as one SHA-256 digest.
+- 2.2, identity record (2026-12-15, lead under the owner's delegation): `RELKIT_IDENTITY_MOVED` compares
+  with `.relkit/state/identities.json`, which the check then rewrites, so the record is an input. The
+  store compares the key before and after the run without the record, and stores under the key after the
+  run with the identity-move warnings removed, which is what the next check reports against the new
+  record. Found by `packages/cli/tests/rename/identity-moved.test.ts`, which failed before this.
+- 2.3 (2026-12-15, lead under the owner's delegation): the identity holds the cache format, the absolute
+  project root (a moved project checks from the start; phase 4 may relax it), the runtime and version,
+  `@relkit/cli` and `relkit` as version plus `dist/build-id` (`scripts/write-build-id.ts`, last step of
+  both builds), and a stamp for every dependency whose `node_modules` entry is a link to a real path
+  outside any `node_modules`. Without a `build-id` (CLI run from `src`) the code directory is stamped. A
+  linked package with a `files` field is stamped over those entries only. The timings line is a stage
+  label ending in a colon, rendered `linked packages: N, stamped`.
+- 2.4, dev (2026-12-15, lead under the owner's delegation): the parent looks up before starting the check
+  worker; on a miss the worker runs with `refresh` and stores (it recomputes the key, about 28 ms, rather
+  than receiving it); reloads use `off` until phase 3. The hit line is an info record `dev.cache.hit`
+  with scope `cache`.
+- 2.1, concurrency (2026-12-15, lead under the owner's delegation): payloads are named by their hash, so
+  two writers of one result write the same file. Writers of different results for one mode can leave the
+  index naming a payload the other pruned; that reads as a damaged entry, a miss that removes it.
+- 2.6 (2026-12-15, lead under the owner's delegation): the comparison runs `checkProjectEffect` without
+  the type-check, which the cache does not change. A descriptor without a name gets a random
+  `unbound.<uuid>` id on every evaluation, cached or not; the test compares those ids as one placeholder
+  and skips the graph hash and fingerprint for the three error fixtures whose graph holds one.
+- 2.9 (2026-12-15, lead under the owner's delegation): `docs-writer` added `cache` to
+  `apps/docs/scripts/cli-details-runtime.ts` and a `cache-usage` prefix to `error-capabilities.ts`, which
+  the generator needs; the CLI-reference tests count 20 commands now.
+- 2.1–2.10, traits (2026-12-15, lead under the owner's delegation): findings for namespace imports,
+  barrels, comment density, pipe and early-return style follow existing RelKit code (AGENTS.md wins).
+  `check-identity.ts` now uses `Option` for lookups and Effect `Array` helpers, with stamps split into
+  `check-identity-stamps.ts`. Pre-existing findings in touched files (the nested ternary in
+  `dev-log-format.ts`, `crypto.randomUUID` in `check.ts`) are left as they were.
+- 2.11 review fixes (2026-12-15, lead under the owner's delegation):
+  - Inputs: the import walk now starts at the configuration and every script under `src`, follows
+    relative specifiers, `compilerOptions.paths` of the `tsconfig` chain and `package.json#imports`, and
+    keys every file it reaches outside `src` (`check-imports.ts`, `check-import-aliases.ts`). A folder
+    import resolves to its index file; a directory is never read. A `tsconfig` that does not parse
+    gives no aliases; the file itself is still an input.
+  - Identity: a `relkit` or `@relkit/cli` whose real path is outside `node_modules` is stamped even
+    with a `build-id`, because `tsc -b` rebuilds `dist` without writing one. This costs time only for
+    linked checkouts: the identity of `examples/commerce` went from 17–25 ms to 54–59 ms (7,496 files
+    in `packages/relkit/dist`). A `files` entry holding a glob or a negation stamps the whole package.
+  - Environment: `Bun.env` and `import.meta.env` cannot be replaced (Bun's property is
+    non-configurable). When the configuration's import closure names either, the entry is keyed on
+    every variable (`*all`). An enumeration of `process.env` records `*keys`, keyed on the set of
+    names. Recordings that overlap in one process share one view; `process.env` is put back when the
+    last one ends. A module that kept an old `process.env` reference is not seen: the docs name it,
+    with `--no-cache` as the way out.
+  - The environment digest is unsalted SHA-256 over the recorded names and the SHA-256 of each value,
+    one digest across all names. This is accepted under D12: no value is stored.
+  - `--timings` shows the lookup's outcome as `cache: hit`, `cache: miss` or
+    `cache: miss (damaged entry removed)`, in `relkit check`, `relkit build` and `relkit dev`.
+  - Stage directories are named `staging-*`, because the filesystem service's listing skips dot names.
+    A store removes one that holds files and is over an hour old. An empty one is not listed and stays.
+  - Key computation keeps synchronous `node:fs` reads under `cliTry` rather than going through
+    `CliFileSystem`. The phase-1 measurement puts hashing at 5–26 ms. The walk needs `stat`,
+    `realpath`, `lstat` and recursive listings, which the service only partly offers, and the budget did
+    not allow growing the service and its test layer.
+
+- 2.11 last review items (2026-12-15, lead under the owner's delegation): `paths` resolve against the nearest `baseUrl` of the whole `extends` chain, as TypeScript inherits it; `.js`/`.jsx`/`.mjs`/`.cjs` specifiers try their `.ts`/`.tsx`/`.mts`/`.cts` sources and folders try `index.tsx`/`index.mts`; the `*all`/`*keys` expansion leaves out `RELKIT_TIMINGS_ORIGIN`, `RELKIT_CHECK_STAGE`, `NODE_CHANNEL_FD` and `NODE_CHANNEL_SERIALIZATION_MODE`. A probe showed Bun's and Node's `fork` add only the timings origin to the child's `process.env` (the IPC variables are consumed); they stay listed for runtimes that keep them. The `configChain` walk keeps its loop, an imperative walk with an early exit.

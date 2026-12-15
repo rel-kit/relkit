@@ -8,6 +8,8 @@ export const devCheckRequestSchema = Schema.Struct({
   generationId: Schema.String,
   /** Set when the invocation asked for `--timings`: the reply carries the worker's spans. */
   timings: Schema.optionalKey(Schema.Boolean),
+  /** How the worker's check uses the project cache; absent reads and stores nothing. */
+  cache: Schema.optionalKey(Schema.Literals(["reuse", "refresh", "off"])),
 });
 /** One span the worker recorded, measured from the invocation's shared origin. */
 const timingSpan = Schema.Struct({
@@ -25,7 +27,8 @@ const location = Schema.Struct({
   message: Schema.optionalKey(Schema.String),
   descriptorId: Schema.optionalKey(Schema.String),
 });
-const diagnostic = Schema.Struct({
+/** One diagnostic as a check result carries it. */
+export const diagnosticSchema = Schema.Struct({
   code: Schema.String,
   severity: Schema.Literals(["info", "warning", "error"]),
   message: Schema.String,
@@ -37,7 +40,8 @@ const diagnostic = Schema.Struct({
   suggestion: Schema.optionalKey(Schema.String),
   documentationPath: Schema.optionalKey(Schema.String),
 });
-const outputs = Schema.Struct({
+/** The generated files of a check, by artifact. */
+export const generatedOutputsSchema = Schema.Struct({
   graph: Schema.String,
   manifest: Schema.String,
   runtimeActivation: Schema.String,
@@ -65,8 +69,8 @@ export const devCheckResponseSchema = Schema.Union([
       projectRoot: Schema.String,
       generatedDirectory: Schema.String,
       graphHash: Schema.optionalKey(Schema.String),
-      diagnostics: Schema.Array(diagnostic),
-      outputs,
+      diagnostics: Schema.Array(diagnosticSchema),
+      outputs: generatedOutputsSchema,
       config: Schema.optionalKey(LoadedToolingConfigSchema),
     }),
   }),

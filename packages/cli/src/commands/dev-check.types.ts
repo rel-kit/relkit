@@ -1,5 +1,6 @@
 import type { CheckResult } from "./check-result.js";
 import type { TimingSpan } from "../timings/timings.types.js";
+import type { CheckCachePolicy } from "../cache/check-cache.types.js";
 
 /** Data-only input for one development check, isolated from the stable HTTP proxy. */
 export interface DevCheckRequest {
@@ -7,6 +8,8 @@ export interface DevCheckRequest {
   readonly generationId: string;
   /** Whether the reply carries the worker's `--timings` spans. */
   readonly timings?: boolean;
+  /** How the check uses `.relkit/cache`; absent reads and stores nothing. */
+  readonly cache?: CheckCachePolicy;
 }
 
 /** One request sent to the warm checker, correlated with its response. */

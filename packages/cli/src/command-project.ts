@@ -3,7 +3,8 @@ import { Effect } from "effect";
 import { formatDiagnosticsEffect } from "relkit/diagnostics";
 import { currentCheckStage } from "./commands/check-stage.js";
 import type { CheckStage } from "./commands/check.types.js";
-import { parseProjectArgs } from "./commands/project-args.js";
+import { parseProjectArgs, type ProjectArgs } from "./commands/project-args.js";
+import type { CheckCachePolicy } from "./cache/check-cache.types.js";
 import { CliProject } from "./services/project.service.js";
 import { cliValidation } from "./cli-errors.js";
 import { CLI_EXIT_CODES, type CliCommandContext } from "./main-support.js";
@@ -41,6 +42,7 @@ export const executeProjectEffect = Effect.fn("Cli.project-command")(function* (
     const result = yield* project.check({
       ...optionalProjectRoot(options.projectRoot),
       signal: context.signal,
+      cache: cachePolicy(options),
       ...(stage === undefined ? {} : { stage: observed(stage, () => (pending = true)) }),
     });
     // The compiler and the last stage follow in other processes.
@@ -57,12 +59,22 @@ export const executeProjectEffect = Effect.fn("Cli.project-command")(function* (
     ...optionalProjectRoot(options.projectRoot),
     ...(options.runtime === undefined ? {} : { runtime: options.runtime }),
     signal: context.signal,
+    cache: cachePolicy(options),
   });
   let human: string | undefined;
   if (!context.json) human = yield* formatBuildResult(result);
   context.reporter.output(result, human);
   return result.ok ? CLI_EXIT_CODES.success : CLI_EXIT_CODES.failure;
 });
+
+/**
+ * Chooses how a command's check uses the cache.
+ * @param options - Parsed flags.
+ * @returns `refresh` with `--no-cache`, which stores without reading; `reuse` otherwise.
+ */
+function cachePolicy(options: ProjectArgs): CheckCachePolicy {
+  return options.noCache === true ? "refresh" : "reuse";
+}
 
 /** Notes that a stage handed its check on. */
 function observed(stage: CheckStage, handedOn: () => void): CheckStage {
@@ -84,7 +96,12 @@ function observed(stage: CheckStage, handedOn: () => void): CheckStage {
  *   above the line that names the checked project.
  */
 function formatCheckResult(result: CheckResult) {
-  if (result.ok) return withWarnings(result, `Checked ${result.projectRoot}`, true);
+  if (result.ok)
+    return withWarnings(result, `Checked ${result.projectRoot}`, true).pipe(
+      Effect.map((text) =>
+        result.cache?.kind === "hit" ? `${cacheLine(result.cache)}\n${text}` : text,
+      ),
+    );
   return formatDiagnosticsEffect(result.diagnostics, { projectRoot: result.projectRoot }).pipe(
     Effect.map((text) => text || "Application check failed."),
   );
@@ -118,4 +135,13 @@ function withWarnings(result: CheckResult | BuildResult, last: string, informati
   return formatDiagnosticsEffect(warnings, { projectRoot: result.projectRoot }).pipe(
     Effect.map((text) => (text ? `${text}\n${last}` : last)),
   );
+}
+
+/**
+ * Writes the one line the cache adds to the human output of a check.
+ * @param outcome - A hit.
+ * @returns `cache  hit, N files unchanged`.
+ */
+function cacheLine(outcome: { readonly files: number }): string {
+  return `cache  hit, ${outcome.files} files unchanged`;
 }

@@ -7,7 +7,7 @@ import { withExamples } from "./cli-help-examples.js";
 import { clientHelp } from "./cli-help-client.js";
 import { env, graph } from "./cli-help-system.js";
 import { jobs } from "./cli-help-jobs.js";
-import { projectRoot, timings } from "./cli-help-options.js";
+import { noCache, projectRoot, timings } from "./cli-help-options.js";
 import { migrateHelp } from "./cli-help-migrate.js";
 import { renameHelp } from "./cli-help-rename.js";
 import { dbHelp } from "./cli-help-db.js";
@@ -15,6 +15,7 @@ import { authHelp, removeHelp } from "./cli-help-auth.js";
 import { inspectorHelp } from "./cli-help-inspector.js";
 import { mcpHelp } from "./cli-help-mcp.js";
 import { dockerHelp } from "./cli-help-docker.js";
+import { cacheHelp } from "./cli-help-cache.js";
 
 export type * from "./cli-help-model.types.js";
 
@@ -93,6 +94,7 @@ const root = withExamples(
             "Retired; configure inspector.connection.port, or run relkit inspector --port",
           ),
           timings,
+          noCache,
           ...devLogOptions,
         ],
       }),
@@ -122,6 +124,7 @@ const root = withExamples(
               "With --json, include the text of every generated file; paths and hashes are always included",
             ),
             timings,
+            noCache,
           ],
         },
       ),
@@ -143,8 +146,10 @@ const root = withExamples(
             ["bun", "node"],
           ),
           timings,
+          noCache,
         ],
       }),
+      cacheHelp,
       command("start", "Start the built application; run `relkit build` first", "relkit start", {
         examples: [
           example(

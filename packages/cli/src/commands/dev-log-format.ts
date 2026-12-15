@@ -25,7 +25,10 @@ export function formatDevLog(record: LogRecord, options: DevLogFormatOptions = {
     scope =
       event.startsWith("dev.build") || event.startsWith("dev.generation") ? "build" : "relkit";
     if (event === "dev.starting") message = "Starting development server";
-    else if (event === "dev.build.started") {
+    else if (event === "dev.cache.hit") {
+      scope = "cache";
+      message = `hit, ${f.files} files unchanged`;
+    } else if (event === "dev.build.started") {
       message = f.initial ? "Compiling application" : "Rebuilding application";
       if (Array.isArray(f.files) && f.files.length) {
         if (options.verbose) details = [f.files.join(", ")];

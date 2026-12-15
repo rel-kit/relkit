@@ -421,7 +421,7 @@
     "ws": "8.23.0"
   },
   "scripts": {
-    "build": "tsc -b",
+    "build": "tsc -b && bun run ../../scripts/write-build-id.ts dist",
     "check": "tsc -b --pretty false",
     "typecheck": "tsc -b --pretty false && tsc -p tsconfig.tests.json --pretty false",
     "test": "vitest run --config vitest.config.ts"

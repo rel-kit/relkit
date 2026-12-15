@@ -17,7 +17,7 @@ export interface CheckOutputSummary {
 }
 
 /** A check result as printed: the same fields, with each generated file summarized. */
-export type CheckJsonResult = Omit<CheckResult, "outputs"> & {
+export type CheckJsonResult = Omit<CheckResult, "outputs" | "cache"> & {
   readonly outputs: Readonly<Record<string, CheckOutputSummary>>;
 };
 
@@ -46,5 +46,7 @@ export function checkJsonResult(result: CheckResult, includeContent: boolean): C
       ...(includeContent ? { content } : {}),
     };
   }
-  return { ...result, outputs };
+  // What the cache did is printed for people only; the JSON result is the same either way.
+  const { cache: _cache, ...printed } = result;
+  return { ...printed, outputs };
 }

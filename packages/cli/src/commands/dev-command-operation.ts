@@ -40,7 +40,10 @@ export const devCommandOperationEffect = Effect.fn("Dev.command")(
     };
     // The initial retention check precedes session acquisition. Its CPU-heavy
     // compiler must have a process owner so SIGTERM can interrupt and join it.
-    const initial = yield* checkInitialDevProjectEffect(projectRoot);
+    const initial = yield* checkInitialDevProjectEffect(
+      projectRoot,
+      options.noCache === true ? "refresh" : "reuse",
+    );
     const { checked } = initial;
     if (!checked.ok)
       return yield* Effect.fail(

@@ -14,6 +14,8 @@ import { executeProjectEffect } from "./command-project.js";
 import { executeStartEffect } from "./command-start.js";
 import { runDevCommandEffect } from "./commands/dev-command.js";
 import { runDockerEffect } from "./commands/docker.js";
+import { runCacheEffect } from "./commands/cache.js";
+import { cacheLayer } from "./cache/cache.service.js";
 import { runDoctorEffect } from "./commands/doctor.js";
 import { runEnvEffect } from "./commands/env.js";
 import { runGraphEffect } from "./commands/graph.js";
@@ -125,6 +127,8 @@ function selectCommandEffect(invocation: CliInvocation, context: CliCommandConte
       );
     case "docker":
       return runDockerEffect(args, context).pipe(Effect.provide(fileSystemLayer));
+    case "cache":
+      return runCacheEffect(args, context).pipe(Effect.provide(cacheLayer));
     case "client":
       return runClientEffect(args, context).pipe(Effect.provide(clientLiveLayer));
     case "jobs":

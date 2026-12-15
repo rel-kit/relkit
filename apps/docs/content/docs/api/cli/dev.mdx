@@ -28,6 +28,7 @@ relkit dev
 | --port           | integer                                           | Application port                                                                               |
 | --inspector-port | integer                                           | Retired; configure inspector.connection.port, or run relkit inspector --port                   |
 | --timings        | boolean                                           | Print how long each stage took, on standard error; --timings=json prints one JSON line instead |
+| --no-cache       | boolean                                           | Ignore the results stored in .relkit/cache for this run; the new result is still stored        |
 | --log-level      | all, trace, debug, info, warn, error, fatal, none | Minimum terminal severity (default: info)                                                      |
 | --verbose        | boolean                                           | Show debug events and full retained diagnostics                                                |
 | --no-color       | boolean                                           | Disable terminal colors                                                                        |

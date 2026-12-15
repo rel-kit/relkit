@@ -82,6 +82,50 @@ above it. Standard output stays the same. Filing a bug about speed? Attach the J
 server is ready: [Time a slow start](/docs/operate/local-development#timings). Other commands, such
 as `start`, reject the option.
 
+## Reuse the last check [#cache]
+
+`check`, `build` and `dev` keep the last passing check in `.relkit/cache`. Nothing changed? The next
+run reuses it.
+
+```sh title="Terminal — application root"
+bun run check
+bun run check
+```
+
+```txt title="Second run"
+cache  hit, 212 files unchanged
+```
+
+On a hit: no module runs, and a generated file that differs or is gone is written back. The
+type-check still runs every time.
+
+| Use                          | Does                                                                |
+| ---------------------------- | ------------------------------------------------------------------- |
+| `--no-cache`                 | On `check`, `build`, `dev`. Ignores the stored result; stores anew. |
+| `bun run relkit cache clear` | Deletes `.relkit/cache`. Passes when there is none.                 |
+
+The next run checks from the start when one of these changes:
+
+| Input       | What counts                                                                                                                           |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Source      | Every file under `src/`, `relkit.config.ts`, and any file outside `src` they import: relative, `paths` alias or `#imports`.           |
+| Project     | `package.json`, the `tsconfig.json` `extends` chain, `jsconfig.json`, `bunfig.toml`, the nearest lockfile.                            |
+| State       | `.relkit/state/identities.json`.                                                                                                      |
+| RelKit      | `@relkit/cli` and `relkit`: version and build. The runtime and its version. The check mode.                                           |
+| Location    | The project's absolute path. A moved project checks from the start.                                                                   |
+| Linked deps | A package linked from outside the package store, such as `link:` or a workspace link: its file names, sizes and modified times.       |
+| Environment | The value of a variable read while `relkit.config.ts` loads, or named in `environmentAllowlist`. Every variable if it uses `Bun.env`. |
+
+- No secret goes in the cache: only variable names and one SHA-256 digest of their values.
+- Files are compared by hash. Touching a file keeps the hit.
+- A check that ends with an error stores nothing. A damaged entry is a miss and is removed. The
+  cache never makes a command fail.
+- `--json` output is the same. In `dev`, the hit is an `info` log line, scope `cache`.
+- Not seen: a variable read through a `process.env` object a module kept from before the load.
+  Changed one and got a stale hit? Run with `--no-cache`.
+- `--timings` adds `look up the cache`, `cache: hit` or `cache: miss`,
+  `store the result in the cache` and `linked packages: N, stamped`.
+
 ## Commands by artifact type [#commands-by-artifact-type]
 
 | Command                            | Guide                                                                          |

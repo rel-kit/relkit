@@ -10,6 +10,7 @@ import type {
 import type { Diagnostic } from "relkit/diagnostics";
 import type { CompilerRun } from "../compiler/typescript-compiler.js";
 import type { CliAdapterError } from "../cli-errors.js";
+import type { CacheOutcome, CheckCachePolicy } from "../cache/check-cache.types.js";
 
 /** Options for one deterministic project compilation; generation IDs isolate module imports. */
 export interface CheckOptions {
@@ -26,6 +27,8 @@ export interface CheckOptions {
   readonly typecheck?: boolean;
   /** Runs one stage of the check instead of all of it. */
   readonly stage?: CheckStage;
+  /** How the check uses `.relkit/cache`; absent reads and stores nothing. */
+  readonly cache?: CheckCachePolicy;
   /**
    * Replaces the one-shot evaluator child, as the warm development evaluator does.
    * @param options - Candidates and evaluator policy for this generation.
@@ -39,6 +42,11 @@ export interface CheckOptions {
    * @param index - Source ownership and reverse descriptor dependencies.
    */
   readonly onWatchIndex?: (index: WatchDependencyIndex) => void;
+  /**
+   * Receives the check after evaluation and before its type-check, for the cache to store.
+   * @param check - The prepared check.
+   */
+  readonly onPrepared?: (check: PreparedCheck) => void;
 }
 
 /** A check that waits for the compiler: plain data another process can finish. */
@@ -51,7 +59,12 @@ export interface PendingCheck {
   readonly graphHash?: string;
   readonly config: LoadedToolingConfig;
   readonly plan: CheckProbePlan;
+  /** What the cache did for this check, for the stage that prints it. */
+  readonly cache?: CacheOutcome;
 }
+
+/** A check whose sources are evaluated and whose type-check has not run. */
+export type PreparedCheck = Omit<PendingCheck, "plan">;
 
 /** Part of a check that this process runs when the compiler runs between two processes. */
 export type CheckStage =

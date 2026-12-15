@@ -16,3 +16,9 @@ export const timings = option(
   "boolean",
   "Print how long each stage took, on standard error; --timings=json prints one JSON line instead",
 );
+/** Bypasses `.relkit/cache` for one run of dev, check or build; the run still stores its result. */
+export const noCache = option(
+  "no-cache",
+  "boolean",
+  "Ignore the results stored in .relkit/cache for this run; the new result is still stored",
+);

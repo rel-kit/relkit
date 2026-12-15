@@ -25,6 +25,7 @@ export function parseProjectArgs(args: readonly string[], command: string): Proj
   let sendEmails = false;
   let includeOutputs = false;
   let timings = false;
+  let noCache = false;
   let runtime: "bun" | "node" | undefined;
   for (let index = 0; index < args.length; index += 1) {
     const argument = args[index]!;
@@ -40,6 +41,7 @@ export function parseProjectArgs(args: readonly string[], command: string): Proj
     else if (argument === "--include-outputs" && command === "check") includeOutputs = true;
     else if (timingsOptionFormat(argument) !== undefined && TIMED_COMMANDS.has(command))
       timings = true;
+    else if (argument === "--no-cache" && TIMED_COMMANDS.has(command)) noCache = true;
     else if (argument === "--runtime" && command === "build") {
       const selected = value(args, ++index, argument, command);
       if (selected !== "bun" && selected !== "node")
@@ -68,6 +70,7 @@ export function parseProjectArgs(args: readonly string[], command: string): Proj
     ...(sendEmails ? { sendEmails } : {}),
     ...(includeOutputs ? { includeOutputs } : {}),
     ...(timings ? { timings } : {}),
+    ...(noCache ? { noCache } : {}),
     ...(runtime === undefined ? {} : { runtime }),
   };
 }

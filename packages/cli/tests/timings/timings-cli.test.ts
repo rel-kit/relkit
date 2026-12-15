@@ -34,7 +34,8 @@ async function run(args: readonly string[]) {
 test("check prints a stage table on standard error and leaves standard output unchanged", async () => {
   const root = await copyProject("tests/compiler/fixtures/valid-minimal");
   const plain = await run(["check", "--project-root", root]);
-  const timed = await run(["check", "--project-root", root, "--timings"]);
+  // `--no-cache`: the first run stored the result, and a hit would skip the stages listed below.
+  const timed = await run(["check", "--project-root", root, "--timings", "--no-cache"]);
   expect(plain.code).toBe(0);
   expect(timed.code).toBe(0);
   expect(timed.stdout).toEqual(plain.stdout);

@@ -53,6 +53,9 @@ export const acquireDevCommandSupport = Effect.fn("Dev.commandSupport")(function
     configureInspector: (next, request) => inspection.prepare(next, request),
   });
   const log = createDevLogger({ compile: compiler.compile, logger, terminal });
+  // The one line the cache adds; an info record, so a log level above info hides it.
+  if (initial.checked.cache?.kind === "hit")
+    log({ level: "info", event: "dev.cache.hit", fields: { files: initial.checked.cache.files } });
   const telemetry = yield* CliDevCapture.use((capture) =>
     capture.acquire(ports.inspector !== false, Ref.getUnsafe(configuration)),
   );

@@ -33,6 +33,8 @@ const PREFIXES: readonly (readonly [string, string])[] = [
   ["deprecated-check-boolean", "/docs/operate/cli/check"],
   ["stream-", "/docs/build/realtime"],
   ["cache-", "/docs/build/cache"],
+  // `relkit cache` manages the check cache, which the CLI page documents.
+  ["cache-usage", CLI],
   ["bucket-", "/docs/build/buckets"],
   ["storage-", "/docs/build/buckets"],
   ["event-", "/docs/build/events"],

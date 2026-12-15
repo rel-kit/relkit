@@ -106,7 +106,9 @@ function projectCommand(
         ...(inspectorPort ? { inspectorPort: optionalInteger(path, "inspector-port") } : {}),
         ...(name === "build" ? { runtime: optionalChoice(path, "runtime") } : {}),
         ...(name === "check" ? { includeOutputs: booleanFlag(path, "include-outputs") } : {}),
-        ...(TIMED_COMMANDS.has(name) ? { timings: booleanFlag(path, "timings") } : {}),
+        ...(TIMED_COMMANDS.has(name)
+          ? { timings: booleanFlag(path, "timings"), noCache: booleanFlag(path, "no-cache") }
+          : {}),
         ...(name === "dev"
           ? {
               logLevel: optionalChoice(path, "log-level"),
@@ -130,6 +132,7 @@ function projectCommand(
               ? booleanArgs("include-outputs", value.includeOutputs)
               : []),
             ...("timings" in value ? booleanArgs("timings", value.timings) : []),
+            ...("noCache" in value ? booleanArgs("no-cache", value.noCache) : []),
             ...("logLevel" in value ? optionArgs("log-level", value.logLevel) : []),
             ...("verbose" in value ? booleanArgs("verbose", value.verbose) : []),
             ...("noColor" in value ? booleanArgs("no-color", value.noColor) : []),

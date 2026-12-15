@@ -90,6 +90,7 @@ const answer = Effect.fn("Dev.checkWorker.answer")(function* (message: object) {
   const timings = request.timings ? yield* workerRecorder : undefined;
   const result = yield* checkProjectEffect({
     ...request,
+    cache: request.cache ?? "off",
     mode: "development",
     typecheck: false,
     evaluate: (options) =>

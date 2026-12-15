@@ -49,7 +49,7 @@ export function timingsReport(spans: readonly TimingSpan[], total: number): Timi
 export function formatTimingsTable(report: TimingsReport): readonly string[] {
   const rows = [
     ...Array.map(report.stages, (stage) => ({
-      label: `${"  ".repeat(stage.depth)}${stage.label}${stage.detail ? ` (${stage.detail})` : ""}`,
+      label: `${"  ".repeat(stage.depth)}${stageText(stage)}`,
       duration: stage.duration,
     })),
     { label: "outside stages", duration: report.outside },
@@ -89,4 +89,16 @@ function stageLine({ span, depth }: PlacedStage): TimingStageLine {
     depth,
     ...(span.detail === undefined ? {} : { detail: span.detail }),
   };
+}
+
+/**
+ * Writes a stage's label with its detail: in brackets, or after a label that ends in a colon,
+ * such as `linked packages: 2, stamped`.
+ * @param stage - One stage line.
+ * @returns The text of the line, without its indent.
+ */
+function stageText(stage: TimingStageLine): string {
+  if (!stage.detail) return stage.label;
+  if (stage.label.endsWith(":")) return `${stage.label} ${stage.detail}`;
+  return `${stage.label} (${stage.detail})`;
 }

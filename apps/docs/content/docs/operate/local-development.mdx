@@ -44,6 +44,8 @@ HTTP `200`. Still on the old version? Run `bun run check` and fix its first diag
 ## Prepare without serving [#prepare-without-serving]
 
 `bunx --no-install relkit dev --prepare` checks the project like `bun run dev`, then exits. For CI.
+It stores the check in `.relkit/cache`, so the next `bun run dev` can reuse it:
+[Reuse the last check](/docs/operate/cli#cache).
 
 ## Time a slow start [#timings]
 
