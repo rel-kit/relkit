@@ -7,18 +7,18 @@ See `proposal.md` for the motivation. This is what a start and a build do today,
 
 **`relkit dev`, in order, all serial and all before "Ready":**
 
-| Stage | Where | Note |
-| --- | --- | --- |
-| Launcher, then the CLI in Bun | `packages/relkit/src/launcher/launch-bun.ts`, `bin.ts` | One process hop, two when Node runs the CLI under `bun run` |
-| Auth stale gate | `auth/auth-stale-gate.ts` | A worker, only with Better Auth and a database service |
-| Config load in the CLI | `commands/dev-inspector.ts:24` | `relkit.config.ts` imported here and again in the check worker (`check-input.ts:23`) |
-| Initial check | `commands/dev-initial-check.ts`, `dev-check.ts:87` | Forks a check worker; first check is always full |
-| Evaluation | `compiler/discovery/evaluator-warm.ts:160` | Spawns an evaluator child that imports every application module |
-| Graph, registries, generated files | `commands/check-normalization.ts` | Registries written three at a time, everything else serial |
-| Generation | `commands/build-stage.ts`, `build-stage-files.ts` | Writes the server entry and links `effect` and `relkit`; no bundler |
-| Environment | `services/dev-environment.service.ts:93` | A `bun --print` helper process when `.env` files exist, 3 s timeout |
-| Server child | `supervisor/candidate-start.ts:77` | `bun server/index.ts`; Bun transpiles the application and RelKit as it loads |
-| Verification | `supervisor/verification-service.ts:62` | Polls `/health/live`, then `/health/ready`, one after the other; ready needs every provider |
+| Stage                              | Where                                                  | Note                                                                                        |
+| ---------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| Launcher, then the CLI in Bun      | `packages/relkit/src/launcher/launch-bun.ts`, `bin.ts` | One process hop, two when Node runs the CLI under `bun run`                                 |
+| Auth stale gate                    | `auth/auth-stale-gate.ts`                              | A worker, only with Better Auth and a database service                                      |
+| Config load in the CLI             | `commands/dev-inspector.ts:24`                         | `relkit.config.ts` imported here and again in the check worker (`check-input.ts:23`)        |
+| Initial check                      | `commands/dev-initial-check.ts`, `dev-check.ts:87`     | Forks a check worker; first check is always full                                            |
+| Evaluation                         | `compiler/discovery/evaluator-warm.ts:160`             | Spawns an evaluator child that imports every application module                             |
+| Graph, registries, generated files | `commands/check-normalization.ts`                      | Registries written three at a time, everything else serial                                  |
+| Generation                         | `commands/build-stage.ts`, `build-stage-files.ts`      | Writes the server entry and links `effect` and `relkit`; no bundler                         |
+| Environment                        | `services/dev-environment.service.ts:93`               | A `bun --print` helper process when `.env` files exist, 3 s timeout                         |
+| Server child                       | `supervisor/candidate-start.ts:77`                     | `bun server/index.ts`; Bun transpiles the application and RelKit as it loads                |
+| Verification                       | `supervisor/verification-service.ts:62`                | Polls `/health/live`, then `/health/ready`, one after the other; ready needs every provider |
 
 After "Ready": the Inspector bridge, the source watcher and `tsc --watch` (cold, no incremental state).
 
@@ -84,10 +84,10 @@ result (graph, manifests, diagnostics, generated-file hashes), the compiler's in
 last development generation and a record of the last build. A command asks the cache first; on a miss
 it calls the function it calls today and stores the answer.
 
-*Why not bring the snapshot back:* it sped up one case and needed a second start path. Here the dev
+_Why not bring the snapshot back:_ it sped up one case and needed a second start path. Here the dev
 server, `relkit check` and `relkit build` share one cache and one code path each.
 
-*Why not make evaluation itself faster instead:* the evaluator imports application code, whose cost
+_Why not make evaluation itself faster instead:_ the evaluator imports application code, whose cost
 RelKit does not control. Not running it is the only reliable saving.
 
 ### D2. Layout of `.relkit/cache`
@@ -131,7 +131,7 @@ simply a miss for the generation (D8).
 
 Every file is hashed on every run. Size and modification time are not consulted.
 
-*Why not trust stamps:* the archived design already found that timestamps cannot certify a hit (editors
+_Why not trust stamps:_ the archived design already found that timestamps cannot certify a hit (editors
 that preserve mtime, checkouts, restores). Phase 1 measures the hashing; the budget for the whole lookup
 is 100 ms at 500 functions. If it is missed, the fallback is hashing in parallel, not stamps.
 
@@ -150,7 +150,7 @@ that links `@relkit/*` from a checkout: the version does not change when the pac
 This is the one place stamps are used, and only for code the project does not own. `--timings` prints
 "linked packages: N, stamped" so nobody is surprised.
 
-*Alternative:* turn the cache off when anything is linked. Rejected: the owner's own test project is
+_Alternative:_ turn the cache off when anything is linked. Rejected: the owner's own test project is
 linked, and it is the one that is slow.
 
 ### D5. The per-file record
@@ -321,12 +321,12 @@ above, so it is not done. What changes:
 
 `scripts/dev-loop-benchmark` gains, per size:
 
-| Measurement | How |
-| --- | --- |
-| Start, nothing changed | Start once to fill the cache, stop, start again; time from spawn to the first correct body |
-| Start, three files changed | Fill, stop, edit three handler files, start |
-| Start, empty cache | `relkit cache clear`, start |
-| Build, nothing changed / three changed / empty | The same three, time from spawn to exit 0 |
+| Measurement                                    | How                                                                                        |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Start, nothing changed                         | Start once to fill the cache, stop, start again; time from spawn to the first correct body |
+| Start, three files changed                     | Fill, stop, edit three handler files, start                                                |
+| Start, empty cache                             | `relkit cache clear`, start                                                                |
+| Build, nothing changed / three changed / empty | The same three, time from spawn to exit 0                                                  |
 
 Each is three runs judged by the median, in the reference container, like the reload measurement. The
 budgets and their release policy are in the `development-loop` delta. Commerce is measured for the same
