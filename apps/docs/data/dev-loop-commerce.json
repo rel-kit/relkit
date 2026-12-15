@@ -1,8 +1,8 @@
 {
   "protocol": "relkit.dev-loop-commerce",
   "version": 1,
-  "createdAt": "2026-12-15T15:08:30.466Z",
-  "commit": "77bbc641a1e2583340ebd3a7627e52ef8732a697",
+  "createdAt": "2026-12-15T18:14:15.513Z",
+  "commit": "fc57cb7760782dfcae88165157e483dab3ac3497",
   "host": {
     "bun": "1.3.10",
     "platform": "darwin",
@@ -17,57 +17,57 @@
     {
       "run": 1,
       "loadBefore": {
-        "load1": 6.86328125,
-        "load5": 5.38525390625,
-        "load15": 4.724609375,
+        "load1": 4.12109375,
+        "load5": 4.140625,
+        "load15": 4.76904296875,
         "cpus": 10
       },
       "measured": {
         "cases": {
           "startUnchanged": {
-            "wallMs": 1410.8228749999998,
-            "totalMs": 1301,
+            "wallMs": 1415.5541249999997,
+            "totalMs": 1330,
             "stages": [
               {
                 "name": "cli.load",
                 "label": "load the CLI",
-                "duration": 141,
+                "duration": 147,
                 "depth": 0
               },
               {
                 "name": "command.parse",
                 "label": "parse arguments",
-                "duration": 16,
+                "duration": 11,
                 "depth": 0
               },
               {
                 "name": "cli.loadCommand",
                 "label": "load the command",
-                "duration": 69,
+                "duration": 64,
                 "depth": 0
               },
               {
                 "name": "auth.staleGate",
                 "label": "check generated auth files",
-                "duration": 182,
+                "duration": 181,
                 "depth": 0
               },
               {
                 "name": "dev.initial.check",
                 "label": "initial check",
-                "duration": 51,
+                "duration": 55,
                 "depth": 0
               },
               {
                 "name": "cache.lookup",
                 "label": "look up the cache",
-                "duration": 35,
+                "duration": 41,
                 "depth": 1
               },
               {
                 "name": "dev.environment.resolve",
                 "label": "read .env files",
-                "duration": 54,
+                "duration": 53,
                 "depth": 0
               },
               {
@@ -87,43 +87,43 @@
               {
                 "name": "project.emitCheckResult",
                 "label": "write generated files",
-                "duration": 3,
+                "duration": 2,
                 "depth": 1
               },
               {
                 "name": "dev.session.acquire",
                 "label": "start the session",
-                "duration": 800,
+                "duration": 830,
                 "depth": 0
               },
               {
                 "name": "dev.session.start",
                 "label": "start the server",
-                "duration": 798,
+                "duration": 827,
                 "depth": 1
               },
               {
                 "name": "dev.candidate.start",
                 "label": "start the server process",
-                "duration": 102,
+                "duration": 76,
                 "depth": 1
               },
               {
                 "name": "dev.candidate.verify",
                 "label": "wait for readiness",
-                "duration": 669,
+                "duration": 724,
                 "depth": 1
               }
             ]
           },
           "startChanged": {
-            "wallMs": 2889.103624999999,
-            "totalMs": 2799,
+            "wallMs": 2902.7777079999996,
+            "totalMs": 2820,
             "stages": [
               {
                 "name": "cli.load",
                 "label": "load the CLI",
-                "duration": 140,
+                "duration": 143,
                 "depth": 0
               },
               {
@@ -135,238 +135,30 @@
               {
                 "name": "cli.loadCommand",
                 "label": "load the command",
-                "duration": 68,
+                "duration": 65,
                 "depth": 0
               },
               {
                 "name": "auth.staleGate",
                 "label": "check generated auth files",
-                "duration": 182,
+                "duration": 191,
                 "depth": 0
               },
               {
                 "name": "dev.initial.check",
                 "label": "initial check",
-                "duration": 1527,
+                "duration": 1540,
                 "depth": 0
               },
               {
                 "name": "cache.lookup",
                 "label": "look up the cache",
-                "duration": 32,
+                "duration": 33,
                 "depth": 1
               },
               {
                 "name": "dev.environment.resolve",
                 "label": "read .env files",
-                "duration": 18,
-                "depth": 1
-              },
-              {
-                "name": "cache.outcome",
-                "label": "cache:",
-                "duration": 0,
-                "depth": 1,
-                "detail": "miss"
-              },
-              {
-                "name": "cache.linked",
-                "label": "linked packages:",
-                "duration": 0,
-                "depth": 1,
-                "detail": "10, stamped"
-              },
-              {
-                "name": "dev.compiler.check",
-                "label": "check in the worker",
-                "duration": 1490,
-                "depth": 1
-              },
-              {
-                "name": "dev.ports",
-                "label": "read ports from the configuration",
-                "duration": 1,
-                "depth": 0
-              },
-              {
-                "name": "dev.session.acquire",
-                "label": "start the session",
-                "duration": 829,
-                "depth": 0
-              },
-              {
-                "name": "dev.session.start",
-                "label": "start the server",
-                "duration": 826,
-                "depth": 1
-              },
-              {
-                "name": "dev.candidate.start",
-                "label": "start the server process",
-                "duration": 77,
-                "depth": 1
-              },
-              {
-                "name": "dev.candidate.verify",
-                "label": "wait for readiness",
-                "duration": 714,
-                "depth": 1
-              }
-            ]
-          },
-          "startEmpty": {
-            "wallMs": 3883.462333,
-            "totalMs": 3803,
-            "stages": [
-              {
-                "name": "cli.load",
-                "label": "load the CLI",
-                "duration": 131,
-                "depth": 0
-              },
-              {
-                "name": "command.parse",
-                "label": "parse arguments",
-                "duration": 12,
-                "depth": 0
-              },
-              {
-                "name": "cli.loadCommand",
-                "label": "load the command",
-                "duration": 76,
-                "depth": 0
-              },
-              {
-                "name": "auth.staleGate",
-                "label": "check generated auth files",
-                "duration": 209,
-                "depth": 0
-              },
-              {
-                "name": "dev.initial.check",
-                "label": "initial check",
-                "duration": 1691,
-                "depth": 0
-              },
-              {
-                "name": "cache.lookup",
-                "label": "look up the cache",
-                "duration": 71,
-                "depth": 1
-              },
-              {
-                "name": "cache.outcome",
-                "label": "cache:",
-                "duration": 0,
-                "depth": 1,
-                "detail": "miss"
-              },
-              {
-                "name": "cache.linked",
-                "label": "linked packages:",
-                "duration": 0,
-                "depth": 1,
-                "detail": "10, stamped"
-              },
-              {
-                "name": "dev.compiler.check",
-                "label": "check in the worker",
-                "duration": 1613,
-                "depth": 1
-              },
-              {
-                "name": "dev.session.acquire",
-                "label": "start the session",
-                "duration": 1640,
-                "depth": 0
-              },
-              {
-                "name": "dev.session.start",
-                "label": "start the server",
-                "duration": 1637,
-                "depth": 1
-              },
-              {
-                "name": "dev.candidate.start",
-                "label": "start the server process",
-                "duration": 91,
-                "depth": 1
-              },
-              {
-                "name": "dev.candidate.verify",
-                "label": "wait for readiness",
-                "duration": 1516,
-                "depth": 1
-              }
-            ]
-          },
-          "buildUnchanged": {
-            "wallMs": 282.0938330000008,
-            "totalMs": 273,
-            "stages": [
-              {
-                "name": "cli.load",
-                "label": "load the CLI",
-                "duration": 125,
-                "depth": 0
-              },
-              {
-                "name": "command.parse",
-                "label": "parse arguments",
-                "duration": 12,
-                "depth": 0
-              },
-              {
-                "name": "cli.loadCommand",
-                "label": "load the command",
-                "duration": 67,
-                "depth": 0
-              },
-              {
-                "name": "build.upToDate",
-                "label": "compare with the last build",
-                "duration": 59,
-                "depth": 0
-              }
-            ]
-          },
-          "buildChanged": {
-            "wallMs": 2591.5249999999996,
-            "totalMs": 2579,
-            "stages": [
-              {
-                "name": "cli.load",
-                "label": "load the CLI",
-                "duration": 127,
-                "depth": 0
-              },
-              {
-                "name": "command.parse",
-                "label": "parse arguments",
-                "duration": 11,
-                "depth": 0
-              },
-              {
-                "name": "cli.loadCommand",
-                "label": "load the command",
-                "duration": 67,
-                "depth": 0
-              },
-              {
-                "name": "build.upToDate",
-                "label": "compare with the last build",
-                "duration": 32,
-                "depth": 0
-              },
-              {
-                "name": "project.check",
-                "label": "check",
-                "duration": 1448,
-                "depth": 0
-              },
-              {
-                "name": "cache.lookup",
-                "label": "look up the cache",
                 "duration": 29,
                 "depth": 1
               },
@@ -385,411 +177,45 @@
                 "detail": "10, stamped"
               },
               {
-                "name": "project.readConfig",
-                "label": "load relkit.config.ts",
-                "duration": 181,
-                "depth": 1
-              },
-              {
-                "name": "project.readSources",
-                "label": "read sources",
-                "duration": 5,
-                "depth": 1
-              },
-              {
-                "name": "project.discoverySources",
-                "label": "list descriptor sources",
-                "duration": 0,
-                "depth": 1
-              },
-              {
-                "name": "project.evaluate",
-                "label": "evaluate modules",
-                "duration": 701,
-                "depth": 1,
-                "detail": "77 files"
-              },
-              {
-                "name": "project.normalize",
-                "label": "build the graph",
-                "duration": 307,
-                "depth": 1
-              },
-              {
-                "name": "project.emitCheckResult",
-                "label": "write generated files",
-                "duration": 1,
-                "depth": 1
-              },
-              {
-                "name": "cache.store",
-                "label": "store the result in the cache",
-                "duration": 4,
-                "depth": 1
-              },
-              {
-                "name": "build.stage",
-                "label": "generate the server",
-                "duration": 332,
-                "depth": 0
-              },
-              {
-                "name": "compiler.typecheck",
-                "label": "type-check",
-                "duration": 814,
-                "depth": 0
-              },
-              {
-                "name": "build.bundleServer",
-                "label": "bundle the server",
-                "duration": 184,
-                "depth": 1
-              },
-              {
-                "name": "project.emitCheckResult",
-                "label": "write generated files",
-                "duration": 1,
-                "depth": 0
-              },
-              {
-                "name": "build.activate",
-                "label": "activate the output",
-                "duration": 5,
-                "depth": 0
-              },
-              {
-                "name": "build.record",
-                "label": "record the build",
-                "duration": 6,
-                "depth": 0
-              }
-            ]
-          },
-          "buildEmpty": {
-            "wallMs": 2298.614125,
-            "totalMs": 2286,
-            "stages": [
-              {
-                "name": "cli.load",
-                "label": "load the CLI",
-                "duration": 127,
-                "depth": 0
-              },
-              {
-                "name": "command.parse",
-                "label": "parse arguments",
-                "duration": 11,
-                "depth": 0
-              },
-              {
-                "name": "cli.loadCommand",
-                "label": "load the command",
-                "duration": 66,
-                "depth": 0
-              },
-              {
-                "name": "build.upToDate",
-                "label": "compare with the last build",
-                "duration": 1,
-                "depth": 0
-              },
-              {
-                "name": "project.check",
-                "label": "check",
-                "duration": 1421,
-                "depth": 0
-              },
-              {
-                "name": "cache.lookup",
-                "label": "look up the cache",
-                "duration": 28,
-                "depth": 1
-              },
-              {
-                "name": "cache.outcome",
-                "label": "cache:",
-                "duration": 0,
-                "depth": 1,
-                "detail": "miss"
-              },
-              {
-                "name": "cache.linked",
-                "label": "linked packages:",
-                "duration": 0,
-                "depth": 1,
-                "detail": "10, stamped"
-              },
-              {
-                "name": "project.readConfig",
-                "label": "load relkit.config.ts",
-                "duration": 179,
-                "depth": 1
-              },
-              {
-                "name": "project.readSources",
-                "label": "read sources",
-                "duration": 4,
-                "depth": 1
-              },
-              {
-                "name": "project.discoverySources",
-                "label": "list descriptor sources",
-                "duration": 0,
-                "depth": 1
-              },
-              {
-                "name": "project.evaluate",
-                "label": "evaluate modules",
-                "duration": 696,
-                "depth": 1,
-                "detail": "77 files"
-              },
-              {
-                "name": "project.normalize",
-                "label": "build the graph",
-                "duration": 290,
-                "depth": 1
-              },
-              {
-                "name": "project.emitCheckResult",
-                "label": "write generated files",
-                "duration": 5,
-                "depth": 1
-              },
-              {
-                "name": "cache.store",
-                "label": "store the result in the cache",
-                "duration": 4,
-                "depth": 1
-              },
-              {
-                "name": "build.stage",
-                "label": "generate the server",
-                "duration": 373,
-                "depth": 0
-              },
-              {
-                "name": "compiler.typecheck",
-                "label": "type-check",
-                "duration": 598,
-                "depth": 0
-              },
-              {
-                "name": "build.bundleServer",
-                "label": "bundle the server",
-                "duration": 207,
-                "depth": 1
-              },
-              {
-                "name": "project.emitCheckResult",
-                "label": "write generated files",
-                "duration": 1,
-                "depth": 0
-              },
-              {
-                "name": "build.activate",
-                "label": "activate the output",
-                "duration": 7,
-                "depth": 0
-              },
-              {
-                "name": "build.record",
-                "label": "record the build",
-                "duration": 7,
-                "depth": 0
-              }
-            ]
-          },
-          "checkUnchanged": {
-            "wallMs": 1153.2448749999967,
-            "totalMs": 1142,
-            "stages": [
-              {
-                "name": "cli.load",
-                "label": "load the CLI",
-                "duration": 132,
-                "depth": 0
-              },
-              {
-                "name": "command.parse",
-                "label": "parse arguments",
-                "duration": 15,
-                "depth": 0
-              },
-              {
-                "name": "cli.loadCommand",
-                "label": "load the command",
-                "duration": 66,
-                "depth": 0
-              },
-              {
-                "name": "auth.staleGate",
-                "label": "check generated auth files",
-                "duration": 171,
-                "depth": 0
-              },
-              {
-                "name": "project.check",
-                "label": "check",
-                "duration": 750,
-                "depth": 0
-              },
-              {
-                "name": "cache.lookup",
-                "label": "look up the cache",
-                "duration": 32,
-                "depth": 1
-              },
-              {
-                "name": "cache.outcome",
-                "label": "cache:",
-                "duration": 0,
-                "depth": 1,
-                "detail": "hit"
-              },
-              {
-                "name": "cache.linked",
-                "label": "linked packages:",
-                "duration": 0,
-                "depth": 1,
-                "detail": "10, stamped"
-              },
-              {
-                "name": "compiler.typecheck",
-                "label": "type-check",
-                "duration": 685,
-                "depth": 1
-              },
-              {
-                "name": "project.emitCheckResult",
-                "label": "write generated files",
-                "duration": 3,
-                "depth": 1
-              }
-            ]
-          }
-        },
-        "startReused": true,
-        "buildReused": true,
-        "checkReused": true
-      }
-    },
-    {
-      "run": 2,
-      "loadBefore": {
-        "load1": 6.71728515625,
-        "load5": 5.44140625,
-        "load15": 4.75927734375,
-        "cpus": 10
-      },
-      "measured": {
-        "cases": {
-          "startUnchanged": {
-            "wallMs": 1412.742833999997,
-            "totalMs": 1332,
-            "stages": [
-              {
-                "name": "cli.load",
-                "label": "load the CLI",
-                "duration": 139,
-                "depth": 0
-              },
-              {
-                "name": "command.parse",
-                "label": "parse arguments",
-                "duration": 18,
-                "depth": 0
-              },
-              {
-                "name": "cli.loadCommand",
-                "label": "load the command",
-                "duration": 66,
-                "depth": 0
-              },
-              {
-                "name": "auth.staleGate",
-                "label": "check generated auth files",
-                "duration": 196,
-                "depth": 0
-              },
-              {
-                "name": "dev.initial.check",
-                "label": "initial check",
-                "duration": 53,
-                "depth": 0
-              },
-              {
-                "name": "cache.lookup",
-                "label": "look up the cache",
-                "duration": 37,
-                "depth": 1
-              },
-              {
-                "name": "dev.environment.resolve",
-                "label": "read .env files",
-                "duration": 55,
-                "depth": 0
-              },
-              {
-                "name": "cache.outcome",
-                "label": "cache:",
-                "duration": 0,
-                "depth": 1,
-                "detail": "hit"
-              },
-              {
-                "name": "cache.linked",
-                "label": "linked packages:",
-                "duration": 0,
-                "depth": 1,
-                "detail": "10, stamped"
-              },
-              {
-                "name": "project.emitCheckResult",
-                "label": "write generated files",
-                "duration": 3,
-                "depth": 1
-              },
-              {
-                "name": "dev.ports",
-                "label": "read ports from the configuration",
-                "duration": 1,
+                "name": "dev.compiler.check",
+                "label": "check in the worker",
+                "duration": 1501,
                 "depth": 1
               },
               {
                 "name": "dev.session.acquire",
                 "label": "start the session",
-                "duration": 814,
+                "duration": 832,
                 "depth": 0
               },
               {
                 "name": "dev.session.start",
                 "label": "start the server",
-                "duration": 811,
+                "duration": 829,
                 "depth": 1
               },
               {
                 "name": "dev.candidate.start",
                 "label": "start the server process",
-                "duration": 94,
+                "duration": 85,
                 "depth": 1
               },
               {
                 "name": "dev.candidate.verify",
                 "label": "wait for readiness",
-                "duration": 692,
+                "duration": 718,
                 "depth": 1
               }
             ]
           },
-          "startChanged": {
-            "wallMs": 2903.3907919999983,
-            "totalMs": 2820,
+          "startEmpty": {
+            "wallMs": 3980.9876660000004,
+            "totalMs": 3897,
             "stages": [
               {
                 "name": "cli.load",
                 "label": "load the CLI",
-                "duration": 138,
+                "duration": 143,
                 "depth": 0
               },
               {
@@ -807,25 +233,19 @@
               {
                 "name": "auth.staleGate",
                 "label": "check generated auth files",
-                "duration": 185,
+                "duration": 227,
                 "depth": 0
               },
               {
                 "name": "dev.initial.check",
                 "label": "initial check",
-                "duration": 1571,
+                "duration": 1785,
                 "depth": 0
               },
               {
                 "name": "cache.lookup",
                 "label": "look up the cache",
-                "duration": 33,
-                "depth": 1
-              },
-              {
-                "name": "dev.environment.resolve",
-                "label": "read .env files",
-                "duration": 20,
+                "duration": 67,
                 "depth": 1
               },
               {
@@ -845,7 +265,7 @@
               {
                 "name": "dev.compiler.check",
                 "label": "check in the worker",
-                "duration": 1533,
+                "duration": 1712,
                 "depth": 1
               },
               {
@@ -857,165 +277,37 @@
               {
                 "name": "dev.session.acquire",
                 "label": "start the session",
-                "duration": 794,
+                "duration": 1601,
                 "depth": 0
               },
               {
                 "name": "dev.session.start",
                 "label": "start the server",
-                "duration": 791,
+                "duration": 1598,
                 "depth": 1
               },
               {
                 "name": "dev.candidate.start",
                 "label": "start the server process",
-                "duration": 83,
+                "duration": 97,
                 "depth": 1
               },
               {
                 "name": "dev.candidate.verify",
                 "label": "wait for readiness",
-                "duration": 680,
-                "depth": 1
-              }
-            ]
-          },
-          "startEmpty": {
-            "wallMs": 4006.2731669999994,
-            "totalMs": 3920,
-            "stages": [
-              {
-                "name": "cli.load",
-                "label": "load the CLI",
-                "duration": 137,
-                "depth": 0
-              },
-              {
-                "name": "command.parse",
-                "label": "parse arguments",
-                "duration": 11,
-                "depth": 0
-              },
-              {
-                "name": "cli.loadCommand",
-                "label": "load the command",
-                "duration": 65,
-                "depth": 0
-              },
-              {
-                "name": "auth.staleGate",
-                "label": "check generated auth files",
-                "duration": 182,
-                "depth": 0
-              },
-              {
-                "name": "dev.initial.check",
-                "label": "initial check",
-                "duration": 1552,
-                "depth": 0
-              },
-              {
-                "name": "cache.lookup",
-                "label": "look up the cache",
-                "duration": 32,
-                "depth": 1
-              },
-              {
-                "name": "dev.environment.resolve",
-                "label": "read .env files",
-                "duration": 17,
-                "depth": 1
-              },
-              {
-                "name": "cache.outcome",
-                "label": "cache:",
-                "duration": 0,
-                "depth": 1,
-                "detail": "miss"
-              },
-              {
-                "name": "cache.linked",
-                "label": "linked packages:",
-                "duration": 0,
-                "depth": 1,
-                "detail": "10, stamped"
-              },
-              {
-                "name": "dev.compiler.check",
-                "label": "check in the worker",
-                "duration": 1515,
-                "depth": 1
-              },
-              {
-                "name": "dev.ports",
-                "label": "read ports from the configuration",
-                "duration": 1,
-                "depth": 0
-              },
-              {
-                "name": "dev.session.acquire",
-                "label": "start the session",
-                "duration": 1934,
-                "depth": 0
-              },
-              {
-                "name": "dev.session.start",
-                "label": "start the server",
-                "duration": 1931,
-                "depth": 1
-              },
-              {
-                "name": "dev.candidate.start",
-                "label": "start the server process",
-                "duration": 85,
-                "depth": 1
-              },
-              {
-                "name": "dev.candidate.verify",
-                "label": "wait for readiness",
-                "duration": 1816,
+                "duration": 1471,
                 "depth": 1
               }
             ]
           },
           "buildUnchanged": {
-            "wallMs": 282.5712500000009,
-            "totalMs": 274,
+            "wallMs": 265.2636249999996,
+            "totalMs": 256,
             "stages": [
               {
                 "name": "cli.load",
                 "label": "load the CLI",
-                "duration": 129,
-                "depth": 0
-              },
-              {
-                "name": "command.parse",
-                "label": "parse arguments",
-                "duration": 12,
-                "depth": 0
-              },
-              {
-                "name": "cli.loadCommand",
-                "label": "load the command",
-                "duration": 67,
-                "depth": 0
-              },
-              {
-                "name": "build.upToDate",
-                "label": "compare with the last build",
-                "duration": 56,
-                "depth": 0
-              }
-            ]
-          },
-          "buildChanged": {
-            "wallMs": 2668.526917000003,
-            "totalMs": 2653,
-            "stages": [
-              {
-                "name": "cli.load",
-                "label": "load the CLI",
-                "duration": 128,
+                "duration": 127,
                 "depth": 0
               },
               {
@@ -1027,25 +319,55 @@
               {
                 "name": "cli.loadCommand",
                 "label": "load the command",
-                "duration": 66,
+                "duration": 63,
                 "depth": 0
               },
               {
                 "name": "build.upToDate",
                 "label": "compare with the last build",
-                "duration": 32,
+                "duration": 46,
+                "depth": 0
+              }
+            ]
+          },
+          "buildChanged": {
+            "wallMs": 2393.1095000000005,
+            "totalMs": 2381,
+            "stages": [
+              {
+                "name": "cli.load",
+                "label": "load the CLI",
+                "duration": 126,
+                "depth": 0
+              },
+              {
+                "name": "command.parse",
+                "label": "parse arguments",
+                "duration": 11,
+                "depth": 0
+              },
+              {
+                "name": "cli.loadCommand",
+                "label": "load the command",
+                "duration": 62,
+                "depth": 0
+              },
+              {
+                "name": "build.upToDate",
+                "label": "compare with the last build",
+                "duration": 25,
                 "depth": 0
               },
               {
                 "name": "project.check",
                 "label": "check",
-                "duration": 1554,
+                "duration": 1360,
                 "depth": 0
               },
               {
                 "name": "cache.lookup",
                 "label": "look up the cache",
-                "duration": 35,
+                "duration": 23,
                 "depth": 1
               },
               {
@@ -1065,32 +387,32 @@
               {
                 "name": "project.readConfig",
                 "label": "load relkit.config.ts",
-                "duration": 188,
+                "duration": 172,
                 "depth": 1
               },
               {
                 "name": "project.readSources",
                 "label": "read sources",
-                "duration": 10,
+                "duration": 4,
                 "depth": 1
               },
               {
                 "name": "project.discoverySources",
                 "label": "list descriptor sources",
-                "duration": 0,
+                "duration": 1,
                 "depth": 1
               },
               {
                 "name": "project.evaluate",
                 "label": "evaluate modules",
-                "duration": 769,
+                "duration": 677,
                 "depth": 1,
                 "detail": "77 files"
               },
               {
                 "name": "project.normalize",
                 "label": "build the graph",
-                "duration": 284,
+                "duration": 276,
                 "depth": 1
               },
               {
@@ -1108,79 +430,79 @@
               {
                 "name": "build.stage",
                 "label": "generate the server",
-                "duration": 328,
+                "duration": 285,
                 "depth": 0
               },
               {
                 "name": "compiler.typecheck",
                 "label": "type-check",
-                "duration": 780,
+                "duration": 727,
                 "depth": 0
               },
               {
                 "name": "build.bundleServer",
                 "label": "bundle the server",
-                "duration": 197,
+                "duration": 162,
                 "depth": 1
               },
               {
                 "name": "project.emitCheckResult",
                 "label": "write generated files",
-                "duration": 1,
+                "duration": 0,
                 "depth": 0
               },
               {
                 "name": "build.activate",
                 "label": "activate the output",
-                "duration": 4,
+                "duration": 3,
                 "depth": 0
               },
               {
                 "name": "build.record",
                 "label": "record the build",
-                "duration": 10,
+                "duration": 4,
                 "depth": 0
               }
             ]
           },
           "buildEmpty": {
-            "wallMs": 2404.834625000003,
-            "totalMs": 2387,
+            "wallMs": 2230.0443749999995,
+            "totalMs": 2214,
             "stages": [
               {
                 "name": "cli.load",
                 "label": "load the CLI",
-                "duration": 137,
+                "duration": 129,
                 "depth": 0
               },
               {
                 "name": "command.parse",
                 "label": "parse arguments",
-                "duration": 12,
+                "duration": 11,
                 "depth": 0
               },
               {
                 "name": "cli.loadCommand",
                 "label": "load the command",
-                "duration": 67,
+                "duration": 65,
                 "depth": 0
               },
               {
                 "name": "build.upToDate",
                 "label": "compare with the last build",
-                "duration": 1,
+                "duration": 0,
                 "depth": 0
               },
               {
                 "name": "project.check",
                 "label": "check",
-                "duration": 1425,
+                "duration": 1379,
                 "depth": 0
               },
               {
                 "name": "cache.lookup",
                 "label": "look up the cache",
-                "duration": 29,
+                "duration": 26,
                 "depth": 1
               },
               {
@@ -1200,7 +522,7 @@
               {
                 "name": "project.readConfig",
                 "label": "load relkit.config.ts",
-                "duration": 181,
+                "duration": 177,
                 "depth": 1
               },
               {
@@ -1218,44 +540,44 @@
               {
                 "name": "project.evaluate",
                 "label": "evaluate modules",
-                "duration": 693,
+                "duration": 687,
                 "depth": 1,
                 "detail": "77 files"
               },
               {
                 "name": "project.normalize",
                 "label": "build the graph",
-                "duration": 289,
+                "duration": 276,
                 "depth": 1
               },
               {
                 "name": "project.emitCheckResult",
                 "label": "write generated files",
-                "duration": 6,
+                "duration": 5,
                 "depth": 1
               },
               {
                 "name": "cache.store",
                 "label": "store the result in the cache",
-                "duration": 6,
+                "duration": 4,
                 "depth": 1
               },
               {
                 "name": "build.stage",
                 "label": "generate the server",
-                "duration": 358,
+                "duration": 311,
                 "depth": 0
               },
               {
                 "name": "compiler.typecheck",
                 "label": "type-check",
-                "duration": 678,
+                "duration": 558,
                 "depth": 0
               },
               {
                 "name": "build.bundleServer",
                 "label": "bundle the server",
-                "duration": 220,
+                "duration": 180,
                 "depth": 1
               },
               {
@@ -1267,49 +589,49 @@
               {
                 "name": "build.activate",
                 "label": "activate the output",
-                "duration": 7,
+                "duration": 0,
                 "depth": 0
               },
               {
                 "name": "build.record",
                 "label": "record the build",
-                "duration": 5,
+                "duration": 7,
                 "depth": 0
               }
             ]
           },
           "checkUnchanged": {
-            "wallMs": 1144.440416999998,
-            "totalMs": 1134,
+            "wallMs": 1127.2527919999993,
+            "totalMs": 1117,
             "stages": [
               {
                 "name": "cli.load",
                 "label": "load the CLI",
-                "duration": 130,
+                "duration": 131,
                 "depth": 0
               },
               {
                 "name": "command.parse",
                 "label": "parse arguments",
-                "duration": 11,
+                "duration": 12,
                 "depth": 0
               },
               {
                 "name": "cli.loadCommand",
                 "label": "load the command",
-                "duration": 65,
+                "duration": 63,
                 "depth": 0
               },
               {
                 "name": "auth.staleGate",
                 "label": "check generated auth files",
-                "duration": 173,
+                "duration": 170,
                 "depth": 0
               },
               {
                 "name": "project.check",
                 "label": "check",
-                "duration": 749,
+                "duration": 734,
                 "depth": 0
               },
               {
@@ -1335,7 +657,7 @@
               {
                 "name": "compiler.typecheck",
                 "label": "type-check",
-                "duration": 685,
+                "duration": 670,
                 "depth": 1
               },
               {
@@ -1353,59 +675,59 @@
       }
     },
     {
-      "run": 3,
+      "run": 2,
       "loadBefore": {
-        "load1": 8.04736328125,
-        "load5": 5.84130859375,
-        "load15": 4.92138671875,
+        "load1": 4.44287109375,
+        "load5": 4.21142578125,
+        "load15": 4.77880859375,
         "cpus": 10
       },
       "measured": {
         "cases": {
           "startUnchanged": {
-            "wallMs": 1460.7101249999978,
-            "totalMs": 1363,
+            "wallMs": 1408.9297499999993,
+            "totalMs": 1326,
             "stages": [
               {
                 "name": "cli.load",
                 "label": "load the CLI",
-                "duration": 139,
+                "duration": 144,
                 "depth": 0
               },
               {
                 "name": "command.parse",
                 "label": "parse arguments",
-                "duration": 12,
+                "duration": 13,
                 "depth": 0
               },
               {
                 "name": "cli.loadCommand",
                 "label": "load the command",
-                "duration": 68,
+                "duration": 67,
                 "depth": 0
               },
               {
                 "name": "auth.staleGate",
                 "label": "check generated auth files",
-                "duration": 191,
+                "duration": 179,
                 "depth": 0
               },
               {
                 "name": "dev.initial.check",
                 "label": "initial check",
-                "duration": 60,
+                "duration": 54,
                 "depth": 0
               },
               {
                 "name": "cache.lookup",
                 "label": "look up the cache",
-                "duration": 40,
+                "duration": 38,
                 "depth": 1
               },
               {
                 "name": "dev.environment.resolve",
                 "label": "read .env files",
-                "duration": 61,
+                "duration": 52,
                 "depth": 0
               },
               {
@@ -1431,73 +753,73 @@
               {
                 "name": "dev.session.acquire",
                 "label": "start the session",
-                "duration": 844,
+                "duration": 827,
                 "depth": 0
               },
               {
                 "name": "dev.session.start",
                 "label": "start the server",
-                "duration": 841,
+                "duration": 825,
                 "depth": 1
               },
               {
                 "name": "dev.candidate.start",
                 "label": "start the server process",
-                "duration": 110,
+                "duration": 77,
                 "depth": 1
               },
               {
                 "name": "dev.candidate.verify",
                 "label": "wait for readiness",
-                "duration": 704,
+                "duration": 723,
                 "depth": 1
               }
             ]
           },
           "startChanged": {
-            "wallMs": 2912.6587500000023,
-            "totalMs": 2819,
+            "wallMs": 2856.3093329999974,
+            "totalMs": 2780,
             "stages": [
               {
                 "name": "cli.load",
                 "label": "load the CLI",
-                "duration": 144,
+                "duration": 138,
                 "depth": 0
               },
               {
                 "name": "command.parse",
                 "label": "parse arguments",
-                "duration": 11,
+                "duration": 12,
                 "depth": 0
               },
               {
                 "name": "cli.loadCommand",
                 "label": "load the command",
-                "duration": 75,
+                "duration": 65,
                 "depth": 0
               },
               {
                 "name": "auth.staleGate",
                 "label": "check generated auth files",
-                "duration": 187,
+                "duration": 185,
                 "depth": 0
               },
               {
                 "name": "dev.initial.check",
                 "label": "initial check",
-                "duration": 1551,
+                "duration": 1512,
                 "depth": 0
               },
               {
                 "name": "cache.lookup",
                 "label": "look up the cache",
-                "duration": 32,
+                "duration": 33,
                 "depth": 1
               },
               {
                 "name": "dev.environment.resolve",
                 "label": "read .env files",
-                "duration": 18,
+                "duration": 27,
                 "depth": 1
               },
               {
@@ -1517,25 +839,111 @@
               {
                 "name": "dev.compiler.check",
                 "label": "check in the worker",
-                "duration": 1511,
+                "duration": 1474,
                 "depth": 1
-              },
-              {
-                "name": "dev.ports",
-                "label": "read ports from the configuration",
-                "duration": 1,
-                "depth": 0
               },
               {
                 "name": "dev.session.acquire",
                 "label": "start the session",
-                "duration": 810,
+                "duration": 827,
                 "depth": 0
               },
               {
                 "name": "dev.session.start",
                 "label": "start the server",
-                "duration": 808,
+                "duration": 824,
+                "depth": 1
+              },
+              {
+                "name": "dev.candidate.start",
+                "label": "start the server process",
+                "duration": 81,
+                "depth": 1
+              },
+              {
+                "name": "dev.candidate.verify",
+                "label": "wait for readiness",
+                "duration": 716,
+                "depth": 1
+              }
+            ]
+          },
+          "startEmpty": {
+            "wallMs": 3720.0642499999994,
+            "totalMs": 3615,
+            "stages": [
+              {
+                "name": "cli.load",
+                "label": "load the CLI",
+                "duration": 135,
+                "depth": 0
+              },
+              {
+                "name": "command.parse",
+                "label": "parse arguments",
+                "duration": 12,
+                "depth": 0
+              },
+              {
+                "name": "cli.loadCommand",
+                "label": "load the command",
+                "duration": 62,
+                "depth": 0
+              },
+              {
+                "name": "auth.staleGate",
+                "label": "check generated auth files",
+                "duration": 178,
+                "depth": 0
+              },
+              {
+                "name": "dev.initial.check",
+                "label": "initial check",
+                "duration": 1512,
+                "depth": 0
+              },
+              {
+                "name": "cache.lookup",
+                "label": "look up the cache",
+                "duration": 26,
+                "depth": 1
+              },
+              {
+                "name": "cache.outcome",
+                "label": "cache:",
+                "duration": 0,
+                "depth": 1,
+                "detail": "miss"
+              },
+              {
+                "name": "cache.linked",
+                "label": "linked packages:",
+                "duration": 0,
+                "depth": 1,
+                "detail": "10, stamped"
+              },
+              {
+                "name": "dev.compiler.check",
+                "label": "check in the worker",
+                "duration": 1480,
+                "depth": 1
+              },
+              {
+                "name": "dev.ports",
+                "label": "read ports from the configuration",
+                "duration": 0,
+                "depth": 1
+              },
+              {
+                "name": "dev.session.acquire",
+                "label": "start the session",
+                "duration": 1678,
+                "depth": 0
+              },
+              {
+                "name": "dev.session.start",
+                "label": "start the server",
+                "duration": 1675,
                 "depth": 1
               },
               {
@@ -1547,100 +955,14 @@
               {
                 "name": "dev.candidate.verify",
                 "label": "wait for readiness",
-                "duration": 697,
-                "depth": 1
-              }
-            ]
-          },
-          "startEmpty": {
-            "wallMs": 3998.882583000006,
-            "totalMs": 3906,
-            "stages": [
-              {
-                "name": "cli.load",
-                "label": "load the CLI",
-                "duration": 133,
-                "depth": 0
-              },
-              {
-                "name": "command.parse",
-                "label": "parse arguments",
-                "duration": 11,
-                "depth": 0
-              },
-              {
-                "name": "cli.loadCommand",
-                "label": "load the command",
-                "duration": 63,
-                "depth": 0
-              },
-              {
-                "name": "auth.staleGate",
-                "label": "check generated auth files",
-                "duration": 179,
-                "depth": 0
-              },
-              {
-                "name": "dev.initial.check",
-                "label": "initial check",
-                "duration": 1582,
-                "depth": 0
-              },
-              {
-                "name": "cache.lookup",
-                "label": "look up the cache",
-                "duration": 29,
-                "depth": 1
-              },
-              {
-                "name": "cache.outcome",
-                "label": "cache:",
-                "duration": 0,
-                "depth": 1,
-                "detail": "miss"
-              },
-              {
-                "name": "cache.linked",
-                "label": "linked packages:",
-                "duration": 0,
-                "depth": 1,
-                "detail": "10, stamped"
-              },
-              {
-                "name": "dev.compiler.check",
-                "label": "check in the worker",
-                "duration": 1548,
-                "depth": 1
-              },
-              {
-                "name": "dev.session.acquire",
-                "label": "start the session",
-                "duration": 1897,
-                "depth": 0
-              },
-              {
-                "name": "dev.session.start",
-                "label": "start the server",
-                "duration": 1894,
-                "depth": 1
-              },
-              {
-                "name": "dev.candidate.start",
-                "label": "start the server process",
-                "duration": 76,
-                "depth": 1
-              },
-              {
-                "name": "dev.candidate.verify",
-                "label": "wait for readiness",
-                "duration": 1788,
+                "duration": 1564,
                 "depth": 1
               }
             ]
           },
           "buildUnchanged": {
-            "wallMs": 279.7090829999943,
-            "totalMs": 271,
+            "wallMs": 267.46600000000035,
+            "totalMs": 259,
             "stages": [
               {
                 "name": "cli.load",
@@ -1657,25 +979,25 @@
               {
                 "name": "cli.loadCommand",
                 "label": "load the command",
-                "duration": 66,
+                "duration": 63,
                 "depth": 0
               },
               {
                 "name": "build.upToDate",
                 "label": "compare with the last build",
-                "duration": 54,
+                "duration": 45,
                 "depth": 0
               }
             ]
           },
           "buildChanged": {
-            "wallMs": 2449.0986249999987,
-            "totalMs": 2437,
+            "wallMs": 2405.6535409999997,
+            "totalMs": 2392,
             "stages": [
               {
                 "name": "cli.load",
                 "label": "load the CLI",
-                "duration": 127,
+                "duration": 123,
                 "depth": 0
               },
               {
@@ -1687,25 +1009,25 @@
               {
                 "name": "cli.loadCommand",
                 "label": "load the command",
-                "duration": 68,
+                "duration": 63,
                 "depth": 0
               },
               {
                 "name": "build.upToDate",
                 "label": "compare with the last build",
-                "duration": 30,
+                "duration": 25,
                 "depth": 0
               },
               {
                 "name": "project.check",
                 "label": "check",
-                "duration": 1418,
+                "duration": 1367,
                 "depth": 0
               },
               {
                 "name": "cache.lookup",
                 "label": "look up the cache",
-                "duration": 33,
+                "duration": 22,
                 "depth": 1
               },
               {
@@ -1725,7 +1047,7 @@
               {
                 "name": "project.readConfig",
                 "label": "load relkit.config.ts",
-                "duration": 178,
+                "duration": 169,
                 "depth": 1
               },
               {
@@ -1743,14 +1065,14 @@
               {
                 "name": "project.evaluate",
                 "label": "evaluate modules",
-                "duration": 701,
+                "duration": 685,
                 "depth": 1,
                 "detail": "77 files"
               },
               {
                 "name": "project.normalize",
                 "label": "build the graph",
-                "duration": 276,
+                "duration": 275,
                 "depth": 1
               },
               {
@@ -1768,61 +1090,61 @@
               {
                 "name": "build.stage",
                 "label": "generate the server",
-                "duration": 295,
+                "duration": 293,
                 "depth": 0
               },
               {
                 "name": "compiler.typecheck",
                 "label": "type-check",
-                "duration": 714,
+                "duration": 733,
                 "depth": 0
               },
               {
                 "name": "build.bundleServer",
                 "label": "bundle the server",
-                "duration": 166,
+                "duration": 161,
                 "depth": 1
               },
               {
                 "name": "project.emitCheckResult",
                 "label": "write generated files",
-                "duration": 1,
+                "duration": 2,
                 "depth": 0
               },
               {
                 "name": "build.activate",
                 "label": "activate the output",
-                "duration": 5,
+                "duration": 2,
                 "depth": 0
               },
               {
                 "name": "build.record",
                 "label": "record the build",
-                "duration": 8,
+                "duration": 4,
                 "depth": 0
               }
             ]
           },
           "buildEmpty": {
-            "wallMs": 2303.147082999996,
-            "totalMs": 2291,
+            "wallMs": 2266.9972080000007,
+            "totalMs": 2251,
             "stages": [
               {
                 "name": "cli.load",
                 "label": "load the CLI",
-                "duration": 126,
+                "duration": 127,
                 "depth": 0
               },
               {
                 "name": "command.parse",
                 "label": "parse arguments",
-                "duration": 10,
+                "duration": 11,
                 "depth": 0
               },
               {
                 "name": "cli.loadCommand",
                 "label": "load the command",
-                "duration": 64,
+                "duration": 65,
                 "depth": 0
               },
               {
@@ -1834,13 +1156,13 @@
               {
                 "name": "project.check",
                 "label": "check",
-                "duration": 1408,
+                "duration": 1389,
                 "depth": 0
               },
               {
                 "name": "cache.lookup",
                 "label": "look up the cache",
-                "duration": 29,
+                "duration": 27,
                 "depth": 1
               },
               {
@@ -1860,7 +1182,526 @@
               {
                 "name": "project.readConfig",
                 "label": "load relkit.config.ts",
+                "duration": 173,
+                "depth": 1
+              },
+              {
+                "name": "project.readSources",
+                "label": "read sources",
+                "duration": 5,
+                "depth": 1
+              },
+              {
+                "name": "project.discoverySources",
+                "label": "list descriptor sources",
+                "duration": 0,
+                "depth": 1
+              },
+              {
+                "name": "project.evaluate",
+                "label": "evaluate modules",
+                "duration": 690,
+                "depth": 1,
+                "detail": "77 files"
+              },
+              {
+                "name": "project.normalize",
+                "label": "build the graph",
+                "duration": 281,
+                "depth": 1
+              },
+              {
+                "name": "project.emitCheckResult",
+                "label": "write generated files",
+                "duration": 5,
+                "depth": 1
+              },
+              {
+                "name": "cache.store",
+                "label": "store the result in the cache",
+                "duration": 6,
+                "depth": 1
+              },
+              {
+                "name": "build.stage",
+                "label": "generate the server",
+                "duration": 300,
+                "depth": 0
+              },
+              {
+                "name": "compiler.typecheck",
+                "label": "type-check",
+                "duration": 590,
+                "depth": 0
+              },
+              {
+                "name": "build.bundleServer",
+                "label": "bundle the server",
+                "duration": 164,
+                "depth": 1
+              },
+              {
+                "name": "project.emitCheckResult",
+                "label": "write generated files",
+                "duration": 1,
+                "depth": 0
+              },
+              {
+                "name": "build.activate",
+                "label": "activate the output",
+                "duration": 3,
+                "depth": 0
+              },
+              {
+                "name": "build.record",
+                "label": "record the build",
+                "duration": 4,
+                "depth": 0
+              }
+            ]
+          },
+          "checkUnchanged": {
+            "wallMs": 1103.8834579999966,
+            "totalMs": 1093,
+            "stages": [
+              {
+                "name": "cli.load",
+                "label": "load the CLI",
+                "duration": 130,
+                "depth": 0
+              },
+              {
+                "name": "command.parse",
+                "label": "parse arguments",
+                "duration": 11,
+                "depth": 0
+              },
+              {
+                "name": "cli.loadCommand",
+                "label": "load the command",
+                "duration": 62,
+                "depth": 0
+              },
+              {
+                "name": "auth.staleGate",
+                "label": "check generated auth files",
+                "duration": 171,
+                "depth": 0
+              },
+              {
+                "name": "project.check",
+                "label": "check",
+                "duration": 711,
+                "depth": 0
+              },
+              {
+                "name": "cache.lookup",
+                "label": "look up the cache",
+                "duration": 31,
+                "depth": 1
+              },
+              {
+                "name": "cache.outcome",
+                "label": "cache:",
+                "duration": 0,
+                "depth": 1,
+                "detail": "hit"
+              },
+              {
+                "name": "cache.linked",
+                "label": "linked packages:",
+                "duration": 0,
+                "depth": 1,
+                "detail": "10, stamped"
+              },
+              {
+                "name": "compiler.typecheck",
+                "label": "type-check",
+                "duration": 647,
+                "depth": 1
+              },
+              {
+                "name": "project.emitCheckResult",
+                "label": "write generated files",
+                "duration": 2,
+                "depth": 1
+              }
+            ]
+          }
+        },
+        "startReused": true,
+        "buildReused": true,
+        "checkReused": true
+      }
+    },
+    {
+      "run": 3,
+      "loadBefore": {
+        "load1": 4.0263671875,
+        "load5": 4.13134765625,
+        "load15": 4.736328125,
+        "cpus": 10
+      },
+      "measured": {
+        "cases": {
+          "startUnchanged": {
+            "wallMs": 1417.0501249999943,
+            "totalMs": 1325,
+            "stages": [
+              {
+                "name": "cli.load",
+                "label": "load the CLI",
+                "duration": 145,
+                "depth": 0
+              },
+              {
+                "name": "command.parse",
+                "label": "parse arguments",
+                "duration": 12,
+                "depth": 0
+              },
+              {
+                "name": "cli.loadCommand",
+                "label": "load the command",
+                "duration": 64,
+                "depth": 0
+              },
+              {
+                "name": "auth.staleGate",
+                "label": "check generated auth files",
+                "duration": 178,
+                "depth": 0
+              },
+              {
+                "name": "dev.initial.check",
+                "label": "initial check",
+                "duration": 57,
+                "depth": 0
+              },
+              {
+                "name": "cache.lookup",
+                "label": "look up the cache",
+                "duration": 40,
+                "depth": 1
+              },
+              {
+                "name": "dev.environment.resolve",
+                "label": "read .env files",
+                "duration": 54,
+                "depth": 0
+              },
+              {
+                "name": "cache.outcome",
+                "label": "cache:",
+                "duration": 0,
+                "depth": 1,
+                "detail": "hit"
+              },
+              {
+                "name": "cache.linked",
+                "label": "linked packages:",
+                "duration": 0,
+                "depth": 1,
+                "detail": "10, stamped"
+              },
+              {
+                "name": "project.emitCheckResult",
+                "label": "write generated files",
+                "duration": 4,
+                "depth": 1
+              },
+              {
+                "name": "dev.session.acquire",
+                "label": "start the session",
+                "duration": 827,
+                "depth": 0
+              },
+              {
+                "name": "dev.session.start",
+                "label": "start the server",
+                "duration": 824,
+                "depth": 1
+              },
+              {
+                "name": "dev.candidate.start",
+                "label": "start the server process",
+                "duration": 75,
+                "depth": 1
+              },
+              {
+                "name": "dev.candidate.verify",
+                "label": "wait for readiness",
+                "duration": 725,
+                "depth": 1
+              }
+            ]
+          },
+          "startChanged": {
+            "wallMs": 2875.555500000002,
+            "totalMs": 2789,
+            "stages": [
+              {
+                "name": "cli.load",
+                "label": "load the CLI",
+                "duration": 142,
+                "depth": 0
+              },
+              {
+                "name": "command.parse",
+                "label": "parse arguments",
+                "duration": 12,
+                "depth": 0
+              },
+              {
+                "name": "cli.loadCommand",
+                "label": "load the command",
+                "duration": 65,
+                "depth": 0
+              },
+              {
+                "name": "auth.staleGate",
+                "label": "check generated auth files",
                 "duration": 184,
+                "depth": 0
+              },
+              {
+                "name": "dev.initial.check",
+                "label": "initial check",
+                "duration": 1518,
+                "depth": 0
+              },
+              {
+                "name": "cache.lookup",
+                "label": "look up the cache",
+                "duration": 33,
+                "depth": 1
+              },
+              {
+                "name": "dev.environment.resolve",
+                "label": "read .env files",
+                "duration": 28,
+                "depth": 1
+              },
+              {
+                "name": "cache.outcome",
+                "label": "cache:",
+                "duration": 0,
+                "depth": 1,
+                "detail": "miss"
+              },
+              {
+                "name": "cache.linked",
+                "label": "linked packages:",
+                "duration": 0,
+                "depth": 1,
+                "detail": "10, stamped"
+              },
+              {
+                "name": "dev.compiler.check",
+                "label": "check in the worker",
+                "duration": 1478,
+                "depth": 1
+              },
+              {
+                "name": "dev.session.acquire",
+                "label": "start the session",
+                "duration": 830,
+                "depth": 0
+              },
+              {
+                "name": "dev.session.start",
+                "label": "start the server",
+                "duration": 828,
+                "depth": 1
+              },
+              {
+                "name": "dev.candidate.start",
+                "label": "start the server process",
+                "duration": 81,
+                "depth": 1
+              },
+              {
+                "name": "dev.candidate.verify",
+                "label": "wait for readiness",
+                "duration": 718,
+                "depth": 1
+              }
+            ]
+          },
+          "startEmpty": {
+            "wallMs": 3679.319292,
+            "totalMs": 3597,
+            "stages": [
+              {
+                "name": "cli.load",
+                "label": "load the CLI",
+                "duration": 135,
+                "depth": 0
+              },
+              {
+                "name": "command.parse",
+                "label": "parse arguments",
+                "duration": 12,
+                "depth": 0
+              },
+              {
+                "name": "cli.loadCommand",
+                "label": "load the command",
+                "duration": 58,
+                "depth": 0
+              },
+              {
+                "name": "auth.staleGate",
+                "label": "check generated auth files",
+                "duration": 180,
+                "depth": 0
+              },
+              {
+                "name": "dev.initial.check",
+                "label": "initial check",
+                "duration": 1519,
+                "depth": 0
+              },
+              {
+                "name": "cache.lookup",
+                "label": "look up the cache",
+                "duration": 26,
+                "depth": 1
+              },
+              {
+                "name": "cache.outcome",
+                "label": "cache:",
+                "duration": 0,
+                "depth": 1,
+                "detail": "miss"
+              },
+              {
+                "name": "cache.linked",
+                "label": "linked packages:",
+                "duration": 0,
+                "depth": 1,
+                "detail": "10, stamped"
+              },
+              {
+                "name": "dev.compiler.check",
+                "label": "check in the worker",
+                "duration": 1488,
+                "depth": 1
+              },
+              {
+                "name": "dev.session.acquire",
+                "label": "start the session",
+                "duration": 1655,
+                "depth": 0
+              },
+              {
+                "name": "dev.session.start",
+                "label": "start the server",
+                "duration": 1652,
+                "depth": 1
+              },
+              {
+                "name": "dev.candidate.start",
+                "label": "start the server process",
+                "duration": 76,
+                "depth": 1
+              },
+              {
+                "name": "dev.candidate.verify",
+                "label": "wait for readiness",
+                "duration": 1550,
+                "depth": 1
+              }
+            ]
+          },
+          "buildUnchanged": {
+            "wallMs": 260.15083400000003,
+            "totalMs": 252,
+            "stages": [
+              {
+                "name": "cli.load",
+                "label": "load the CLI",
+                "duration": 124,
+                "depth": 0
+              },
+              {
+                "name": "command.parse",
+                "label": "parse arguments",
+                "duration": 11,
+                "depth": 0
+              },
+              {
+                "name": "cli.loadCommand",
+                "label": "load the command",
+                "duration": 61,
+                "depth": 0
+              },
+              {
+                "name": "build.upToDate",
+                "label": "compare with the last build",
+                "duration": 46,
+                "depth": 0
+              }
+            ]
+          },
+          "buildChanged": {
+            "wallMs": 2368.759791999997,
+            "totalMs": 2357,
+            "stages": [
+              {
+                "name": "cli.load",
+                "label": "load the CLI",
+                "duration": 122,
+                "depth": 0
+              },
+              {
+                "name": "command.parse",
+                "label": "parse arguments",
+                "duration": 10,
+                "depth": 0
+              },
+              {
+                "name": "cli.loadCommand",
+                "label": "load the command",
+                "duration": 64,
+                "depth": 0
+              },
+              {
+                "name": "build.upToDate",
+                "label": "compare with the last build",
+                "duration": 27,
+                "depth": 0
+              },
+              {
+                "name": "project.check",
+                "label": "check",
+                "duration": 1355,
+                "depth": 0
+              },
+              {
+                "name": "cache.lookup",
+                "label": "look up the cache",
+                "duration": 22,
+                "depth": 1
+              },
+              {
+                "name": "cache.outcome",
+                "label": "cache:",
+                "duration": 0,
+                "depth": 1,
+                "detail": "miss"
+              },
+              {
+                "name": "cache.linked",
+                "label": "linked packages:",
+                "duration": 0,
+                "depth": 1,
+                "detail": "10, stamped"
+              },
+              {
+                "name": "project.readConfig",
+                "label": "load relkit.config.ts",
+                "duration": 170,
                 "depth": 1
               },
               {
@@ -1878,44 +1719,44 @@
               {
                 "name": "project.evaluate",
                 "label": "evaluate modules",
-                "duration": 687,
+                "duration": 677,
                 "depth": 1,
                 "detail": "77 files"
               },
               {
                 "name": "project.normalize",
                 "label": "build the graph",
-                "duration": 282,
+                "duration": 278,
                 "depth": 1
               },
               {
                 "name": "project.emitCheckResult",
                 "label": "write generated files",
-                "duration": 5,
+                "duration": 2,
                 "depth": 1
               },
               {
                 "name": "cache.store",
                 "label": "store the result in the cache",
-                "duration": 5,
+                "duration": 4,
                 "depth": 1
               },
               {
                 "name": "build.stage",
                 "label": "generate the server",
-                "duration": 312,
+                "duration": 269,
                 "depth": 0
               },
               {
                 "name": "compiler.typecheck",
                 "label": "type-check",
-                "duration": 613,
+                "duration": 711,
                 "depth": 0
               },
               {
                 "name": "build.bundleServer",
                 "label": "bundle the server",
-                "duration": 181,
+                "duration": 145,
                 "depth": 1
               },
               {
@@ -1927,7 +1768,142 @@
               {
                 "name": "build.activate",
                 "label": "activate the output",
+                "duration": 2,
+                "depth": 0
+              },
+              {
+                "name": "build.record",
+                "label": "record the build",
                 "duration": 4,
+                "depth": 0
+              }
+            ]
+          },
+          "buildEmpty": {
+            "wallMs": 2230.8587079999998,
+            "totalMs": 2215,
+            "stages": [
+              {
+                "name": "cli.load",
+                "label": "load the CLI",
+                "duration": 129,
+                "depth": 0
+              },
+              {
+                "name": "command.parse",
+                "label": "parse arguments",
+                "duration": 11,
+                "depth": 0
+              },
+              {
+                "name": "cli.loadCommand",
+                "label": "load the command",
+                "duration": 64,
+                "depth": 0
+              },
+              {
+                "name": "build.upToDate",
+                "label": "compare with the last build",
+                "duration": 1,
+                "depth": 0
+              },
+              {
+                "name": "project.check",
+                "label": "check",
+                "duration": 1364,
+                "depth": 0
+              },
+              {
+                "name": "cache.lookup",
+                "label": "look up the cache",
+                "duration": 31,
+                "depth": 1
+              },
+              {
+                "name": "cache.outcome",
+                "label": "cache:",
+                "duration": 0,
+                "depth": 1,
+                "detail": "miss"
+              },
+              {
+                "name": "cache.linked",
+                "label": "linked packages:",
+                "duration": 0,
+                "depth": 1,
+                "detail": "10, stamped"
+              },
+              {
+                "name": "project.readConfig",
+                "label": "load relkit.config.ts",
+                "duration": 169,
+                "depth": 1
+              },
+              {
+                "name": "project.readSources",
+                "label": "read sources",
+                "duration": 5,
+                "depth": 1
+              },
+              {
+                "name": "project.discoverySources",
+                "label": "list descriptor sources",
+                "duration": 1,
+                "depth": 1
+              },
+              {
+                "name": "project.evaluate",
+                "label": "evaluate modules",
+                "duration": 675,
+                "depth": 1,
+                "detail": "77 files"
+              },
+              {
+                "name": "project.normalize",
+                "label": "build the graph",
+                "duration": 274,
+                "depth": 1
+              },
+              {
+                "name": "project.emitCheckResult",
+                "label": "write generated files",
+                "duration": 6,
+                "depth": 1
+              },
+              {
+                "name": "cache.store",
+                "label": "store the result in the cache",
+                "duration": 6,
+                "depth": 1
+              },
+              {
+                "name": "build.stage",
+                "label": "generate the server",
+                "duration": 293,
+                "depth": 0
+              },
+              {
+                "name": "compiler.typecheck",
+                "label": "type-check",
+                "duration": 577,
+                "depth": 0
+              },
+              {
+                "name": "build.bundleServer",
+                "label": "bundle the server",
+                "duration": 171,
+                "depth": 1
+              },
+              {
+                "name": "project.emitCheckResult",
+                "label": "write generated files",
+                "duration": 0,
+                "depth": 0
+              },
+              {
+                "name": "build.activate",
+                "label": "activate the output",
+                "duration": 2,
                 "depth": 0
               },
               {
@@ -1939,8 +1915,8 @@
             ]
           },
           "checkUnchanged": {
-            "wallMs": 1139.8969159999979,
-            "totalMs": 1130,
+            "wallMs": 1100.8920419999995,
+            "totalMs": 1091,
             "stages": [
               {
                 "name": "cli.load",
@@ -1951,25 +1927,25 @@
               {
                 "name": "command.parse",
                 "label": "parse arguments",
-                "duration": 12,
+                "duration": 11,
                 "depth": 0
               },
               {
                 "name": "cli.loadCommand",
                 "label": "load the command",
-                "duration": 63,
+                "duration": 62,
                 "depth": 0
               },
               {
                 "name": "auth.staleGate",
                 "label": "check generated auth files",
-                "duration": 182,
+                "duration": 170,
                 "depth": 0
               },
               {
                 "name": "project.check",
                 "label": "check",
-                "duration": 737,
+                "duration": 712,
                 "depth": 0
               },
               {
@@ -1995,13 +1971,13 @@
               {
                 "name": "compiler.typecheck",
                 "label": "type-check",
-                "duration": 671,
+                "duration": 646,
                 "depth": 1
               },
               {
                 "name": "project.emitCheckResult",
                 "label": "write generated files",
-                "duration": 2,
+                "duration": 3,
                 "depth": 1
               }
             ]
@@ -2016,32 +1992,32 @@
   "median": {
     "cases": {
       "startUnchanged": {
-        "wallMs": 1412.742833999997,
-        "totalMs": 1332
+        "wallMs": 1415.5541249999997,
+        "totalMs": 1326
       },
       "startChanged": {
-        "wallMs": 2903.3907919999983,
-        "totalMs": 2819
+        "wallMs": 2875.555500000002,
+        "totalMs": 2789
       },
       "startEmpty": {
-        "wallMs": 3998.882583000006,
-        "totalMs": 3906
+        "wallMs": 3720.0642499999994,
+        "totalMs": 3615
       },
       "buildUnchanged": {
-        "wallMs": 282.0938330000008,
-        "totalMs": 273
+        "wallMs": 265.2636249999996,
+        "totalMs": 256
       },
       "buildChanged": {
-        "wallMs": 2591.5249999999996,
-        "totalMs": 2579
+        "wallMs": 2393.1095000000005,
+        "totalMs": 2381
       },
       "buildEmpty": {
-        "wallMs": 2303.147082999996,
-        "totalMs": 2291
+        "wallMs": 2230.8587079999998,
+        "totalMs": 2215
       },
       "checkUnchanged": {
-        "wallMs": 1144.440416999998,
-        "totalMs": 1134
+        "wallMs": 1103.8834579999966,
+        "totalMs": 1093
       }
     },
     "startReused": true,

@@ -2,7 +2,7 @@
 
 ## Reference machine
 
-Measured 2026-12-15 at commit `77bbc641a1e2` on Apple M1 Pro (10 cores, 16384 MiB), darwin 24.6.0 arm64, Docker 29.8.2 on Docker Desktop.
+Measured 2026-12-15 at commit `fc57cb776078` on Apple M1 Pro (10 cores, 16384 MiB), darwin 24.6.0 arm64, Docker 29.8.2 on Docker Desktop.
 
 Every run read these limits back from its own control group: 4 CPUs on cores 0-3, 6144 MiB of memory without swap, and 100 MiB/s for reads and for writes on `/dev/vda`.
 
@@ -10,31 +10,31 @@ The median of 3 runs:
 
 | Functions | Reload p95 | Budget                 | `relkit check` peak | `tsc` peak | Ratio | Added     | Budget               |
 | --------- | ---------- | ---------------------- | ------------------- | ---------- | ----- | --------- | -------------------- |
-| 10        | 453 ms     | under 300 ms: not met  | 424 MiB             | 236 MiB    | 1.81× | 190.8 MiB | at most 260 MiB: met |
-| 100       | 850 ms     | under 1000 ms: met     | 522 MiB             | 326 MiB    | 1.60× | 196.4 MiB | at most 260 MiB: met |
-| 500       | 2855 ms    | under 2000 ms: not met | 811 MiB             | 702 MiB    | 1.16× | 109.7 MiB | at most 150 MiB: met |
+| 10        | 422 ms     | under 300 ms: not met  | 427 MiB             | 232 MiB    | 1.84× | 195.0 MiB | at most 260 MiB: met |
+| 100       | 813 ms     | under 1000 ms: met     | 528 MiB             | 329 MiB    | 1.61× | 199.5 MiB | at most 260 MiB: met |
+| 500       | 2591 ms    | under 2000 ms: not met | 815 MiB             | 680 MiB    | 1.20× | 133.3 MiB | at most 150 MiB: met |
 
 Start and build, the median of the same runs:
 
 | Functions | Start, nothing changed | Budget                 | Start, 3 files changed | Start, empty cache | Build, nothing changed | Budget             | Build, 3 files changed | Build, empty cache | `relkit check`, nothing changed |
 | --------- | ---------------------- | ---------------------- | ---------------------- | ------------------ | ---------------------- | ------------------ | ---------------------- | ------------------ | ------------------------------- |
-| 10        | 635 ms                 | under 1000 ms: met     | 1471 ms                | 2106 ms            | 267 ms                 | under 1000 ms: met | 1421 ms                | 1350 ms            | 288 ms                          |
-| 100       | 887 ms                 | under 1000 ms: met     | 2811 ms                | 3528 ms            | 327 ms                 | under 1000 ms: met | 2924 ms                | 2841 ms            | 364 ms                          |
-| 500       | 1715 ms                | under 1000 ms: not met | 7615 ms                | 8422 ms            | 472 ms                 | under 1000 ms: met | 8812 ms                | 8784 ms            | 563 ms                          |
+| 10        | 611 ms                 | under 1000 ms: met     | 1431 ms                | 1878 ms            | 264 ms                 | under 1000 ms: met | 1418 ms                | 1367 ms            | 287 ms                          |
+| 100       | 836 ms                 | under 1000 ms: met     | 2793 ms                | 3315 ms            | 308 ms                 | under 1000 ms: met | 2890 ms                | 2824 ms            | 338 ms                          |
+| 500       | 1533 ms                | under 1000 ms: not met | 7514 ms                | 8333 ms            | 474 ms                 | under 1000 ms: met | 8635 ms                | 8604 ms            | 539 ms                          |
 
 Each run:
 
 | Run | Functions | Reload p95 | Added memory | Other work on the host | Start, nothing changed | Build, nothing changed |
 | --- | --------- | ---------- | ------------ | ---------------------- | ---------------------- | ---------------------- |
-| 1   | 10        | 453 ms     | 193.6 MiB    | 1.83 of 10 CPUs        | 635 ms                 | 272 ms                 |
-| 1   | 100       | 905 ms     | 182.3 MiB    | 1.83 of 10 CPUs        | 946 ms                 | 328 ms                 |
-| 1   | 500       | 3114 ms    | 153.2 MiB    | 1.83 of 10 CPUs        | 1521 ms                | 471 ms                 |
-| 2   | 10        | 410 ms     | 188.0 MiB    | 1.50 of 10 CPUs        | 602 ms                 | 267 ms                 |
-| 2   | 100       | 803 ms     | 336.0 MiB    | 1.50 of 10 CPUs        | 842 ms                 | 327 ms                 |
-| 2   | 500       | 2576 ms    | 109.7 MiB    | 1.50 of 10 CPUs        | 2039 ms                | 472 ms                 |
-| 3   | 10        | 467 ms     | 190.8 MiB    | 1.90 of 10 CPUs        | 656 ms                 | 261 ms                 |
-| 3   | 100       | 850 ms     | 196.4 MiB    | 1.90 of 10 CPUs        | 887 ms                 | 310 ms                 |
-| 3   | 500       | 2855 ms    | 86.5 MiB     | 1.90 of 10 CPUs        | 1715 ms                | 472 ms                 |
+| 1   | 10        | 436 ms     | 195.0 MiB    | 1.43 of 10 CPUs        | 617 ms                 | 261 ms                 |
+| 1   | 100       | 859 ms     | 199.5 MiB    | 1.43 of 10 CPUs        | 951 ms                 | 309 ms                 |
+| 1   | 500       | 2584 ms    | 148.2 MiB    | 1.43 of 10 CPUs        | 1533 ms                | 467 ms                 |
+| 2   | 10        | 422 ms     | 181.3 MiB    | 1.41 of 10 CPUs        | 597 ms                 | 267 ms                 |
+| 2   | 100       | 813 ms     | 203.6 MiB    | 1.41 of 10 CPUs        | 836 ms                 | 308 ms                 |
+| 2   | 500       | 2591 ms    | 133.3 MiB    | 1.41 of 10 CPUs        | 1509 ms                | 490 ms                 |
+| 3   | 10        | 401 ms     | 215.8 MiB    | 1.45 of 10 CPUs        | 611 ms                 | 264 ms                 |
+| 3   | 100       | 760 ms     | 196.3 MiB    | 1.45 of 10 CPUs        | 818 ms                 | 306 ms                 |
+| 3   | 500       | 2614 ms    | 118.7 MiB    | 1.45 of 10 CPUs        | 1599 ms                | 474 ms                 |
 
 ## GitHub runner
 
@@ -68,8 +68,8 @@ Each run:
 
 ## Commerce example
 
-Measured 2026-12-15 at commit `77bbc641a1e2` on Apple M1 Pro (10 cores, 16384 MiB), darwin 24.6.0 arm64, outside the container, with the example's local defaults. The median of 3 runs:
+Measured 2026-12-15 at commit `fc57cb776078` on Apple M1 Pro (10 cores, 16384 MiB), darwin 24.6.0 arm64, outside the container, with the example's local defaults. The median of 3 runs:
 
 | App      | Start, nothing changed | Start, 3 files changed | Start, empty cache | Build, nothing changed | Build, 3 files changed | Build, empty cache | `relkit check`, nothing changed |
 | -------- | ---------------------- | ---------------------- | ------------------ | ---------------------- | ---------------------- | ------------------ | ------------------------------- |
-| commerce | 1413 ms                | 2903 ms                | 3999 ms            | 282 ms                 | 2592 ms                | 2303 ms            | 1144 ms                         |
+| commerce | 1416 ms                | 2876 ms                | 3720 ms            | 265 ms                 | 2393 ms                | 2231 ms            | 1104 ms                         |

@@ -110,7 +110,7 @@
 
 - [x] 8.1 Verify `openspec validate fast-start-and-build --strict` and `bun run progress:check`.
 - [x] 8.2 Run, one at a time: `bun run check`, `bun run typecheck`, `bun run konsistent -- validate`, `bun run test:packages`, `bun run test:compiler`, `bun run test:generator`, `bun run test:examples` and `bun run test:docs`. All pass.
-- [ ] 8.3 Run the development-loop benchmark in the reference container on the reference machine (`bun scripts/benchmark-dev-loop.ts --container --runs 3`). The unchanged rows meet their budgets at 10 and 100 functions (the three-files-changed rows are reported after task 3.6), and the unchanged rows at 500 are reported; the reload and memory budgets are no worse than the published values. Write the report to `apps/docs/data` and regenerate the benchmarks snippet. A missed row is a failed task: record it and bring it to the owner.
+- [x] 8.3 Run the development-loop benchmark in the reference container on the reference machine (`bun scripts/benchmark-dev-loop.ts --container --runs 3`). The unchanged rows meet their budgets at 10 and 100 functions (the three-files-changed rows are reported after task 3.6), and the unchanged rows at 500 are reported; the reload and memory budgets are no worse than the published values. Write the report to `apps/docs/data` and regenerate the benchmarks snippet. A missed row is a failed task: record it and bring it to the owner.
 - [x] 8.4 Repeat the profile of task 1.4 on the applications it measured, with a full cache and with three files changed, and record a before and after table per application in `evidence/report.md`, without machine paths.
 - [x] 8.5 Create one project from a packed build outside the repository. Start it twice and build it twice with `--timings`; change three files and do both again. Record the commands and the stage tables in `evidence/report.md`.
 - [x] 8.6 Run the traits check on every TypeScript file this change added or edited, in its final state, and have the `effect-reviewer` agent pass the whole diff of the branch against `main`.
@@ -763,3 +763,22 @@ start-unchanged,build-unchanged` and keeps failing on reload and memory as befor
   `scripts/tests/dev-readiness/bootstrap-imports.test.ts`: task 4.7's `bin.ts` dynamically imports
   `./supervisor/candidate-prewarm.js` for `relkit dev`, which the list of the executable's imports did not
   name. The executable still reaches the CLI only through dynamic imports; the list names the new one.
+- 8.3 (2026-12-15, lead under the owner's delegation): `bun scripts/benchmark-dev-loop.ts --container --runs 3`
+  on the committed tree fc57cb776, valid (every limit read back; host load before 2.8 to 3.7 on 10 CPUs,
+  other work 1.41 to 1.45 CPUs, no swap-out). Three earlier attempts the same day were refused as invalid
+  (other work 2.9 to 3.5 CPUs, 339 and 456 MiB swapped out) and are not used. Medians, with the budget
+  in brackets where a row is judged; every judged row holds:
+
+  | Functions | Reload p95    | Check adds to `tsc` | Start unchanged | Build unchanged | Check unchanged |
+  | --------- | ------------- | ------------------- | --------------- | --------------- | --------------- |
+  | 10        | 422 ms        | 195.0 MiB           | 611 ms (1000)   | 264 ms (1000)   | 287 ms          |
+  | 100       | 813 ms (1000) | 199.5 MiB (260)     | 836 ms (1000)   | 308 ms (1000)   | 338 ms          |
+  | 500       | 2591 ms       | 133.3 MiB           | 1533 ms         | 474 ms          | 539 ms          |
+
+  Reported, not judged: the 10-function reload p95 (limit 300 ms) and the 500-function reload p95 (limit
+  2000 ms; published before this change: 2909 ms) and unchanged start (1533 ms, above 1 s by design, task
+  7.2). Three files changed / empty cache: start 1431 / 1878, 2793 / 3315, 7514 / 8333 ms; build 1418 /
+  1367, 2890 / 2824, 8635 / 8604 ms. The report is `apps/docs/data/dev-loop-reference.json`;
+  `commerce-measure.ts --runs 3` refreshed `apps/docs/data/dev-loop-commerce.json` (start unchanged 1416 ms,
+  build unchanged 265 ms, check unchanged 1104 ms); the docs generator rewrote the benchmarks and criteria
+  snippets (and one API page whose example link had moved in fc57cb776); `bun run test:docs` passes.
