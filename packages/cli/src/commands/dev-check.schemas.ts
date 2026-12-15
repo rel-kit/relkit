@@ -12,6 +12,7 @@ export const devCheckRequestSchema = Schema.Struct({
   /** How the worker's check uses the project cache; absent reads and stores nothing. */
   cache: Schema.optionalKey(Schema.Literals(["reuse", "refresh", "off"])),
 });
+
 /**
  * What the evaluator produced for each module of a development check, and the watch index of
  * its descriptors. A cached `relkit dev` start seeds its check worker with it, so the worker
@@ -38,6 +39,7 @@ export const devCheckSeedMessageSchema = Schema.Struct({
     hashes: Schema.Array(Schema.String),
   }),
 });
+
 /** One span the worker recorded, measured from the invocation's shared origin. */
 const timingSpan = Schema.Struct({
   id: Schema.Number,
@@ -47,6 +49,7 @@ const timingSpan = Schema.Struct({
   parent: Schema.optionalKey(Schema.Number),
   detail: Schema.optionalKey(Schema.String),
 });
+
 const location = Schema.Struct({
   file: Schema.String,
   line: Schema.Number,
@@ -54,6 +57,7 @@ const location = Schema.Struct({
   message: Schema.optionalKey(Schema.String),
   descriptorId: Schema.optionalKey(Schema.String),
 });
+
 /** One diagnostic as a check result carries it. */
 export const diagnosticSchema = Schema.Struct({
   code: Schema.String,
@@ -67,6 +71,7 @@ export const diagnosticSchema = Schema.Struct({
   suggestion: Schema.optionalKey(Schema.String),
   documentationPath: Schema.optionalKey(Schema.String),
 });
+
 /** The generated files of a check, by artifact. */
 export const generatedOutputsSchema = Schema.Struct({
   graph: Schema.String,
@@ -83,6 +88,7 @@ export const generatedOutputsSchema = Schema.Struct({
   clientRegistry: Schema.String,
   clientManifest: Schema.String,
 });
+
 /** Complete response record accepted at the private IPC boundary. */
 export const devCheckResponseSchema = Schema.Union([
   Schema.Struct({ id: Schema.Number, error: Schema.String }),

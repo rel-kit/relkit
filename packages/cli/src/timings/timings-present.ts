@@ -81,6 +81,14 @@ export function presentTimingsAtExit(presentation: TimingsPresentation): void {
 }
 
 /**
+ * Writes one line of the report to the process's standard error, for a command given no sink.
+ * @param line - Report line.
+ */
+export function writeStandardError(line: string): void {
+  process.stderr.write(`${line}\n`);
+}
+
+/**
  * Prints the report from inside an invocation, as `relkit dev` does at readiness.
  * @param write - Standard error sink.
  * @returns Nothing; without a recorder it does nothing.

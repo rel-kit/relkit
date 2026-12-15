@@ -8,5 +8,10 @@
     "allowImportingTsExtensions": true,
     "rootDir": "../.."
   },
-  "include": ["src/**/*.ts", "tests/supervisor/**/*.ts", "tests/timings/**/*.ts", "tests/cache/**/*.ts"]
+  "include": [
+    "src/**/*.ts",
+    "tests/supervisor/**/*.ts",
+    "tests/timings/**/*.ts",
+    "tests/cache/**/*.ts"
+  ]
 }

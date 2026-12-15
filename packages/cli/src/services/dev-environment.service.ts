@@ -172,6 +172,7 @@ const resolveDevelopmentEnvironment = Effect.fn("DevEnvironment.load")(function*
       ),
     );
   const current = yield* decodeEnvironment(output.stdout);
+
   return { ...removed, ...runtimeOptions, ...current };
 });
 

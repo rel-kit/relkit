@@ -95,6 +95,7 @@ export async function configuredInspectorOptions(
 ): Promise<DevelopmentPorts["inspector"]> {
   return (await developmentPorts(projectRoot, undefined, inspectorPort, source)).inspector;
 }
+
 /** Restores validated backend and inspector ports at the public Promise boundary.
  * @param projectRoot - Authored root.
  * @param backendPort - Optional override.

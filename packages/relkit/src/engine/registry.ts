@@ -143,6 +143,7 @@ export const createFunctionRegistryEffect = Effect.fn("Engine.createFunctionRegi
         validateHandlers(functionIds, entries, issues);
         const targets = validateTargets(graph, runtimeManifest.targets, issues);
         if (issues.length > 0) return yield* Effect.fail(new FunctionRegistryError(issues));
+
         return makeRegistry(graphHash as string, entries, targets);
       }),
     ),

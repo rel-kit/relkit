@@ -203,6 +203,7 @@ describe("the environment", () => {
             ).pipe(Effect.provideService(CheckEnvironmentReads, reads)),
           );
           yield* Deferred.await(started);
+
           return Deferred.succeed(release, undefined).pipe(Effect.andThen(Fiber.join(fiber)));
         });
       const endFirst = yield* held(new Set());

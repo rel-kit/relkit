@@ -60,5 +60,6 @@ export const acquireDevCommandSupport = Effect.fn("Dev.commandSupport")(function
     capture.acquire(ports.inspector !== false, Ref.getUnsafe(configuration)),
   );
   yield* Ref.set(configured, telemetry);
+
   return { compiler, logger, log, telemetry, inspection };
 });

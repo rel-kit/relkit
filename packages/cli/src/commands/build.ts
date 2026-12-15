@@ -140,5 +140,6 @@ function upToDateResult(
 export function buildProject(options: BuildOptions = {}) {
   return runCliEffect(buildProjectEffect(options), buildCapabilitiesLayer, options.signal);
 }
+
 /** Legacy alias for the public build boundary. */
 export const runBuild = buildProject;

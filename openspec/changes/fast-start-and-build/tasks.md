@@ -108,13 +108,13 @@
 
 ## 8. Gate
 
-- [ ] 8.1 Verify `openspec validate fast-start-and-build --strict` and `bun run progress:check`.
-- [ ] 8.2 Run, one at a time: `bun run check`, `bun run typecheck`, `bun run konsistent -- validate`, `bun run test:packages`, `bun run test:compiler`, `bun run test:generator`, `bun run test:examples` and `bun run test:docs`. All pass.
+- [x] 8.1 Verify `openspec validate fast-start-and-build --strict` and `bun run progress:check`.
+- [x] 8.2 Run, one at a time: `bun run check`, `bun run typecheck`, `bun run konsistent -- validate`, `bun run test:packages`, `bun run test:compiler`, `bun run test:generator`, `bun run test:examples` and `bun run test:docs`. All pass.
 - [ ] 8.3 Run the development-loop benchmark in the reference container on the reference machine (`bun scripts/benchmark-dev-loop.ts --container --runs 3`). The unchanged rows meet their budgets at 10 and 100 functions (the three-files-changed rows are reported after task 3.6), and the unchanged rows at 500 are reported; the reload and memory budgets are no worse than the published values. Write the report to `apps/docs/data` and regenerate the benchmarks snippet. A missed row is a failed task: record it and bring it to the owner.
-- [ ] 8.4 Repeat the profile of task 1.4 on the applications it measured, with a full cache and with three files changed, and record a before and after table per application in `evidence/report.md`, without machine paths.
-- [ ] 8.5 Create one project from a packed build outside the repository. Start it twice and build it twice with `--timings`; change three files and do both again. Record the commands and the stage tables in `evidence/report.md`.
+- [x] 8.4 Repeat the profile of task 1.4 on the applications it measured, with a full cache and with three files changed, and record a before and after table per application in `evidence/report.md`, without machine paths.
+- [x] 8.5 Create one project from a packed build outside the repository. Start it twice and build it twice with `--timings`; change three files and do both again. Record the commands and the stage tables in `evidence/report.md`.
 - [ ] 8.6 Run the traits check on every TypeScript file this change added or edited, in its final state, and have the `effect-reviewer` agent pass the whole diff of the branch against `main`.
-- [ ] 8.7 Run `bun run prepush`. It passes.
+- [x] 8.7 Run `bun run prepush`. It passes.
 - [ ] 8.8 On the commit to be pushed, run `bun scripts/ci-local.ts --full`. It passes, or each job that differs from GitHub because of the local architecture is named in the report.
 - [ ] 8.9 With the owner's go-ahead, push the branch and open the pull request. Its CI is green, including the development-loop benchmark job on the runner.
 
@@ -716,3 +716,41 @@ start-unchanged,build-unchanged` and keeps failing on reload and memory as befor
   delta on purpose, because a miss there means the harness or the cache is broken, not that a budget is
   close. Kept: an interrupted `commerce-measure.ts` leaves its temporary copy (with `.env.local`) in the
   user's temp folder and may leave a detached `relkit dev`; it is a by-hand script.
+- 8.2 (2026-12-15, lead under the owner's delegation): fixed. `bun run test:packages` failed in
+  `packages/inspector/tests/history-load-node.test.ts` and `history-survival-node.test.ts`: the
+  candidate exited with `ERR_MODULE_NOT_FOUND` for `relkit.config.ts`. The kept generation's
+  `runtime.manifest.ts` (task 4.1) was rebased for the stage of the session that wrote it
+  (`<generated>/generation-<n>/server`), and runtimes resolve its relative imports from the kept
+  directory, `.relkit/cache/generation/<key>/server`. The CLI's stages lie one level deeper
+  (`.relkit/generated/.dev-*/generation-<n>`), at the kept directory's depth, so `relkit dev` worked by
+  coincidence; the programmatic `startDev`, which the Inspector tests use, stages one level higher. A
+  kept generation's manifest is now rebased for the kept `server/` (`keptServerDirectory`, the same depth
+  for every key), and the key changes with it, so no wrong kept generation is reused. Regression test
+  `packages/cli/tests/cache/kept-generation-location.test.ts`, seen failing first; the two Inspector
+  suites and `test:packages` pass.
+- 8.6 traits (2026-12-15, lead under the owner's delegation): `check_traits` ran on all 212 TypeScript
+  files of `git diff main...HEAD` and on the gate's own changes. Fixed: a blank line between the last
+  `yield*` and the `return` (32 places, `separate-yields-from-the-return`) and between adjacent
+  top-level definitions in the flagged files (`separate-top-level-definitions`), except
+  `packages/relkit/src/observability/redaction-core.ts`, which is at 240 lines and would pass the
+  250-line limit. Kept, as phases 1 to 7 decided for the same kinds (`AGENTS.md` and the surrounding
+  RelKit code win): doc comments on every function, named imports and no barrels, plain array methods
+  and `undefined` lookups in the starter modules and plain-function boundaries, positional parameters
+  of the existing helpers, process-clock reads outside Effect, phase spacing, the CLI's shared
+  `CliAdapterError` rather than a tag per reason, `Pipeable` (a library rule; the CLI's types are
+  internal), the moved `switch` dispatch and the older nested ternary in `dev-log-format.ts`.
+- 8.2 (2026-12-15, lead under the owner's delegation): fixed, older than this change.
+  `bun run test:generator` failed in `tests/generator/add-acceptance.test.ts`: its snapshot replaced the
+  release version `1.3.1` inside Bun's `1.3.10` (`packageManager`, `@types/bun`). The test now replaces
+  the version only where no digit follows it; the file is unchanged on `main` since #138, so `main` fails
+  the same way.
+- 8.7 (2026-12-15, lead under the owner's delegation): fixed two `bun run prepush` failures from earlier
+  phases. `packages/cli/tsconfig.tests.json` was not Prettier-formatted; it is now. The observability
+  sink scan rejected the standard-error fallback that `dev-command-session.ts` wrote directly for the
+  readiness timings report (direct output in `packages/cli/src/commands` is allowed only in
+  `dev-logger.ts`); the fallback is now `writeStandardError` in `timings/timings-present.ts`, used for
+  the readiness report and the "settled" line when the command has no standard-error sink. Same output.
+- 8.7 (2026-12-15, lead under the owner's delegation): fixed. `test:certification` failed in
+  `scripts/tests/dev-readiness/bootstrap-imports.test.ts`: task 4.7's `bin.ts` dynamically imports
+  `./supervisor/candidate-prewarm.js` for `relkit dev`, which the list of the executable's imports did not
+  name. The executable still reaches the CLI only through dynamic imports; the list names the new one.

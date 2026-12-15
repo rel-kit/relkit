@@ -50,6 +50,7 @@ export const checkInitialDevProjectEffect = Effect.fn("Dev.initialCheck")(
       take: Effect.fn("Dev.takeInitialCheck")(function* () {
         if (!(yield* Ref.getAndSet(available, false))) return undefined;
         yield* Scope.close(watchScope, Exit.void);
+
         return changed ? undefined : checked;
       })().pipe(Effect.provideService(CliCleanup, cleanup)),
     };

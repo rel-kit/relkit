@@ -68,6 +68,7 @@ const evaluate = Effect.fn("Discovery.evaluateWarm")(function* (message: WarmEva
   }
   const warnings = outcomes.flatMap((outcome) => outcome.warnings ?? []);
   const response = yield* evaluatorResponse(request, modules, failures, "", "", warnings);
+
   return { id: message.id, response, reimported } satisfies WarmEvaluatorReply;
 });
 

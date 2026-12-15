@@ -42,6 +42,7 @@ export class CliCache extends Context.Service<CliCache, CacheCapabilities>()("re
 
     const entry = Effect.fn("CliCache.entry")(function* (slot: CacheSlot) {
       const index = yield* readIndex(files, cacheDirectory(slot.projectRoot));
+
       return Option.flatMap(index, (found) => Record.get(found.entries, slot.mode));
     });
 

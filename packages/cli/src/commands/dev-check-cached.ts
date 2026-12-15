@@ -46,5 +46,6 @@ export const cachedDevelopmentCheckEffect = Effect.fn("Dev.cachedCheck")(functio
     return yield* completeCheck({ ...prepared, cache: lookup.outcome }, { typecheck: false });
   }
   const result = yield* checker.check({ ...request, cache: "refresh" });
+
   return { ...result, cache: lookup.outcome };
 });

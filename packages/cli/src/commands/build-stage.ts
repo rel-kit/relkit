@@ -40,6 +40,7 @@ export const fillStageEffect = Effect.fn("Project.fillStage")(
     const cohort = yield* loadBuildStageCohort(input);
     if (keepsGeneration(input, cohort)) {
       yield* stageKeptGeneration(input, cohort);
+
       return cohort;
     }
     yield* writeBuildAssets(input, cohort);
@@ -63,6 +64,7 @@ export const fillStageEffect = Effect.fn("Project.fillStage")(
         input.options.runtime ?? defaultBuildRuntime(),
       );
     yield* writeBuildMetadata(input, cohort);
+
     return cohort;
   },
   (effect, _input: BuildStageInputs) => observeCli("build.stage", effect),
@@ -81,6 +83,7 @@ export const activateStage = Effect.fn("Project.activateStage")(function* (
   // Pending cancellation must win before the short publication transaction.
   yield* Effect.yieldNow;
   yield* activateBuildEffect(input.stage, input.buildDirectory);
+
   return Object.freeze({
     ok: true,
     projectRoot: input.projectRoot,

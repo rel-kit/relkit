@@ -53,6 +53,7 @@ export const readCacheText = Effect.fn("Cache.readText")(function* (
   const text = yield* files
     .readText(path)
     .pipe(Effect.mapError((cause) => new CacheEntryUnreadable({ file: request.file, cause })));
+
   return Option.some(text);
 });
 
@@ -73,6 +74,7 @@ export const readIndex = Effect.fn("Cache.readIndex")(function* (
   );
   if (index.format !== CACHE_FORMAT)
     return yield* new CacheEntryDamaged({ file: INDEX_FILE, reason: "format" });
+
   return Option.some(index);
 });
 

@@ -38,6 +38,7 @@ export const checkKeyEffect = Effect.fn("Cache.checkKey")(function* (request: Ch
     [checkIdentityEffect(request.projectRoot), checkInputsEffect(request)],
     { concurrency: 2 },
   );
+
   return {
     identity: identity.digest,
     inputs: inputs.digest,
@@ -75,6 +76,7 @@ export const lookupCheckEffect = Effect.fn("Cache.lookupCheck")(function* (
       return yield* cache.remove(slot).pipe(Effect.ignore, Effect.as(miss(false)));
     if (!fits(entry, key)) return miss(false);
     const check = yield* cache.payload({ projectRoot: request.projectRoot, entry });
+
     return {
       key,
       outcome: { kind: "hit", files: key.files },

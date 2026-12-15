@@ -58,6 +58,7 @@ export const publishBuildEffect = Effect.fn("Project.publishBuild")(function* (
       const checked = { ...input.checked, diagnostics: typed.result.diagnostics };
       const built = yield* activateStage({ ...input, checked }, cohort);
       yield* recordBuild(publication, typed.record, built);
+
       return built;
     }),
   );

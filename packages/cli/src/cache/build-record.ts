@@ -135,6 +135,7 @@ const readBuildRecordEffect = Effect.fn("Cache.readBuildRecord")(function* (proj
     return yield* cache
       .removeRecord(file)
       .pipe(Effect.ignore, Effect.as(Option.none<BuildRecord>()));
+
   return maybeRecord;
 });
 
@@ -175,6 +176,7 @@ const outputHashesEffect = Effect.fn("Cache.outputHashes")(function* (directory:
         : Effect.succeed(`${path} -> ${link}`),
     { concurrency: 16 },
   );
+
   return Array.sort(lines, Order.String);
 });
 

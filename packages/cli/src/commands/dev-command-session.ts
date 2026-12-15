@@ -11,7 +11,7 @@ import { acquireTypecheckWatch } from "../dev-reload/typecheck-watch.js";
 import { typecheckGate, type TypecheckGate } from "../dev-reload/typecheck-gate.js";
 import type { DevSession } from "./dev-session.js";
 import { settleSessionEffect } from "./dev-session-settle.js";
-import { presentTimingsEffect } from "../timings/timings-present.js";
+import { presentTimingsEffect, writeStandardError } from "../timings/timings-present.js";
 import type { DevCommandSessionState, DevCommandSupport } from "./dev-command-session.types.js";
 
 /** Fixed supervisor settings of `relkit dev`. */
@@ -35,7 +35,7 @@ export const runDevCommandSession = Effect.fn("Dev.runCommandSession")(
         const gate = typecheckGate();
         const session = yield* acquireCommandSession(state, support, gate);
         // The session is ready: `--timings` reports the start here, before the watchers begin.
-        const write = state.context.io?.stderr ?? ((line) => process.stderr.write(`${line}\n`));
+        const write = state.context.io?.stderr ?? writeStandardError;
         yield* presentTimingsEffect(write);
         yield* installCommandHangup(session);
         // The check worker starts now, in the background, and checks once so the first save

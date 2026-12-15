@@ -74,6 +74,7 @@ function deferredTypecheck(prepared: PreparedCheck, options: CheckOptions): Defe
   return Effect.gen(function* () {
     const lookup = yield* typecheckLookupEffect(prepared, options);
     const result = yield* typecheckAndPublish(prepared, options, lookup);
+
     return { result, record: lookup.record };
   });
 }
@@ -164,6 +165,7 @@ const publishCheck = Effect.fn("Project.publishCheck")(function* (
     check.graphHash,
     check.config,
   );
+
   return check.cache === undefined ? result : { ...result, cache: check.cache };
 });
 

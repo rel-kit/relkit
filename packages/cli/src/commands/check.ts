@@ -116,5 +116,6 @@ const evaluateProject = Effect.fn("Project.evaluateProject")(function* (
 export function checkProject(options: CheckOptions = {}) {
   return runCliEffect(checkProjectEffect(options), projectCapabilitiesLayer, options.signal);
 }
+
 /** Legacy alias for the same public compilation boundary. */
 export const runCheck = checkProject;

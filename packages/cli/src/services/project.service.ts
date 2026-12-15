@@ -52,6 +52,7 @@ export const projectLayer = Layer.effect(
       Effect.sync(createDevChecker),
       (checker) => checker.close,
     );
+
     return CliProject.of({
       check: (options) =>
         checkProjectEffect(options).pipe(

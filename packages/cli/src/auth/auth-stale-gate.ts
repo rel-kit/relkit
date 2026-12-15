@@ -32,6 +32,7 @@ export const authStaleGate = Effect.fn("Cli.auth.stale")(
     const result: AuthResponse = yield* runAuthWorker(root, ["check"]).pipe(
       Effect.provide(Layer.merge(processLayer, fileSystemLayer)),
     );
+
     return result.ok ? undefined : result;
   },
   (effect) => observeCli("auth.staleGate", effect),

@@ -21,6 +21,10 @@ import type { BuildStageCohort, BuildStageInputs } from "./build.types.js";
 
 /** Kept generations, newest first beyond which older ones are removed. */
 const KEPT = 3;
+
+/** Hex digits of a kept generation's key. */
+const KEY_LENGTH = 32;
+
 /** Entries of a stage that come from the kept generation. */
 const LINKED = [
   "application.graph.json",
@@ -40,13 +44,27 @@ const keptIndex = Schema.fromJsonString(Schema.Record(Schema.String, Schema.Stri
  * @param cohort - Loaded cohort.
  * @returns Whether the stage links a kept generation.
  */
-export function keepsGeneration(input: BuildStageInputs, cohort: BuildStageCohort): boolean {
+export function keepsGeneration(
+  input: BuildStageInputs,
+  cohort: Pick<BuildStageCohort, "graph" | "jobsManifest">,
+): boolean {
   return (
     input.options.mode === "development" &&
     input.options.bundleInputInventory === undefined &&
     cohort.jobsManifest === undefined &&
     !cohort.graph.nodes.some((node) => node.kind === "pdf")
   );
+}
+
+/**
+ * Names the `server/` directory of a kept generation for the manifest's relative imports. Every key
+ * has the same length, so the imports are the same from each; Node resolves a linked module from
+ * its real path, so they must hold there, not in the stage that links it.
+ * @param projectRoot - Project root.
+ * @returns A directory at the depth of every kept `server/`.
+ */
+export function keptServerDirectory(projectRoot: string): string {
+  return join(projectRoot, ".relkit", "cache", "generation", "0".repeat(KEY_LENGTH), "server");
 }
 
 /**
@@ -93,7 +111,7 @@ function generationKey(input: BuildStageInputs, cohort: BuildStageCohort): strin
     `tooling ${canonicalJson(cohort.tooling)}`,
     `dependencies ${canonicalJson(cohort.productionDependencies)}`,
     ...outputs,
-  ]).slice(0, 32);
+  ]).slice(0, KEY_LENGTH);
 }
 
 /**
@@ -121,6 +139,7 @@ const intactIndex = Effect.fn("Project.keptGenerationIntact")(function* (kept: s
       ),
     { concurrency: 8 },
   );
+
   return matches.every(Boolean) ? read : none;
 });
 

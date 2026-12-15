@@ -116,6 +116,7 @@ export function createVerificationLayer(options: CandidateVerificationOptions) {
                       "Candidate health responses did not identify their generation.",
                     ),
                   );
+
                 return Object.freeze({
                   token: options.candidate.token,
                   ...graphValues,

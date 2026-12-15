@@ -26,6 +26,7 @@ export const restoreCheckEffect = Effect.fn("Cache.restoreCheck")(function* (
     (write) => compiler.writeChanged(join(projectRoot, write.path), write.text),
     { concurrency: 4, discard: true },
   );
+
   return {
     projectRoot,
     outputDirectory: join(projectRoot, check.config.generatedDirectory),

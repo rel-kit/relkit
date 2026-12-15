@@ -51,6 +51,7 @@ export const readConfigEffect = Effect.fn("Project.readConfig")(
         `${pathToFileURL(configPath).href}?relkit_check=${encodeURIComponent(generationId)}`,
       ),
     );
+
     return loaded.default ?? loaded;
   },
   (effect, _projectRoot: string, _options: CheckOptions, _generationId: string) =>
@@ -93,6 +94,7 @@ export const discoverySourcesEffect = Effect.fn("Project.discoverySources")(
     const configPath = resolve(projectRoot, options.configPath ?? "relkit.config.ts");
     const fileName = relative(projectRoot, configPath).replaceAll("\\", "/");
     const text = yield* files.readText(configPath);
+
     return [...sources.filter((source) => source.fileName !== fileName), { fileName, text }];
   },
   (effect, _projectRoot: string, _options: CheckOptions, _sources: readonly CheckSource[]) =>

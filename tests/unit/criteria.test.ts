@@ -18,11 +18,13 @@ const devLoop: DevLoopReports = {
   runner: read("complete/dev-loop-benchmark.json"),
   runnerSource: "committed",
 };
+
 const none: DevLoopReports = {
   reference: undefined,
   runner: undefined,
   runnerSource: "committed",
 };
+
 const coverage = {
   problems: [],
   totals: {
@@ -31,6 +33,7 @@ const coverage = {
     notOffered: { bun: 1, node22: 0, node24: 0 },
   },
 };
+
 const metrics = (inputs: string) =>
   buildMetricsReport(join(fixtures, inputs), "2026-11-05T12:00:00.000Z", undefined);
 

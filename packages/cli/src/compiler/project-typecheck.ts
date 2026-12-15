@@ -139,6 +139,7 @@ export const finishCheckPlanEffect = Effect.fn("Compiler.finishCheckPlan")(funct
       ? yield* runProjectCompilerEffect(projectRoot, plan.projectConfigPath)
       : results.run;
   const physicalRoot = yield* Effect.sync(() => realpathSync(projectRoot));
+
   return [...results.diagnostics, ...compilerDiagnostics(run, projectRoot, physicalRoot)];
 });
 

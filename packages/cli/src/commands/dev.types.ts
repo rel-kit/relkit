@@ -19,6 +19,7 @@ export interface DevLogEvent {
   readonly event: string;
   readonly fields?: Readonly<Record<string, JsonValue>>;
 }
+
 /**
  * Synchronous native logging callback; failures cannot change session lifecycle.
  * @param event - Projected native lifecycle or output record.
