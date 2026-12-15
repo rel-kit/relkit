@@ -7,7 +7,7 @@
  * in place when they lead elsewhere, so a project that moved runs against its own `node_modules`
  * while a server already running on the generation keeps its links; `public` is copied each time.
  */
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { Array, Effect, Option, Schema } from "effect";
 import { canonicalJson } from "relkit/contracts";
 import { writeAtomic } from "../cache/cache-files.js";
@@ -16,7 +16,7 @@ import { runningCliIdentity } from "../cache/check-identity.js";
 import { CliFileSystem } from "../services/filesystem.service.js";
 import { linkFrameworkModules } from "./build-module-links.js";
 import { writeBuildMetadata, writeBuildServer } from "./build-stage-files.js";
-import { liveKeptGenerations } from "./build-stage-live.js";
+import { deadStageRecords, liveKeptGenerations, stageRecord } from "./build-stage-live.js";
 import type { BuildStageCohort, BuildStageInputs } from "./build.types.js";
 
 /** Kept generations, newest first beyond which older ones are removed. */
@@ -91,7 +91,30 @@ export const stageKeptGeneration = Effect.fn("Project.keptGeneration")(function*
   // A running server of the same generation imports through these links: only wrong ones change.
   yield* linkFrameworkModules(files, join(kept, "server", "node_modules"), input.projectRoot);
   yield* copyPublic(input);
+  yield* recordStage(input, kept);
   yield* pruneKept({ projectRoot: input.projectRoot, current: kept });
+});
+
+/**
+ * Records the stage in the kept generation it links, so pruning and `relkit cache clear` keep the
+ * generation while the stage's server may run, and drops the records of stages that are gone.
+ * @param input - Stage inputs; the stage is filled in `stage` and published at `buildDirectory`.
+ * @param kept - Kept generation directory.
+ */
+const recordStage = Effect.fn("Project.keptGenerationRecord")(function* (
+  input: BuildStageInputs,
+  kept: string,
+) {
+  const files = yield* CliFileSystem;
+  const dead = yield* deadStageRecords(kept);
+  yield* Effect.forEach(dead, (record) => files.remove(record), { discard: true });
+
+  const record = stageRecord(kept, { published: input.buildDirectory, filled: input.stage });
+  // Renamed into place, so another session dropping dead records never reads it half-written.
+  const writing = `${record.path}.${process.pid}`;
+  yield* files.mkdir(dirname(record.path));
+  yield* files.writeText(writing, record.text);
+  yield* files.rename(writing, record.path);
 });
 
 /**

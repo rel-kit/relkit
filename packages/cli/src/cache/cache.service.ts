@@ -9,6 +9,7 @@
 import { dirname, join } from "node:path";
 import { Array, Clock, Context, Effect, Layer, Option, Record, Schema } from "effect";
 import { observeCli } from "../cli-runtime.js";
+import { entries, liveKeptGenerations } from "../commands/build-stage-live.js";
 import { CliCleanup } from "../services/cleanup.service.js";
 import { CliFileSystem, fileSystemLayer } from "../services/filesystem.service.js";
 import { CacheEntryDamaged } from "./cache.errors.js";
@@ -158,9 +159,24 @@ export class CliCache extends Context.Service<CliCache, CacheCapabilities>()("re
       files.remove(join(cacheDirectory(request.projectRoot), request.file)),
     );
 
-    const clear = Effect.fn("CliCache.clear")((projectRoot: string) =>
-      files.remove(cacheDirectory(projectRoot)),
-    );
+    /** Removes the cache but the kept generations a running development session links. */
+    const clear = Effect.fn("CliCache.clear")(function* (projectRoot: string) {
+      const directory = cacheDirectory(projectRoot);
+      const live = yield* liveKeptGenerations(projectRoot);
+      if (live.size === 0) return yield* files.remove(directory);
+
+      const generations = join(directory, "generation");
+      const doomed = yield* Effect.sync(() => [
+        ...entries(directory)
+          .filter((name) => name !== "generation")
+          .map((name) => join(directory, name)),
+        ...entries(generations)
+          .map((name) => join(generations, name))
+          .filter((path) => !live.has(path)),
+      ]);
+
+      yield* Effect.forEach(doomed, (path) => files.remove(path), { discard: true });
+    });
 
     const service: CacheCapabilities = {
       entry: (slot) => observeCli("cache.entry", entry(slot)),

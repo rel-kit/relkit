@@ -16,7 +16,8 @@ import { bodyWhen, startDev } from "./dev-start-fixture.js";
 registerCommandCleanup();
 
 /**
- * Lists the kept files with their modification times, framework links and the index aside.
+ * Lists the kept files with their modification times; framework links, the index and the
+ * records of the stages that link a generation aside.
  * @param root - Project root.
  * @returns Path and time per file.
  */
@@ -27,7 +28,7 @@ async function keptFiles(root: string): Promise<Record<string, number>> {
   const walk = async (directory: string): Promise<void> => {
     for (const entry of await readdir(directory, { withFileTypes: true })) {
       const path = join(directory, entry.name);
-      if (entry.name === "node_modules" || entry.name === "files.json") continue;
+      if (["node_modules", "files.json", "stages"].includes(entry.name)) continue;
       if (entry.isDirectory()) await walk(path);
       else if (entry.isFile()) times[path.slice(base.length)] = (await stat(path)).mtimeMs;
     }

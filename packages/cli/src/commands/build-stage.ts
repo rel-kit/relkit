@@ -18,19 +18,6 @@ import { keepsGeneration, stageKeptGeneration } from "./build-stage-reuse.js";
 import { defaultBuildRuntime } from "../runtime/index.js";
 
 /**
- * Publishes a complete stage after validation and native bundling succeed.
- * @param input - Owned stage, accepted check and immutable build options.
- * @returns Lazy successful build requiring filesystem/compiler/process authority;
- * typed adapter failures, defects and interruption remain visible to rollback.
- */
-export const stageBuildEffect = Effect.fn("Project.stageBuild")(function* (
-  input: BuildStageInputs,
-) {
-  const cohort = yield* fillStageEffect(input);
-  return yield* activateStage(input, cohort);
-});
-
-/**
  * Fills a stage without publishing it, so a build can still discard it (design D11).
  * @param input - Owned stage, accepted check and immutable build options.
  * @returns The loaded cohort once every file of the stage is written.

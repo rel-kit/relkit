@@ -1,7 +1,7 @@
 /**
  * Runs `relkit cache clear`: deletes the project's `.relkit/cache` and nothing else beside it.
- * The generated files, the build, the local state and the observability data stay. A project
- * without a cache succeeds the same way.
+ * The generated files, the build, the local state and the observability data stay, and so does
+ * a kept generation a running `relkit dev` serves. A project without a cache succeeds the same way.
  */
 import { resolve } from "node:path";
 import { Effect } from "effect";

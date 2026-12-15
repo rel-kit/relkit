@@ -113,7 +113,7 @@
 - [ ] 8.3 Run the development-loop benchmark in the reference container on the reference machine (`bun scripts/benchmark-dev-loop.ts --container --runs 3`). The unchanged rows meet their budgets at 10 and 100 functions (the three-files-changed rows are reported after task 3.6), and the unchanged rows at 500 are reported; the reload and memory budgets are no worse than the published values. Write the report to `apps/docs/data` and regenerate the benchmarks snippet. A missed row is a failed task: record it and bring it to the owner.
 - [x] 8.4 Repeat the profile of task 1.4 on the applications it measured, with a full cache and with three files changed, and record a before and after table per application in `evidence/report.md`, without machine paths.
 - [x] 8.5 Create one project from a packed build outside the repository. Start it twice and build it twice with `--timings`; change three files and do both again. Record the commands and the stage tables in `evidence/report.md`.
-- [ ] 8.6 Run the traits check on every TypeScript file this change added or edited, in its final state, and have the `effect-reviewer` agent pass the whole diff of the branch against `main`.
+- [x] 8.6 Run the traits check on every TypeScript file this change added or edited, in its final state, and have the `effect-reviewer` agent pass the whole diff of the branch against `main`.
 - [x] 8.7 Run `bun run prepush`. It passes.
 - [ ] 8.8 On the commit to be pushed, run `bun scripts/ci-local.ts --full`. It passes, or each job that differs from GitHub because of the local architecture is named in the report.
 - [ ] 8.9 With the owner's go-ahead, push the branch and open the pull request. Its CI is green, including the development-loop benchmark job on the runner.
@@ -739,6 +739,15 @@ start-unchanged,build-unchanged` and keeps failing on reload and memory as befor
   of the existing helpers, process-clock reads outside Effect, phase spacing, the CLI's shared
   `CliAdapterError` rather than a tag per reason, `Pipeable` (a library rule; the CLI's types are
   internal), the moved `switch` dispatch and the older nested ternary in `dev-log-format.ts`.
+- 8.6 review (2026-12-15, lead under the owner's delegation): fixed three whole-branch review points.
+  Pruning only scanned `.relkit/generated/.dev-*`, so it could delete the kept generation a programmatic
+  `startDev` session ran (it stages under its generated directory, which may be any path). Each stage that
+  links a kept generation now records its published and filling paths under the generation's `stages/`
+  (records whose stage is gone are dropped on the next record), and a generation is live while a recorded
+  stage still links it; this covers every stage location without scanning. `relkit cache clear` keeps
+  those live generations and removes the rest of `.relkit/cache`, so a running `relkit dev` keeps its
+  server files; its output and help are unchanged. The dead export `stageBuildEffect` (no callers) is
+  removed. Regression test `packages/cli/tests/cache/kept-generation-live.test.ts`, seen failing first.
 - 8.2 (2026-12-15, lead under the owner's delegation): fixed, older than this change.
   `bun run test:generator` failed in `tests/generator/add-acceptance.test.ts`: its snapshot replaced the
   release version `1.3.1` inside Bun's `1.3.10` (`packageManager`, `@types/bun`). The test now replaces
