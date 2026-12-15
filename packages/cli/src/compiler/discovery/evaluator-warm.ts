@@ -14,6 +14,8 @@ import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Effect } from "effect";
 import { observeCompiler } from "../observability.js";
+import { recordSequenceEndingNow } from "../../timings/timings.service.js";
+import type { StageDuration } from "../../timings/timings.types.js";
 import { failedResponseEffect } from "./evaluator-response.js";
 import { allowlistedEnvironment, createEvaluatorRequestEffect } from "./evaluator-request.js";
 import { evaluateCandidatesEffect } from "./evaluator.js";
@@ -75,6 +77,8 @@ export function createWarmEvaluator(): WarmEvaluator {
         });
         return { response, reimported: [] } satisfies WarmEvaluation;
       }
+      yield* recordSequenceEndingNow(childSpans(value));
+
       return { response: value.response, reimported: value.reimported };
     },
     (effect, options) =>
@@ -83,6 +87,28 @@ export function createWarmEvaluator(): WarmEvaluator {
       })),
   );
   return { evaluate, close };
+}
+
+/**
+ * Turns the durations a warm child reported into `--timings` spans.
+ * @param reply - Successful child reply.
+ * @returns The child's start, when reported, then its evaluation, in the order they ran.
+ */
+function childSpans(reply: {
+  readonly durationMs?: number;
+  readonly loadMs?: number;
+  readonly reimported: readonly string[];
+}): readonly StageDuration[] {
+  if (reply.durationMs === undefined) return [];
+
+  const evaluation = {
+    name: "evaluator.child",
+    duration: reply.durationMs,
+    detail: `${reply.reimported.length} files imported`,
+  };
+  return reply.loadMs === undefined
+    ? [evaluation]
+    : [{ name: "evaluator.load", duration: reply.loadMs }, evaluation];
 }
 
 /** The root files a Bun process reads once to resolve imports. */

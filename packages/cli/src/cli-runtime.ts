@@ -16,6 +16,7 @@ import {
 import type { CleanupCapabilities } from "./services/cleanup.types.js";
 import type { CliCleanupPresentation } from "./cli-runtime.types.js";
 import { presentCliCleanup } from "./cli-cleanup-presentation.js";
+import { timedOperation } from "./timings/timings.service.js";
 
 /**
  * Observes one named CLI operation without changing its typed requirements or cause.
@@ -25,14 +26,15 @@ import { presentCliCleanup } from "./cli-cleanup-presentation.js";
  * @param operation - Bounded declaration-owned operation label.
  * @param effect - Lazy domain work.
  * @param workload - Bounded work counts, evaluated at execution.
- * @returns The original effect with shared CLI observation.
+ * @returns The original effect with shared CLI observation, and a `--timings` span when the
+ *   invocation asked for timings.
  */
 export function observeCli<A, E, R>(
   operation: string,
   effect: Effect.Effect<A, E, R>,
   workload: () => Readonly<Record<string, number>> = () => ({}),
 ): Effect.Effect<A, E, R> {
-  return observeExecution("cli", operation, effect, workload);
+  return timedOperation(operation, observeExecution("cli", operation, effect, workload), workload);
 }
 
 /**

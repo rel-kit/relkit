@@ -6,6 +6,7 @@ import {
   CHECK_STAGE_VARIABLE,
   type CheckStageCompiler,
 } from "../check-stages.types.js";
+import { checkStageVariable } from "../check-stage-variable.js";
 import { compilerRun, type CompilerRun } from "../compiler/typescript-compiler.js";
 import type { CheckStage, PendingCheck } from "./check.types.js";
 
@@ -17,11 +18,10 @@ import type { CheckStage, PendingCheck } from "./check.types.js";
 export function currentCheckStage(
   environment: Record<string, string | undefined> = process.env,
 ): CheckStage | undefined {
-  const value = environment[CHECK_STAGE_VARIABLE];
-  if (value === undefined) return undefined;
+  const stage = checkStageVariable(environment);
+  if (stage === undefined) return undefined;
   delete environment[CHECK_STAGE_VARIABLE];
-  const [name = "", ...rest] = value.split(":");
-  const directory = rest.join(":");
+  const { name, directory } = stage;
   const file = (entry: keyof typeof CHECK_STAGE_FILES) => join(directory, CHECK_STAGE_FILES[entry]);
   if (name === "prepare")
     return {

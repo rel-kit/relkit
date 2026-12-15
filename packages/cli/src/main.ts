@@ -1,11 +1,15 @@
 /** Owns one native CLI invocation, its cancellation signals, presentation and scoped cleanup. */
-import { Layer } from "effect";
+import { Effect, Layer } from "effect";
 import { runCliEffect } from "./cli-runtime.js";
 import { interactionLayer } from "./cli-interaction.service.js";
 import { fileSystemLayer } from "./services/filesystem.service.js";
 import { runCliProgram } from "./main-effect.js";
 import { isStopSignal, STOPPED_LINE, trackClosingLine } from "./cli-stop-line.js";
 import { isJsonMode } from "./cli-effect-runtime.js";
+import { CliTimings } from "./timings/timings.service.js";
+import { parserTimingsArguments } from "./timings/timings-process.js";
+import { invocationRecorder, presentTimingsAtExit } from "./timings/timings-present.js";
+import { checkStageVariable } from "./check-stage-variable.js";
 import {
   createReporter,
   installSignals,
@@ -31,6 +35,9 @@ export async function runCli(
   const closing = trackClosingLine(runtime.io ?? processIo);
   const io = closing.io;
   const json = isJsonMode(argv);
+  // Read before the check consumes the variable: a preparing stage hands its timings on.
+  const stage = checkStageVariable();
+  const timings = invocationRecorder(argv);
   const migration = argv.find((argument) => !argument.startsWith("-")) === "migrate";
   const database = argv.find((argument) => !argument.startsWith("-")) === "db";
   const reporter = createReporter(json, io);
@@ -55,7 +62,9 @@ export async function runCli(
   try {
     if (signal.aborted) throw signal.reason;
     const code = await runCliEffect(
-      runCliProgram(argv, runtime, commandReporter, io, json, signal),
+      runCliProgram(parserTimingsArguments(argv), runtime, commandReporter, io, json, signal).pipe(
+        Effect.provideService(CliTimings, timings),
+      ),
       Layer.merge(fileSystemLayer, interactionLayer),
       signal,
       { json, io: (migration || database) && json ? { stdout: io.stderr, stderr: io.stderr } : io },
@@ -80,6 +89,8 @@ export async function runCli(
     return (migration || database) && signal.aborted ? 130 : failure.exitCode;
   } finally {
     removeSignals();
+    // `relkit dev` printed at readiness; check and build print here, after their result.
+    if (timings !== undefined) presentTimingsAtExit({ recorder: timings, write: io.stderr, stage });
   }
 }
 

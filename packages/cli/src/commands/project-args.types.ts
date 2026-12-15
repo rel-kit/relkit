@@ -15,6 +15,8 @@ export interface ProjectArgs {
   readonly sendEmails?: boolean;
   /** Whether `relkit check --json` carries each generated file's text. */
   readonly includeOutputs?: boolean;
+  /** `--timings` on dev, check or build: the invocation prints its stage timings. */
+  readonly timings?: boolean;
   /** Runtime `relkit build` emits the production server for. */
   readonly runtime?: RuntimeAdapterName;
 }

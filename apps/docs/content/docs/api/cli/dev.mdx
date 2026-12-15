@@ -20,16 +20,17 @@ relkit dev
 
 ## Options
 
-| Option           | Value                                             | Description                                                                  |
-| ---------------- | ------------------------------------------------- | ---------------------------------------------------------------------------- |
-| --project-root   | string                                            | Application directory (defaults to cwd)                                      |
-| --prepare        | boolean                                           | Check the project and exit without starting a server                         |
-| --send-emails    | boolean                                           | Send emails through the email entry in providers instead of the local outbox |
-| --port           | integer                                           | Application port                                                             |
-| --inspector-port | integer                                           | Retired; configure inspector.connection.port, or run relkit inspector --port |
-| --log-level      | all, trace, debug, info, warn, error, fatal, none | Minimum terminal severity (default: info)                                    |
-| --verbose        | boolean                                           | Show debug events and full retained diagnostics                              |
-| --no-color       | boolean                                           | Disable terminal colors                                                      |
+| Option           | Value                                             | Description                                                                                    |
+| ---------------- | ------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| --project-root   | string                                            | Application directory (defaults to cwd)                                                        |
+| --prepare        | boolean                                           | Check the project and exit without starting a server                                           |
+| --send-emails    | boolean                                           | Send emails through the email entry in providers instead of the local outbox                   |
+| --port           | integer                                           | Application port                                                                               |
+| --inspector-port | integer                                           | Retired; configure inspector.connection.port, or run relkit inspector --port                   |
+| --timings        | boolean                                           | Print how long each stage took, on standard error; --timings=json prints one JSON line instead |
+| --log-level      | all, trace, debug, info, warn, error, fatal, none | Minimum terminal severity (default: info)                                                      |
+| --verbose        | boolean                                           | Show debug events and full retained diagnostics                                                |
+| --no-color       | boolean                                           | Disable terminal colors                                                                        |
 
 ## Examples
 

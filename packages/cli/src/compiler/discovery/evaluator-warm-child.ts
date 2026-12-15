@@ -85,9 +85,14 @@ function withGeneration(result: CandidateResult, generationId: string): Candidat
   };
 }
 
+let first = true;
 process.on("message", (message: WarmEvaluatorRequest) => {
+  // Durations for `--timings`: this child's own clock starts at its process start.
+  const received = performance.now();
+  const loadMs = first ? { loadMs: received } : {};
+  first = false;
   void Effect.runPromise(evaluate(message)).then(
-    (reply) => process.send?.(reply),
+    (reply) => process.send?.({ ...reply, ...loadMs, durationMs: performance.now() - received }),
     (error) =>
       process.send?.({ id: message.id, error: String(error) } satisfies WarmEvaluatorReply),
   );

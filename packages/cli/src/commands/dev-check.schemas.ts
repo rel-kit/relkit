@@ -6,6 +6,17 @@ export const devCheckRequestSchema = Schema.Struct({
   id: Schema.Number,
   projectRoot: Schema.String,
   generationId: Schema.String,
+  /** Set when the invocation asked for `--timings`: the reply carries the worker's spans. */
+  timings: Schema.optionalKey(Schema.Boolean),
+});
+/** One span the worker recorded, measured from the invocation's shared origin. */
+const timingSpan = Schema.Struct({
+  id: Schema.Number,
+  name: Schema.String,
+  start: Schema.Number,
+  duration: Schema.Number,
+  parent: Schema.optionalKey(Schema.Number),
+  detail: Schema.optionalKey(Schema.String),
 });
 const location = Schema.Struct({
   file: Schema.String,
@@ -47,6 +58,7 @@ export const devCheckResponseSchema = Schema.Union([
   Schema.Struct({
     id: Schema.Number,
     reimported: Schema.optionalKey(Schema.Array(Schema.String)),
+    timings: Schema.optionalKey(Schema.Array(timingSpan)),
     result: Schema.Struct({
       ok: Schema.Boolean,
       activatable: Schema.Boolean,

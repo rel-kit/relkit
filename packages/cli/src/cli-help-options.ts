@@ -10,3 +10,9 @@ export const projectRoot = option(
 export const environment = option("environment", "string", "Provider environment configuration", [
   "env",
 ]);
+/** Stage timings on dev, check and build; the format rides on the option, as `--timings=json`. */
+export const timings = option(
+  "timings",
+  "boolean",
+  "Print how long each stage took, on standard error; --timings=json prints one JSON line instead",
+);

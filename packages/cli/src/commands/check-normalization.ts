@@ -18,6 +18,7 @@ import { sortDiagnostics, type Diagnostic } from "relkit/diagnostics";
 import { resolve } from "node:path";
 import { Effect } from "effect";
 import { cliTry } from "../cli-errors.js";
+import { observeCli } from "../cli-runtime.js";
 import { CliCompiler } from "../services/compiler.service.js";
 import {
   checkSelectedRequirements,
@@ -132,7 +133,8 @@ export const finishCheckEvaluation = Effect.fn("Project.finishCheck")(function* 
   input: Effect.Success<ReturnType<typeof evaluateCheckSources>>,
   options: CheckOptions,
 ) {
-  const { normalization, extracted } = yield* normalizeCheckEvaluation(projectRoot, input, options);
+  const normalized = normalizeCheckEvaluation(projectRoot, input, options);
+  const { normalization, extracted } = yield* observeCli("project.normalize", normalized);
   const identities = resolvedIdentities(normalization.descriptors);
   const untested = yield* checkSelectedRequirements(
     projectRoot,

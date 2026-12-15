@@ -1,6 +1,11 @@
 import { API_VERSION, GENERATOR_VERSION, GRAPH_VERSION, MANIFEST_VERSION } from "relkit/contracts";
+import { Schema } from "effect";
 import { CandidateVerificationError } from "./verification-error.js";
-import type { CandidateProbeResponse, CandidateVerificationOptions } from "./verification.types.js";
+import type {
+  CandidateProbeResponse,
+  CandidateProviderReadiness,
+  CandidateVerificationOptions,
+} from "./verification.types.js";
 import type {
   CandidateGraphMetadata,
   CandidateReadinessState,
@@ -148,4 +153,22 @@ export function timeoutError(): CandidateVerificationError {
     "RELKIT_CANDIDATE_HEALTH_TIMEOUT",
     "Candidate health checks did not complete before the timeout.",
   );
+}
+
+/** The provider readiness durations a development server's readiness body carries. */
+const providerReadinessSchema = Schema.Array(
+  Schema.Struct({ entry: Schema.String, durationMs: Schema.Number }),
+);
+
+/**
+ * Reads the provider readiness durations a development server reports; a malformed list is
+ * ignored, since the durations only feed `--timings`.
+ * @param payload - Readiness probe body.
+ * @returns Durations by configuration entry, empty when the server reports none.
+ */
+export function providerReadinessOf(
+  payload: Record<string, unknown>,
+): readonly CandidateProviderReadiness[] {
+  const entries = payload.providerReadiness;
+  return Schema.is(providerReadinessSchema)(entries) ? entries : [];
 }

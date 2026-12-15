@@ -14,6 +14,9 @@ import { observeCli, runCliEffect } from "../cli-runtime.js";
 import { devCheckResponseSchema } from "./dev-check.schemas.js";
 import type { CheckResult } from "./check-result.js";
 import type { DevCheckRequest } from "./dev-check.types.js";
+import type { ReportedSpan } from "../timings/timings.types.js";
+import { activeTimings, recordReportedSpans } from "../timings/timings.service.js";
+import { timingsOriginEnvironment } from "../timings/timings-process.js";
 import type { DevChecker, DevCheckerWorker } from "./dev-check-client.types.js";
 import { nodeTypeScriptFlags, runtime } from "../runtime/index.js";
 export type { DevChecker } from "./dev-check-client.types.js";
@@ -36,21 +39,31 @@ export function createDevChecker(): DevChecker {
     function* (request: DevCheckRequest) {
       if (worker === undefined || worker.root !== request.projectRoot || worker.exited) {
         yield* close;
-        worker = yield* cliTry("dev.compiler.spawn", () => startWorker(request.projectRoot));
+        worker = yield* observeCli(
+          "dev.compiler.spawn",
+          cliTry("dev.compiler.spawn", () => startWorker(request.projectRoot)),
+        );
       }
       const owned = worker;
       nextId += 1;
       const id = nextId;
+      const timings = (yield* activeTimings) !== undefined;
       const response = yield* cliPromise("dev.compiler.check", () =>
-        owned.request({ ...request, id }),
+        owned.request({ ...request, id, ...(timings ? { timings } : {}) }),
       );
-      return yield* cliTry("dev.compiler.result", (): CheckResult => {
+      let spans: readonly ReportedSpan[] = [];
+      const result = yield* cliTry("dev.compiler.result", (): CheckResult => {
         if (!Schema.is(devCheckResponseSchema)(response))
           throw new TypeError("Development compiler returned an invalid response.");
         if ("error" in response) throw new Error(response.error);
         reimported = response.reimported ?? [];
+        spans = response.timings ?? [];
         return response.result;
       });
+      // The worker's spans nest under this check's span, measured from the same origin.
+      yield* recordReportedSpans(spans);
+
+      return result;
     },
     (effect) => observeCli("dev.compiler.check", serial.withPermits(1)(effect)),
   );
@@ -94,6 +107,7 @@ function startWorker(root: string): DevCheckerWorker {
     cwd: root,
     detached: grouped,
     stdio: ["ignore", "ignore", "pipe", "ipc"],
+    env: { ...process.env, ...timingsOriginEnvironment() },
   });
   let stderr = "";
   const waiting = new Map<

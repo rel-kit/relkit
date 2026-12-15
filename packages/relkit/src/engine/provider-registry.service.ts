@@ -1,5 +1,5 @@
 import { observeExecution } from "../runtime-effect/index.js";
-import { Context, Effect, Exit, Layer, Ref, Scope } from "effect";
+import { Clock, Context, Effect, Exit, Layer, Ref, Scope } from "effect";
 import { enginePromise, engineTry, runEnginePromise, runEngineSync } from "./engine-runtime.js";
 import {
   createInProcessEventProvider,
@@ -18,6 +18,7 @@ import {
 import type {
   ProviderCapability,
   ProviderHandle,
+  ProviderReadinessDuration,
   ProviderRegistryOptions,
   ProviderRequirement,
 } from "./provider-registry-types.js";
@@ -64,10 +65,12 @@ export const acquireProviderRegistry = Effect.fn("Engine.providers.acquire")(
     const releaseFailed = yield* Ref.make(false);
     const released = yield* Ref.make(false);
     const handles: Record<string, ProviderHandle> = {};
+    const readiness: ProviderReadinessDuration[] = [];
     yield* Effect.forEach(
       requirements,
       (requirement) =>
         Effect.gen(function* () {
+          const started = yield* Clock.currentTimeMillis;
           const generation = yield* Effect.acquireRelease(
             Effect.gen(function* () {
               const replacement = replacementFor(options.replacements, requirement);
@@ -108,6 +111,10 @@ export const acquireProviderRegistry = Effect.fn("Engine.providers.acquire")(
               options.signal === undefined ? signal : AbortSignal.any([signal, options.signal]),
             ),
           );
+          readiness.push({
+            entry: `${requirement.capability}.${requirement.profile}`,
+            durationMs: (yield* Clock.currentTimeMillis) - started,
+          });
           handles[key(requirement.capability, requirement.profile)] = Object.freeze({
             capability: requirement.capability,
             profile: requirement.profile,
@@ -152,6 +159,7 @@ export const acquireProviderRegistry = Effect.fn("Engine.providers.acquire")(
     return Object.freeze({
       generationId: options.generationId,
       requirements: Object.freeze(requirements),
+      readiness: Object.freeze(readiness),
       handles: frozen,
       get: (capability: ProviderCapability, profile: string) => frozen[key(capability, profile)],
       resolve: (capability: ProviderCapability, profile: string) =>

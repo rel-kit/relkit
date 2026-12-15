@@ -20,6 +20,10 @@ export type WarmEvaluatorReply =
       readonly response: EvaluatorResponse;
       /** Candidates imported again for this request, project-relative. */
       readonly reimported: readonly string[];
+      /** Milliseconds the child spent on this request. */
+      readonly durationMs?: number;
+      /** Milliseconds from the child's start to its first request; on the first reply only. */
+      readonly loadMs?: number;
     }
   | { readonly id: number; readonly error: string };
 

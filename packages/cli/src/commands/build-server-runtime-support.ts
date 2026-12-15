@@ -162,10 +162,12 @@ function releaseHttpLogs(requestId) {
   if (releasedHttpLogs.size > 1024) releasedHttpLogs.delete(releasedHttpLogs.values().next().value);
   for (const record of records) writeRuntimeLog(record);
 }
+// Development only: how long each provider entry took to become ready, for \`relkit dev --timings\`.
+var providerReadiness = [];
 function healthResponse(status, code = 200) {
   const readiness = { environmentReady: true, providerReady: runtimeState().ready.provider && runtimeState().ready.nativeWorker && !runtimeState().stopping, databaseReady: runtimeState().ready.database && !runtimeState().stopping, authReady: runtimeState().ready.auth && !runtimeState().stopping };
   // Generation identity is for the development supervisor; production answers status and readiness only.
-  const identity = environment === "production" ? {} : { graphHash, activationFingerprint, manifestGraphHash: runtimeManifest.graphHash, graphContractVersion: ${GRAPH_VERSION}, manifestContractVersion: ${MANIFEST_VERSION}, manifestGeneratorVersion: ${GENERATOR_VERSION}, ...(sourceToken === undefined ? {} : { sourceToken }), ...(generationToken === undefined ? {} : { generationToken }) };
+  const identity = environment === "production" ? {} : { providerReadiness, graphHash, activationFingerprint, manifestGraphHash: runtimeManifest.graphHash, graphContractVersion: ${GRAPH_VERSION}, manifestContractVersion: ${MANIFEST_VERSION}, manifestGeneratorVersion: ${GENERATOR_VERSION}, ...(sourceToken === undefined ? {} : { sourceToken }), ...(generationToken === undefined ? {} : { generationToken }) };
   return Response.json({ protocol: "relkit.inspector", version: 1, status, ...identity, ...readiness }, { status: code, headers: { "x-relkit-api-version": "1", "cache-control": "no-store" } });
 }
 function problemResponse(status, title, code, detail) {

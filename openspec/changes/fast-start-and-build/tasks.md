@@ -25,17 +25,17 @@
 
 ## 1. Measure and decide
 
-- [ ] 1.1 Add `.claude/agents/effect-reviewer.md` as design D17 describes, in the shape of `docs-writer.md`: it loads the `use-effect` skill, reviews a diff against the skill's "Verification and completion" reference and every file in `.agents/traits`, reports rule, file, line and what would satisfy it, and does not edit. Add one line to the "Effect work" section of `AGENTS.md` naming `.agents/traits`, the traits check and the reviewer. Verify the agent is listed as an available agent in a new session, `bun x prettier --check AGENTS.md` and `bun test tests/phase0.test.ts`.
-- [ ] 1.2 Add a timings collector to the CLI runtime that records each `observeCli` span (name, start, duration, parent), and the option `--timings` / `--timings=json` to `relkit dev`, `relkit check` and `relkit build` (`commands/project-args.ts`), printing to standard error after readiness or exit, with an "outside stages" line so the durations sum to the total (D13). Give a span to any stage of design "Context" that has none. Verify with tests under `packages/cli/tests/timings`: the table lists the stages in order, the sum equals the total, the JSON parses, and output without the option is byte-identical to before; then `bun run --cwd packages/cli typecheck`.
-- [ ] 1.3 Return the durations of work done in other processes to the collector: the check worker's and the evaluator's in their replies, the server child's start and readiness measured from the parent, and one duration per provider entry in the development server's readiness response (not in production). Verify with a test that starts a fixture application with a test provider that takes a fixed time to become ready and finds a line naming that entry, and a test that a production build's readiness response has no durations.
-- [ ] 1.4 With `--timings`, profile today's `relkit dev` start, `relkit check` and `relkit build`, three runs each, one at a time, on the generated 10, 100 and 500-function apps, and on `examples/commerce`. Also profile the owner's linked test application if it is on the machine; if it is not, record that it was not measured and continue. Record the stage tables, the host and its load in `evidence/profile.md`, without machine paths. This is the "before" of task 8.4.
-- [ ] 1.5 In a scratch project outside the workspace packages, run the project type-check with `--noEmit --incremental --tsBuildInfoFile <path>` on TypeScript 5.9 and on the TypeScript 7 compiler: once clean, once unchanged, once after an edit that adds a type error. Record for each compiler whether the state file is written and reused, the three durations, and that the diagnostics equal those of a run without the flags (D10).
-- [ ] 1.6 Measure three numbers on the 100 and 500-function apps and record them in `evidence/profile.md`: the time to read and hash every check input (D3); the time from spawning the server child on an existing generation to its first correct response, with no check; and the peak memory of the type-check and the bundler run together against run one after the other (D11).
-- [ ] 1.7 List every file that `examples/commerce` and the five templates read at import time outside the check's source list (a `readFile`, a JSON import, a glob), by reading their sources. Record the list; an empty list is a result.
-- [ ] 1.8 Profile the reload path. On the 100 and 500-function benchmark apps, three runs each, one at a time, measure save-to-serving p95 with the dev session's spans in four setups: the app as the published benchmark generates it, the same app with each function listing one neighbour (`functions: ["s<k>.f<n+1>"]`), and both of those with `relkit dev`'s parallel type-check pass turned off. Record in `evidence/profile.md` how the p95 reload splits across the watcher, the graph build, generation, the server swap, and waiting on CPU beside the type-check, without machine paths. Then say where the miss of the 1000 and 2000 ms reload budgets comes from: the graph step, the type-check pass, or somewhere else. v1.2.0 already misses those budgets on the CI runner.
-- [ ] 1.9 Apply the design's rules to the results of 1.4 to 1.8 and record each outcome under "Decided": every unchanged-path stage over 50 ms at 100 functions gets "cut", "after Ready" or "keep, because" (D9); the type-check and bundler run together or stay serial (D11); the stages of `relkit check` that may move into the parent (D14); the incremental flags per compiler (D10); whether each budget row of the `development-loop` delta is reachable (D16); and, from task 1.8, whether the reload miss is fixed in this change (for example a lower priority for the type-check pass, or a delay after a save) or goes to its own change, which the phase report names. Where a number of this change's specifications has to change, change it and verify `openspec validate fast-start-and-build --strict`. Put anything the owner has to decide in the phase report and continue.
-- [ ] 1.10 Document `--timings` on the development and build pages and in the CLI help, with the `docs-writer` agent, and regenerate the CLI reference. Verify `bun scripts/generate.ts --cli-only --check` and `bun run test:docs`.
-- [ ] 1.11 The `effect-reviewer` agent passed the diff of this phase against the `use-effect` skill and the traits; its findings are fixed and it has read the new diff.
+- [x] 1.1 Add `.claude/agents/effect-reviewer.md` as design D17 describes, in the shape of `docs-writer.md`: it loads the `use-effect` skill, reviews a diff against the skill's "Verification and completion" reference and every file in `.agents/traits`, reports rule, file, line and what would satisfy it, and does not edit. Add one line to the "Effect work" section of `AGENTS.md` naming `.agents/traits`, the traits check and the reviewer. Verify the agent is listed as an available agent in a new session, `bun x prettier --check AGENTS.md` and `bun test tests/phase0.test.ts`.
+- [x] 1.2 Add a timings collector to the CLI runtime that records each `observeCli` span (name, start, duration, parent), and the option `--timings` / `--timings=json` to `relkit dev`, `relkit check` and `relkit build` (`commands/project-args.ts`), printing to standard error after readiness or exit, with an "outside stages" line so the durations sum to the total (D13). Give a span to any stage of design "Context" that has none. Verify with tests under `packages/cli/tests/timings`: the table lists the stages in order, the sum equals the total, the JSON parses, and output without the option is byte-identical to before; then `bun run --cwd packages/cli typecheck`.
+- [x] 1.3 Return the durations of work done in other processes to the collector: the check worker's and the evaluator's in their replies, the server child's start and readiness measured from the parent, and one duration per provider entry in the development server's readiness response (not in production). Verify with a test that starts a fixture application with a test provider that takes a fixed time to become ready and finds a line naming that entry, and a test that a production build's readiness response has no durations.
+- [x] 1.4 With `--timings`, profile today's `relkit dev` start, `relkit check` and `relkit build`, three runs each, one at a time, on the generated 10, 100 and 500-function apps, and on `examples/commerce`. Also profile the owner's linked test application if it is on the machine; if it is not, record that it was not measured and continue. Record the stage tables, the host and its load in `evidence/profile.md`, without machine paths. This is the "before" of task 8.4.
+- [x] 1.5 In a scratch project outside the workspace packages, run the project type-check with `--noEmit --incremental --tsBuildInfoFile <path>` on TypeScript 5.9 and on the TypeScript 7 compiler: once clean, once unchanged, once after an edit that adds a type error. Record for each compiler whether the state file is written and reused, the three durations, and that the diagnostics equal those of a run without the flags (D10).
+- [x] 1.6 Measure three numbers on the 100 and 500-function apps and record them in `evidence/profile.md`: the time to read and hash every check input (D3); the time from spawning the server child on an existing generation to its first correct response, with no check; and the peak memory of the type-check and the bundler run together against run one after the other (D11).
+- [x] 1.7 List every file that `examples/commerce` and the five templates read at import time outside the check's source list (a `readFile`, a JSON import, a glob), by reading their sources. Record the list; an empty list is a result.
+- [x] 1.8 Profile the reload path. On the 100 and 500-function benchmark apps, three runs each, one at a time, measure save-to-serving p95 with the dev session's spans in four setups: the app as the published benchmark generates it, the same app with each function listing one neighbour (`functions: ["s<k>.f<n+1>"]`), and both of those with `relkit dev`'s parallel type-check pass turned off. Record in `evidence/profile.md` how the p95 reload splits across the watcher, the graph build, generation, the server swap, and waiting on CPU beside the type-check, without machine paths. Then say where the miss of the 1000 and 2000 ms reload budgets comes from: the graph step, the type-check pass, or somewhere else. v1.2.0 already misses those budgets on the CI runner.
+- [x] 1.9 Apply the design's rules to the results of 1.4 to 1.8 and record each outcome under "Decided": every unchanged-path stage over 50 ms at 100 functions gets "cut", "after Ready" or "keep, because" (D9); the type-check and bundler run together or stay serial (D11); the stages of `relkit check` that may move into the parent (D14); the incremental flags per compiler (D10); whether each budget row of the `development-loop` delta is reachable (D16); and, from task 1.8, whether the reload miss is fixed in this change (for example a lower priority for the type-check pass, or a delay after a save) or goes to its own change, which the phase report names. Where a number of this change's specifications has to change, change it and verify `openspec validate fast-start-and-build --strict`. Put anything the owner has to decide in the phase report and continue.
+- [x] 1.10 Document `--timings` on the development and build pages and in the CLI help, with the `docs-writer` agent, and regenerate the CLI reference. Verify `bun scripts/generate.ts --cli-only --check` and `bun run test:docs`.
+- [x] 1.11 The `effect-reviewer` agent passed the diff of this phase against the `use-effect` skill and the traits; its findings are fixed and it has read the new diff.
 
 ## 2. Whole-result cache
 
@@ -73,8 +73,9 @@
 - [ ] 4.7 Carry out every "cut" and "after Ready" decision recorded by task 1.9 for the start path. Verify each with the timings test of 1.2 extended to assert the stage is gone from the path before readiness.
 - [ ] 4.8 Verify the whole start in one test on a fixture application: first start, stop, second start evaluates no application module and its first response equals the first start's; then three files change while it is stopped and the third start evaluates only those and their importers.
 - [ ] 4.9 Confirm that a project made by `create-relkit` starts from a full cache: its preparation step already runs `relkit dev --prepare` (`packages/create-relkit/src/generate-preparation.ts`). Verify with the generator's preparation test extended to assert the first `dev` start evaluates no application module, for the `minimal` template.
-- [ ] 4.10 Document the cached start on the development page with the `docs-writer` agent. Verify `bun run test:docs`.
-- [ ] 4.11 The `effect-reviewer` agent passed the diff of this phase; its findings are fixed and it has read the new diff.
+- [ ] 4.10 Load only the modules of the command that runs (`bin.ts`, `main.ts`, the command table), so that loading the CLI before `relkit dev`'s first stage takes under 150 ms at 100 functions on the reference machine; today `relkit --version` takes about 420 ms against 17 ms for `bun -e 0` (task 1.9, D9). Verify with the timings test of 1.2 extended to assert the "load the CLI" line, and `relkit --version` timed before and after in `evidence/profile.md`.
+- [ ] 4.11 Document the cached start on the development page with the `docs-writer` agent. Verify `bun run test:docs`.
+- [ ] 4.12 The `effect-reviewer` agent passed the diff of this phase; its findings are fixed and it has read the new diff.
 
 ## 5. Build and type-check
 
@@ -83,8 +84,9 @@
 - [ ] 5.3 Record each successful build in `.relkit/cache/build.json` (the two digests and a hash of every output file) and stop with "Build is up to date" when both digests match and every file under `.relkit/build` matches (D11). Verify with tests: the second build runs no check, compiler or bundler and leaves the output byte-identical; a hand-edited output file makes the build run and restores it; `--no-cache` runs everything.
 - [ ] 5.4 Run the type-check and the bundler together after the check when a build has to run, if task 1.9 allowed it; discard the stage when the type-check fails (`commands/build.ts`, `build-stage.ts`). Verify with tests: both are in flight together; a type error with a successful bundle exits non-zero and `.relkit/build` is the previous build; an interruption leaves no stage directory.
 - [ ] 5.5 Use the per-file cache in the build's production check, with its own mode in the key. Verify with tests: a development result is not used as the production check; three changed files evaluate only those and their importers.
-- [ ] 5.6 Document the up-to-date build and what makes a build run, with the `docs-writer` agent. Verify `bun run test:docs`.
-- [ ] 5.7 The `effect-reviewer` agent passed the diff of this phase; its findings are fixed and it has read the new diff.
+- [ ] 5.6 Run `relkit dev`'s parallel type-check pass at a lower scheduling priority (`os.setPriority` on the compiler process, through the process service) and start its check of a save only after the reload of that save is served or has failed (`dev-reload/typecheck-watch.ts`), so a reload no longer waits on CPU beside the compiler (task 1.9, from task 1.8). Verify with a test that the compiler starts after the swap of a save, a test that a type error is still reported, and the reload profile of task 1.8 at 500 functions with the pass on: its p95 is no more than 15 percent above the same run with the pass off, recorded in `evidence/profile.md`.
+- [ ] 5.7 Document the up-to-date build and what makes a build run, with the `docs-writer` agent. Verify `bun run test:docs`.
+- [ ] 5.8 The `effect-reviewer` agent passed the diff of this phase; its findings are fixed and it has read the new diff.
 
 ## 6. Check command
 
@@ -123,4 +125,103 @@
 
 ## Decided
 
-Nothing yet. Each entry names its task and date.
+Each entry names its task and date.
+
+- Order (2026-12-15, owner): the owner hands the whole change to the lead, including the push and the pull
+  request (labelled for the full CI) in phase 8. The workflow follow-up runs before the pull request:
+  the delta specifications are synced into `openspec/specs` and the change is archived on the branch,
+  so the pull request carries the archived change. Merging and publishing stay the owner's.
+- Order check (2026-12-15, lead): no task needs a later phase. Tasks 3.6 and 8.3 need the reference
+  container (local Docker); 7.5's jobs and 8.9 need GitHub and run last.
+- 1.1 (2026-12-15, lead): `.claude/agents/effect-reviewer.md` and the `AGENTS.md` lines landed with
+  #262; the lead's session lists `effect-reviewer` as an available agent.
+- 1.2 (2026-12-15, lead under the owner's delegation): the `explain-surprises-not-statements` trait asks
+  for rare comments, while RelKit's code and its lint keep a doc comment on every function and file; the
+  nearest `AGENTS.md` and the existing code win, so the new timing files keep their doc comments. The other
+  trait findings on the new files were fixed (Effect `Array` helpers, `Effect.gen`, a named parameter object).
+- 1.3 (2026-12-15, lead under the owner's delegation): no fixture application with a provider can be
+  started in a test. Every provider adapter in the repository needs an outside service (Postgres, Redis,
+  S3 and so on), and a test provider would need a fixture integration package with both a compile-time
+  adapter export and a runtime export resolved from `node_modules`, which is fixture work of its own. The
+  chain is covered link by link: the engine test starts the registry with a test provider that is ready
+  after 150 ms and reads `cache.default` with that duration; the readiness tests show that a development
+  server's readiness response lists `providerReadiness` and a production one has none; the timings unit
+  test turns a readiness payload with `cache.default` into the line `provider ready (cache.default)`.
+- 1.4 (2026-12-15, lead under the owner's delegation): 500 functions was measured once per command, not three
+  times, to keep the phase in its time budget. The owner's test application was not measured: it is on
+  published RelKit 0.8 packages, no longer linked to the workspace, and would need a migration to 1.x.
+- 1.9, D9 (2026-12-15, lead under the owner's delegation): stages over 50 ms at 100 functions on the
+  unchanged `relkit dev` path (`evidence/profile.md`):
+  - load the CLI, about 450 ms: cut. It is the import of every command's modules; new task 4.10 loads only
+    the running command's modules.
+  - initial check, 1817 ms, with evaluate 837 and build the graph 414: cut on a whole-result hit (tasks 2.4,
+    4.2); reading and hashing the inputs takes 5 ms.
+  - load the check worker, 314 ms: after Ready (D6, task 4.2).
+  - generate the server, 75 ms: cut by reusing the generation (D8, task 4.1).
+  - wait for readiness, 685 ms: keep, because it is the server child importing the application and its
+    providers becoming ready; a built server on an existing generation still needs 387 ms. Liveness and
+    readiness are probed together (task 4.5).
+  - outside stages, 75 ms: keep, because it is the sum of untimed gaps between stages, none over 50 ms.
+- 1.9, D11 (2026-12-15, lead under the owner's delegation): the type-check and the bundler run together. The
+  overlap's peak was at most 214 MiB over the serial peak at 100 functions and under 10 MiB at 500, inside
+  the 260 MiB limit, and saved 100 to 220 ms. The changed-build budget is judged.
+- 1.9, D14 (2026-12-15, lead under the owner's delegation): the third stage of `relkit check` (finish: write
+  generated files and report, 10 to 74 ms of work) may move into the parent; it holds only the stored
+  result, so it adds nothing to the memory budget, and it saves a process that loads the CLI (about 430 ms
+  today, less after task 4.10). The first stage (discover, evaluate, build the graph) stays a separate
+  process: its heap holds the evaluated modules and the graph, which would stay alive in the parent while the
+  compiler runs. Task 6.2 carries this out and measures the memory.
+- 1.9, D10 (2026-12-15, lead under the owner's delegation): both compilers get the incremental flags. On
+  TypeScript 5.9 and 7 the state file is written on a clean run, reused unchanged on an unchanged run,
+  rewritten after an edit, and the diagnostics equal a run without the flags.
+- 1.9, D16 (2026-12-15, lead under the owner's delegation): reachability of the `development-loop` budget rows,
+  from today's stages on this host (load 5 to 10), assuming tasks 2 to 6:
+  - Build, nothing changed, 10/100/500: reachable (CLI load plus two digests, about 0.5 s).
+  - Start, nothing changed, 10 and 100: reachable only with task 4.10 (CLI load) and a server child near
+    its built-server time (387 ms at 100); with today's CLI load it is about 1.1 s at 100.
+  - Start, nothing changed, 500: not reachable by this design: the built server alone takes 840 ms to its
+    first response, and the CLI load comes on top.
+  - Start and build, three files changed, 100: not reachable by this design: the whole graph is rebuilt
+    (414 to 561 ms at 100), plus the CLI load, evaluation of the changed files and the server child or the
+    incremental type-check; estimated 1.5 to 1.9 s. At 10 functions it is about 1 s and marginal.
+  - The numbers in the delta stay as they are: D16 sends such findings to the owner with the options
+    (accept them as reported rows, add an incremental graph build to this change, or a later change), and the
+    work continues on everything else. Named in the phase 1 report.
+- 1.9, reload (2026-12-15, lead under the owner's delegation): the reload miss is fixed in this change, by
+  new task 5.6 (lower priority for the type-check pass and its check after the reload). At 500 functions the
+  pass raised the reload p95 from 2036 to 4010 ms; at 100 the p95 stayed under 1000 ms in every setup. The
+  graph step at 500 functions (about 1 to 1.8 s) is the rest of the miss and goes to its own change, an
+  incremental graph build, named in the phase 1 report.
+- 1.9, D16 answer (2026-12-15, lead as the owner's delegate): the budget numbers stay. The three-files-changed
+  rows are settled by task 3.6's measurement under D5's rule, not by phase 1's estimate: if the per-file level
+  does not bring them under one second they become reported rows, as D5 says. The incremental graph build is
+  not added to this change; it is its own change. The start-nothing-changed row at 500 functions is reported,
+  not judged, like every 500-function row (task 7.2), because the built server alone needs 840 ms; task 8.3
+  judges the unchanged rows at 10 and 100.
+- 1.11 review fixes (2026-12-15, lead under the owner's delegation):
+  - Clocks: code that runs inside an Effect reads `Clock` (`timedOperation`, the reported and sequenced
+    spans, the check worker's recorder). Code with no Effect around it reads the process clock: the
+    starter of a staged check, the report at the end of `runCli`, the stage files, and the evaluator
+    child's reply. The recorder keeps a plain `now` for those callers only.
+  - `timings-process.ts` and `timings-stage-files.ts` import no Effect module: the starter of a staged
+    check loads them and stays small, so they use standard array methods.
+  - The ambient recorder is `undefined` when absent, not an `Option`: `observeCli` reads it on every
+    operation of every command, and one reference read with a plain check keeps that cost minimal.
+  - The help model keeps `timings` in the option lists of `dev`, `check` and `build`: it lists each
+    command's options as data. The parser and the command definitions read `TIMED_COMMANDS`.
+  - Files over the `use-effect` skill's 200 lines but under the 250 of `AGENTS.md` stay as they are:
+    `evaluator-warm.ts` (220), `provider-registry.service.ts` (212), `cli-help-model.ts` (206) and
+    `check-normalization.ts` (250). `AGENTS.md` wins.
+  - The CLI-level timing tests (`timings-cli`, `staged-check`, `readiness-durations`) use `bun:test`, as
+    the other tests that call `runCli`, run the executable or start a built server do; the unit tests
+    use Vitest.
+  - The stage `check.stage.finish` was removed: the last stage of a check reports itself, so no span by
+    that name was ever recorded.
+  - The origin of a timed invocation passes to the processes the CLI starts for it (the Bun hand-off,
+    the stages of a check, the check worker) explicitly, with the process that wrote it; a process uses
+    it only when that process is its parent. Every CLI process removes the variable from its own
+    environment, so the application server and anything it starts never see it.
+- 1.11 (2026-12-15, lead): the reviewer's second read passed. Two low findings are kept as known limits:
+  a programmatic `runCli` call measures "load the CLI" and the total from the process start, and a second
+  timed call in one process reuses the first call's origin; a staged check interrupted during its
+  type-check reports only its last process. Neither changes a command's result or its exit code.

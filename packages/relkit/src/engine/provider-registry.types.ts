@@ -43,11 +43,21 @@ export interface ProviderRegistryOptions {
 export interface ProviderRegistry {
   readonly generationId: string;
   readonly requirements: readonly ProviderRequirement[];
+  /** How long each provider entry took from construction to ready, in acquisition order. */
+  readonly readiness?: readonly ProviderReadinessDuration[];
   readonly handles: Readonly<Record<string, ProviderHandle>>;
   readonly get: (capability: ProviderCapability, profile: string) => ProviderHandle | undefined;
   readonly resolve: (capability: ProviderCapability, profile: string) => ProviderHandle;
   readonly release: () => Promise<void>;
   readonly dispose: () => Promise<void>;
+}
+
+/** Time one provider entry took to become ready; exposed by development servers only. */
+export interface ProviderReadinessDuration {
+  /** Configuration entry, `<category>.<name>`, such as `cache.default`. */
+  readonly entry: string;
+  /** Milliseconds from the start of construction to the end of its readiness check. */
+  readonly durationMs: number;
 }
 
 /** Acquired generation retained for ordered compatibility cleanup. */

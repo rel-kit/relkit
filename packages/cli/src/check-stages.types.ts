@@ -12,6 +12,10 @@ export const CHECK_STAGE_FILES = {
   stdout: "stdout.txt",
   stderr: "stderr.txt",
   exit: "exit.json",
+  /** With `--timings`: the spans the preparing stage recorded. */
+  timings: "timings.json",
+  /** With `--timings`: when the preparing stage and the compiler ran, measured by the starter. */
+  stageTimes: "stage-times.json",
 } as const;
 
 /** The compiler run between the stages. */

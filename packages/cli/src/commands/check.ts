@@ -50,7 +50,11 @@ export const checkProjectEffect = Effect.fn("Project.check")(
           join(projectRoot, read.config.generatedDirectory),
           read.runtimeImports,
         );
-      const input = yield* evaluateCheckSources(projectRoot, options, generationId, read);
+      const input = yield* observeCli(
+        "project.evaluate",
+        evaluateCheckSources(projectRoot, options, generationId, read),
+        () => ({ files: read.prefiltered.candidates.length }),
+      );
       if (input.evaluator.status === "ok")
         return yield* finishCheckEvaluation(projectRoot, input, options);
       // No type check: its program would see placeholder registries, since normalization did not

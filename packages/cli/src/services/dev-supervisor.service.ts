@@ -3,6 +3,7 @@ import { Context, Effect, Layer, Semaphore } from "effect";
 import { startCandidate, verifyCandidate, type CandidateOptions } from "../supervisor/index.js";
 import { cliPromise } from "../cli-errors.js";
 import { observeCli } from "../cli-runtime.js";
+import { recordSequenceEndingNow } from "../timings/timings.service.js";
 import { ownedNativePromise } from "./owned-promise.js";
 import { CliDevEnvironment, devEnvironmentLayer } from "./dev-environment.service.js";
 import type { DevSupervisorOperations } from "./dev-supervisor.types.js";
@@ -53,13 +54,23 @@ export const devSupervisorLayer = Layer.effect(
       verify: (options) =>
         observeCli(
           "dev.candidate.verify",
-          ownedNativePromise("dev.candidate.verify", (signal) =>
-            verifyCandidate({
-              ...options,
-              ...probeFetch(options.fetch, probeTokens.get(options.candidate)),
-              signal: options.signal ? AbortSignal.any([signal, options.signal]) : signal,
-            }),
-          ).pipe(Effect.asVoid),
+          Effect.gen(function* () {
+            const verified = yield* ownedNativePromise("dev.candidate.verify", (signal) =>
+              verifyCandidate({
+                ...options,
+                ...probeFetch(options.fetch, probeTokens.get(options.candidate)),
+                signal: options.signal ? AbortSignal.any([signal, options.signal]) : signal,
+              }),
+            );
+            // `--timings`: one line per provider entry, as the server measured it.
+            yield* recordSequenceEndingNow(
+              (verified.providerReadiness ?? []).map((provider) => ({
+                name: "provider.ready",
+                duration: provider.durationMs,
+                detail: provider.entry,
+              })),
+            );
+          }),
         ),
     } satisfies DevSupervisorOperations);
   }),

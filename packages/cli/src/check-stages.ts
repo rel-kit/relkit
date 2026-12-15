@@ -20,6 +20,12 @@ import {
   CHECK_STAGE_VARIABLE,
   type CheckStageCompiler,
 } from "./check-stages.types.js";
+import {
+  sinceOrigin,
+  timingsFormatOf,
+  timingsOriginEnvironment,
+} from "./timings/timings-process.js";
+import { recordStageTime } from "./timings/timings-stage-files.js";
 
 const STOP_SIGNALS = ["SIGINT", "SIGTERM", "SIGHUP"] as const;
 
@@ -74,21 +80,33 @@ export async function runStagedCheck(entry: string, args: readonly string[]): Pr
     });
   const stage = (name: string) =>
     run([...process.execArgv, entry, ...args], undefined, "inherit", {
+      ...timingsOriginEnvironment(),
       [CHECK_STAGE_VARIABLE]: `${name}:${directory}`,
     });
+  // With --timings the last stage prints the whole check, these two process lifetimes included.
+  // This process runs no Effect, so it reads the process clock.
+  const timedCheck = timingsFormatOf(args) !== undefined;
+  const timed = async (name: string, work: () => Promise<number>) => {
+    const start = sinceOrigin();
+    const status = await work();
+    if (timedCheck) recordStageTime(directory, { name, start, duration: sinceOrigin() - start });
+    return status;
+  };
   try {
-    const prepared = await stage("prepare");
+    const prepared = await timed("check.stage.prepare", () => stage("prepare"));
     if (!existsSync(file("compiler"))) return prepared;
     const compiler = JSON.parse(readFileSync(file("compiler"), "utf8")) as CheckStageCompiler;
     try {
       if (stopped === undefined) {
         const outputs = [openSync(file("stdout"), "w"), openSync(file("stderr"), "w")] as const;
-        const exitCode = await run(compiler.args, compiler.cwd, ["ignore", ...outputs], {
-          NO_COLOR: "1",
-        }).catch((error: Error) => {
-          writeFileSync(file("stderr"), error.message);
-          return -1;
-        });
+        const exitCode = await timed("check.stage.compiler", () =>
+          run(compiler.args, compiler.cwd, ["ignore", ...outputs], { NO_COLOR: "1" }).catch(
+            (error: Error) => {
+              writeFileSync(file("stderr"), error.message);
+              return -1;
+            },
+          ),
+        );
         for (const output of outputs) closeSync(output);
         writeFileSync(file("exit"), JSON.stringify(exitCode));
       }

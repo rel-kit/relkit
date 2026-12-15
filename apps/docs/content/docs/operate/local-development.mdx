@@ -45,6 +45,25 @@ HTTP `200`. Still on the old version? Run `bun run check` and fix its first diag
 
 `bunx --no-install relkit dev --prepare` checks the project like `bun run dev`, then exits. For CI.
 
+## Time a slow start [#timings]
+
+```sh title="Terminal — my-app"
+bun run dev --timings
+```
+
+The first time the server is ready, a `timings` table goes to standard error: one line per stage,
+in milliseconds. Reloads print none. `check` and `build` take the same option:
+[Time a command](/docs/operate/cli#timings).
+
+| Dev stage                            | Time spent                                 |
+| ------------------------------------ | ------------------------------------------ |
+| `start the check worker`             | Starting the process that checks your app. |
+| `load the check worker`              | Loading it.                                |
+| `check in the worker`                | Checking your app.                         |
+| `start the server process`           | Starting your backend.                     |
+| `wait for readiness`                 | Until the backend is ready.                |
+| `provider ready (<category>.<name>)` | One provider entry, until it is ready.     |
+
 ## Good to know
 
 - Type errors never block a reload. They show in the terminal and as `dev.typecheck.failed` in the

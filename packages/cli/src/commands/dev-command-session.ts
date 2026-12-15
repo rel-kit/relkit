@@ -8,6 +8,7 @@ import { acquireDevSessionEffect } from "./dev.js";
 import { acquireDevCommandSupport } from "./dev-command-support.js";
 import { acquireTypecheckWatch } from "../dev-reload/typecheck-watch.js";
 import type { DevSession } from "./dev-session.js";
+import { presentTimingsEffect } from "../timings/timings-present.js";
 import type { DevCommandSessionState, DevCommandSupport } from "./dev-command-session.types.js";
 
 /**
@@ -21,6 +22,10 @@ export const runDevCommandSession = Effect.fn("Dev.runCommandSession")(
       Effect.gen(function* () {
         const support = yield* acquireDevCommandSupport(state);
         const session = yield* acquireCommandSession(state, support);
+        // The session is ready: `--timings` reports the start here, before the watchers begin.
+        yield* presentTimingsEffect(
+          state.context.io?.stderr ?? ((line) => process.stderr.write(`${line}\n`)),
+        );
         yield* installCommandHangup(session);
         // Types are reported by a parallel watch process; reloads never wait for it.
         if (process.env.RELKIT_DEV_TYPECHECK !== "0")

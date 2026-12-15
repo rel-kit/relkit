@@ -43,6 +43,45 @@ Bun 1.3.10 or later, and the app's dependencies installed. No global install. To
 Change code: run `check`, `typecheck` and `test`. Stop `dev` before starting another server on its
 port.
 
+## Time a command [#timings]
+
+Find where a slow `check`, `build` or `dev` start spends its time.
+
+```sh title="Terminal — application root"
+bun run build --timings
+```
+
+```txt title="Standard error"
+timings
+  load the CLI                     416 ms
+  parse arguments                   11 ms
+  check                           2034 ms
+    load relkit.config.ts           41 ms
+    read sources                    12 ms
+    evaluate modules (212 files)   807 ms
+    build the graph                561 ms
+    type-check                     345 ms
+    write generated files            2 ms
+  generate the server              165 ms
+    bundle the server              109 ms
+    activate the output              2 ms
+  outside stages                    12 ms
+  total                           2638 ms
+```
+
+| Value            | Prints                                                                                            |
+| ---------------- | ------------------------------------------------------------------------------------------------- |
+| `--timings`      | The table, after the command ends.                                                                |
+| `--timings=json` | One line: `{"timings":{"total","outside","stages":[{name,label,start,duration,depth,detail?}]}}`. |
+
+Top-level lines plus `outside stages` add up to `total`. An indented line is part of the stage
+above it. Standard output stays the same. Filing a bug about speed? Attach the JSON.
+
+`relkit check` runs its stages in separate processes. They print as
+`check: discover, evaluate, build the graph` and `check: type-check`. `relkit dev` prints once the
+server is ready: [Time a slow start](/docs/operate/local-development#timings). Other commands, such
+as `start`, reject the option.
+
 ## Commands by artifact type [#commands-by-artifact-type]
 
 | Command                            | Guide                                                                          |

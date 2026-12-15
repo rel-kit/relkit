@@ -6,6 +6,7 @@ export type {
   AcquiredProvider,
   ProviderCapability,
   ProviderHandle,
+  ProviderReadinessDuration,
   ProviderRegistry,
   ProviderRegistryErrorCode,
   ProviderRegistryIssue,

@@ -43,6 +43,15 @@ export interface CandidateVerificationResult {
   readonly apiVersion: typeof API_VERSION;
   readonly environmentReady: true;
   readonly providerReady: true;
+  /** Development servers only: how long each provider entry took to become ready. */
+  readonly providerReadiness?: readonly CandidateProviderReadiness[];
+}
+
+/** One provider entry's readiness duration, as a development server reports it. */
+export interface CandidateProviderReadiness {
+  /** Configuration entry, such as `cache.default`. */
+  readonly entry: string;
+  readonly durationMs: number;
 }
 
 /** Native response with selectively inspected internal-API metadata. */

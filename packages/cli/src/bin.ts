@@ -6,10 +6,11 @@
  */
 import { realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { CHECK_STAGE_VARIABLE } from "./check-stages.types.js";
+import { checkStageVariable } from "./check-stage-variable.js";
 import { abortInvocation, installInvocationSignals } from "./invocation-signals.js";
 import { runStagedCheck, shouldStageCheck } from "./check-stages.js";
 import { handOffToBun, shouldHandOffToBun } from "./runtime/bun-handoff.js";
+import { takeTimingsOrigin } from "./timings/timings-process.js";
 
 /**
  * Runs one executable invocation and removes its temporary native signal handlers.
@@ -38,8 +39,8 @@ export async function run(args: readonly string[] = process.argv.slice(2)): Prom
 
 /** Reports a check that was interrupted while its compiler ran, as any interrupted command is. */
 function stopInterruptedStage(controller: AbortController): void {
-  const signal = /^stopped-(SIG[A-Z]+):/u.exec(process.env[CHECK_STAGE_VARIABLE] ?? "")?.[1];
-  if (signal !== undefined) abortInvocation(controller, signal);
+  const stage = checkStageVariable()?.name ?? "";
+  if (stage.startsWith("stopped-SIG")) abortInvocation(controller, stage.slice("stopped-".length));
 }
 
 /**
@@ -59,6 +60,8 @@ const main =
   (process.argv[1] !== undefined &&
     realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url)));
 if (main) {
+  // With --timings, the processes this one starts for the command measure from its start.
+  takeTimingsOrigin(process.argv.slice(2));
   const handedOff = shouldHandOffToBun()
     ? await handOffToBun(fileURLToPath(import.meta.url), process.argv.slice(2))
     : undefined;

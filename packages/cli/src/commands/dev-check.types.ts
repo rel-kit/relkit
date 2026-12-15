@@ -1,9 +1,12 @@
 import type { CheckResult } from "./check-result.js";
+import type { TimingSpan } from "../timings/timings.types.js";
 
 /** Data-only input for one development check, isolated from the stable HTTP proxy. */
 export interface DevCheckRequest {
   readonly projectRoot: string;
   readonly generationId: string;
+  /** Whether the reply carries the worker's `--timings` spans. */
+  readonly timings?: boolean;
 }
 
 /** One request sent to the warm checker, correlated with its response. */
@@ -18,5 +21,7 @@ export type DevCheckResponse =
       readonly result: CheckResult;
       /** Candidates the warm evaluator imported again for this check. */
       readonly reimported?: readonly string[];
+      /** Spans the worker recorded for this check, when the request asked for them. */
+      readonly timings?: readonly TimingSpan[];
     }
   | { readonly id: number; readonly error: string };

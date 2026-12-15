@@ -2,6 +2,7 @@ import { API_VERSION, isRuntimeActivationFingerprint } from "relkit/contracts";
 import { observeExecution } from "relkit/contracts/operation";
 import { Clock, Context, Effect, Exit, Layer } from "effect";
 import { verifyActivationFingerprint } from "./verification-fingerprint.js";
+import { providerReadinessOf } from "./verification-metadata.js";
 import { validateVerification, rejectVerification } from "./verification-errors.js";
 import {
   pollHealth,
@@ -122,6 +123,7 @@ export function createVerificationLayer(options: CandidateVerificationOptions) {
                   apiVersion: API_VERSION,
                   environmentReady: true as const,
                   providerReady: true as const,
+                  providerReadiness: providerReadinessOf(ready.payload),
                 });
               });
               return yield* workflow.pipe(

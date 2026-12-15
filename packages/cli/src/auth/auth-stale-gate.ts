@@ -8,6 +8,7 @@
 import { resolve } from "node:path";
 import { Effect, Layer } from "effect";
 import { runAuthWorker } from "../commands/auth.js";
+import { observeCli } from "../cli-runtime.js";
 import { processLayer } from "../services/process.service.js";
 import { fileSystemLayer } from "../services/filesystem.service.js";
 import { findAuthConfig, findDatabaseFolder } from "./auth-application.js";
@@ -31,16 +32,19 @@ export function projectRootOf(args: readonly string[], cwd: string): string {
  * @param root - The application root.
  * @returns The worker's failure, or undefined when the entities match or there is nothing to check.
  */
-export const authStaleGate = Effect.fn("Cli.auth.stale")(function* (root: string) {
-  const applies = yield* Effect.promise(async () => {
-    const config = await findAuthConfig(root).catch(() => undefined);
-    if (config === undefined) return false;
-    // Several database services make the folder ambiguous; the worker then picks the generated one.
-    return (await findDatabaseFolder(root, undefined).catch(() => root)) !== undefined;
-  });
-  if (!applies) return undefined;
-  const result: AuthResponse = yield* runAuthWorker(root, ["check"]).pipe(
-    Effect.provide(Layer.merge(processLayer, fileSystemLayer)),
-  );
-  return result.ok ? undefined : result;
-});
+export const authStaleGate = Effect.fn("Cli.auth.stale")(
+  function* (root: string) {
+    const applies = yield* Effect.promise(async () => {
+      const config = await findAuthConfig(root).catch(() => undefined);
+      if (config === undefined) return false;
+      // Several database services make the folder ambiguous; the worker then picks the generated one.
+      return (await findDatabaseFolder(root, undefined).catch(() => root)) !== undefined;
+    });
+    if (!applies) return undefined;
+    const result: AuthResponse = yield* runAuthWorker(root, ["check"]).pipe(
+      Effect.provide(Layer.merge(processLayer, fileSystemLayer)),
+    );
+    return result.ok ? undefined : result;
+  },
+  (effect) => observeCli("auth.staleGate", effect),
+);

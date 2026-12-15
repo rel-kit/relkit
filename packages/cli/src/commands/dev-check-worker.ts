@@ -8,7 +8,7 @@
  * parent's process-group release reaps the warm evaluator with it.
  */
 import { statSync } from "node:fs";
-import { Cause, Effect, Schema } from "effect";
+import { Cause, Clock, Effect, Schema } from "effect";
 import {
   createWarmEvaluator,
   invalidateWatchDependencies,
@@ -21,9 +21,14 @@ import { projectCapabilitiesLayer } from "../services/project-capabilities.js";
 import { cliTry } from "../cli-errors.js";
 import { runCliEffect } from "../cli-runtime.js";
 import type { DevCheckResponse } from "./dev-check.types.js";
+import { CliTimings } from "../timings/timings.service.js";
+import { makeTimingsRecorder } from "../timings/timings-recorder.js";
+import { takeWorkerTimingsOrigin } from "../timings/timings-process.js";
 
 // Saves usually change one file; every other file keeps its syntax tree and resolutions.
 retainParsedSources();
+// The origin the CLI passed; taken now, so the evaluator this worker starts does not inherit it.
+const timingsOrigin = takeWorkerTimingsOrigin();
 const warm = createWarmEvaluator();
 let index: WatchDependencyIndex | undefined;
 const stamps = new Map<string, string>();
@@ -81,6 +86,8 @@ const answer = Effect.fn("Dev.checkWorker.answer")(function* (message: object) {
   });
   const invalidate = invalidatedSources(request.projectRoot);
   let reimported: readonly string[] = [];
+  // With --timings the reply carries this check's spans, measured from the invocation's origin.
+  const timings = request.timings ? yield* workerRecorder : undefined;
   const result = yield* checkProjectEffect({
     ...request,
     mode: "development",
@@ -93,8 +100,13 @@ const answer = Effect.fn("Dev.checkWorker.answer")(function* (message: object) {
         }),
       ),
     onWatchIndex: (next) => recordSources(request.projectRoot, next),
-  });
-  return { id: request.id, result, reimported } satisfies DevCheckResponse;
+  }).pipe(Effect.provideService(CliTimings, timings));
+  return {
+    id: request.id,
+    result,
+    reimported,
+    ...(timings === undefined ? {} : { timings: timings.spans() }),
+  } satisfies DevCheckResponse;
 });
 
 let queue = Promise.resolve();
@@ -115,6 +127,24 @@ process.on("message", (message: object) => {
 process.on("disconnect", () => {
   warm.close();
   process.exit(0);
+});
+
+let loaded = false;
+
+/** The recorder of one timed check; the first one also reports the worker's own start. */
+const workerRecorder = Effect.gen(function* () {
+  const recorder = makeTimingsRecorder({ format: "json", origin: timingsOrigin });
+  const now = (yield* Clock.currentTimeMillis) - timingsOrigin;
+  if (!loaded) {
+    loaded = true;
+    // From this process's start to its first check.
+    const start = performance.timeOrigin - timingsOrigin;
+    recorder.add([{ name: "check.worker.load", start, duration: now - start }], {
+      parent: undefined,
+      at: now,
+    });
+  }
+  return recorder;
 });
 
 /**
