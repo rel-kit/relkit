@@ -4,11 +4,7 @@
 
 ## 1.3.1 (2026-12-14)
 
-### Fixed
-
-- Publishes the 1.3.0 changes. 1.3.0 itself was never published to npm: CI on its version commit ran out of time on every attempt.
-
-## 1.3.0 (2026-12-14)
+1.3.1 is the first release with these changes. Version 1.3.0 was never published to npm, so upgrade from 1.2.0 straight to 1.3.1.
 
 ### New
 
