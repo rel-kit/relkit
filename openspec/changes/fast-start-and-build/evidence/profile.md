@@ -582,3 +582,28 @@ built from this review; the benchmark waits for the `settled` line before its sa
 
 The published phase 1 value at 500 functions is 2909 ms (reference container). The container run of this
 review needs the change committed: the container copies tracked files only.
+
+## `relkit check` after phase 6 (tasks 6.1, 6.2)
+
+`bun scripts/dev-loop-benchmark/unchanged-build.ts --container --command check --sizes 10,100 --runs 5` in
+the reference container (4 CPUs, 6 GiB, load 1.8 at the end), the CLI built from this phase. Per size, on a
+new application: the peak memory of `relkit check` with an empty cache against the project's `tsc` (sampled
+every 20 ms over the whole process tree, as the development-loop benchmark does), one check that fills the
+cache, then five checks with nothing changed, each judged by its wall time from spawn to exit; every one
+printed `cache  hit` and started no other process.
+
+| App  | Check peak (MiB) | `tsc` peak (MiB) | Added (MiB) | Fill (ms) | Unchanged runs (ms)     | Median wall (ms) | Median `--timings` total (ms) |
+| ---- | ---------------: | ---------------: | ----------: | --------: | ----------------------- | ---------------: | ----------------------------: |
+| f10  |            425.3 |            231.0 |       194.3 |       913 | 293, 303, 292, 296, 286 |              293 |                           282 |
+| f100 |            507.1 |            316.0 |       191.1 |      1130 | 378, 390, 375, 383, 363 |              378 |                           362 |
+
+- Unchanged: the whole check runs in the process that started it: `load the CLI` 148 ms, `load the command`
+  80 ms, `check` 77 ms (lookup and type-check verdict included) at 100 functions. Phase 3 measured 1927 ms.
+- Memory: 191.1 MiB added at 100 functions against the 260 MiB budget; phase 5 recorded 191.8 MiB. A
+  check with an empty cache, or of a changed project, still runs in stages with the small starter beside
+  the evaluator and the compiler; only its last stage moved into the starter, after the compiler has
+  exited, so it adds nothing to the peak. No sample showed another check process beside `tsc`.
+- On the host (Apple M1 Pro, load about 4), the same script: unchanged check 249 ms at 10 and 307 ms at
+  100 functions; a CLI process that loads the check command and looks the check up holds about 150 MiB
+  resident, which is why the starter looks up in its own process only when the stamps of the last
+  successful check hold.

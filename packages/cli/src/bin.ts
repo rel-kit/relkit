@@ -8,7 +8,8 @@ import { realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { checkStageVariable } from "./check-stage-variable.js";
 import { abortInvocation, installInvocationSignals } from "./invocation-signals.js";
-import { runStagedCheck, shouldStageCheck } from "./check-stages.js";
+import { runCheck, shouldStageCheck } from "./check-stages.js";
+import { CHECK_STAGE_VARIABLE } from "./check-stages.types.js";
 import { handOffToBun, shouldHandOffToBun } from "./runtime/bun-handoff.js";
 import { takeTimingsOrigin } from "./timings/timings-process.js";
 import { projectRootOf } from "./project-root-option.js";
@@ -87,12 +88,28 @@ if (main) {
     : undefined;
   if (handedOff !== undefined) process.exitCode = handedOff;
   else if (shouldStageCheck(process.argv.slice(2)))
-    process.exitCode = await runStagedCheck(fileURLToPath(import.meta.url), process.argv.slice(2));
+    process.exitCode = await runCheck({
+      entry: fileURLToPath(import.meta.url),
+      args: process.argv.slice(2),
+      here: async (stage) => {
+        // The check's stages read their place from this variable, as a stage process does.
+        process.env[CHECK_STAGE_VARIABLE] = stage;
+        return runHere();
+      },
+    });
   else {
     await startDevServerEarly(process.argv.slice(2));
-    // On Node the CLI imports `relkit.config.ts` itself, so it registers the TypeScript hooks.
-    if (typeof process.versions.bun !== "string")
-      await import("./runtime/node/typescript-register.js");
-    process.exitCode = await run();
+    process.exitCode = await runHere();
   }
+}
+
+/**
+ * Runs the CLI in this process.
+ * @returns Exit status of the invocation.
+ */
+async function runHere(): Promise<number> {
+  // On Node the CLI imports `relkit.config.ts` itself, so it registers the TypeScript hooks.
+  if (typeof process.versions.bun !== "string")
+    await import("./runtime/node/typescript-register.js");
+  return run();
 }

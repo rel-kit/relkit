@@ -95,6 +95,11 @@ export type CheckStage =
   | {
       readonly kind: "prepare";
       /**
+       * Present when the starter looked the check up first and handed it over: its auth gate
+       * passed, and `damaged` tells whether its lookup removed a damaged entry.
+       */
+      readonly handedOver?: { readonly damaged: boolean };
+      /**
        * Receives the prepared check instead of running the compiler.
        * @param check - Everything the last stage needs.
        * @param args - Compiler launcher and arguments to run in the project root.
@@ -105,7 +110,22 @@ export type CheckStage =
       readonly kind: "finish";
       /** Reads the prepared check and the compiler's outcome. */
       readonly read: () => { readonly check: PendingCheck; readonly run: CompilerRun };
+    }
+  | {
+      /**
+       * Checks from the cache in the starter's own process: a hit completes here, the type-check
+       * included; anything that would evaluate the project is handed back to the stages.
+       */
+      readonly kind: "lookup";
+      /**
+       * Tells the starter to run the check in stages; nothing is published.
+       * @param damaged - Whether the lookup removed a damaged entry, for the stages' timings.
+       */
+      readonly handBack: (damaged: boolean) => void;
     };
+
+/** The stage of a check that looks it up in the starter's own process. */
+export type LookupStage = Extract<CheckStage, { readonly kind: "lookup" }>;
 
 /** Source text and its portable path relative to the project. */
 export interface CheckSource {

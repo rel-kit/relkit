@@ -1,5 +1,5 @@
 /** The CLI's side of a staged check: reads which stage it runs and exchanges the prepared check. */
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   CHECK_STAGE_FILES,
@@ -26,6 +26,7 @@ export function currentCheckStage(
   if (name === "prepare")
     return {
       kind: "prepare",
+      ...handedOver(file("handback")),
       pending: (check, args) => {
         writeFileSync(file("pending"), JSON.stringify(check));
         const compiler: CheckStageCompiler = {
@@ -35,6 +36,11 @@ export function currentCheckStage(
         };
         writeFileSync(file("compiler"), JSON.stringify(compiler));
       },
+    };
+  if (name === "lookup")
+    return {
+      kind: "lookup",
+      handBack: (damaged) => writeFileSync(file("handback"), JSON.stringify({ damaged })),
     };
   if (name !== "finish") return undefined;
   return {
@@ -48,4 +54,15 @@ export function currentCheckStage(
       ),
     }),
   };
+}
+
+/**
+ * Reads what the starter's lookup left when it handed the check over.
+ * @param file - The handback file of the stage directory.
+ * @returns The prepare stage's `handedOver` field, or nothing when the starter did not look up.
+ */
+function handedOver(file: string): { readonly handedOver?: { readonly damaged: boolean } } {
+  if (!existsSync(file)) return {};
+  const { damaged } = JSON.parse(readFileSync(file, "utf8")) as { readonly damaged?: boolean };
+  return { handedOver: { damaged: damaged === true } };
 }

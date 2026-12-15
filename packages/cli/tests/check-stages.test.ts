@@ -10,8 +10,9 @@ import {
   copyProject,
   registerCommandCleanup,
 } from "../../../tests/fixtures/cli/commands-core-fixture.js";
-import { shouldStageCheck } from "../src/check-stages.js";
-import { CHECK_STAGE_VARIABLE } from "../src/check-stages.types.js";
+import { runCheck, shouldStageCheck } from "../src/check-stages.js";
+import { CHECK_STAGE_FILES, CHECK_STAGE_VARIABLE } from "../src/check-stages.types.js";
+import { CHECK_STAMPS_FILE, currentCheckStamps, keepCheckStamps } from "../src/check-stamps.js";
 import { runCli } from "../src/main.js";
 
 registerCommandCleanup();
@@ -117,11 +118,40 @@ test("an interrupted compiler stops the check with the established status", asyn
   while (!existsSync(join(root, "started"))) await Bun.sleep(20);
   child.kill("SIGTERM");
   expect(await child.exited).toBe(143);
-  expect(await new Response(child.stderr).text()).toContain("Stopped.");
+  // The last stage runs in the starter, which reports the stop once and keeps no stamps.
+  expect((await new Response(child.stderr).text()).split("Stopped.")).toHaveLength(2);
+  expect(existsSync(join(root, CHECK_STAMPS_FILE))).toBe(false);
   expect(
     (await readdir(join(root, ".relkit"))).filter((name) => name.startsWith("check-")),
   ).toEqual([]);
 }, 60_000);
+
+test("a stop after the starter's lookup handed the check back ends the check as stopped", async () => {
+  const root = await project("");
+  const args = ["check", "--project-root", root];
+  await mkdir(join(root, ".relkit/cache"), { recursive: true });
+  keepCheckStamps(root, currentCheckStamps({ projectRoot: root, args, entry: bin }));
+  const ran: string[] = [];
+  const status = await runCheck({
+    entry: bin,
+    args,
+    here: async (stage) => {
+      const [name = "", directory = ""] = stage.split(/:(.*)/su);
+      ran.push(name);
+      if (name !== "lookup") return 129;
+      // The stop lands after the lookup handed the check back, before the stages start.
+      await writeFile(
+        join(directory, CHECK_STAGE_FILES.handback),
+        JSON.stringify({ damaged: false }),
+      );
+      process.emit("SIGHUP");
+      return 0;
+    },
+  });
+  expect(ran).toEqual(["lookup", "stopped-SIGHUP"]);
+  expect(status).toBe(129);
+  expect(existsSync(join(root, CHECK_STAMPS_FILE))).toBe(false);
+});
 
 test("only a plain check outside a stage is staged", () => {
   expect(shouldStageCheck(["check"], {})).toBe(true);

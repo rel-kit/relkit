@@ -4,13 +4,19 @@
  * standard output is the same with or without the option. In a staged `relkit check` the
  * preparing stage hands its spans to the last stage through the stage directory, unless the check
  * ended there; the last stage prints the whole check, with the preparing process and the compiler
- * as stages of their own.
+ * as stages of their own. A lookup in the starter that hands the check back prints nothing: the
+ * starter records it as a stage for the last one.
  */
 import { Effect } from "effect";
 import type { CheckStageVariable } from "../check-stage-variable.js";
 import { makeTimingsRecorder } from "./timings-recorder.js";
 import { formatTimingsJson, formatTimingsTable, timingsReport } from "./timings-report.js";
-import { addStagedSpans, handOnStagedSpans, stageHandsOn } from "./timings-stage-files.js";
+import {
+  addStagedSpans,
+  handOnStagedSpans,
+  stageHandsBack,
+  stageHandsOn,
+} from "./timings-stage-files.js";
 import { takeTimingsOrigin, timingsFormatOf, timingsOrigin } from "./timings-process.js";
 import { CliTimings } from "./timings.service.js";
 import type { TimingsRecorder } from "./timings.types.js";
@@ -48,8 +54,10 @@ export function presentTimings({ recorder, write, stage }: TimingsPresentation):
   const handsOn = stage?.name === "prepare" && stageHandsOn(stage.directory);
   if (handsOn) handOnStagedSpans(recorder, stage.directory);
   if (stage?.name === "finish") addStagedSpans(recorder, stage.directory);
+  // A lookup in the starter that handed the check back: the starter times it as a stage.
+  const handsBack = stage?.name === "lookup" && stageHandsBack(stage.directory);
   recorder.claimReport();
-  if (handsOn) return;
+  if (handsOn || handsBack) return;
 
   const report = timingsReport(recorder.spans(), recorder.now());
   // A line of its own even when other output left its last line open.

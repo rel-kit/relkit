@@ -3,7 +3,8 @@
  * the check's evaluator child and the project's compiler were alive. A process is the evaluator
  * when it descends from this process and its command names `evaluator-child`, and the compiler
  * when its command names the project root and is not the evaluator, whatever its parent, so a
- * compiler left behind by a killed launcher is found too.
+ * compiler left behind by a killed launcher is found too. Every process started by a process this
+ * one started is recorded as well, so a test can tell that a command started none.
  */
 import { spawnSync } from "node:child_process";
 
@@ -11,6 +12,8 @@ import { spawnSync } from "node:child_process";
 export interface SampledLife {
   readonly evaluator: { readonly first: number; readonly last: number } | undefined;
   readonly compiler: { readonly first: number; readonly last: number } | undefined;
+  /** Commands of the processes seen below this process's own children, in first-seen order. */
+  readonly grandchildren: readonly string[];
 }
 
 /** One running sampler. */
@@ -67,6 +70,7 @@ function descendants(rows: readonly Row[]): readonly Row[] {
 export function sampleProcesses(projectRoot: string): ProcessSampler {
   let evaluator: { first: number; last: number } | undefined;
   let compiler: { first: number; last: number } | undefined;
+  const grandchildren = new Map<number, string>();
   let running = true;
   const isEvaluator = (command: string) => command.includes("evaluator-child");
   const isCompiler = (command: string) => !isEvaluator(command) && command.includes(projectRoot);
@@ -76,8 +80,11 @@ export function sampleProcesses(projectRoot: string): ProcessSampler {
     while (running) {
       const at = performance.now();
       const rows = processes();
-      if (descendants(rows).some(({ command }) => isEvaluator(command)))
-        evaluator = seen(evaluator, at);
+      const below = descendants(rows);
+      if (below.some(({ command }) => isEvaluator(command))) evaluator = seen(evaluator, at);
+      for (const row of below)
+        if (row.parent !== process.pid && !grandchildren.has(row.pid))
+          grandchildren.set(row.pid, row.command);
       if (rows.some(({ command }) => isCompiler(command))) compiler = seen(compiler, at);
       await new Promise((resolve) => setTimeout(resolve, 5));
     }
@@ -86,7 +93,7 @@ export function sampleProcesses(projectRoot: string): ProcessSampler {
     stop: async () => {
       running = false;
       await loop;
-      return { evaluator, compiler };
+      return { evaluator, compiler, grandchildren: [...grandchildren.values()] };
     },
     compilers: () =>
       processes()

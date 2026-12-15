@@ -9,7 +9,8 @@
 import { canonicalJson } from "relkit/contracts";
 import { sortDiagnostics, type Diagnostic } from "relkit/diagnostics";
 import { Effect, Option } from "effect";
-import { finishCheckPlanEffect, planTypecheck } from "../compiler/index.js";
+import { finishCheckPlanEffect, planTypecheck, type GeneratedOutputs } from "../compiler/index.js";
+import { EMPTY_OUTPUTS } from "../compiler/normalize-types.js";
 import { applyCheckLevels } from "../compiler/check-levels.js";
 import type { CompilerRun } from "../compiler/typescript-compiler.js";
 import { cliTry } from "../cli-errors.js";
@@ -57,7 +58,7 @@ export const completeCheck = Effect.fn("Project.completeCheck")(function* (
         record === undefined ? {} : { typecheck: { mode: modeOf(options), record } };
       stage.pending({ ...prepared, plan: planned.plan, ...typecheck }, planned.compilerArgs);
       // The last stage publishes the check; nothing reads this result.
-      return unpublished(prepared);
+      return unpublishedResult(prepared);
     }
   }
   return yield* typecheckAndPublish(prepared, options, lookup);
@@ -166,14 +167,22 @@ const publishCheck = Effect.fn("Project.publishCheck")(function* (
   return check.cache === undefined ? result : { ...result, cache: check.cache };
 });
 
-/** The result of a stage that leaves publication to the last one. */
-function unpublished(check: PreparedCheck): CheckResult {
+/**
+ * The result of a stage that leaves publication to a later one; nothing reads it.
+ * @param check - The project root, and the outputs and their directory when they are known.
+ * @returns A passing, unpublished result with no diagnostics.
+ */
+export function unpublishedResult(check: {
+  readonly projectRoot: string;
+  readonly outputDirectory?: string;
+  readonly outputs?: GeneratedOutputs;
+}): CheckResult {
   return {
     ok: true,
     activatable: false,
     projectRoot: check.projectRoot,
-    generatedDirectory: check.outputDirectory,
+    generatedDirectory: check.outputDirectory ?? "",
     diagnostics: [],
-    outputs: check.outputs,
+    outputs: check.outputs ?? EMPTY_OUTPUTS,
   };
 }

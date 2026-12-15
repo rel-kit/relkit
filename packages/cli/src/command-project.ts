@@ -28,8 +28,11 @@ export const executeProjectEffect = Effect.fn("Cli.project-command")(function* (
   const project = yield* CliProject;
   if (invocation.command === "check") {
     const stage = currentCheckStage();
-    // Once, before the compiler: generated auth entities that no longer match the config.
-    if (stage?.kind !== "finish") {
+    // Once, before the compiler: generated auth entities that no longer match the config. The
+    // starter's lookup ran it already when it handed the check over.
+    const gatedEarlier =
+      stage?.kind === "finish" || (stage?.kind === "prepare" && stage.handedOver !== undefined);
+    if (!gatedEarlier) {
       const stale = yield* authStaleGate(
         projectRootOf(invocation.args, context.cwd ?? process.cwd()),
       );
@@ -45,7 +48,7 @@ export const executeProjectEffect = Effect.fn("Cli.project-command")(function* (
       cache: cachePolicy(options),
       ...(stage === undefined ? {} : { stage: observed(stage, () => (pending = true)) }),
     });
-    // The compiler and the last stage follow in other processes.
+    // Later stages publish the check: the compiler and the last stage, or all of them.
     if (pending) return CLI_EXIT_CODES.success;
     let human: string | undefined;
     if (!context.json) human = yield* formatCheckResult(result);
@@ -76,11 +79,19 @@ function cachePolicy(options: ProjectArgs): CheckCachePolicy {
   return options.noCache === true ? "refresh" : "reuse";
 }
 
-/** Notes that a stage handed its check on. */
+/** Notes that a stage handed its check on, or back to the stages. */
 function observed(stage: CheckStage, handedOn: () => void): CheckStage {
   if (stage.kind === "finish") return stage;
+  if (stage.kind === "lookup")
+    return {
+      kind: "lookup",
+      handBack: (damaged) => {
+        stage.handBack(damaged);
+        handedOn();
+      },
+    };
   return {
-    kind: "prepare",
+    ...stage,
     pending: (check, args) => {
       stage.pending(check, args);
       handedOn();

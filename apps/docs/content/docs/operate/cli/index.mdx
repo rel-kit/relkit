@@ -77,9 +77,10 @@ timings
 Top-level lines plus `outside stages` add up to `total`. An indented line is part of the stage
 above it. Standard output stays the same. Filing a bug about speed? Attach the JSON.
 
-`relkit check` runs its stages in separate processes. They print as
-`check: discover, evaluate, build the graph` and `check: type-check`. `relkit dev` prints once the
-server is ready: [Time a slow start](/docs/operate/local-development#timings). Other commands, such
+`relkit check` on a changed project runs its stages in separate processes. They print as
+`check: discover, evaluate, build the graph` and `check: type-check`. Nothing changed? It checks in
+one process and prints no `check:` line: [Reuse the last check](#cache). `relkit dev` prints once
+the server is ready: [Time a slow start](/docs/operate/local-development#timings). Other commands, such
 as `start`, reject the option.
 
 `relkit build` adds `compare with the last build` and `record the build`:
@@ -130,6 +131,9 @@ The next run checks from the start when one of these changes:
   it is an input above. Changed one and got a stale hit? Run with `--no-cache`.
 - `--timings` adds `look up the cache`, `cache: hit` or `cache: miss`,
   `store the result in the cache` and `linked packages: N, stamped`.
+- `check` on a hit with a passing type-check starts no other process. It guesses "nothing changed"
+  from file sizes and modified times in `.relkit/cache/check-stamps.json`, then looks up by hash.
+  The guess was wrong? `--timings` shows `check: look up the cache`, then the usual stages.
 
 ## Reuse the type-check [#typecheck-cache]
 

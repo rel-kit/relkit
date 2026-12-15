@@ -11,7 +11,7 @@ import { projectCapabilitiesLayer } from "../services/project-capabilities.js";
 import { evaluateCheckSources, readCheckSources } from "./check-evaluation.js";
 import { finishCheckEvaluation } from "./check-normalization.js";
 import { finishPendingCheck } from "./check-completion.js";
-import { cachedCheckEffect } from "./check-cached.js";
+import { cachedCheckEffect, handBack } from "./check-cached.js";
 import { emitCheckResultEffect } from "./check-result.js";
 import {
   checkFailureDiagnosticsEffect,
@@ -45,8 +45,10 @@ export const checkProjectEffect = Effect.fn("Project.check")(
         return yield* finishPendingCheck(check, run);
       }
       // A configuration passed as a value has no file to hash, so it is never cached.
-      if ((options.cache ?? "off") === "off" || options.config !== undefined)
-        return yield* evaluateProject(projectRoot, options, generationId);
+      const uncached = (options.cache ?? "off") === "off" || options.config !== undefined;
+      if (uncached && options.stage?.kind === "lookup")
+        return yield* handBack(options.stage, { projectRoot, damaged: false });
+      if (uncached) return yield* evaluateProject(projectRoot, options, generationId);
       return yield* cachedCheckEffect({
         projectRoot,
         options,

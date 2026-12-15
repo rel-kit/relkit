@@ -90,10 +90,10 @@
 
 ## 6. Check command
 
-- [ ] 6.1 Let `relkit check` end without starting a child process when the whole result is a hit and the type-check digest matches, and run today's staged processes otherwise (task 3.6 removed the per-file level) (`commands/check-stages.ts`). Verify with tests that sample the process tree: no child on an unchanged project; on a changed one, no sample shows the evaluator and the compiler alive together.
-- [ ] 6.2 Carry out the decision task 1.9 recorded for the stages of `relkit check` (D14): move a stage into the parent only where the published memory budgets hold, otherwise leave the three stages and record why. Verify with `bun test scripts/tests/dev-loop-benchmark.test.ts` and one memory measurement of `relkit check` at 100 functions against the published limit, recorded in `evidence/profile.md`.
-- [ ] 6.3 Verify that every diagnostic the project's compiler reports for RelKit keeps its `RELKIT_*` code, file, position and message on a hit and a miss, with the existing route-module check fixtures.
-- [ ] 6.4 The `effect-reviewer` agent passed the diff of this phase; its findings are fixed and it has read the new diff.
+- [x] 6.1 Let `relkit check` end without starting a child process when the whole result is a hit and the type-check digest matches, and run today's staged processes otherwise (task 3.6 removed the per-file level) (`commands/check-stages.ts`). Verify with tests that sample the process tree: no child on an unchanged project; on a changed one, no sample shows the evaluator and the compiler alive together.
+- [x] 6.2 Carry out the decision task 1.9 recorded for the stages of `relkit check` (D14): move a stage into the parent only where the published memory budgets hold, otherwise leave the three stages and record why. Verify with `bun test scripts/tests/dev-loop-benchmark.test.ts` and one memory measurement of `relkit check` at 100 functions against the published limit, recorded in `evidence/profile.md`.
+- [x] 6.3 Verify that every diagnostic the project's compiler reports for RelKit keeps its `RELKIT_*` code, file, position and message on a hit and a miss, with the existing route-module check fixtures.
+- [x] 6.4 The `effect-reviewer` agent passed the diff of this phase; its findings are fixed and it has read the new diff.
 
 ## 7. Budgets and published numbers
 
@@ -578,3 +578,57 @@ dev check` starts nothing. The early start now completes before the CLI loads: a
 - 5.8 (2026-12-15, lead): the reviewer's second read passed after one fix (a checker that exits before its
   first pass now still ends the first pass, so `settled` always comes). Kept: the digest's import walk reads
   every script under the root, large bundled files included; that costs time, never correctness.
+- 6.1, D14 (2026-12-15, lead under the owner's delegation): the starter of `relkit check` looks the check
+  up in its own process only when the stamps of the last successful check hold: the size and whole-millisecond
+  modification time of every file and directory under the root outside `node_modules`, `.git` and `.relkit`,
+  of the CLI entry, and the arguments without `--timings`, kept in `.relkit/cache/check-stamps.json` after a
+  check that exited 0 and removed after any other exit (`check-stamps.ts`, plain `node:fs`). A CLI process
+  that loads the check command holds about 150 MiB resident (Effect alone about 57 MiB), and the starter
+  stays alive beside the evaluator, so looking up in the starter on every run would add that to a changed
+  project's peak, over the 260 MiB budget. The stamps never decide a result: the lookup in the starter is
+  the content lookup of D3; on a whole-result miss, an unreadable key or a configuration value it writes
+  `handback.json` and the starter runs the stages as before (`check: look up the cache` under
+  `--timings`). A wrong guess costs one starter of about 150 MiB beside the stages (content changed under
+  equal stamps, a changed environment variable, a rebuilt linked package), never a stale result. On a
+  whole-result hit whose type-check verdict misses, the starter runs the compiler as its child, holding
+  only the restored check. `--no-cache` always runs in stages. Known limit, as before: an application with
+  Better Auth and a database service starts the stale-gate worker on every check.
+- 6.1 (2026-12-15, lead under the owner's delegation): the brief named a "check row" budget; the
+  `development-loop` delta has none for `relkit check` (its start and build rows cover `dev` and `build`).
+  The unchanged check is measured against the same one second: 293 ms at 10 and 378 ms at 100 functions
+  (medians of five, reference container; `evidence/profile.md`). The sampler test runs the executable from
+  the project directory, because a command line holding the root reads as the project's compiler.
+- 6.2, D14 (2026-12-15, lead under the owner's delegation): carried out as task 1.9 decided. The last stage
+  (finish: publish and report) runs in the starter after the compiler has exited, so it adds nothing to the
+  peak; the first stage stays a process of its own on a miss (its CLI process peaks at about 420 MiB on the
+  host at 100 functions). On a project whose stamps hold, the first stage is only a cache read and runs in
+  the starter (6.1). Container, 100 functions, empty cache: `relkit check` adds 191.1 MiB to `tsc` (507.1
+  against 316.0 MiB), against 191.8 MiB in phase 5 and the 260 MiB budget; 10 functions 194.3 MiB. The
+  in-place finish saves only the start of one Bun process (about 20 ms): it still loads the CLI.
+  `addStagedSpans` starts that finish's "load the CLI" line after the last stage, so the lines still add up.
+- 6.3 (2026-12-15, lead under the owner's delegation): `check-diagnostics-cache.test.ts` runs the
+  executable on the minimal fixture with its route module typed `as unknown as number`, which the
+  route-module probes in the project's compiler report as `RELKIT_ROUTE_MODULE_TYPE` at 4:14 (the full
+  `check-diagnostics` fixture fails evaluation first, so its sources cannot reach the compiler through
+  `relkit check`). Miss, hit and `--no-cache` report the same `RELKIT_*` code, file, position and message; a
+  second case compares a first check with one that ends in the starter on a stored verdict. It is a
+  verification of existing behaviour and passed on first run, so it was not seen failing first.
+- 6.1–6.3 traits (2026-12-15, lead under the owner's delegation): fixed parameter objects
+  (`runStagedCheck`, `currentCheckStamps`), a named `LookupStage` type and phase spacing. Kept: the starter
+  modules (`check-stages.ts`, `check-stamps.ts`, `timings-stage-files.ts`) import no Effect, so plain array
+  methods and `undefined` lookups stay (as 1.11 decided); doc comments on every function, named imports and
+  the existing `crypto.randomUUID` in `check.ts` follow AGENTS.md and the surrounding code.
+- 6.1–6.3 review (2026-12-15, lead under the owner's delegation): a stop that lands after the starter's
+  lookup handed the check back now ends in the `stopped-<signal>` stage in the starter, so it prints
+  "Stopped." and removes the stamps (test in `check-stages.test.ts`, seen failing first). The lookup's
+  damaged outcome travels in `handback.json` to the prepare stage, which marks its own miss damaged, so
+  `--timings` still shows `cache: miss (damaged entry removed)` (test in `check-in-place.test.ts`, seen
+  failing first). The Better Auth stale gate runs once: the prepare stage skips it when the starter's
+  lookup handed the check over. No test: the lookup that hands back prints no timings, so a second gate
+  cannot be counted from outside without a test hook. `runStagedCheck` is split into `lookHere` and
+  `runStages`, with the spawns, signals and stage times in `check-stage-children.ts`; `runCheck` takes
+  `{ entry, args, here }`; `unpublishedResult` serves both the handback and the prepare stage. The
+  traits check repeated only the kinds kept above.
+- 6.4 (2026-12-15, lead): the reviewer's second read passed; it found no path by which the stamp guess
+  decides a result, and the stop-after-handback bug is fixed with a test. The `relkit check` row has no
+  budget in the delta; phase 7 publishes the measured medians beside the start and build rows.

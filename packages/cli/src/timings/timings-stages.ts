@@ -23,6 +23,7 @@ export const TIMING_STAGES = {
   "dev.compiler.check": "check in the worker",
   "dev.compiler.warm": "warm the check worker",
   "check.worker.load": "load the check worker",
+  "check.stage.lookup": "check: look up the cache",
   "check.stage.prepare": "check: discover, evaluate, build the graph",
   "check.stage.compiler": "check: type-check",
   "project.check": "check",

@@ -16,8 +16,8 @@ import { recordingCompiler, restoreCheckEffect } from "../cache/check-cache-writ
 import { CheckEnvironmentReads } from "../cache/check-environment.js";
 import type { CacheOutcome, CheckLookup } from "../cache/check-cache.types.js";
 import type { TypecheckKey } from "../cache/typecheck-cache.types.js";
-import { completeCheck } from "./check-completion.js";
-import type { CheckOptions, CheckStage, PreparedCheck } from "./check.types.js";
+import { completeCheck, unpublishedResult } from "./check-completion.js";
+import type { CheckOptions, CheckStage, LookupStage, PreparedCheck } from "./check.types.js";
 import type { CheckResult } from "./check-result.types.js";
 
 /**
@@ -43,9 +43,14 @@ export function cachedCheckEffect<E, R>(request: {
     const maybeLookup = yield* observeCli("cache.lookup", lookupOrKey(target, options)).pipe(
       Effect.option,
     );
+    // A lookup in the starter evaluates nothing: the stages do, so their memory does not add up.
+    const { stage } = options;
+    const hit = Option.flatMap(maybeLookup, (lookup) => lookup.check);
+    if (stage?.kind === "lookup" && Option.isNone(hit))
+      return yield* handBack(stage, { projectRoot, damaged: wasDamaged(maybeLookup) });
     // Inputs that cannot be read cannot key a result: check without the cache.
     if (Option.isNone(maybeLookup)) return yield* request.run({ ...options, cache: "off" });
-    const lookup = maybeLookup.value;
+    const lookup = withHandedOverDamage(maybeLookup.value, stage);
     yield* recordLookupSpans(lookup);
     if (Option.isSome(lookup.check)) {
       const prepared = yield* restoreCheckEffect(projectRoot, lookup.check.value);
@@ -56,6 +61,45 @@ export function cachedCheckEffect<E, R>(request: {
     }
     return yield* freshCheck({ ...request, target, lookup });
   });
+}
+
+/**
+ * Hands a check that the cache cannot answer back from the starter's process to the stages.
+ * @param stage - The starter's lookup stage.
+ * @param handed - Absolute project root, and whether the lookup removed a damaged entry.
+ * @returns A result nothing reads: the stages publish the check.
+ */
+export function handBack(
+  stage: LookupStage,
+  handed: { readonly projectRoot: string; readonly damaged: boolean },
+): Effect.Effect<CheckResult> {
+  return Effect.sync(() => {
+    stage.handBack(handed.damaged);
+    return unpublishedResult({ projectRoot: handed.projectRoot });
+  });
+}
+
+/**
+ * Tells whether a lookup removed a damaged entry.
+ * @param maybeLookup - The lookup, none when the key could not be computed.
+ * @returns True for a miss that removed a damaged entry.
+ */
+function wasDamaged(maybeLookup: Option.Option<CheckLookup>): boolean {
+  return Option.exists(maybeLookup, ({ outcome }) => outcome.kind === "miss" && outcome.damaged);
+}
+
+/**
+ * Keeps the damage the starter's lookup found: it removed the entry, so the stage that
+ * looks up again sees a plain miss.
+ * @param lookup - This process's lookup.
+ * @param stage - The check's stage.
+ * @returns The lookup, its miss marked damaged when the starter's was.
+ */
+function withHandedOverDamage(lookup: CheckLookup, stage: CheckStage | undefined): CheckLookup {
+  const { outcome } = lookup;
+  if (stage?.kind !== "prepare" || stage.handedOver?.damaged !== true || outcome.kind !== "miss")
+    return lookup;
+  return { ...lookup, outcome: { ...outcome, damaged: true } };
 }
 
 /**
@@ -164,7 +208,7 @@ function withOutcome(stage: CheckStage | undefined, outcome: CacheOutcome) {
   if (stage?.kind !== "prepare") return {};
   return {
     stage: {
-      kind: "prepare",
+      ...stage,
       pending: (check, args) => stage.pending({ ...check, cache: outcome }, args),
     } satisfies CheckStage,
   };
