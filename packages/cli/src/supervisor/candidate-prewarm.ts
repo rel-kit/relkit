@@ -116,12 +116,14 @@ export async function verifyServerPrewarm(
   });
   const imported = await Promise.race([warm.imported, gave]).finally(() => stop());
   waited = { start, duration: Date.now() - start };
-  const modules = manifestModules(manifestOf(projectRoot));
+  const modules = manifestModules(projectRoot, manifestOf(projectRoot));
   // Every module of the new manifest was imported, and no file the imports loaded changed since.
   const unchanged =
     imported !== undefined &&
     modules.every((file) => Object.hasOwn(imported.stamps, file)) &&
-    Object.entries(imported.stamps).every(([file, stamp]) => stamp === fileStamp(file));
+    Object.entries(imported.stamps).every(
+      ([file, stamp]) => stamp === fileStamp(projectRoot, file),
+    );
   verified = unchanged ? imported : undefined;
   if (unchanged) return;
   if (prewarmed === warm) prewarmed = undefined;

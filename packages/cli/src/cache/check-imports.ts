@@ -177,7 +177,7 @@ function aliasTargets(alias: ImportAlias, specifier: string): readonly string[] 
   if (suffix === undefined) return specifier === prefix ? alias.targets : [];
   if (!specifier.startsWith(prefix) || !specifier.endsWith(suffix)) return [];
   const middle = specifier.slice(prefix.length, specifier.length - suffix.length);
-  return alias.targets.map((target) => target.replace("*", middle));
+  return alias.targets.map((target) => target.replaceAll("*", middle));
 }
 
 /**

@@ -48,9 +48,9 @@ const warmed: Promise<void> = (async () => {
   });
   const stamps: Record<string, string> = {};
   const importing = Date.now();
-  for (const file of manifestModules(manifest)) {
+  for (const file of manifestModules(process.cwd(), manifest)) {
     // Stamped before the import: a save after the stamp makes the CLI drop this process.
-    stamps[file] = fileStamp(file);
+    stamps[file] = fileStamp(process.cwd(), file);
     await import(pathToFileURL(file).href).catch(() => undefined);
   }
   process.env = real;
@@ -84,7 +84,7 @@ function loadedProjectFiles(root: string): readonly string[] {
  * @returns The stamp.
  */
 function loadedStamp(file: string, importing: number): string {
-  const stamp = fileStamp(file);
+  const stamp = fileStamp(process.cwd(), file);
   const modified = Number(stamp.split(":")[0]);
   return Number.isFinite(modified) && modified < importing - CLOCK_MARGIN_MS
     ? stamp
