@@ -16,6 +16,7 @@ import {
   selectService,
   usage,
 } from "./migrate-application.js";
+import { bindMigrationImports } from "./migrate-imports.js";
 import { preflightHistory } from "./migrate-history.js";
 import { MigrateFailure, type MigrateAction, type MigrateResponse } from "./migrate.schemas.js";
 import { resultDirectory } from "./worker-result.js";
@@ -39,7 +40,7 @@ function parse(args: readonly string[]): MigrateArgs {
   for (let index = 0; index < rest.length; index += 1) {
     const flag = rest[index]!.replace(/^--/, "");
     const value = rest[index + 1];
-    if (["initial", "check"].includes(flag)) flags.set(flag, true);
+    if (["initial", "check", "adopt-tables"].includes(flag)) flags.set(flag, true);
     else if (value !== undefined) (flags.set(flag, value), (index += 1));
   }
   return { action, flags };
@@ -57,7 +58,10 @@ async function execute(root: string, args: MigrateArgs): Promise<MigrateResponse
     return typeof value === "string" ? value : undefined;
   };
   const application = await loadApplication(root);
-  const target = selectService(await databaseServices(root), text("database"));
+  const services = await databaseServices(root);
+  const target = selectService(services, text("database"));
+  // Each import's entities join the service it is bound to, before its migrations open (Labs).
+  await bindMigrationImports(root, application, services);
   const server = await appModule(root, "relkit/database/server", "relkit");
   let connection: { adapterId: string; path?: string };
   try {
@@ -100,7 +104,13 @@ async function execute(root: string, args: MigrateArgs): Promise<MigrateResponse
     switch (args.action) {
       case "create": {
         const created = await migrations
-          .create({ name: text("name"), initial: args.flags.has("initial") })
+          .create({
+            name: text("name"),
+            initial: args.flags.has("initial"),
+            // The imported tables an existing table may hold the rows of (Labs).
+            imported: server.importedTablesOf?.(target.service) ?? [],
+            adoptTables: args.flags.has("adopt-tables"),
+          })
           .catch((error: unknown) => {
             // An adoption refusal names tables and migrations only, so its message is reported.
             if (error instanceof Error && error.name === "MigrationAdoptionRefused")
@@ -116,6 +126,8 @@ async function execute(root: string, args: MigrateArgs): Promise<MigrateResponse
           ...(created.file === undefined ? {} : { file: created.file }),
           ...(created.recorded === undefined ? {} : { recorded: created.recorded }),
           ...(created.existing === undefined ? {} : { existing: true }),
+          ...(created.adopted === undefined ? {} : { adopted: [...created.adopted] }),
+          ...(created.beside === undefined ? {} : { beside: [...created.beside] }),
         };
       }
       case "up":

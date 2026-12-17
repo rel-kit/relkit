@@ -1,7 +1,8 @@
 /**
  * The input files of a check and their digest (design D3, items 4 to 6). The list is a superset
  * of what the check reads: every file under `src` (the configuration loader fixes the source
- * pattern to `src/**\/*.ts`, and templates, routes and platform files live there too), the
+ * pattern to `src/**\/*.ts`, and templates, routes and platform files live there too) with the
+ * migration snapshots, which are dotfiles, the
  * configuration module, the files outside `src` that it or any `src` module imports (relative
  * specifiers and path aliases, see `check-imports.ts`), the `tsconfig` files of the
  * `extends` chain, `jsconfig.json`, `package.json`, `bunfig.toml` and the nearest lockfile. A
@@ -9,7 +10,7 @@
  * time are not consulted.
  */
 import { readFile } from "node:fs/promises";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { Array, Effect, Order } from "effect";
 import { cliPromise, cliTry } from "../cli-errors.js";
@@ -66,6 +67,7 @@ export const checkInputsEffect = Effect.fn("Cache.checkInputs")(function* (reque
     ...tsconfigChain(join(projectRoot, "tsconfig.json")),
     ...PROJECT_FILES.map((file) => join(projectRoot, file)).filter((file) => existsSync(file)),
     ...nearestLockfile(projectRoot),
+    ...migrationSnapshots(projectRoot, sources),
   ]);
   const names = Array.dedupe([...sources, ...extra.map((file) => portable(projectRoot, file))]);
   const sorted = Array.sort(names, Order.String);
@@ -94,6 +96,24 @@ function fileHash(projectRoot: string, file: string) {
   ).pipe(
     Effect.map((bytes) => `${file} ${sha256(bytes)}`),
     Effect.orElseSucceed(() => `${file} absent`),
+  );
+}
+
+/**
+ * The migration snapshots beside the migrations among the sources: dotfiles, which `src/**\/*`
+ * skips, and which the check of imports reads.
+ * @param projectRoot - Absolute project root.
+ * @param sources - Root-relative source files.
+ * @returns Absolute snapshot paths.
+ */
+function migrationSnapshots(projectRoot: string, sources: readonly string[]): readonly string[] {
+  const folders = new Set(
+    sources.filter((file) => /(?:^|\/)migrations\/[^/]+$/u.test(file)).map((file) => dirname(file)),
+  );
+  return [...folders].flatMap((folder) =>
+    readdirSync(join(projectRoot, folder))
+      .filter((file) => /^\.snapshot.*\.json$/u.test(file))
+      .map((file) => join(projectRoot, folder, file)),
   );
 }
 

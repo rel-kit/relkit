@@ -77,6 +77,13 @@ export const exportedServiceCodes = [
     fix: "Use the entity's repository methods through `context.database` instead of raw SQL.",
   },
   {
+    code: "RELKIT_SERVICE_EXPORT_ENTITY_RELATION",
+    title: "An exported service's entity relates to an entity outside its entities folder",
+    happened:
+      "An entity in `src/services/<name>/entities/` of an exported service relates, with `t.belongsTo` or `t.hasMany`, to an entity from another folder. An importing application gets a prefixed copy of the entities of that folder and nothing else of the package, so the relation would point at no table. `relkit check` reports it and `relkit build` stops. The message names the file, the entity and the file it comes from.",
+    fix: "Relate only to entities in the service's `entities/` folder, or move the other entity there.",
+  },
+  {
     code: "RELKIT_SERVICE_EXPORT_DEV_VALUE",
     title: "A required prop or hook has no development value",
     happened:
@@ -115,15 +122,22 @@ export const exportedServiceCodes = [
     code: "RELKIT_SERVICE_IMPORT_CONFLICT",
     title: "An imported service shares a name with another owner",
     happened:
-      "A name belongs to both an import and another owner. Either a file in the import's folder defines a member the import also has, such as `src/services/payments/functions/charge.function.ts` beside an import that has `payments.charge`, or the import reads an env variable under the same name as the application's `defineEnv` or another import. Nothing is overridden. `relkit check` and server startup report it with both owners.",
-    fix: 'For a member, rename the file or move it to a service folder of its own. For a variable, read it under another name in the `importService` call, such as `env: { MOYASAR_SECRET_KEY: envVar.secret("PAYMENTS_MOYASAR_SECRET_KEY") }`.',
+      "A name belongs to both an import and another owner. Either a file in the import's folder defines a member the import also has, such as `src/services/payments/functions/charge.function.ts` beside an import that has `payments.charge`, or the import reads an env variable under the same name as the application's `defineEnv` or another import. Or an entity of the import takes the table, entity name or accessor of an entity already in the database service it is bound to, such as the table `payments_payments`. Nothing is overridden. `relkit check` and server startup report it with both owners.",
+    fix: 'For a member, rename the file or move it to a service folder of its own. For a variable, read it under another name in the `importService` call, such as `env: { MOYASAR_SECRET_KEY: envVar.secret("PAYMENTS_MOYASAR_SECRET_KEY") }`. For a table, entity or accessor, mount the import under another folder name: the folder is the prefix.',
   },
   {
     code: "RELKIT_SERVICE_IMPORT_REQUIREMENT",
     title: "An imported service needs an entry the application does not declare",
     happened:
-      "The contract of an imported package needs an entry of a kind, such as cache, storage, realtime, jobs, events, email or model, and `defineApp` declares no entry that can serve it. `relkit check` and server startup both stop. The message names the import, the package and the kind.",
-    fix: "Add an entry of that kind to `relkit.config.ts`.",
+      "The contract of an imported package needs an entry of a kind, such as cache, storage, realtime, jobs, events, email or model, and `defineApp` declares no entry that can serve it. Or the package has entities, and the application has no database service on a driver the package runs on, or none on the entry the import's `database` option names. `relkit check` and server startup both stop. The message names the import, the package and the kind.",
+    fix: "Add an entry of that kind to `relkit.config.ts`. For a database, add a database service with `defineDatabase` on a driver the message lists.",
+  },
+  {
+    code: "RELKIT_SERVICE_IMPORT_WRITE_DENIED",
+    title: "Application code writes an imported entity",
+    happened:
+      "Application code, such as a function or a hook given to `importService`, called `insert`, `insertMany`, `update`, `updateMany`, `upsert`, `delete` or `deleteMany` on the repository of an imported entity, such as `context.database.paymentsPayments`. The application reads an import's tables; only the import's own members write them. Nothing was written. The types already refuse the call, so it comes from code that casts past them. Raw SQL through the application's own connection is not checked.",
+    fix: "Call a function of the import that makes the change, or only read, with `findOne`, `findOneOrFail`, `findMany` or `count`.",
   },
   {
     code: "RELKIT_SERVICE_IMPORT_PROPS_INVALID",

@@ -10,6 +10,7 @@ import type { Diagnostic } from "relkit/diagnostics";
 import { dirname, resolve } from "node:path";
 import ts from "../../typescript-parser.js";
 import { unwrap } from "../event-source-diagnostics-support.js";
+import { entityRelationFindings } from "./export-entity-checks.js";
 import { exportFileFindings } from "./export-file-checks.js";
 import { hookFindings } from "./export-hook-checks.js";
 import { listedEntries } from "./export-service-syntax.js";
@@ -29,7 +30,12 @@ type Rule = (service: ExportedServiceScope, scope: ExportScope) => readonly Diag
  * @returns The diagnostics of every exported service; none in a project without `export.ts`.
  */
 export function exportServiceFindings(scope: ExportScope): readonly Diagnostic[] {
-  const rules: readonly Rule[] = [crossServiceFindings, outsideImportFindings, rawSqlFindings];
+  const rules: readonly Rule[] = [
+    crossServiceFindings,
+    outsideImportFindings,
+    rawSqlFindings,
+    entityRelationFindings,
+  ];
   return [...scope.services.values()].flatMap((service) => {
     const file = exportFileFindings(service, scope.projectRoot);
     // The hooks are read from export.ts, so a malformed one would only repeat its own error.

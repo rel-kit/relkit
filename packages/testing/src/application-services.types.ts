@@ -28,4 +28,6 @@ export type TestServiceActivator = (
 export interface TestServiceEntries {
   readonly application: unknown;
   readonly values: Readonly<Record<string, unknown>>;
+  /** The bound descriptors, whose imports are bound to the database services (Labs). */
+  readonly descriptors?: readonly unknown[];
 }

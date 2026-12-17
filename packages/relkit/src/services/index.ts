@@ -11,12 +11,22 @@ export { attachExportContract, exportContractOf } from "./export-contract.js";
 export type {
   ExportContract,
   ExportContractHook,
+  EntityOfModule,
+  ExportEntity,
   ExportEnvVariable,
   ExportSuggestedMount,
   ExportedService,
   RequirementsOf,
 } from "./export-contract.types.js";
 export { attachExportMembers, exportLocationOf, exportMembersOf } from "./export-members.js";
+export {
+  bindApplicationDatabases,
+  bindImportDatabases,
+  chooseImportDatabase,
+  driverOf,
+} from "./import-database.js";
+export type { DatabaseCandidate } from "./import-database.js";
+export { boundEntitiesOf, importedEntityNodes, tablePrefixOf } from "./import-entities.js";
 export type { ExportMember, ExportMemberEntry } from "./export-members.js";
 export {
   importService,

@@ -110,6 +110,14 @@ export const embedContractEffect = Effect.fn("Library.embed")(function* (options
   }[];
 }) {
   const { built, exportFile, contract, members } = options;
+  // Each entity under its registered key, typed from its module, so an import's accessors are typed.
+  const entities = members.flatMap((member) =>
+    member.kind === "entity"
+      ? [
+          `readonly ${JSON.stringify(member.name.slice(member.name.indexOf(".") + 1))}: import("relkit/services").EntityOfModule<typeof import(${JSON.stringify(relativeModule(exportFile, member.file))})>`,
+        ]
+      : [],
+  );
   const files = yield* CliFileSystem;
   const base = join(built, posix.relative("src", exportFile).replace(/\.ts$/u, ""));
   const script = yield* files.readText(`${base}.js`);
@@ -135,7 +143,7 @@ export default __relkit_export;
     declaration.replace(
       DECLARATION,
       (_text, type: string) =>
-        `declare const _default: import("relkit/services").ExportedService<${contract}, ${type}>;\nexport default _default;`,
+        `declare const _default: import("relkit/services").ExportedService<${contract}, ${type}${entities.length === 0 ? "" : `, { ${entities.join("; ")} }`}>;\nexport default _default;`,
     ),
   );
 });
@@ -144,10 +152,15 @@ export default __relkit_export;
 function memberImports(exportFile: string, members: readonly { readonly file: string }[]): string {
   return members
     .map((member, index) => {
-      const path = posix.relative(posix.dirname(exportFile), member.file).replace(/\.ts$/u, ".js");
-      return `import * as __relkit_member_${index} from ${JSON.stringify(path.startsWith(".") ? path : `./${path}`)};\n`;
+      return `import * as __relkit_member_${index} from ${JSON.stringify(relativeModule(exportFile, member.file))};\n`;
     })
     .join("");
+}
+
+/** A member's built module, relative to the built `export.js`. */
+function relativeModule(exportFile: string, file: string): string {
+  const path = posix.relative(posix.dirname(exportFile), file).replace(/\.ts$/u, ".js");
+  return path.startsWith(".") ? path : `./${path}`;
 }
 
 /** A failed embed. */

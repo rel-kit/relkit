@@ -4,9 +4,8 @@
  * sorted so that two builds of the same sources write the same bytes.
  */
 import { nameOfStoredId } from "relkit/contracts";
-import type { ExportContract } from "relkit/services";
+import type { ExportContract, ExportEntity } from "relkit/services";
 import {
-  entitiesOf,
   membersOf,
   requirementsOf,
   siblingsOf,
@@ -28,6 +27,8 @@ export interface ContractInput {
   readonly exported: ReadonlySet<string>;
   readonly probed: ProbedExport;
   readonly variables: ReadonlySet<string>;
+  /** The entities of the service's `entities/` folder. */
+  readonly entities: readonly ExportEntity[];
   readonly packageName: string;
   readonly packageVersion: string;
   readonly relkitVersion: string;
@@ -69,7 +70,7 @@ export function exportContract(input: ContractInput): {
     env: variablesOf(graph, input.variables, input.probed.env),
     props: input.probed.props,
     hooks: input.probed.hooks,
-    entities: entitiesOf(graph, service),
+    entities: input.entities,
     middleware,
     mounts: mounts.mounts,
     siblings,

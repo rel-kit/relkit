@@ -142,6 +142,19 @@ function entityFeatures(node: Readonly<Record<string, unknown>>): readonly Drive
     const found: DriverFeature[] = [];
     if (fields.some((field: unknown) => record(field)["kind"] === "vector"))
       found.push({ feature: "a vector field", entity: name, drivers: ["postgres", "mongo"] });
+    // MongoDB takes only an ObjectId key, which no other driver takes.
+    const key = fields.map(record).find((field) => field["primary"] === true);
+    const kind = stringOr(key?.["kind"], "");
+    if (key !== undefined && view === undefined)
+      found.push(
+        kind === "objectId"
+          ? { feature: "an ObjectId key", entity: name, drivers: ["mongo"] }
+          : {
+              feature: `${/^[aeiou]/u.test(kind) ? "an" : "a"} ${kind} key`,
+              entity: name,
+              drivers: ["sqlite", "postgres", "mysql"],
+            },
+      );
     if (view === "materialized")
       found.push({ feature: "a materialized view", entity: name, drivers: ["postgres"] });
     else if (view !== undefined)

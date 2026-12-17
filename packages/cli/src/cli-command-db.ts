@@ -29,12 +29,14 @@ function subcommand(select: SelectInvocation, name: "create" | "up" | "down" | "
           {
             name: optionalString(path, "name"),
             initial: booleanFlag(path, "initial"),
+            adoptTables: booleanFlag(path, "adopt-tables"),
             database,
           },
           (value) =>
             forward([
               ...optionArgs("name", value.name),
               ...booleanArgs("initial", value.initial),
+              ...booleanArgs("adopt-tables", value.adoptTables),
               ...optionArgs("database", value.database),
             ]),
         ),

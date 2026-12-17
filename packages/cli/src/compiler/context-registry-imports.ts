@@ -2,11 +2,14 @@
  * The imported services of the generated registry (design D10 and D18, Labs): each folder whose
  * `service.ts` calls `importService`, with the type of the export it imports. The evaluator marks an
  * import's own snapshot with `metadata.import`; an application without an import adds nothing.
+ * The entities of an import, which the check adds to the database service it is bound to, are
+ * listed in `Relkit.ImportedEntities` by prefixed accessor, typed from the export's declaration.
  */
 import type { ExtractedDescriptor } from "./discovery/extract.js";
 import { storedIdOf } from "./context-registry-identities.js";
 import { importPath } from "./context-registry-paths.js";
 import { isRecord } from "./normalize-utils-values.js";
+import { isDatabaseService } from "./context-registry-capabilities.js";
 
 /**
  * Renders `Relkit.ImportedServices`.
@@ -37,4 +40,51 @@ export function importRegistry(
     ),
     "    }",
   ];
+}
+
+/**
+ * Renders `Relkit.ImportedEntities`: each imported entity under its accessor, with its entity type,
+ * read from the import's export, and the database service it is bound to.
+ * @param descriptors - Extracted descriptors, with the imports' entities added to their databases.
+ * @param output - Absolute generated directory, which the type imports are relative to.
+ * @param root - Absolute project root.
+ * @returns The interface's lines, or none without an imported entity.
+ * @experimental
+ */
+export function importedEntityRegistry(
+  descriptors: readonly ExtractedDescriptor[],
+  output: string,
+  root: string,
+): readonly string[] {
+  const typeOf = (entry: ExtractedDescriptor) =>
+    `typeof import(${JSON.stringify(importPath(output, root, entry.reference.module))})[${JSON.stringify(entry.exportName)}]`;
+  const imports = new Map(
+    descriptors.flatMap((entry) => {
+      const metadata: unknown =
+        entry.descriptor.kind === "service" ? entry.descriptor.metadata : undefined;
+      return isRecord(metadata) &&
+        isRecord(metadata["import"]) &&
+        typeof metadata["import"]["service"] === "string"
+        ? [[metadata["import"]["service"], entry] as const]
+        : [];
+    }),
+  );
+  const lines = descriptors
+    .filter((entry) => isDatabaseService(entry))
+    .flatMap((database) => {
+      const metadata: unknown = database.descriptor.metadata;
+      const capability = isRecord(metadata) ? metadata["capability"] : undefined;
+      const nodes =
+        isRecord(capability) && Array.isArray(capability["entities"]) ? capability["entities"] : [];
+      return nodes.flatMap((node: unknown) => {
+        const imported =
+          isRecord(node) && isRecord(node["imported"]) ? node["imported"] : undefined;
+        const source = imports.get(String(imported?.["service"]));
+        if (imported === undefined || source === undefined || !isRecord(node)) return [];
+        return [
+          `      readonly ${JSON.stringify(node["name"])}: { readonly entity: NonNullable<NonNullable<NonNullable<${typeOf(source)}["~imported"]>["~entities"]>[${JSON.stringify(imported["key"])}]>; readonly database: ${typeOf(database)} };`,
+        ];
+      });
+    });
+  return lines.length === 0 ? [] : ["    interface ImportedEntities {", ...lines, "    }"];
 }

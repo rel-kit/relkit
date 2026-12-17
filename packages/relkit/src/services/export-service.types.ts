@@ -6,7 +6,6 @@
  * drivers and the development values the service runs with in its own project. Everything here is
  * Labs.
  */
-import type { DatabaseDialect } from "../database/session.types.js";
 import type { InferInput, InferOutput, StandardSchemaV1 } from "../schema/standard-schema.types.js";
 import type { ServiceDescriptorAny } from "./define-service.types.js";
 
@@ -126,7 +125,7 @@ export interface ExportDevValues<
  */
 export interface ExportDatabaseOptions {
   /** The drivers to support, a subset of the inferred ones. */
-  readonly drivers?: readonly DatabaseDialect[];
+  readonly drivers?: readonly ("sqlite" | "postgres" | "mysql" | "mongo")[];
 }
 
 /**

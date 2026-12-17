@@ -160,25 +160,6 @@ export function requirementsOf(graph: LibraryGraph, service: string): ExportRequ
 }
 
 /**
- * The entities of the database services the service uses.
- * @param graph - The checked graph.
- * @param service - Stored ID of the service.
- * @returns Entity names, sorted.
- */
-export function entitiesOf(graph: LibraryGraph, service: string): readonly string[] {
-  return [...new Set(requirementsOf(graph, service).services.flatMap(entityNames))].sort();
-}
-
-/** The entity names of a database service node. */
-function entityNames(node: Readonly<Record<string, unknown>>): readonly string[] {
-  const capability = node["capability"] as { readonly entities?: unknown } | undefined;
-  const entities = Array.isArray(capability?.entities) ? capability.entities : [];
-  return entities.flatMap((entity: { readonly entity?: unknown }) =>
-    typeof entity.entity === "string" ? [entity.entity] : [],
-  );
-}
-
-/**
  * The other exported services whose members this service's members reach.
  * @param graph - The checked graph.
  * @param service - Stored ID of the service.

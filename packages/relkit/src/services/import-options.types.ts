@@ -7,10 +7,7 @@
  */
 import type { AccessRule } from "../contracts/access.types.js";
 import type { BindingValueRef } from "../provider/protocol.types.js";
-import type {
-  FunctionContext,
-  FunctionDependencyMap,
-} from "../functions/function-context.types.js";
+import type { FunctionContext, FunctionDependencies } from "../functions/function-context.types.js";
 import type { InferInput, InferOutput, StandardSchemaV1 } from "../schema/standard-schema.types.js";
 import type { ExportContract, ExportedService } from "./export-contract.types.js";
 import type {
@@ -145,7 +142,7 @@ export type ImportHookNext<Hook extends ExportHookAny> = (
  */
 export interface ImportHookImplementation<
   Hook extends ExportHookAny,
-  Dependencies extends FunctionDependencyMap = {},
+  Dependencies extends FunctionDependencies = {},
 > {
   /** The application's members the handler uses, as a function lists them. */
   readonly dependencies?: Dependencies;
@@ -173,11 +170,11 @@ type HookKeys<Hooks extends Readonly<Record<string, ExportHookAny>>> = keyof {
 type HookMap<Hooks extends Readonly<Record<string, ExportHookAny>>> = {
   readonly [
     Word in keyof Hooks as undefined extends Hooks[Word]["default"] ? Word : never
-  ]: ImportHookImplementation<Hooks[Word], FunctionDependencyMap>;
+  ]: ImportHookImplementation<Hooks[Word], FunctionDependencies>;
 } & {
   readonly [
     Word in keyof Hooks as undefined extends Hooks[Word]["default"] ? never : Word
-  ]?: ImportHookImplementation<Hooks[Word], FunctionDependencyMap>;
+  ]?: ImportHookImplementation<Hooks[Word], FunctionDependencies>;
 };
 
 /** The props key: required when the schema requires a value, optional otherwise. */
@@ -234,7 +231,7 @@ export type ImportOptions<
 export interface ImportOptionsAny {
   readonly props?: Readonly<Record<string, unknown>>;
   readonly hooks?: Readonly<
-    Record<string, ImportHookImplementation<ExportHookAny, FunctionDependencyMap>>
+    Record<string, ImportHookImplementation<ExportHookAny, FunctionDependencies>>
   >;
   readonly env?: Readonly<Record<string, BindingValueRef>>;
   readonly access?: Readonly<Record<string, AccessRule>>;

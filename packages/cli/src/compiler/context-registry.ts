@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import { importRegistry } from "./context-registry-imports.js";
+import { importedEntityRegistry, importRegistry } from "./context-registry-imports.js";
 import { runCompilerSync } from "./compatibility.js";
 import { observeCompiler } from "./observability.js";
 import { resolve } from "node:path";
@@ -123,6 +123,7 @@ export const generateContextRegistryEffect = Effect.fn("Compiler.generateContext
       ),
       ...exported.hooks,
       ...importRegistry(descriptors, output, root, options.identities),
+      ...importedEntityRegistry(descriptors, output, root),
       ...(templates.length === 0
         ? []
         : [

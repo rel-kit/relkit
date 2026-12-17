@@ -24,6 +24,7 @@ import { checkImportEffect } from "./import-checks.js";
 import { packageContext } from "./import-context.js";
 import { ImportConflictError, ImportContractVersionError } from "./import-errors.js";
 import { recordImportMember } from "./import-env.js";
+import { boundEntitiesOf } from "./import-entities.js";
 import { hookMembers } from "./import-hooks.js";
 import { instantiateMember } from "./import-instance.js";
 import { byCodeUnit, renamed } from "./import-names.js";
@@ -84,7 +85,8 @@ export function importService(exported: unknown, options: unknown = {}): object 
   const version = exportContractOf(exported)?.formatVersion;
   if (version !== undefined && version !== CONTRACT_FORMAT)
     throw new ImportContractVersionError({ found: version, expected: CONTRACT_FORMAT });
-  const members = exportMembersOf(exported);
+  // Entities are not members: they join the bound database service (`bindImportDatabases`).
+  const members = exportMembersOf(exported)?.filter((member) => member.kind !== "entity");
   if (members === undefined)
     throw new TypeError(
       "This export has no members to import: import the package's built dist/, which relkit build writes.",
@@ -165,6 +167,7 @@ export function importedMembersOf(descriptor: object, name: string): readonly Im
         props: state.props,
         variables: state.variables,
         hooks: Object.keys(state.exported.hooks),
+        entities: () => boundEntitiesOf(state),
       }),
     access: state.access,
     options: state.options,

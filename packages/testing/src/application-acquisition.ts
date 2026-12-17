@@ -132,6 +132,10 @@ export const acquireApplication = Effect.fn("Testing.application.acquire")(
             application: app,
             // A database service without a client opens from its entry's variables.
             values: { ...process.env, ...loaded.bindingValues },
+            // Imports among the targets join the database services they are bound to (Labs).
+            descriptors: Object.values(
+              (loaded.runtimeOptions.registry ?? loaded.artifacts?.registry)?.targets ?? {},
+            ),
           }),
         catch: (cause) => cause,
       }),

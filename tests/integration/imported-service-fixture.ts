@@ -9,9 +9,13 @@ import { runCli } from "../../packages/cli/src/main.ts";
 import { copyProject } from "../fixtures/cli/commands-core-fixture.ts";
 import { build, project } from "../compiler/library-build-fixture.ts";
 
-/** Builds the fixture package and returns its root. */
-export async function builtPackage(fixture = "import-package"): Promise<string> {
+/** Builds the fixture package, after `prepare` changes its copy, and returns its root. */
+export async function builtPackage(
+  fixture = "import-package",
+  prepare?: (root: string) => Promise<void>,
+): Promise<string> {
   const root = await project(fixture);
+  await prepare?.(root);
   const manifest = JSON.parse(await readFile(join(root, "package.json"), "utf8")) as object;
   const exports = { ".": { types: "./dist/index.d.ts", import: "./dist/index.js" } };
   await writeFile(join(root, "package.json"), JSON.stringify({ ...manifest, exports }, null, 2));

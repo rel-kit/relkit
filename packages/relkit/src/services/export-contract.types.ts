@@ -3,6 +3,7 @@
  * about each export as data in `dist/` and as a literal type on the built `export.ts`. It holds no
  * value of a variable and nothing of the development host.
  */
+import type { EntityDescription } from "../database/entity-description.js";
 import type { ExportedServiceAny } from "./export-service.types.js";
 
 /**
@@ -93,8 +94,8 @@ export interface ExportContract {
   readonly props: unknown;
   /** The hooks the app writes, by word. */
   readonly hooks: Readonly<Record<string, ExportContractHook>>;
-  /** The service's entities. */
-  readonly entities: readonly string[];
+  /** The entities of the service's `entities/` folder. */
+  readonly entities: readonly ExportEntity[];
   /** The middleware the service owns, `<service>.<word>`. */
   readonly middleware: readonly string[];
   /** The mounts the package's own route and middleware files suggest. */
@@ -103,6 +104,16 @@ export interface ExportContract {
   readonly siblings: readonly string[];
   /** The message an importer's option type shows for each requirement kind it cannot serve. */
   readonly messages: Readonly<Record<string, string>>;
+}
+
+/**
+ * One entity of an export (design D13): as `defineEntity` declares it, with the key the package's
+ * database service registers it under, which is its accessor inside the import.
+ * @experimental
+ */
+export interface ExportEntity extends EntityDescription {
+  /** The registered key, such as `payments` for `context.database.payments`. */
+  readonly key: string;
 }
 
 declare const contractType: unique symbol;
@@ -116,7 +127,8 @@ declare const contractType: unique symbol;
 export type ExportedService<
   Contract extends ExportContract = ExportContract,
   Export extends ExportedServiceAny = ExportedServiceAny,
-> = Export & { readonly [contractType]?: Contract };
+  Entities = {},
+> = Export & { readonly [contractType]?: Contract; readonly "~entities"?: Entities };
 
 /**
  * The contract of a built export, read from its type: requirements, drivers, variables, props,
@@ -128,3 +140,13 @@ export type RequirementsOf<Exported> =
   Exported extends ExportedService<infer Contract, ExportedServiceAny>
     ? Pick<Contract, "requirements" | "drivers" | "env" | "props" | "hooks" | "messages">
     : never;
+
+/**
+ * The entity a built entity module exports, which the declaration of a built `export.ts` maps under
+ * each registered key, so an import's generated types reach it.
+ * @typeParam Module - The module's namespace type.
+ * @experimental
+ */
+export type EntityOfModule<Module> = {
+  [Name in keyof Module]: Module[Name] extends { readonly kind: "entity" } ? Module[Name] : never;
+}[keyof Module];

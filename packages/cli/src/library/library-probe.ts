@@ -1,10 +1,12 @@
 /**
- * Reads what only the evaluated exports know (design D3, Labs): each built `export.js` is imported in
- * a child process of the same runtime, which writes its description, the JSON Schema of its props and
+ * Reads what only the evaluated exports know (design D3 and D13, Labs): each built `export.js` and the
+ * service's entity files are imported in a child process of the same runtime, which writes the
+ * export's description, its entities, the JSON Schema of its props and
  * each hook's description, schemas and whether it is required, with the default and literal values
  * of the package's variables from its `relkit.config.ts`. `dev` values and secret defaults are never read.
  */
 import { join } from "node:path";
+import type { EntityDescription } from "relkit/database/server";
 import { Effect, Option } from "effect";
 import { cliAdapterError } from "../cli-errors.js";
 import { scriptCommand } from "../runtime/index.js";
@@ -30,6 +32,8 @@ export interface ProbedExport {
   readonly env: Readonly<
     Record<string, { readonly default?: unknown; readonly values?: readonly unknown[] }>
   >;
+  /** The entities of the service's `entities/` folder, each with the file it comes from. */
+  readonly entities: readonly (EntityDescription & { readonly file: string })[];
 }
 
 // Plain JavaScript run by the child; `relkit/schema` resolves from the project's own dependencies.
@@ -38,6 +42,7 @@ export interface ProbedExport {
 const SCRIPT = `import { writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { getJsonSchema } from "relkit/schema";
+import { describeEntity } from "relkit/database/server";
 const schema = (value) => {
   const result = getJsonSchema(value);
   return result.ok ? result.schema : null;
@@ -52,7 +57,12 @@ for (const [name, builder] of Object.entries(app?.env?.shape ?? {})) {
   };
 }
 const out = {};
-for (const [name, file] of JSON.parse(process.argv[2])) {
+for (const [name, file, entityFiles = []] of JSON.parse(process.argv[2])) {
+  const entities = [];
+  for (const [source, built] of entityFiles)
+    for (const value of Object.values(await import(pathToFileURL(built).href)))
+      if (value !== null && typeof value === "object" && value.kind === "entity")
+        entities.push({ file: source, ...describeEntity(value) });
   const exported = (await import(pathToFileURL(file).href)).default;
   const hooks = {};
   for (const [word, hook] of Object.entries(exported.hooks ?? {}))
@@ -67,6 +77,7 @@ for (const [name, file] of JSON.parse(process.argv[2])) {
     props: exported.props === undefined ? null : schema(exported.props),
     hooks,
     env,
+    entities,
   };
 }
 writeFileSync(process.argv[3], JSON.stringify(out));
@@ -86,7 +97,12 @@ const PROBE_TIMEOUT = "60 seconds";
 export const probeExportsEffect = Effect.fn("Library.probe")(function* (options: {
   readonly projectRoot: string;
   readonly staging: string;
-  readonly exports: readonly (readonly [name: string, file: string])[];
+  /** Each service's name, built `export.js` and the source and built file of each entity file. */
+  readonly exports: readonly (readonly [
+    name: string,
+    file: string,
+    entities: readonly (readonly [source: string, built: string])[],
+  ])[];
 }) {
   const files = yield* CliFileSystem;
   const processes = yield* CliProcess;

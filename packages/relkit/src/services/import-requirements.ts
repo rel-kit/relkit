@@ -3,7 +3,9 @@
  * an import's contract requires, the application needs an entry: the one the import names for the
  * kind or for each label, else one entry, else its `default` entry. `relkit check` and startup run
  * the same rule, so an application that skips type-checking cannot start with an unmet requirement.
- * The database kind waits for the database work of this change and is not checked here.
+ * The database kind is checked where an import is bound to a database service
+ * (`bindApplicationDatabases` in `import-database.ts`), which startup, the test harness and
+ * `relkit db migrate` call.
  */
 import { exportContractOf } from "./export-contract.js";
 import { importsAmong } from "./import-env.js";

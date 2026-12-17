@@ -9,12 +9,12 @@
 import { dirname, join } from "node:path";
 import { Effect, Option } from "effect";
 import { camelCaseSegment } from "relkit/contracts";
-import { createDiagnostic } from "relkit/diagnostics";
 import type { ExportContract } from "relkit/services";
 import { cliAdapterError } from "../cli-errors.js";
 import { CliFileSystem } from "../services/filesystem.service.js";
 import type { BuildResult } from "../commands/build.types.js";
 import { exportContract, sortKeys } from "./library-contract.js";
+import { memberFailure, peerFailure } from "./library-failures.js";
 import {
   compileLibraryEffect,
   embedContractEffect,
@@ -22,6 +22,7 @@ import {
   publishLibraryEffect,
   writeEntryEffect,
 } from "./library-emit.js";
+import { entityFilesEffect, entityMembers, exportEntitiesEffect } from "./library-entities.js";
 import { memberModulesOf, type LibraryGraph } from "./library-graph.js";
 import { checkLibraryImportsEffect } from "./library-imports.js";
 import { probeExportsEffect } from "./library-probe.js";
@@ -112,16 +113,21 @@ const writeLibraryEffect = Effect.fn("Library.write")(function* (options: {
   const probed = yield* probeExportsEffect({
     projectRoot,
     staging: libraryStaging(projectRoot),
-    exports: exports.map(({ name, file }) => [
-      name,
-      join(built, file.slice(4).replace(/\.ts$/u, ".js")),
-    ]),
+    exports: yield* Effect.forEach(exports, ({ name, file, folder }) =>
+      Effect.map(
+        entityFilesEffect(projectRoot, built, folder),
+        (entities) =>
+          [name, join(built, file.slice(4).replace(/\.ts$/u, ".js")), entities] as const,
+      ),
+    ),
   });
   const relkitVersion = yield* relkitVersionEffect(projectRoot);
   const contracts: Record<string, ExportContract> = {};
   const skipped: string[] = [];
   for (const { folder, name, file } of exports) {
+    const entities = yield* exportEntitiesEffect(graph, probed[name]!.entities);
     const assembled = exportContract({
+      entities,
       graph,
       service: services.get(folder)!,
       exported: new Set(services.values()),
@@ -139,7 +145,10 @@ const writeLibraryEffect = Effect.fn("Library.write")(function* (options: {
       built,
       exportFile: file,
       contract: JSON.stringify(assembled.contract),
-      members: members.modules,
+      members: [
+        ...members.modules,
+        ...entityMembers(services.get(folder)!, entities, probed[name]!.entities),
+      ],
     });
   }
   yield* writeEntryEffect({
@@ -204,46 +213,3 @@ const relkitVersionEffect = Effect.fn("Library.relkitVersion")(function* (projec
     if (dirname(directory) === directory) return "unknown";
   }
 });
-
-const PEER_MESSAGE =
-  "This package exports a service, but package.json has no relkit under peerDependencies. Move relkit to peerDependencies, and keep it in devDependencies so the package's own relkit dev runs.";
-
-/** The build's failure without `relkit` as a peer dependency. */
-function peerFailure(projectRoot: string): BuildResult {
-  return Object.freeze({
-    ok: false,
-    projectRoot,
-    buildDirectory: join(projectRoot, "dist"),
-    diagnostics: [
-      createDiagnostic({
-        code: "RELKIT_SERVICE_EXPORT_PEER",
-        severity: "error",
-        message: PEER_MESSAGE,
-        file: "package.json",
-        line: 1,
-        column: 1,
-      }),
-    ],
-    artifacts: [],
-  });
-}
-
-/** The build's failure for members an importer could not reach: none has a source file. */
-function memberFailure(projectRoot: string, file: string, names: readonly string[]): BuildResult {
-  return Object.freeze({
-    ok: false,
-    projectRoot,
-    buildDirectory: join(projectRoot, "dist"),
-    diagnostics: [
-      createDiagnostic({
-        code: "RELKIT_SERVICE_EXPORT_MEMBER_UNPLACED",
-        severity: "error",
-        message: `${names.join(", ")} ${names.length === 1 ? "has" : "have"} no source file, so an application that imports this service could not reach ${names.length === 1 ? "it" : "them"}. Define each member in a file of its own under the service.`,
-        file,
-        line: 1,
-        column: 1,
-      }),
-    ],
-    artifacts: [],
-  });
-}

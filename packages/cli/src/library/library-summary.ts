@@ -40,7 +40,12 @@ export function librarySummary(
         ),
       ),
     );
-    lines.push(row("Entities", contract.entities));
+    lines.push(
+      row(
+        "Entities",
+        contract.entities.map((entity) => `${entity.name} (${entity.table})`),
+      ),
+    );
     lines.push(row("Middleware", contract.middleware));
     lines.push(row("Mounts", contract.mounts.map(mount)));
   }

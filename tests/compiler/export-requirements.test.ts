@@ -120,6 +120,19 @@ describe("drivers", () => {
     expect(result.requirements).toEqual([{ kind: "database", labels: ["default"] }]);
   });
 
+  test("an entity's key leaves MongoDB, or only MongoDB", () => {
+    const keyed = (kind: string) => ({
+      ...entity("Payment", ["string"]),
+      fields: [{ name: "id", kind, unique: true, primary: true }],
+    });
+    expect(infer([charge], [database("ledger", [keyed("integer")])]).drivers).toEqual([
+      "sqlite",
+      "postgres",
+      "mysql",
+    ]);
+    expect(infer([charge], [database("ledger", [keyed("objectId")])]).drivers).toEqual(["mongo"]);
+  });
+
   test("a database service that is not listed does not narrow", () => {
     expect(infer([charge], [database("search", [entity("Doc", ["vector"])])]).drivers).toHaveLength(
       4,

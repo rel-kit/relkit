@@ -17,6 +17,7 @@ import {
   importedMembersOf,
   connectionKeyOf,
   importStateOf,
+  importedEntityNodes,
   ImportRuntimeCopyError,
 } from "relkit/services";
 import { Data, Effect } from "effect";
@@ -80,7 +81,11 @@ export const importedExportsEffect = Effect.fn("Discovery.importedExports")(func
       const own = members[0]?.packageName ?? "";
       const list = {
         ...importedListsOf(value, service),
-        import: { ...provenance, packageName: own.slice(0, own.indexOf(".")), ...needsOf(value) },
+        import: {
+          ...provenance,
+          packageName: own.slice(0, own.indexOf(".")),
+          ...needsOf(value, service),
+        },
       };
       const snapshots = yield* Effect.forEach(members, (member) =>
         Effect.gen(function* () {
@@ -148,18 +153,39 @@ const provenanceEffect = Effect.fn("Discovery.importProvenance")(function* (
   return provenance;
 });
 
-/** What the check compares to the application's entries: the contract's needs and the named entries. */
-function needsOf(value: object): Readonly<Record<string, unknown>> {
+/**
+ * What the check compares to the application's entries: the contract's needs, the named entries,
+ * and the graph nodes of the import's entities under its prefix, which the check adds to the
+ * database service it is bound to.
+ */
+function needsOf(value: object, service: string): Readonly<Record<string, unknown>> {
   const state = importStateOf(value);
   if (state === undefined) return {};
-  const requirements = exportContractOf(state.exported)?.requirements ?? [];
+  const contract = exportContractOf(state.exported);
+  const requirements = contract?.requirements ?? [];
   const keys = new Set(requirements.map((requirement) => connectionKeyOf(requirement.kind)));
   const entries = Object.fromEntries(
     Object.entries(state.options).filter(([key]) => keys.has(key)),
   );
+  const entities = contract?.entities ?? [];
   return {
     requirements,
     entries,
+    service,
+    drivers: contract?.drivers ?? [],
+    ...(entities.length === 0
+      ? {}
+      : {
+          entities: importedEntityNodes(
+            entities,
+            service,
+            contract?.package.name ?? "",
+            contract?.package.version ?? "",
+          ),
+        }),
+    ...(typeof state.options["database"] === "string"
+      ? { database: state.options["database"] }
+      : {}),
     variables: state.variables.map(({ name, source }) => ({ name, source })),
   };
 }

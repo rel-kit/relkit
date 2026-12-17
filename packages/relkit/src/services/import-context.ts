@@ -6,6 +6,7 @@
  * functions, `props` holds the importer's props and `env` only the import's variables. Every other
  * field, getters included, is kept.
  */
+import { importedRepositoriesOf } from "../database/imported-entities.js";
 import { renamed } from "./import-names.js";
 import type { ImportNameMap, ImportVariable } from "./import-state.types.js";
 
@@ -26,6 +27,8 @@ export interface PackageView {
   readonly variables: readonly ImportVariable[];
   /** The words of the export's hooks. */
   readonly hooks: readonly string[];
+  /** The import's entities, read when a member reaches the database. */
+  readonly entities?: () => readonly { readonly key: string; readonly accessor: string }[];
 }
 
 /**
@@ -49,6 +52,18 @@ export function packageContext(context: unknown, view: PackageView): unknown {
 
   properties["props"] = { value: view.props, enumerable: true };
   properties["env"] = { get: () => importEnv(source["env"], view), enumerable: true };
+  const entities = view.entities?.() ?? [];
+  if (entities.length > 0) {
+    // Only the import's own entities, under the package's keys, with their writing repositories.
+    properties["database"] = {
+      get: () => ownDatabase(source, "database", entities),
+      enumerable: true,
+    };
+    properties["databases"] = {
+      get: () => ownDatabases(source, entities),
+      enumerable: true,
+    };
+  }
   if (view.hooks.length > 0)
     properties["hooks"] = { get: () => hookClients(source["functions"], view), enumerable: true };
   return Object.freeze(Object.defineProperties({}, properties));
@@ -114,5 +129,54 @@ function refusingUndeclared(clients: Record<string, unknown>): Readonly<Record<s
         throw new TypeError(`Dependency "hooks.${word}" is not declared on this function`);
       return Reflect.get(current, word, receiver);
     },
+  });
+}
+
+/** The database the import's entities were bound to, seen through the package's keys. */
+function ownDatabase(
+  source: Readonly<Record<string, unknown>>,
+  key: string,
+  entities: readonly { readonly key: string; readonly accessor: string }[],
+): unknown {
+  const database = Reflect.get(source, key);
+  return holdsEntities(database, entities) ? databaseView(database, entities) : undefined;
+}
+
+/** `databases.<name>`: only a service that holds the import's entities. */
+function ownDatabases(
+  source: Readonly<Record<string, unknown>>,
+  entities: readonly { readonly key: string; readonly accessor: string }[],
+): Readonly<Record<string, unknown>> {
+  const all = (Reflect.get(source, "databases") ?? {}) as Readonly<Record<string, unknown>>;
+  return Object.freeze(
+    Object.fromEntries(
+      Object.keys(all)
+        .filter((name) => holdsEntities(all[name], entities))
+        .map((name) => [name, databaseView(all[name], entities)]),
+    ),
+  );
+}
+
+/** Whether a database context holds the writing repositories of the import's entities. */
+function holdsEntities(
+  database: unknown,
+  entities: readonly { readonly accessor: string }[],
+): boolean {
+  return Object.hasOwn(importedRepositoriesOf(database), entities[0]!.accessor);
+}
+
+/** A database context reduced to the import's entities, under the package's keys. */
+function databaseView(
+  database: unknown,
+  entities: readonly { readonly key: string; readonly accessor: string }[],
+): object {
+  const writers = importedRepositoriesOf(database);
+  const run = database as {
+    readonly transaction: <Value>(run: (tx: unknown) => Promise<Value> | Value) => Promise<Value>;
+  };
+  return Object.freeze({
+    ...Object.fromEntries(entities.map((entity) => [entity.key, writers[entity.accessor]])),
+    transaction: <Value>(callback: (tx: object) => Promise<Value> | Value) =>
+      run.transaction((tx) => callback(databaseView(tx, entities))),
   });
 }
