@@ -170,6 +170,13 @@ marked **Advisory** have no check.
   is unavailable; ask before cloud spend, destructive actions, or Git operations.
 - **Advisory:** Inspect overlapping dirty changes before editing and report
   unavailable or intentionally skipped checks honestly.
+- **Advisory:** Keep start and build fast. A change to the check, `relkit dev`
+  or `relkit build` path adds no work before the check cache lookup, adds every
+  new input to the cache key (`packages/cli/src/cache/check-identity.ts`), and
+  keeps `start-unchanged` and `build-unchanged` within their one-second budget
+  (`scripts/benchmark-dev-loop.ts`). See the archived
+  [fast-start-and-build](openspec/changes/archive/2026-12-15-fast-start-and-build/proposal.md)
+  change.
 - **Advisory:** Before any change to user-facing text, load the
   [relkit-docs skill](.agents/skills/relkit-docs/SKILL.md) or use the
   `docs-writer` agent; it covers `apps/docs`, READMEs, `WRITING.md`,
