@@ -191,6 +191,15 @@ function wireProviderClients(
       logical.kind === "bucket" ? bindBucketPolicy(provider, logical) : provider,
     );
   }
+  // An event with no binding runs on the in-process provider the registry starts for its profile.
+  const bound = new Set(
+    edges.filter((edge) => edge.kind === "uses-provider-profile").map((edge) => edge.from),
+  );
+  for (const node of nodes) {
+    if (node.kind !== "event" || bound.has(node.id)) continue;
+    const provider = registry.get("event", node.profile)?.value;
+    if (provider !== undefined) fakes.setClient("events", node.id, provider);
+  }
 }
 
 /**
