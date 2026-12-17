@@ -25,6 +25,8 @@ export function serviceMembers(
       name: member.member,
       ...(member.targetBinding === undefined ? {} : { targetBinding: member.targetBinding }),
     }));
+  // An import's members are the package's (Labs): `importService(export, options)` lists none.
+  if (factory === "importService") return [];
   const root = readFactoryObject(source, path, [factory]);
   return ["functions", "events", "tasks", "jobs"].flatMap((category) => {
     const item = root.properties.find((item) => staticPropertyName(item.name) === category);

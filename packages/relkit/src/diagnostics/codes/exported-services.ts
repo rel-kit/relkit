@@ -181,4 +181,32 @@ export const exportedServiceCodes = [
       "The package passed to `importService` loads its own copy of `relkit` instead of the application's. A second copy runs beside the application's and breaks its checks.",
     fix: "Declare `relkit` under `peerDependencies` in the package, so the application installs one copy.",
   },
+  {
+    code: "RELKIT_SERVICE_IMPORT_NOT_INSTALLED",
+    title: "The package to import is not installed",
+    happened:
+      "`relkit add service <name> --from <package>` reads the package's contract from `node_modules`, and the package is not there. Nothing is written. The message gives the install command for the project's package manager.",
+    fix: "Install the package with the command the message gives, then run the import again.",
+  },
+  {
+    code: "RELKIT_SERVICE_IMPORT_CHOICE_REQUIRED",
+    title: "An import needs a choice that was not given",
+    happened:
+      "`relkit add service --from` ran without a terminal and needs a choice no flag gave: which export of a package with several, which entry serves a requirement when several fit, or the value of a required prop. Nothing is written. The message lists what fits and the flag to pass.",
+    fix: "Pass the flag the message names, such as `--export moyasar`, `--cache fast` or `--prop callbackUrl=https://shop.example.com/callback`, or run the command in a terminal to choose.",
+  },
+  {
+    code: "RELKIT_SERVICE_IMPORT_MOUNT_CONFLICT",
+    title: "A suggested mount would overwrite a file",
+    happened:
+      "An import's suggested middleware or route would be written to a file that already exists, so it would replace a mount or a served method and path. Nothing is written. In a terminal the command asks for another prefix instead.",
+    fix: "Pass the flag the message names: `--routes /<prefix>` for another prefix, or `--no-routes` or `--no-middleware` to skip the mount.",
+  },
+  {
+    code: "RELKIT_SERVICE_REMOVE_NOT_IMPORT",
+    title: "relkit remove service removes imported services only",
+    happened:
+      "`relkit remove service <name>` names a service whose `service.ts` does not call `importService`, or a folder that does not exist. Nothing is changed.",
+    fix: "Remove an application's own service by deleting its folder and the references to it by hand.",
+  },
 ] as const satisfies readonly DiagnosticCodeEntry[];

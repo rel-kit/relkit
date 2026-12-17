@@ -15,6 +15,7 @@ import {
 import { CliConfig, CliError, Command, GlobalFlag } from "effect/cli";
 import { ChildProcessSpawner } from "effect/process";
 import { createCliCommand } from "./cli-command.js";
+import { normalizeImportArgv } from "./imports/import-argv.js";
 import { findCliHelp } from "./cli-help-model.js";
 import { observeCli, runCliEffect } from "./cli-runtime.js";
 import type { CliInvocation, CliParseResult } from "./cli-effect-runtime.types.js";
@@ -62,7 +63,7 @@ export const parseEffectCliEffect = Effect.fn("Cli.parse")(
     input: readonly string[],
     version: string,
   ): Generator<Effect.Effect<unknown>, CliParseResult, never> {
-    const argv = normalizeActionAliases(input);
+    const argv = normalizeImportArgv(normalizeActionAliases(input));
     const invocation = yield* Ref.make<CliInvocation | undefined>(undefined);
     const stdout = yield* Ref.make<readonly string[]>([]);
     const stderr = yield* Ref.make<readonly string[]>([]);

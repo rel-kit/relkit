@@ -10,6 +10,7 @@ import { basicCommands } from "./cli-command-basic.js";
 import { addCommand } from "./cli-command-add.js";
 import { dockerCommand } from "./cli-command-docker.js";
 import { cacheCommand } from "./cli-command-cache.js";
+import { serviceCommand } from "./cli-command-service.js";
 import { groupCommands } from "./cli-command-groups.js";
 import { booleanFlag, document, type SelectInvocation } from "./cli-command-shared.js";
 import { JSON_FLAG } from "./cli-root-flags.js";
@@ -46,6 +47,7 @@ export function createCliCommand(select: SelectInvocation) {
         dockerCommand(select),
         client,
         jobs,
+        serviceCommand(select),
       ]),
     ),
     [],

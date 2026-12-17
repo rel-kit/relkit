@@ -1,5 +1,6 @@
 import { argument, command, option, title } from "./cli-help-builders.js";
 import { templateCommands } from "./cli-help-add-templates.js";
+import { exportOption, importOptions } from "./cli-help-add-import.js";
 
 const projectRoot = option("project-root", "string", "Application directory (defaults to cwd)");
 const common = [
@@ -86,11 +87,8 @@ export const addHelp = command("add", "Add a compile-ready artifact", "relkit ad
         ],
         true,
       ),
-      option(
-        "export",
-        "boolean",
-        "Labs: create an exported service and re-export it from src/index.ts; exclusive with --full and --include",
-      ),
+      exportOption,
+      ...importOptions,
     ]),
     named("function", "Create a callable function", [internal]),
     named("task", "Create a task artifact", [
@@ -178,9 +176,17 @@ export const addHelp = command("add", "Add a compile-ready artifact", "relkit ad
         option("map", "key=value", "METHOD=member mapping; repeatable", [], undefined, true),
       ],
     }),
-    named("middleware", "Create pass-through route middleware", [
-      option("path", "string", "Validated middleware route scope"),
-    ]),
+    named(
+      "middleware",
+      "Create pass-through route middleware, or mount a service's middleware by its <service>.<word> name",
+      [
+        option(
+          "path",
+          "string",
+          "Validated middleware route scope; for <service>.<word>, defaults to the suggested path",
+        ),
+      ],
+    ),
     named("transform", "Create a string request transform"),
     command(
       "database",

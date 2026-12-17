@@ -16,4 +16,11 @@ export const middlewareCodes = [
       "Middleware defined without a path, as `defineMiddleware({ handler })`, is outside a service's `middleware/` folder, for example in `src/routes/middleware/`.",
     fix: 'Give it a path, as `defineMiddleware("/orders/*", { handler })`, or move it to `src/services/<service>/middleware/` and list it in that service\'s `middleware`.',
   },
+  {
+    code: "RELKIT_MIDDLEWARE_UNKNOWN",
+    title: "No service owns the middleware to mount",
+    happened:
+      "`relkit add middleware <service>.<word>` names middleware that no service lists in `defineService({ middleware: [...] })` and no import's package exports. Nothing is written. The message lists the middleware that exist.",
+    fix: "Run the command again with a name from the list, such as `relkit add middleware payments.verifySignature`.",
+  },
 ] as const satisfies readonly DiagnosticCodeEntry[];

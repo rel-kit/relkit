@@ -16,6 +16,7 @@ import { inspectorHelp } from "./cli-help-inspector.js";
 import { mcpHelp } from "./cli-help-mcp.js";
 import { dockerHelp } from "./cli-help-docker.js";
 import { cacheHelp } from "./cli-help-cache.js";
+import { serviceHelp } from "./cli-help-service.js";
 
 export type * from "./cli-help-model.types.js";
 
@@ -191,6 +192,7 @@ const root = withExamples(
       }),
       dockerHelp,
       clientHelp,
+      serviceHelp,
     ],
   }),
 );

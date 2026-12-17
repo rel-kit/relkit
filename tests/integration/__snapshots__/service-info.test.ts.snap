@@ -1,0 +1,37 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`for an import, it prints the installed contract and the entry each requirement is bound to 1`] = `
+"payments: @acme/moyasar 1.5.0, installed
+
+moyasar: Takes card payments.
+  Props
+    currency, string, default "SAR": ISO currency code
+    sandbox, boolean, required
+  Hooks
+    findRefund, required: Returns the refund reason for an order.
+    getCustomer, required: Returns the customer to charge for an order.
+    receiptNote, optional: Returns the note printed on a receipt.
+  Requirements
+    cache: default
+  Drivers
+    sqlite, postgres, mysql, mongo
+  Variables
+    MOYASAR_MODE, literal, default "test"
+    MOYASAR_SECRET_KEY, secret-string, required
+  Entities
+    Payment (payments): id, amount
+  Members
+    cache rates
+    function createPayment, public
+    function refund, public
+  Events
+    paid
+  Middleware
+    track
+  Suggested mounts
+    middleware * → track
+    POST /moyasar → createPayment
+
+Bound to
+  cache default → requests"
+`;

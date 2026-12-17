@@ -1,5 +1,6 @@
 /**
- * Selects the lazy domains of the project tools: `mcp`, `migrate`, `rename`, `db` and `auth`.
+ * Selects the lazy domains of the project tools: `mcp`, `migrate`, `rename`, `db`, `auth` and
+ * `service`.
  * Split from `command-dispatch.ts`, which hands every command it does not select to this one.
  */
 import { Effect, Layer } from "effect";
@@ -82,6 +83,20 @@ export function selectToolCommandEffect(invocation: CliInvocation, context: CliC
       );
     case "auth":
     case "remove":
+      // `remove service <name>` removes an import (Labs); `remove auth <plugin>` a Better Auth plugin.
+      if (invocation.command === "remove" && args[0] === "service")
+        return loadCommand(
+          () =>
+            Promise.all([
+              import("./imports/import-command.js"),
+              import("./services/process.service.js"),
+              import("./services/filesystem.service.js"),
+            ]),
+          ([imports, processes, files]) =>
+            imports
+              .runRemoveServiceEffect(args, context)
+              .pipe(Effect.provide(Layer.merge(processes.processLayer, files.fileSystemLayer))),
+        );
       return loadCommand(
         () =>
           Promise.all([
@@ -91,12 +106,25 @@ export function selectToolCommandEffect(invocation: CliInvocation, context: CliC
           ]),
         ([auth, processes, files]) =>
           auth
-            // `remove auth <plugin>`: the only kind `remove` has.
+            // `remove auth <plugin>`.
             .runAuthEffect(
               invocation.command === "remove" ? ["remove", ...args.slice(1)] : args,
               context,
             )
             .pipe(Effect.provide(Layer.merge(processes.processLayer, files.fileSystemLayer))),
+      );
+    case "service":
+      return loadCommand(
+        () =>
+          Promise.all([
+            import("./commands/service.js"),
+            import("./services/http.service.js"),
+            import("./services/filesystem.service.js"),
+          ]),
+        ([service, http, files]) =>
+          service
+            .runServiceEffect(args, context)
+            .pipe(Effect.provide(Layer.merge(http.httpLayer, files.fileSystemLayer))),
       );
     default:
       return Effect.fail(

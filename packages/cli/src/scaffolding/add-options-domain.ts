@@ -12,6 +12,11 @@ import {
   type ParsedAddArguments,
 } from "./add-options-parser.js";
 const DELIVERIES = ["transient", "durable"] as const;
+/** The flags of an import (Labs), which `scaffold-command.ts` sends to `imports/` before this parser. */
+const IMPORT_FLAGS = [
+  ...["from", "all", "update", "adopt-tables", "database", "cache", "storage", "jobs", "events"],
+  ...["email", "model", "prop", "middleware", "routes", "no-middleware", "no-routes", "yes"],
+] as const;
 const EXECUTIONS = ["durable", "retryable"] as const;
 
 export function domainRequest(
@@ -24,6 +29,13 @@ export function domainRequest(
       const include = many(values, "include").map(serviceInclude);
       if (parsed.flags.has("full") && include.length > 0)
         usage("--full and --include are exclusive.");
+      const importing = IMPORT_FLAGS.find(
+        (flag) => parsed.flags.has(flag) || parsed.values.has(flag),
+      );
+      if (importing !== undefined)
+        usage(
+          `--${importing} imports a package's export: run relkit add service <name> --from <package>.`,
+        );
       const exported = parsed.flags.has("export");
       if (exported && (parsed.flags.has("full") || include.length > 0))
         usage("--export cannot be combined with --full or --include.");
