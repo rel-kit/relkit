@@ -65,7 +65,10 @@ export function instantiateMember(member: ExportMember, plan: InstancePlan): obj
       `${member.name} cannot be imported: its ${member.kind} was not made by a RelKit define function.`,
     );
   const options = Object.fromEntries(
-    Object.entries(kept.options).map(([key, value]) => [key, instanceOption(key, value, plan)]),
+    Object.entries(kept.options).map(([key, value]) => [
+      key,
+      instanceOption(key, value, plan, contextArgumentOf(member.kind)),
+    ]),
   );
   const name = String(renamed(member.name, plan.map, plan.names));
 
@@ -126,10 +129,15 @@ function entryOf(given: unknown, connection: unknown): string | undefined {
   return typeof entry === "string" ? entry : undefined;
 }
 
-/** One option of an instance: names rewritten, a context function wrapped. */
-function instanceOption(key: string, value: unknown, plan: InstancePlan): unknown {
+/** Where a handler of the kind reads its context: middleware is `(context, next, relkit)`. */
+function contextArgumentOf(kind: string): number {
+  return kind === "middleware" ? 2 : 1;
+}
+
+/** One option of an instance: names rewritten, a context function wrapped at argument `at`. */
+function instanceOption(key: string, value: unknown, plan: InstancePlan, at: number): unknown {
   if (NAMED_KEYS.has(key)) return renamed(value, plan.map, plan.names);
-  if (CONTEXT_KEYS.has(key) && typeof value === "function") return withView(value, plan.wrap);
+  if (CONTEXT_KEYS.has(key) && typeof value === "function") return withView(value, plan.wrap, at);
   // A channel's presence and a channel's or agent's client guard read a context too.
   if (key === "presence" && isRecord(value) && typeof value["resolve"] === "function")
     return { ...value, resolve: withView(value["resolve"], plan.wrap) };
@@ -138,16 +146,17 @@ function instanceOption(key: string, value: unknown, plan: InstancePlan): unknow
   return value;
 }
 
-/** A function whose second argument, the context, is wrapped. */
+/** A function whose argument at `at`, the context, is wrapped; the second by default. */
 function withView(
   fn: unknown,
   wrap: (context: unknown) => unknown,
+  at = 1,
 ): (...args: unknown[]) => unknown {
   const call = fn as (...values: unknown[]) => unknown;
   return function imported(this: unknown, ...args: unknown[]) {
     return call.apply(
       this,
-      args.map((value, index) => (index === 1 ? wrap(value) : value)),
+      args.map((value, index) => (index === at ? wrap(value) : value)),
     );
   };
 }

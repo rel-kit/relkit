@@ -18,10 +18,11 @@ import type {
   TypedMiddlewareOptions,
 } from "./define-middleware.types.js";
 import {
-  defineOwnedMiddlewareEffect,
+  defineOwnedMiddlewareEffect as ownedMiddlewareEffect,
   isSchema,
   mountMiddlewareEffect,
 } from "./define-owned-middleware.js";
+import { keepingDefinitions } from "../invocation/kept-definition.js";
 import { middlewarePath } from "./middleware-path.js";
 import type {
   MountedMiddlewareDescriptor,
@@ -53,10 +54,23 @@ export type {
   OwnedMiddlewareName,
   ProvidedByMiddlewareName,
 } from "./owned-middleware.types.js";
-export { defineOwnedMiddlewareEffect, mountMiddlewareEffect } from "./define-owned-middleware.js";
+export { mountMiddlewareEffect } from "./define-owned-middleware.js";
 export { isMiddlewarePath, isMiddlewarePathEffect } from "./middleware-path.js";
 export { isMiddlewareDescriptor, isMiddlewareDescriptorEffect } from "./middleware-path.js";
 export type { DeclaredClientList, DeclaredClients } from "./declared-clients.types.js";
+
+/**
+ * Defines middleware a service owns through a typed Effect, keeping how it was defined so an import
+ * can define it again under the importer's names (design D8).
+ * @param definition - The handler, with optional `provides` and `dependencies`.
+ * @returns A lazy Effect of the frozen descriptor; RouteOperationError for invalid input.
+ * @experimental
+ * @example Effect.runSync(defineOwnedMiddlewareEffect({ handler }));
+ */
+export const defineOwnedMiddlewareEffect = keepingDefinitions(
+  ownedMiddlewareEffect,
+  () => defineMiddleware as (options: never) => object,
+);
 
 /** Defines path-scoped middleware through a typed Effect.
  * @param path - Absolute pattern or wildcard.

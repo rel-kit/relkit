@@ -54,7 +54,12 @@ export const defineOwnedMiddlewareEffect = Effect.fn("routes.middleware.define-o
             ? undefined
             : declaredClientList(definition.dependencies),
         );
-        const id = yield* routeIdentity("middleware.define");
+        // An import defines its instance again with the importer's name as `id` (design D8).
+        const named = (definition as { readonly id?: unknown }).id;
+        const id =
+          typeof named === "string" && isDescriptorName(named)
+            ? named
+            : yield* routeIdentity("middleware.define");
         return yield* routeAttempt("middleware.define", () =>
           deepFreeze({
             ...createDescriptorBase("middleware", id),

@@ -6,6 +6,7 @@
  * `ownedMiddlewareId` to record which owned middleware a mount runs.
  */
 import { nameOfStoredId, serviceSource } from "relkit/contracts";
+import { isImportedMember } from "./imported-members.js";
 import { add } from "./normalize-pass-utils.js";
 import {
   NORMALIZE_CODES,
@@ -44,7 +45,8 @@ function inServiceMiddlewareFolder(file: string): boolean {
 }
 
 /**
- * Reports middleware without a path outside a service's `middleware/` folder.
+ * Reports middleware without a path outside a service's `middleware/` folder; an import's own
+ * middleware is exempt, since its file is the package's.
  * @param work - Normalization state receiving the diagnostic.
  * @param descriptor - A middleware descriptor of the form a service owns.
  */
@@ -53,6 +55,8 @@ export function checkOwnedMiddlewareSource(
   descriptor: NormalizedDescriptor,
 ): void {
   if (inServiceMiddlewareFolder(descriptor.source.file)) return;
+  // Its file is the package's `service.ts`, not a `middleware/` folder.
+  if (isImportedMember(descriptor.kind, descriptor.reference)) return;
   add(
     work,
     descriptor,

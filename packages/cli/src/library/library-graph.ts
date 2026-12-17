@@ -83,8 +83,8 @@ export function membersOf(
 }
 
 /**
- * The member modules a built export attaches (design D8): each member of the service with its name,
- * kind and source file, so an importing application reaches the member from the export.
+ * The member modules a built export attaches (design D8): each member of the service, owned
+ * middleware included, with its name, kind and source file, so an importing application reaches the member from the export.
  * @param graph - The checked graph.
  * @param service - Stored ID of the service.
  * @returns Each member with its file, sorted by kind and name, and the names of members without one,
@@ -103,7 +103,9 @@ export function memberModulesOf(
 } {
   const members = graph.nodes.filter(
     (node) =>
-      (MEMBER_KINDS as readonly string[]).includes(node.kind) && serviceOf(node) === service,
+      ((MEMBER_KINDS as readonly string[]).includes(node.kind) ||
+        (node.kind === "middleware" && node["path"] === "")) &&
+      serviceOf(node) === service,
   );
   const fileOf = (node: LibraryGraph["nodes"][number]) =>
     (node["source"] as { readonly file?: unknown } | undefined)?.file;

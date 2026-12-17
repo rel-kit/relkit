@@ -34,7 +34,7 @@ const executableManifest = {
 const application = runtimeManifest.application;
 if (application === undefined) throw new Error("Runtime application metadata is unavailable.");
 // The variables of imports join the application's declaration; a shared one stops startup.
-const environmentResolution = resolveRuntimeEnvironment(withImportedEnv(application.env, Object.values(executableManifest.targets)), environment, sourceValues);
+const environmentResolution = resolveRuntimeEnvironment(withImportedEnv(application.env, [...Object.values(executableManifest.targets), ...Object.values(executableManifest.middleware)]), environment, sourceValues);
 const values = environmentResolution.values;
 // An import whose requirements the application's entries do not meet stops startup (design D10).
 const importIssues = boundImportIssues(Object.values(executableManifest.targets), (capability) => applicationEntriesOf(application, capability));

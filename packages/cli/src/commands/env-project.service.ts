@@ -8,6 +8,7 @@ import { observeCli } from "../cli-runtime.js";
 import { CliFileSystem, fileSystemLayer } from "../services/filesystem.service.js";
 import { CliModules, moduleLayer } from "../services/modules.service.js";
 import { EnvCommandError, exampleValue } from "./env-format.js";
+import { withImportVariablesEffect } from "./env-imports.js";
 import { environmentDefinitionMarker } from "./env.schemas.js";
 import type { EnvironmentProjectOperations } from "./env-project.types.js";
 
@@ -72,7 +73,12 @@ export const environmentProjectLive = Layer.effect(
             );
           // Opaque defineEnv objects contain native callbacks/non-enumerable references.
           // Preserve the legacy marker-only load contract; projectEnvEffect performs the owner's full builder validation before command use.
-          return definition as unknown as EnvDefinition<EnvShape>;
+          return yield* withImportVariablesEffect(
+            definition as unknown as EnvDefinition<EnvShape>,
+            root,
+            files,
+            modules,
+          );
         },
         (effect) => observeCli("env.load", effect),
       ),

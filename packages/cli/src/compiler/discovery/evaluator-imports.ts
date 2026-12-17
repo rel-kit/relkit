@@ -10,7 +10,6 @@
 import { existsSync, realpathSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { camelCaseSegment } from "relkit/contracts";
 import {
   exportContractOf,
   exportLocationOf,
@@ -18,7 +17,6 @@ import {
   importedMembersOf,
   connectionKeyOf,
   importStateOf,
-  isImportedService,
   ImportRuntimeCopyError,
 } from "relkit/services";
 import { Data, Effect } from "effect";
@@ -33,6 +31,7 @@ import type {
   EvaluatorRequest,
 } from "./evaluator-protocol.types.js";
 import { snapshotDescriptorEffect } from "./evaluator-snapshot.js";
+import { serviceImportsOf } from "./service-imports.js";
 import type { SnapshotDescriptorLike } from "./evaluator-snapshot.types.js";
 
 /**
@@ -65,17 +64,10 @@ export const importedExportsEffect = Effect.fn("Discovery.importedExports")(func
   candidate: EvaluatorCandidate,
   request: EvaluatorRequest,
 ) {
-  const segments = candidate.file.replaceAll("\\", "/").split("/");
-  const service = camelCaseSegment(segments.at(-2) ?? "");
-  const containers = Object.keys(module)
-    .sort()
-    .filter((container) => isImportedService(module[container]));
-  if (containers.length > 1)
-    return yield* new ImportedMembersError({
-      cause: new TypeError(
-        `${candidate.file} exports ${containers.length} imports (${containers.join(", ")}). Give each import a service folder of its own.`,
-      ),
-    });
+  const { service, containers } = yield* Effect.try({
+    try: () => serviceImportsOf(module, candidate.file),
+    catch: (cause) => new ImportedMembersError({ cause }),
+  });
 
   const imported = yield* Effect.forEach(containers, (container) =>
     Effect.gen(function* () {
