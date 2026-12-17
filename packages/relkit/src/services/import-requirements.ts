@@ -116,8 +116,7 @@ export function importRequirementIssues(
           },
         ];
       return requirement.labels.flatMap((label): readonly ImportRequirementIssue[] => {
-        const named = typeof given === "string" ? given : labelEntry(given, label);
-        if (named !== undefined || entries.length === 1 || entries.includes("default")) return [];
+        if (boundEntry(given, label, entries) !== undefined) return [];
         return [
           {
             code: "RELKIT_CONNECTION_REQUIRED",
@@ -128,6 +127,38 @@ export function importRequirementIssues(
       });
     }),
   );
+}
+
+/**
+ * The entry each requirement of an import is bound to, by the rule `importRequirementIssues`
+ * checks. The database kind is bound to a service by `chooseImportDatabase` and is left out here.
+ * @param entry - The import.
+ * @param entriesOf - The entry names the application declares for a capability.
+ * @returns One binding per kind and label that an entry serves.
+ * @experimental
+ */
+export function importRequirementBindings(
+  entry: ImportRequirementInput,
+  entriesOf: (capability: string) => readonly string[],
+): readonly { readonly kind: string; readonly label: string; readonly entry: string }[] {
+  return entry.requirements.flatMap((requirement) => {
+    const kind = KINDS[requirement.kind];
+    if (kind === undefined) return [];
+    const entries = [...new Set(kind.serves.flatMap((capability) => entriesOf(capability)))];
+    const labels = requirement.labels.length === 0 ? ["default"] : requirement.labels;
+    return labels.flatMap((label) => {
+      const bound = boundEntry(entry.options[kind.key], label, entries);
+      return bound === undefined ? [] : [{ kind: requirement.kind, label, entry: bound }];
+    });
+  });
+}
+
+/** The entry a label runs on: the one the import names, else the single entry, else `default`. */
+function boundEntry(given: unknown, label: string, entries: readonly string[]): string | undefined {
+  const named = typeof given === "string" ? given : labelEntry(given, label);
+  if (named !== undefined) return named;
+  if (entries.length === 1) return entries[0];
+  return entries.includes("default") ? "default" : undefined;
 }
 
 /** The entry an option names for a label, when it maps labels. */

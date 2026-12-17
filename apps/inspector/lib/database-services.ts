@@ -4,6 +4,7 @@
  * The graph holds no connection value, so none is shown.
  */
 import type { InspectorObject } from "./api-types";
+import { entityOwner } from "./imported-service";
 
 /** One field of an entity. */
 export interface DatabaseField {
@@ -20,6 +21,8 @@ export interface DatabaseEntity {
   readonly table: string;
   readonly fields: readonly DatabaseField[];
   readonly methods: readonly string[];
+  /** The import that owns it; the application only reads such an entity. */
+  readonly owner?: { readonly service: string; readonly package: string };
 }
 
 /** One database service. */
@@ -66,8 +69,15 @@ export function databaseServices(
             unique: field.unique === true,
           })),
           methods: Array.isArray(entity.methods) ? entity.methods.map((item) => text(item)) : [],
+          ...ownerOf(entity),
         })),
       },
     ];
   });
+}
+
+/** The import that owns an entity, as an optional field. */
+function ownerOf(entity: Readonly<Record<string, unknown>>) {
+  const owner = entityOwner(entity);
+  return owner === undefined ? {} : { owner };
 }

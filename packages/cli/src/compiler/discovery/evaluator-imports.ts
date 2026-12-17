@@ -192,7 +192,35 @@ function needsOf(value: object, service: string): Readonly<Record<string, unknow
       ? { database: state.options["database"] }
       : {}),
     variables: state.variables.map(({ name, source }) => ({ name, source })),
+    hooks: hooksOf(state.exported.hooks, contract?.hooks, state.options["hooks"]),
+    props: jsonOf(state.props),
   };
+}
+
+/** Each hook of the export, whether it is required and whether the application implements it. */
+function hooksOf(
+  declared: Readonly<Record<string, unknown>>,
+  contract: Readonly<Record<string, { readonly required: boolean }>> | undefined,
+  given: unknown,
+): readonly { readonly word: string; readonly required: boolean; readonly implemented: boolean }[] {
+  const implemented = given !== null && typeof given === "object" ? Object.keys(given) : [];
+  return Object.keys(contract ?? declared)
+    .sort()
+    .map((word) => ({
+      word,
+      required:
+        contract?.[word]?.required ?? Reflect.get(Object(declared[word]), "default") === undefined,
+      implemented: implemented.includes(word),
+    }));
+}
+
+/** The props as plain JSON, as the graph stores them; empty when they do not serialize. */
+function jsonOf(props: Readonly<Record<string, unknown>>): Readonly<Record<string, unknown>> {
+  try {
+    return JSON.parse(JSON.stringify(props)) as Readonly<Record<string, unknown>>;
+  } catch {
+    return {};
+  }
 }
 
 /** The real path of the `relkit/package.json` a directory resolves, looking up through parents. */

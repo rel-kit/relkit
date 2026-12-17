@@ -144,6 +144,11 @@ export function TableDetails({ hierarchy, node, onSelect }: DetailProps) {
               ))}
             </tbody>
           </table>
+          {table.owner && (
+            <Facts
+              items={[["Read-only", `from ${table.owner.service} (${table.owner.package})`]]}
+            />
+          )}
           {table.selectors.length > 0 && (
             <Facts
               items={[

@@ -36,24 +36,7 @@ export function withImportedEntityNodes(extracted: readonly ExtractedDescriptor[
     return record === undefined ? [] : [{ entry, record }];
   });
   if (imports.length === 0) return { extracted, diagnostics: [] };
-  // The application's snapshot keeps its entries under `metadata`.
-  const application = extracted.find((entry) => entry.descriptor.kind === "app")?.descriptor
-    .metadata;
-  const entries = entryNames(application, "database");
-  const databases = extracted.filter((entry) => isDatabaseService(entry));
-  const candidates = databases.map((entry) => {
-    const capability = capabilityOf(entry);
-    const connection = capability?.["connection"];
-    const opens =
-      typeof connection === "string" ? connection : entries.length === 1 ? entries[0] : "default";
-    return {
-      descriptor: entry,
-      name: folderOf(entry),
-      entry: opens,
-      driver: driverOfEntry(application, opens),
-      isDefault: capability?.["default"] === true || databases.length === 1,
-    };
-  });
+  const candidates = importDatabaseCandidates(extracted);
   const added = new Map<ExtractedDescriptor, Node[]>();
   const diagnostics: Diagnostic[] = [];
   for (const { entry, record } of imports) {
@@ -90,6 +73,34 @@ export function withImportedEntityNodes(extracted: readonly ExtractedDescriptor[
     }),
     diagnostics,
   };
+}
+
+/**
+ * The application's database services as `chooseImportDatabase` reads them: each with its entry,
+ * that entry's driver and whether it is the default.
+ * @param extracted - Extracted descriptors.
+ * @returns One candidate per database service, with its descriptor.
+ * @experimental
+ */
+export function importDatabaseCandidates(extracted: readonly ExtractedDescriptor[]) {
+  // The application's snapshot keeps its entries under `metadata`.
+  const application = extracted.find((entry) => entry.descriptor.kind === "app")?.descriptor
+    .metadata;
+  const entries = entryNames(application, "database");
+  const databases = extracted.filter((entry) => isDatabaseService(entry));
+  return databases.map((entry) => {
+    const capability = capabilityOf(entry);
+    const connection = capability?.["connection"];
+    const opens =
+      typeof connection === "string" ? connection : entries.length === 1 ? entries[0] : "default";
+    return {
+      descriptor: entry,
+      name: folderOf(entry),
+      entry: opens,
+      driver: driverOfEntry(application, opens),
+      isDefault: capability?.["default"] === true || databases.length === 1,
+    };
+  });
 }
 
 /** The entity nodes an import's service snapshot records; undefined for any other descriptor. */

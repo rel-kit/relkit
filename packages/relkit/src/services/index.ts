@@ -49,6 +49,7 @@ export {
   applicationEntriesOf,
   boundImportIssues,
   connectionKeyOf,
+  importRequirementBindings,
   importRequirementIssues,
 } from "./import-requirements.js";
 export type { ImportRequirementInput, ImportRequirementIssue } from "./import-requirements.js";

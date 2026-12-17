@@ -48,6 +48,9 @@ const metaKeys = new Set([
   "delivery",
   "schedule",
   "generated",
+  "imported",
+  "path",
+  "target",
 ]);
 
 /** Keeps the declaration fields the explorer describes a node with. */

@@ -7,6 +7,7 @@ import { isImportedMember } from "../compiler/imported-members.js";
 import { withImportedEntityNodes } from "../compiler/import-database-nodes.js";
 import { importMigrationDiagnostics } from "../compiler/import-migration-check.js";
 import { importRequirementDiagnostics } from "../compiler/import-requirements-check.js";
+import { withImportedServiceFacts } from "../compiler/import-service-facts.js";
 import {
   checkConventions,
   extractDescriptors,
@@ -65,7 +66,7 @@ const normalizeCheckEvaluation = Effect.fn("Project.checkNormalization")(functio
       extractDescriptors(evaluator, { projectRoot, sources: discoverySources }),
     ),
   );
-  const extracted = bound.extracted;
+  const extracted = withImportedServiceFacts(bound.extracted);
   const declaredPackages = new Set(declaredIntegrations.map((entry) => entry.packageName));
   const missingAdapters = agentAdapterPackages(extracted.map((entry) => entry.descriptor)).filter(
     (name) => !declaredPackages.has(name),
