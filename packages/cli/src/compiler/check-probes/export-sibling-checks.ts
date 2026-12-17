@@ -16,7 +16,8 @@ import {
 } from "./export-scope.js";
 
 /**
- * Reads of a sibling's entity: `context.database.<key>` or `context.databases.<name>.<key>`.
+ * Reads of a sibling's entity: `context.database.<key>` or `context.databases.<name>.<key>`, by
+ * property, element access or destructuring.
  * @param service - One exported service.
  * @param scope - The project's exported services.
  * @returns One error per read, naming the sibling's public functions.
@@ -29,20 +30,18 @@ export function siblingEntityFindings(
   const found: Diagnostic[] = [];
   for (const { source } of service.files) {
     const visit = (node: ts.Node): void => {
-      const owner =
-        ts.isPropertyAccessExpression(node) && readsEntity(node)
-          ? owners.get(node.name.text)
-          : undefined;
-      if (owner !== undefined && owner !== service.name && scope.services.has(owner)) {
+      for (const [key, at] of entityReads(node)) {
+        const owner = owners.get(key);
+        if (owner === undefined || owner === service.name || !scope.services.has(owner)) continue;
         const functions = publicFunctions(scope.services.get(owner)!);
         found.push(
           exportFinding(
             source,
-            node,
+            at,
             {
               code: EXPORT_CODES.siblingEntity,
               severity: "error",
-              message: `${service.name} reads ${(node as ts.PropertyAccessExpression).name.text}, an entity of its sibling ${owner}. An import sees only its own entities.`,
+              message: `${service.name} reads ${key}, an entity of its sibling ${owner}. An import sees only its own entities.`,
               suggestion:
                 functions.length === 0
                   ? `Add a public function to ${owner} that returns what ${service.name} needs, and call it.`
@@ -60,20 +59,77 @@ export function siblingEntityFindings(
 }
 
 /**
- * Whether an access reads an entity, as `<x>.database.<key>` or `<x>.databases.<name>.<key>`.
- * Element access and destructuring are not seen.
- * @param node - A property access.
- * @returns True for an entity read.
+ * The entity keys a node reads: `<x>.database.<key>`, `<x>.databases.<name>.<key>`, either with an
+ * element access (`database["<key>"]`), and the names a destructuring pattern takes from them
+ * (`const { <key> } = context.database`, `const { database: { <key> } } = context`).
+ * @param node - A node of a source file.
+ * @returns Each key with the node to report it at.
  */
-function readsEntity(node: ts.PropertyAccessExpression): boolean {
-  const target = node.expression;
+function entityReads(node: ts.Node): readonly (readonly [string, ts.Node])[] {
+  if (ts.isPropertyAccessExpression(node) && isDatabase(node.expression))
+    return [[node.name.text, node]];
+  if (
+    ts.isElementAccessExpression(node) &&
+    isDatabase(node.expression) &&
+    ts.isStringLiteralLike(node.argumentExpression)
+  )
+    return [[node.argumentExpression.text, node]];
+  if (!ts.isObjectBindingPattern(node)) return [];
+  const parent = node.parent;
+  if (
+    ts.isVariableDeclaration(parent) &&
+    parent.initializer !== undefined &&
+    isDatabase(parent.initializer)
+  )
+    return boundKeys(node);
+  if (!ts.isBindingElement(parent)) return [];
+  const name = propertyNameOf(parent);
+  if (name === "database") return boundKeys(node);
+  const grand = parent.parent.parent;
+  return ts.isBindingElement(grand) && propertyNameOf(grand) === "databases"
+    ? boundKeys(node)
+    : [];
+}
+
+/**
+ * Whether an expression is a database client: `<x>.database`, `database`, or `<x>.databases.<name>`
+ * (a property or an element access).
+ * @param target - An expression.
+ * @returns True for a database client.
+ */
+function isDatabase(target: ts.Expression): boolean {
+  if (ts.isIdentifier(target)) return target.text === "database";
   if (ts.isPropertyAccessExpression(target) && target.name.text === "database") return true;
-  if (ts.isIdentifier(target) && target.text === "database") return true;
+  const inner =
+    ts.isPropertyAccessExpression(target) || ts.isElementAccessExpression(target)
+      ? target.expression
+      : undefined;
   return (
-    ts.isPropertyAccessExpression(target) &&
-    ts.isPropertyAccessExpression(target.expression) &&
-    target.expression.name.text === "databases"
+    inner !== undefined && ts.isPropertyAccessExpression(inner) && inner.name.text === "databases"
   );
+}
+
+/**
+ * The keys an object binding pattern takes, each reported at its element.
+ * @param pattern - The pattern.
+ * @returns Each key with its element.
+ */
+function boundKeys(pattern: ts.ObjectBindingPattern): readonly (readonly [string, ts.Node])[] {
+  return pattern.elements.flatMap((element) => {
+    const key = propertyNameOf(element);
+    return key === undefined ? [] : [[key, element] as const];
+  });
+}
+
+/**
+ * The property a binding element takes: its `propertyName`, else its own identifier.
+ * @param element - A binding element.
+ * @returns The property's name; undefined for a computed one.
+ */
+function propertyNameOf(element: ts.BindingElement): string | undefined {
+  const property = element.propertyName ?? element.name;
+  if (ts.isIdentifier(property) || ts.isStringLiteralLike(property)) return property.text;
+  return undefined;
 }
 
 const ownersByScope = new WeakMap<ExportScope, ReadonlyMap<string, string>>();
@@ -107,13 +163,16 @@ function entityOwners(scope: ExportScope): ReadonlyMap<string, string> {
 }
 
 /**
- * The `entities` of a `defineDatabase({ entities: { key: Entity } })` call.
+ * The `entities` of a `defineDatabase({ entities: { key: Entity } })` call, the function named
+ * directly or through a namespace (`db.defineDatabase`).
  * @param node - A node of a source file.
  * @returns Each key with the entity's identifier; none for any other node.
  */
 function registeredEntities(node: ts.Node): readonly (readonly [string, string])[] {
-  if (!ts.isCallExpression(node) || !ts.isIdentifier(node.expression)) return [];
-  if (node.expression.text !== "defineDatabase") return [];
+  if (!ts.isCallExpression(node)) return [];
+  const callee = node.expression;
+  const name = ts.isPropertyAccessExpression(callee) ? callee.name : callee;
+  if (!ts.isIdentifier(name) || name.text !== "defineDatabase") return [];
   const options = node.arguments[0];
   if (options === undefined || !ts.isObjectLiteralExpression(options)) return [];
   const entities = options.properties.find(
