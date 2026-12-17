@@ -2,7 +2,8 @@
  * The library build of a package with an exported service (design D20, Labs): after the check it
  * requires `relkit` as a peer dependency, compiles `src` without the development host into the
  * staging folder, checks the built imports, assembles each export's contract, embeds it in the built
- * `export.ts`, writes it to `.relkit/generated/contract.json`, replaces `dist/` last, and returns the
+ * `export.ts`, writes it to `.relkit/generated/contract.json` and `dist/contract.json` (which `relkit service
+ * diff` and `info` read from an installed or published package), replaces `dist/` last, and returns the
  * summary `relkit build` prints. The staging folder is removed whether the build passes or fails, and
  * `dist/` is left as it was until every step has passed.
  */
@@ -158,6 +159,7 @@ const writeLibraryEffect = Effect.fn("Library.write")(function* (options: {
   });
   const text = `${JSON.stringify(sortKeys(contracts), null, 2)}\n`;
   yield* files.writeText(join(projectRoot, ".relkit", "generated", "contract.json"), text);
+  yield* files.writeText(join(built, "contract.json"), text);
   yield* publishLibraryEffect({ projectRoot, built });
 
   return Object.freeze({

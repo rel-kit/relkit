@@ -98,6 +98,7 @@ test("a package builds a library with its contract, twice to the same bytes", as
   );
   const dist = await tree(join(root, "dist"));
   expect(Object.keys(dist).sort()).toEqual(EXPECTED_FILES);
+  expect(dist["contract.json"]).toBe(contract);
   expect(dist["services/moyasar/export.js"]).toContain(
     JSON.stringify(JSON.parse(contract).moyasar),
   );
@@ -148,6 +149,7 @@ const RELKIT_VERSION = (
 ).version;
 
 const EXPECTED_FILES = [
+  "contract.json",
   "index.d.ts",
   "index.js",
   ...[
