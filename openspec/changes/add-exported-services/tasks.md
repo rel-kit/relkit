@@ -121,19 +121,19 @@
 
 ## 7. CLI, testing and Inspector
 
-- [ ] 7.1 Add `relkit add service <name> --from <package>` with `--export <service>`, the headless flags of design D23 and the scaffold transaction: write `service.ts`, bind or ask for each requirement, ask for required props, write typed hook stubs, update `.env.example`, offer each suggested mount and write the accepted files (`--middleware`, `--routes`, `--no-middleware`, `--no-routes`, `--yes`), run the migration creation, print the result lines. Verify `bun run test:generator` with the scenarios of the two `cli-scaffolding` import requirements, and that the written file type-checks.
-- [ ] 7.2 Add `--all` and the offer to import a missing sibling. Verify with a two-export package fixture.
-- [ ] 7.3 Add `--update`: stubs for new required props and hooks, bindings checked again, new suggested mounts offered, developer lines kept. Verify with a fixture upgraded from one contract to the next and a run that changes nothing.
-- [ ] 7.4 Add `relkit add middleware <service>.<word>` with `--path` (`cli-help-add.ts`, `cli-command-add.ts`). Verify `bun run test:generator` with both scenarios of its `cli-scaffolding` requirement.
-- [ ] 7.5 Add `relkit remove service <name>`, removing the mount files that name only that service, and `--drop-tables` beside the existing `remove auth` (`cli-command-auth.ts`, `command-dispatch-tools.ts`). Verify with tests for an import, an ordinary service and the drop migration, which is written and not applied.
-- [ ] 7.6 Add `relkit service diff <name> --to <version>` (design D28): read the version's contract from the configured registry without installing, group what to act on (using the application's graph for names its code uses) apart from other removals and additions, exit 0, write nothing. Verify with CLI tests of the three scenarios of its `cli-scaffolding` requirement against a local registry fixture, in an application and in a package.
-- [ ] 7.7 Add `relkit service info <package>[@<version>]` and its form with an import's folder (design D29). Verify with CLI tests of both scenarios and an output snapshot.
-- [ ] 7.8 Add the provenance warning to `add service --from` and `--update` (design D30), never blocking. Verify with tests for a version with provenance, one without, and an unreachable registry.
-- [ ] 7.9 Add `props` to `invokeFunction` and `props` and `hooks` to `createTestApplication` in `packages/testing`, with hook replacements through `clients`. Verify with tests in `packages/testing` for a package fixture and an application fixture.
-- [ ] 7.10 Send the import's package, version, export, bindings, variables' names, hooks and props on the service node (`graph/service-nodes.types.ts`) and show them in the Inspector's service page (`apps/inspector/app/domains`), with the "Imported" badge, read-only imported entities, and each service's own middleware with its mount paths or "not mounted". Verify `bun run test:inspector` with the scenarios of the `development-inspector` delta.
-- [ ] 7.11 Document the commands in both guides, the testing options on the testing page and the Inspector view, with the `docs-writer` agent; regenerate the CLI reference. Verify `bun apps/docs/scripts/generate.ts --cli-only --check` and `bun run test:docs`.
-- [ ] 7.12 Add changesets for `@relkit/cli`, `@relkit/testing` and `@relkit/inspector`. Verify the changelog check of `bun run check`.
-- [ ] 7.13 The `effect-reviewer` agent passed the diff of this phase; its findings are fixed and it has read the new diff.
+- [x] 7.1 Add `relkit add service <name> --from <package>` with `--export <service>`, the headless flags of design D23 and the scaffold transaction: write `service.ts`, bind or ask for each requirement, ask for required props, write typed hook stubs, update `.env.example`, offer each suggested mount and write the accepted files (`--middleware`, `--routes`, `--no-middleware`, `--no-routes`, `--yes`), run the migration creation, print the result lines. Verify `bun run test:generator` with the scenarios of the two `cli-scaffolding` import requirements, and that the written file type-checks.
+- [x] 7.2 Add `--all` and the offer to import a missing sibling. Verify with a two-export package fixture.
+- [x] 7.3 Add `--update`: stubs for new required props and hooks, bindings checked again, new suggested mounts offered, developer lines kept. Verify with a fixture upgraded from one contract to the next and a run that changes nothing.
+- [x] 7.4 Add `relkit add middleware <service>.<word>` with `--path` (`cli-help-add.ts`, `cli-command-add.ts`). Verify `bun run test:generator` with both scenarios of its `cli-scaffolding` requirement.
+- [x] 7.5 Add `relkit remove service <name>`, removing the mount files that name only that service, and `--drop-tables` beside the existing `remove auth` (`cli-command-auth.ts`, `command-dispatch-tools.ts`). Verify with tests for an import, an ordinary service and the drop migration, which is written and not applied.
+- [x] 7.6 Add `relkit service diff <name> --to <version>` (design D28): read the version's contract from the configured registry without installing, group what to act on (using the application's graph for names its code uses) apart from other removals and additions, exit 0, write nothing. Verify with CLI tests of the three scenarios of its `cli-scaffolding` requirement against a local registry fixture, in an application and in a package.
+- [x] 7.7 Add `relkit service info <package>[@<version>]` and its form with an import's folder (design D29). Verify with CLI tests of both scenarios and an output snapshot.
+- [x] 7.8 Add the provenance warning to `add service --from` and `--update` (design D30), never blocking. Verify with tests for a version with provenance, one without, and an unreachable registry.
+- [x] 7.9 Add `props` to `invokeFunction` and `props` and `hooks` to `createTestApplication` in `packages/testing`, with hook replacements through `clients`. Verify with tests in `packages/testing` for a package fixture and an application fixture.
+- [x] 7.10 Send the import's package, version, export, bindings, variables' names, hooks and props on the service node (`graph/service-nodes.types.ts`) and show them in the Inspector's service page (`apps/inspector/app/domains`), with the "Imported" badge, read-only imported entities, and each service's own middleware with its mount paths or "not mounted". Verify `bun run test:inspector` with the scenarios of the `development-inspector` delta.
+- [x] 7.11 Document the commands in both guides, the testing options on the testing page and the Inspector view, with the `docs-writer` agent; regenerate the CLI reference. Verify `bun apps/docs/scripts/generate.ts --cli-only --check` and `bun run test:docs`.
+- [x] 7.12 Add changesets for `@relkit/cli`, `@relkit/testing` and `@relkit/inspector`. Verify the changelog check of `bun run check`.
+- [x] 7.13 The `effect-reviewer` agent passed the diff of this phase; its findings are fixed and it has read the new diff.
 
 ## 8. Proof
 
@@ -593,3 +593,83 @@ env` lists the application's own variables, while the check and startup add the 
     `Option` for lookups, barrel imports, object parameters), which RelKit convention overrides.
   - `docs-writer` kept both new rows in the guides' error tables and added the sibling case to the
     `RELKIT_SERVICE_IMPORT_OPTION_INVALID` catalog entry; the inventory's line counts were updated.
+- **Phase 7 (2026-12-17).**
+  - The phase ran as four parallel workers in this checkout, each with its own files (add/remove, diff/info
+    and provenance, testing, Inspector), with heavy jobs serialised through one lock; this session wrote
+    the shared pieces, reviewed and committed each part.
+  - `relkit build` also writes `dist/contract.json` (keyed by service), which `add --from`, `service diff`
+    and `service info` read from an installed package (`imports/installed-contract.ts`, resolved like a
+    bare import upwards through `node_modules`) or from a registry tarball, without loading code.
+  - `--export` (7.1): the help type is a string; a bare `--export` is normalised to `--export=` before
+    parsing, so without `--from` it stays the on/off flag of phase 2 (`create-relkit --export` and
+    `add service x --export` pass unedited). `--routes` takes a prefix only when the next word starts
+    with `/`; a bare `--routes` means `/<folder>`. `--events` was added beside the D23 flags; a realtime
+    requirement is not bound by the CLI (the check reports it). Import flags are refused for every add
+    kind but `service`.
+  - An export named like its folder is imported as `<name>Export`. `--all` writes `services: { <sibling>:
+    "<folder>" }` explicitly. A headless missing sibling is `RELKIT_SERVICE_IMPORT_SIBLING_MISSING` with
+    the command or `--all`; a declined offer goes ahead and prints a `Next:` line with the command.
+  - The import transaction defers verification, because the check would report the pending migration;
+    a migration that fails after the writes leaves the files and returns its status. `db migrate create`
+    after an import writes every pending diff of the app, not only the import's (accepted).
+  - `--update`: a flag for a key the file already sets fails with `RELKIT_ADD_USAGE` (edit the value
+    instead); it reports a stale binding without changing it and runs no migration. No previous contract
+    is stored, so a suggested mount counts as new when no file under `src/routes` names its target, and
+    every unmounted suggestion is offered again (accepted).
+  - Mounts: a suggestion collides with an existing file or with a method and path already served
+    (`src/routes/**/route.ts`, compared by path shape, so `[paymentId]` and `/:id` collide); route
+    paths go through `routePathToFilePathEffect`, so `.` and `..` segments are refused.
+  - `remove service` deletes only the folder, its `.env.example` lines and mount files in the exact
+    shapes the CLI writes (parsed); any other file naming the service, and sibling imports whose
+    `services` names it, are listed under "Still refers to". It deletes through `CliFileSystem` after
+    every check passes (the scaffold plan has no delete), the folder last. The drop migration is
+    `remove-<folder>`. Under `--json` the db step reports quietly and its result joins the one document.
+  - New codes: `RELKIT_SERVICE_IMPORT_NOT_INSTALLED`, `RELKIT_SERVICE_IMPORT_CHOICE_REQUIRED`,
+    `RELKIT_SERVICE_IMPORT_MOUNT_CONFLICT`, `RELKIT_SERVICE_REMOVE_NOT_IMPORT`, `RELKIT_MIDDLEWARE_UNKNOWN`,
+    `RELKIT_SERVICE_REGISTRY_UNREACHABLE`, `RELKIT_SERVICE_REGISTRY_NOT_FOUND`,
+    `RELKIT_SERVICE_REGISTRY_CONTRACT`, `RELKIT_SERVICE_UNKNOWN`, `RELKIT_SERVICE_USAGE`.
+  - Registry (7.6–7.8): the order follows npm (`npm_config_registry`, the project's `.npmrc`, the user's
+    `.npmrc`, `https://registry.npmjs.org/`), `@scope:registry` first; a `//host/path/:_authToken` is
+    sent to the longest matching prefix, and fetch drops it on a cross-origin redirect (tested). The
+    tarball is streamed with a byte limit and read by a minimal ustar reader (GNU long names, no pax
+    headers). Every registry GET has a 30 s limit; the provenance lookup has 5 s and turns any failure
+    or timeout into its one warning line. Tests serve a fixture registry from `Bun.serve` on
+    `127.0.0.1` and clear the npm environment, so nothing reaches the network.
+  - `service diff`: an application's import is found statically from `service.ts` (no evaluation); a
+    package compares `.relkit/generated/contract.json` of its last build. Users of a removed member come
+    from `application.graph.json`; without a graph, removed members go under Removed with a note to run
+    `relkit check`. Removed entities and fields are under "Act on" in an application, since the graph
+    records no field reads. A changed variable kind, something becoming required and a new sibling are
+    also "Act on". It always exits 0; an unknown version or unreachable registry exits 1.
+  - Testing (7.9): a test's props and hook replacements ride on the invocation's base context under the
+    registered symbol `relkit.service-test-values@1`, which child invocations inherit; an application
+    never sets it and the engine is unchanged. Test props are validated against the export's schema
+    (`RELKIT_SERVICE_IMPORT_PROPS_INVALID`). The new option fields live in Core files, so they say Labs
+    in prose rather than `@experimental`. Owned middleware does not see a test's props (its context
+    does not carry the base context); its hooks are replaced through `clients`.
+  - Inspector (7.10): bindings use the runtime rule through `importRequirementBindings`; a binding shows
+    `kind → entry`, with the label only when it is not `default`; variables by the application name
+    each reads, never values; hooks sorted, "app" or "default"; props as plain JSON. Owned middleware
+    and its mounts are worked out in the Inspector from middleware nodes (no path and no target), so a
+    graph without imports keeps its bytes; the bridge now passes `target`. The hook span scenario was
+    already covered by `imported-service-hooks.test.ts`. The views are tested through their models; no
+    component render test and no Playwright baseline was added.
+  - The sibling entity rule now sees element access, destructuring (nested `databases` included) and
+    `defineDatabase` through a namespace; aliased destructuring (`{ database: db }`) is still not seen.
+  - Effect review (7.13): seven must-fix findings (duplicate key on `--update`, `remove service`
+    deleting hand-written route files, no registry timeout, no tarball size bound, served-route
+    collisions, unvalidated route paths, missing `@experimental` on the graph types) and the optional
+    ones above are fixed, each with a test seen failing first. Accepted: function bodies over the
+    skill's 50 lines (files stay under 250), `Option` and `| undefined` mixed in internal CLI code,
+    `.length` tests matching the neighbours.
+  - `docs-writer` built the guide's terminal excerpts from the format code and tests, not from a captured
+    run; `import.mdx` is 507 lines, and splitting it would be a structural change for a maintainer.
+  - The reviewer's second read confirmed the seven fixes, each test failing without its fix (the
+    `addToImport` typed failure is equally reported by the CLI either way, so its test does not tell
+    them apart). Left as follow-ups, all optional: an existing `ALL` handler or optional catch-all
+    `[[...x]]` is not counted as a served route; `boundedBytesEffect` copies `readText` instead of a
+    shared `CliHttp.bytes` and lets the stream cancel the body itself; a tarball over the limit is
+    reported as unreachable, losing the size reason; a failed migration step puts `error` at the top
+    of the import's JSON document; small style points (blank lines, `maybeParsed`, a regular expression
+    built per file, `isolateNpmConfig()` run twice). Accepted: `DbStepResult.json` is `unknown`, as
+    `CliReporter.output` takes.
