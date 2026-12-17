@@ -1,11 +1,13 @@
 type RelkitApplicationEnv = import("relkit/config").ResolvedEnv<typeof import("../../relkit.config.js")["default"]["env"]["shape"]>;
 type RelkitApplicationConnections = import("relkit/config").ApplicationConnectionsOf<typeof import("../../relkit.config.js")["default"]>;
+type RelkitDatabaseDrivers = import("relkit/config").DatabaseDriversOf<typeof import("../../relkit.config.js")["default"]>;
 type RelkitApplicationAccess = import("@relkit/better-auth").InferBetterAuthAccess<typeof import("../../src/services/auth/service.js")["auth"]["handler"]>;
 
 declare global {
   namespace Relkit {
     interface ApplicationEnv extends RelkitApplicationEnv {}
     interface ApplicationConnections extends RelkitApplicationConnections {}
+    interface DatabaseDrivers extends RelkitDatabaseDrivers {}
     interface ApplicationContextRegistry {
     readonly database: import("relkit/database").Database<typeof import("../../src/services/database/service.js")["database"]>;
     readonly auth: import("relkit/functions").AuthContext<import("@relkit/better-auth").InferBetterAuthSession<typeof import("../../src/services/auth/service.js")["auth"]["handler"]>>;

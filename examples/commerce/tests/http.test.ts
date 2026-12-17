@@ -16,7 +16,12 @@ const assets = createTestBucketFake({ bucketId: "assets" });
 const stateRoot = await mkdtemp(resolve(tmpdir(), "relkit-commerce-providers-"));
 const application = await createTestApplication(config, {
   projectRoot: resolve(import.meta.dir, ".."),
-  env: { DATABASE_PATH: resolve(stateRoot, "commerce.sqlite") },
+  env: {
+    DATABASE_PATH: resolve(stateRoot, "commerce.sqlite"),
+    // The payments import needs its secrets; these tests never charge or receive a webhook.
+    MOYASAR_SECRET_KEY: "sk_test",
+    MOYASAR_WEBHOOK_SECRET: "whsec_test",
+  },
   // The Inngest job service needs its address to start; no test triggers a job.
   bindingValues: { INNGEST_BASE_URL: "http://127.0.0.1:8288" },
   replace: {
