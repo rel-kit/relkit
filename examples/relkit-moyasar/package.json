@@ -1,0 +1,43 @@
+{
+  "name": "relkit-moyasar",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Takes card payments through Moyasar: a RelKit package that exports the moyasar service.",
+  "type": "module",
+  "packageManager": "bun@1.3.10",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "bun ../../packages/cli/dist/bin.js build",
+    "check": "bun ../../packages/cli/dist/bin.js check",
+    "dev": "bun ../../packages/cli/dist/bin.js dev",
+    "test": "bun test",
+    "typecheck": "bun ../../packages/cli/dist/bin.js check && tsc --noEmit"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  },
+  "peerDependencies": {
+    "relkit": "workspace:^"
+  },
+  "devDependencies": {
+    "@relkit/cli": "workspace:*",
+    "@relkit/redis": "workspace:*",
+    "@relkit/s3": "workspace:*",
+    "@relkit/testing": "workspace:*",
+    "@scalar/hono-api-reference": "0.12.9",
+    "@types/bun": "catalog:",
+    "hono": "catalog:",
+    "relkit": "workspace:*",
+    "typescript": "catalog:workspace"
+  }
+}
