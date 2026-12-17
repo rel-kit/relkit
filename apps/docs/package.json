@@ -8,7 +8,7 @@
     "check": "bun run generate:check && tsc --noEmit && bun run check:example-apps && bun run check:jsdoc && bun run check:types && bun run check:inventory && bun run check:components && bun run check:inline-code && bun run check:next-links && bun run check:links && bun run check:search",
     "check:agent-readiness": "bun run scripts/check-agent-readiness.ts",
     "check:components": "bun run scripts/check-components.ts",
-    "check:example-apps": "tsc --noEmit -p examples/export-orders && tsc --noEmit -p examples/order-status && tsc --noEmit -p examples/migrate && tsc --noEmit -p examples/orders-e2e",
+    "check:example-apps": "tsc --noEmit -p examples/export-orders && tsc --noEmit -p examples/order-status && tsc --noEmit -p examples/migrate && tsc --noEmit -p examples/orders-e2e && tsc --noEmit -p examples/moyasar",
     "check:inline-code": "bun run scripts/check-inline-code.ts",
     "check:inventory": "bun run scripts/check-inventory.ts",
     "check:jsdoc": "bun run scripts/check-jsdoc.ts",

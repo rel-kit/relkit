@@ -163,6 +163,7 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
       "/docs/api/pdfs",
     ],
   ),
+  labs("Exported services", [], ["/docs/build/services/export"]),
   labs(
     "Resend email adapter",
     ["@relkit/resend"],
@@ -201,10 +202,9 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
 ];
 
 /**
- * Labs sources inside Core packages, by the feature that owns them: their declarations carry
- * `@experimental`. A file is exempt from the Core tag check only while one of its features is Labs,
- * so moving a feature to Core fails the check until its tags go, in the same change. Option and
- * context types shared with Core carry the tag on their Labs members only.
+ * Labs sources inside Core packages, by owning feature; their declarations carry `@experimental`.
+ * A file is exempt from the Core tag check only while one of its features is Labs, so moving a
+ * feature to Core fails until its tags go. Shared option and context types tag Labs members only.
  */
 export const LABS_SOURCES_BY_FEATURE: Readonly<Record<string, readonly string[]>> = {
   Emails: [
@@ -217,6 +217,13 @@ export const LABS_SOURCES_BY_FEATURE: Readonly<Record<string, readonly string[]>
     "packages/cli/src/cli-help-add-templates.ts",
     "packages/create-relkit/src/add-types.ts",
     "packages/relkit/src/inspector-api/template-authority.ts",
+  ],
+  "Exported services": [
+    "packages/relkit/src/functions/client-maps.types.ts",
+    "packages/relkit/src/functions/function-context.types.ts",
+    "packages/relkit/src/services/export-props.ts",
+    "packages/relkit/src/services/export-service.ts",
+    "packages/relkit/src/services/export-service.types.ts",
   ],
   PDFs: [
     "packages/relkit/src/graph/template-nodes.types.ts",

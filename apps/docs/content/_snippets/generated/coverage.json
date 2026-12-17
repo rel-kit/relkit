@@ -479,6 +479,14 @@
       "examples": ["examples/commerce/src/services/orders/service.ts"]
     },
     {
+      "path": "docs/build/services/export",
+      "api": ["services", "functions"],
+      "examples": [
+        "apps/docs/examples/moyasar/src/services/moyasar/export.ts",
+        "apps/docs/examples/moyasar/src/services/moyasar/functions/create-payment.function.ts"
+      ]
+    },
+    {
       "path": "docs/build/services/naming-and-discovery",
       "api": ["services"],
       "examples": ["apps/docs/examples/events/order-confirmation.service.ts"]

@@ -22,6 +22,7 @@
     "examples/export-orders",
     "examples/order-status",
     "examples/migrate",
+    "examples/moyasar",
     "examples/orders-e2e"
   ]
 }

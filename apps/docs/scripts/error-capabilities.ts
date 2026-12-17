@@ -72,6 +72,7 @@ const PREFIXES: readonly (readonly [string, string])[] = [
     "mapping-",
     "normalization-",
   ].map((prefix) => [prefix, "/docs/build/services"] as const),
+  ["service-export-", "/docs/build/services/export"],
   ...["inspector-", "inspection-"].map((prefix) => [prefix, INSPECTOR] as const),
   ...["observability-", "early-telemetry-", "telemetry-"].map(
     (prefix) => [prefix, OBSERVABILITY] as const,

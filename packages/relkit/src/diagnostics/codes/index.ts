@@ -14,6 +14,7 @@ import { compilerCodes } from "./compiler.js";
 import { databaseCodes } from "./database.js";
 import { durableBackendCodes } from "./durable-backend.js";
 import { emailCodes } from "./emails.js";
+import { exportedServiceCodes } from "./exported-services.js";
 import { pdfCodes } from "./pdfs.js";
 import { inspectorCodes } from "./inspector.js";
 import { jobsCodes } from "./jobs.js";
@@ -53,6 +54,7 @@ export const DIAGNOSTIC_CODES: readonly DiagnosticCodeEntry[] = Object.freeze(
     ...renameCodes,
     ...templateCodes,
     ...emailCodes,
+    ...exportedServiceCodes,
     ...pdfCodes,
     ...agentAdapterCodes,
     ...deprecatedCodes,

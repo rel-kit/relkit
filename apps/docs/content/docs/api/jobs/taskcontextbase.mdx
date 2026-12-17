@@ -25,9 +25,10 @@ type TaskContextBase<Dependencies extends TaskDependencies = {}> = {
   readonly time: PublicClock;
   readonly auth: RegisteredContext<"auth", TaskAuthContext>;
   readonly idempotencyKey: (operation: string) => string;
-} & (IsListForm<Dependencies> extends true
-  ? ListClients<Dependencies> & TaskListDatabase<Dependencies>
-  : TaskMapClients<Dependencies extends TaskDependencyMap ? Dependencies : {}>);
+} & ExportPropsContext &
+  (IsListForm<Dependencies> extends true
+    ? ListClients<Dependencies> & TaskListDatabase<Dependencies>
+    : TaskMapClients<Dependencies extends TaskDependencyMap ? Dependencies : {}>);
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/task-core.types.ts#L154)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/task-core.types.ts#L155)
