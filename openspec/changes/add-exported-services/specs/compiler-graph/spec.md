@@ -49,7 +49,8 @@ lists the hook.
 
 ### Requirement: The registry lists hooks, imports and database drivers
 
-The generated context registry SHALL list, by name, every hook, every import with the export it mounts,
+The generated context registry SHALL list, by name, every hook, every middleware a service owns, every import with the export it
+mounts,
 and the driver of every database service, so the option types of `importService` and the sibling
 binding resolve without a file generated per import.
 

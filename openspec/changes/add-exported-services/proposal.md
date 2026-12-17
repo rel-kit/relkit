@@ -23,16 +23,17 @@ direction and found what the plan has to settle before it can be built:
 ## What Changes
 
 - **`exportService(service, options)`** in `src/services/<name>/export.ts`, its default export. The service
-  keeps the normal layout and `defineService` does not change. The author declares only `props`,
-  `hooks`, metadata, narrower database drivers, a route base path and development values.
+  keeps the normal layout; `defineService` gains only a `middleware` list (below). The author declares
+  only `props`, `hooks`, metadata, narrower database drivers and development values.
 - **Inferred requirements.** Cache, storage, database and its drivers, realtime, jobs, durable events,
-  email, model, environment variables, entities, routes and sibling services are read from the
+  email, model, environment variables, entities, middleware, suggested mounts and sibling services are read from the
   service's graph. `relkit check` in the package fails on what cannot be inferred or carried. A
   service that needs two entries of one kind names them with logical labels (`connection: "rates"`),
   and the import maps each label to an entry of the application.
 - **`props` and `hooks`.** `props` is a schema of plain values, read as `context.props`. A hook is a
   function the application writes and the package calls, listed under the new dependency kind
-  `hooks` and called as `context.hooks.<service>.<name>`.
+  `hooks` and called as `context.hooks.<service>.<name>`. An implementation of a hook with a default
+  receives `next`, which runs the default.
 - **A library build.** In a project with exported services `relkit build` writes `dist/` with the
   compiled service, its embedded contract and declarations that carry the contract, so the importing
   application needs no scan of the package. The contract snapshot is written to
@@ -47,14 +48,26 @@ direction and found what the plan has to settle before it can be built:
   (`payments_payment`). The application reads them typed and read-only; only the imported service
   writes them. Migrations stay the application's and come from the existing entity diff, including
   for MongoDB.
-- **Routes.** Route files inside an exported service are served under a base path the application can
-  change, or not at all with `mount: false` and the service's `handler`.
-- **Conflicts fail.** A member, table, route or variable that an import would share with the
+- **Middleware and routes are mounted by name.** A service can own middleware:
+  `defineMiddleware({ handler })` without a path in `src/services/<name>/middleware/`, named
+  `<service>.<word>` and listed in `defineService({ middleware })`. It runs only where an application
+  file mounts it by name, `defineMiddleware("*", "analytics.track")` in `src/routes/middleware/`, as a
+  route file mounts a function by name. An import is served over HTTP the same way: the application's
+  route files name its functions. `importService` has no route or middleware options.
+- **Suggested mounts.** The package's own route and middleware files that name only an exported
+  service are recorded in the contract as suggestions. `exportService` declares nothing for them. The
+  CLI offers each one when importing and writes the file for each one the developer accepts; nothing is
+  mounted without a file.
+- **Conflicts fail.** A member, table or variable that an import would share with the
   application or another import is an error in the check and at startup. Nothing is overwritten.
 - **Several services per package** that may depend on each other, and several imports of one export.
 - **CLI.** `create-relkit --export`, `relkit add service --export`,
-  `relkit add service <name> --from <package>` with `--export <service>`, `--all`, `--update` and
-  `--adopt-tables`, and `relkit remove service`.
+  `relkit add service <name> --from <package>` with `--export <service>`, `--all`, `--update`,
+  `--adopt-tables`, `--middleware`, `--routes` and `--yes`, `relkit add middleware`, and
+  `relkit remove service`. The import asks before it mounts any middleware or route.
+  `relkit service diff <name> --to <version>` shows what a version changes without installing it and
+  blocks nothing; `relkit service info` prints a contract; the import warns when a version has no
+  provenance.
 - **Versioning guidance.** The guide states which contract changes break importers. An automatic
   breaking-change report is a later change, as the plan says.
 - **Better Auth is not touched.** `defineBetterAuthService`, its mount, its code and its tests stay as
@@ -78,21 +91,22 @@ imports no service compiles, checks and runs as before.
 
 ### Modified Capabilities
 
-- `public-authoring`: the `hooks` dependency kind and `context.props`; route files inside an exported
-  service.
+- `public-authoring`: the `hooks` dependency kind and `context.props`; middleware a service owns and
+  middleware mounted by name.
 - `compiler-graph`: discovery of exports and imports; imported members as graph nodes that record
-  their package; the registry lists hooks, imports and each database service's driver.
+  their package; the registry lists hooks, service-owned middleware, imports and each database service's driver.
 - `domain-services`: an imported service is one service boundary with the export's public members.
 - `application-configuration`: the selection rule starts with the entry an import names.
-- `http-runtime`: routes of an imported service are served under its base path or through its
-  handler, and collide like any route.
+- `http-runtime`: a service's middleware runs only where a middleware file mounts it; an import is
+  served only by the application's route files.
 - `database-module`: imported entities join the bound database service under a prefix; read-only
   access from the application; writes outside a service's own tables are denied.
 - `database-migrations`: imported entities are in the diff; a pending migration names the import;
   existing unprefixed tables can be adopted.
 - `document-databases`: a MongoDB migration is written for imported entities.
 - `cli-scaffolding`: the commands and flags for authoring, importing, updating and removing.
-- `development-inspector`: imported services show their package, version, requirements and bindings.
+- `development-inspector`: imported services show their package, version, requirements and bindings;
+  a service's middleware shows where it is mounted.
 
 ## Impact
 
@@ -105,11 +119,12 @@ imports no service compiles, checks and runs as before.
   migration. Its existing data and migration history stay.
 - **Docs:** two guides, the CLI reference (generated), an error page per new code, the Labs row in
   `scripts/maturity-features.ts`.
-- **Published surface:** new exports of `relkit/services` and one new option of `@relkit/testing`. No
-  existing export changes type or behaviour.
+- **Published surface:** new exports of `relkit/services`, one new option of `@relkit/testing`, two new
+  forms of `defineMiddleware` (no path; a name) and the `middleware` list of `defineService`. No
+  existing form changes type or behaviour.
 - **Check cache:** the cache of `fast-start-and-build` gains the installed version of every imported
   package in its key.
-- **Not affected:** `packages/better-auth` and every Better Auth special case, `defineApp`, `defineService`, `package.json` fields, applications without an
+- **Not affected:** `packages/better-auth` and every Better Auth special case, `defineApp`, `package.json` fields, applications without an
   import, the production server of such applications.
 - **Order:** this change starts from `main` after `fast-start-and-build` is merged, because both edit
   the check path. It does not need `add-payload-content-service`.

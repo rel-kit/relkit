@@ -25,6 +25,11 @@ SHALL NOT change. `importService` SHALL be Labs and carry `@experimental`.
 - **WHEN** the same file exports the constant under another name than its folder
 - **THEN** `relkit check` reports `RELKIT_EXPORT_NAME`, as for any service
 
+#### Scenario: Routing is not an import option
+
+- **WHEN** `importService` is given `basePath`, `mount` or `middleware`
+- **THEN** type-checking reports the option, because files in `src/routes` mount routes and middleware
+
 ### Requirement: The application sees the folder's names
 
 Every member of an imported service SHALL be named `<folder>.<word>` wherever the application can
@@ -164,6 +169,24 @@ output SHALL be validated against the hook's schemas, and it SHALL replace the e
 - **WHEN** a package function calls a hook
 - **THEN** the trace shows the hook as a child of that function's span, named with the folder's name
 
+### Requirement: An implementation can call the hook's default
+
+When a hook has a default, the handler of its implementation SHALL receive `next` as its third
+argument, which runs the default and returns its validated output. A hook without a default SHALL have
+no `next`.
+
+#### Scenario: An implementation hands some cases back to the default
+
+- **WHEN** `renderReceipt` has a default and the import's handler returns `next(input)` unless
+  `input.locale` is `"ar"`
+- **THEN** a call with `"en"` returns the default's output and a call with `"ar"` returns the
+  handler's own
+
+#### Scenario: A hook without a default
+
+- **WHEN** the handler of a hook without a default reads its third argument
+- **THEN** type-checking reports that there is no `next`
+
 ### Requirement: Variables of an import join the application's environment
 
 The variables an export needs SHALL be validated at startup with the kind the contract records and
@@ -227,7 +250,7 @@ such folder and required with several.
 
 ### Requirement: Conflicts fail and nothing is overridden
 
-When a member name, a table name, a route's method and path, or an environment variable of an import
+When a member name, a table name or an environment variable of an import
 equals one the application or another import already has, `relkit check` and startup SHALL fail with
 `RELKIT_SERVICE_IMPORT_CONFLICT`, naming both sources and a fix. Neither side SHALL be replaced.
 

@@ -68,7 +68,7 @@ one. An exported service SHALL use one database service.
 ### Requirement: Props are plain values declared by a schema
 
 `exportService` SHALL accept `props`, a schema of JSON-serialisable values the importing application
-supplies. Every function, task, job, route and event function of the service SHALL read them as
+supplies. Every function, task, job, middleware and event function of the service SHALL read them as
 `context.props`, typed from the schema, with defaults applied. A property without a default SHALL be
 required of the importer.
 
@@ -107,7 +107,7 @@ under `dependencies.hooks` by name and call it as `context.hooks.<service>.<name
 ### Requirement: Environment variables are inferred from named reads
 
 The variables an exported service needs SHALL be those its files read by name from `context.env` or a
-route's `relkit.env`, each with the kind the package's own environment contract gives it. A read that
+middleware's `relkit.env`, each with the kind the package's own environment contract gives it. A read that
 cannot be resolved to a name SHALL fail the check.
 
 #### Scenario: A named read
@@ -175,16 +175,16 @@ SHALL own its entities and SHALL reach a sibling's data only through the sibling
 - **WHEN** a `subscriptions` function reads an entity that the `moyasar` service owns
 - **THEN** `relkit check` fails and names the sibling's public functions as the way to reach it
 
-### Requirement: Entities and routes live in the service's folder
+### Requirement: Entities and middleware live in the service's folder
 
 The entities of an exported service SHALL be the entity files under its `entities/` folder, registered
-in the package's development database service, and its routes SHALL be the route files under its
-`routes/` folder, served under the base path `routes.basePath` of `exportService`, which defaults to
-the service's name.
+in the package's development database service, and its middleware SHALL be the files under its
+`middleware/` folder. An exported service SHALL hold no route files; route files that name its
+functions serve it.
 
-#### Scenario: A webhook route
+#### Scenario: A webhook in the package's own project
 
-- **WHEN** an exported service `moyasar` has `routes/webhook/route.ts` exporting `POST`
+- **WHEN** the package has `src/routes/moyasar/webhook/route.ts` with `POST: "moyasar.handleWebhook"`
 - **THEN** the package's own server answers `POST /moyasar/webhook`
 
 #### Scenario: An entity is registered in development
@@ -192,6 +192,29 @@ the service's name.
 - **WHEN** the development database service registers `{ payments: Payment }` from the service's
   `entities/` folder
 - **THEN** the service's functions use `context.database.payments` and the contract lists the entity
+
+### Requirement: The package's own mount files are suggestions
+
+A route file under `src/routes/<service>/` and a middleware file of the package that name only members
+of one exported service and its siblings SHALL be recorded in the contract as suggested mounts: kind,
+path (for routes, relative to `/<service>`), method, target name and the route's serialisable options.
+Other route and middleware files SHALL be left out. `exportService` SHALL take no option for them.
+
+#### Scenario: A suggested middleware
+
+- **WHEN** the package has `src/routes/middleware/track.middleware.ts` with
+  `defineMiddleware("*", "posthog.track")`
+- **THEN** the contract suggests the middleware `track` at `*`
+
+#### Scenario: A raw route
+
+- **WHEN** a route file under `src/routes/moyasar/` has `POST: { handler }`
+- **THEN** the contract leaves it out and the build output says why
+
+#### Scenario: A file of the development host
+
+- **WHEN** a route file names a function the package does not export
+- **THEN** the contract leaves it out
 
 ### Requirement: Development values let the service run on its own
 
@@ -216,14 +239,15 @@ and SHALL NOT be part of the contract or reach an importer.
 In a project with at least one exported service `relkit build` SHALL write the compiled services with
 their declarations and their embedded contract to `dist/`, and a snapshot of it beside the generated
 graph. The contract lists, per export, its public members, requirements,
-database drivers, environment variables, props, hooks, entities, routes and sibling services. The build
+database drivers, environment variables, props, hooks, entities, middleware, suggested mounts and sibling
+services. The build
 SHALL print that list and SHALL write the same bytes for the same sources.
 
 #### Scenario: A package is built
 
 - **WHEN** `relkit build` runs in a package with the exported service `moyasar`
 - **THEN** `dist/` holds the service and its contract, and the output lists the service's public
-  members, requirements, variables, props, hooks, entities and routes
+  members, requirements, variables, props, hooks, entities, middleware and suggested mounts
 
 #### Scenario: The snapshot
 
@@ -265,5 +289,5 @@ the `dev` values SHALL apply.
 #### Scenario: A webhook is tested over HTTP
 
 - **WHEN** a test creates a test application from the package's configuration and posts to the
-  service's webhook route
+  package's webhook route
 - **THEN** the route answers as it does in `relkit dev`
