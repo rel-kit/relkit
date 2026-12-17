@@ -75,6 +75,18 @@ await step("Name registry fixtures", [
 ]);
 console.log("Name registry fixtures passed (list services typed by Relkit.Names).");
 
+// A program whose stand-in registry is a package's: hooks by name and the props of its export.
+await step("Exported service registry fixtures", [
+  process.execPath,
+  "x",
+  "tsc",
+  "-p",
+  "tests/types/registry-export/tsconfig.json",
+  "--pretty",
+  "false",
+]);
+console.log("Exported service registry fixtures passed (context.hooks and context.props).");
+
 // A project with Node's types and no Bun's, reading the published declarations (`tsc -b` emits them).
 await step("Node type fixtures", [
   process.execPath,

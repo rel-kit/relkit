@@ -1,7 +1,11 @@
 import type { Context, Next } from "hono";
 import type { DescriptorBase, MaybePromise } from "../contracts/index.js";
 import type { PublicClock, PublicLogger, PublicTrace } from "../invocation/index.js";
-import type { AuthContext, ResolvedApplicationEnv } from "../functions/index.js";
+import type {
+  AuthContext,
+  ExportPropsContext,
+  ResolvedApplicationEnv,
+} from "../functions/index.js";
 import type { InferInput, InferOutput, StandardSchemaV1 } from "../schema/index.js";
 import type { DeclaredClientList, DeclaredClients } from "./declared-clients.types.js";
 
@@ -35,7 +39,7 @@ export type MiddlewareServices = Omit<MiddlewareContext<never>, "provide">;
 export type MiddlewareHandler<Provided = never, Clients = {}> = (
   context: Context,
   next: Next,
-  relkit: MiddlewareContext<Provided> & Clients,
+  relkit: MiddlewareContext<Provided> & ExportPropsContext & Clients,
 ) => MaybePromise<Response | void>;
 
 /** Typed middleware: a schema for the data it provides and its handler.

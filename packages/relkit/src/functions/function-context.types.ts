@@ -122,6 +122,20 @@ type RegisteredContext<
   ? Relkit.ApplicationContextRegistry[Key]
   : Fallback;
 
+/**
+ * `context.props` of an exported service (design D6, Labs): the validated props of the export, with
+ * defaults applied. It is on the context only when the generated registry declares `props`, which it
+ * does in a project with an `export.ts`. A handler's type cannot know which service it belongs to, so
+ * every handler of such a project sees it; only an exported service's handlers receive a value.
+ * @example const currency = context.props.currency;
+ * @experimental
+ */
+export type ExportPropsContext = Relkit.ApplicationContextRegistry extends {
+  readonly props: infer Props;
+}
+  ? { readonly props: Props }
+  : {};
+
 /** Session lookup available to a handler.
  * @example const session = await context.auth.getSession();
  */
@@ -175,9 +189,10 @@ export type FunctionContextBase<D extends FunctionDependencies = {}> = {
   readonly time: PublicClock;
   readonly trace: PublicTrace;
   readonly auth: RegisteredContext<"auth", AuthContext>;
-} & (IsListForm<D> extends true
-  ? ListClients<D> & ListDatabase<D>
-  : MapClients<D extends FunctionDependencyMap ? D : {}>);
+} & ExportPropsContext &
+  (IsListForm<D> extends true
+    ? ListClients<D> & ListDatabase<D>
+    : MapClients<D extends FunctionDependencyMap ? D : {}>);
 
 /** The repository methods a read function's context leaves out. */
 type DatabaseWriteMethod =

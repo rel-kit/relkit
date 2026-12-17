@@ -43,6 +43,8 @@ declare global {
       interface Errors {}
       interface Events {}
       interface Functions {}
+      /** Hooks of exported services by name (Labs). */
+      interface Hooks {}
       interface Jobs {}
       interface Middleware {}
       interface Pdfs {}

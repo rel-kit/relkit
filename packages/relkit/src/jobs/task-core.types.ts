@@ -22,6 +22,7 @@ import type {
   DatabaseRefAny,
   EventClients,
   EventRefAny,
+  ExportPropsContext,
   FunctionClients,
   FunctionRefAny,
   ResolvedApplicationEnv,
@@ -161,9 +162,10 @@ export type TaskContextBase<Dependencies extends TaskDependencies = {}> = {
   readonly time: PublicClock;
   readonly auth: RegisteredContext<"auth", TaskAuthContext>;
   readonly idempotencyKey: (operation: string) => string;
-} & (IsListForm<Dependencies> extends true
-  ? ListClients<Dependencies> & TaskListDatabase<Dependencies>
-  : TaskMapClients<Dependencies extends TaskDependencyMap ? Dependencies : {}>);
+} & ExportPropsContext &
+  (IsListForm<Dependencies> extends true
+    ? ListClients<Dependencies> & TaskListDatabase<Dependencies>
+    : TaskMapClients<Dependencies extends TaskDependencyMap ? Dependencies : {}>);
 
 /** Named item schemas used to validate task stream emissions. */
 export type TaskStreamSchemas = Readonly<Record<string, StandardSchemaV1>>;
