@@ -23,10 +23,13 @@ export const LABS_SOURCES_BY_FEATURE: Readonly<Record<string, readonly string[]>
     "packages/relkit/src/services/export-service.ts",
     "packages/relkit/src/services/export-service.types.ts",
     "packages/relkit/src/services/export-runtime.ts",
+    "packages/relkit/src/services/export-contract.ts",
+    "packages/relkit/src/services/export-contract.types.ts",
     "packages/relkit/src/services/define-service.types.ts",
     "packages/relkit/src/routes/define-middleware.ts",
     "packages/relkit/src/routes/define-owned-middleware.ts",
     "packages/relkit/src/routes/owned-middleware.types.ts",
+    "packages/cli/src/scaffolding/render-service-export.ts",
   ],
   PDFs: [
     "packages/relkit/src/graph/template-nodes.types.ts",

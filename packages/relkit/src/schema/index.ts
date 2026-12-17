@@ -1,6 +1,7 @@
 export { s } from "./builder.js";
 export { buildSchemaEffect, SchemaBuilderError } from "./builder-effect.js";
 export type { NumberSchema, StringSchema, ZBuilder } from "./builder.types.js";
+export type { ObjectInput, ObjectOutput } from "./builder-composites.types.js";
 export type { FileSchema, FileSchemaOptions } from "./file.types.js";
 export { SchemaValidationError, validate, validateSync } from "./standard-schema.js";
 export {

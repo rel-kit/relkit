@@ -1,4 +1,4 @@
-/** Codes `relkit check` reports for a service a package exports with `exportService` (Labs). */
+/** Codes `relkit check` and `relkit build` report for a service a package exports with `exportService` (Labs). */
 import type { DiagnosticCodeEntry } from "./codes.types.js";
 
 export const exportedServiceCodes = [
@@ -85,5 +85,12 @@ export const exportedServiceCodes = [
     happened:
       "A handler outside every service with an `export.ts` reads `context.props`, as a property, by bracket or as a destructured `{ props }`. Only the handlers of an exported service receive props. The message names the file and the line.",
     fix: "Move the handler into the exported service, or pass the value another way, such as an env var read from `context.env` or a constant.",
+  },
+  {
+    code: "RELKIT_SERVICE_EXPORT_PEER",
+    title: "A package that exports a service does not list relkit as a peer dependency",
+    happened:
+      "`relkit build` found an `export.ts`, so it builds a library, but `package.json` has no `relkit` under `peerDependencies`. The application that imports the package brings RelKit. A second copy installed with the package would run beside it and break its checks.",
+    fix: "Move `relkit` to `peerDependencies` in `package.json`, and keep it in `devDependencies` so the package's own `relkit dev` runs.",
   },
 ] as const satisfies readonly DiagnosticCodeEntry[];

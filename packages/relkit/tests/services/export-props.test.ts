@@ -3,7 +3,7 @@
  * its defaults applied, an export without props gives an empty object, and a malformed value fails
  * with `ExportPropsInvalidError` naming the prop.
  */
-import { describe, expect, it } from "@effect/vitest";
+import { describe, expect, it } from "vitest";
 import { Effect } from "effect";
 import { defineFunction } from "../../src/functions/index.js";
 import { SchemaValidatorLive } from "../../src/schema/standard-schema-effect.js";
@@ -21,32 +21,28 @@ const exported = exportService(moyasar, {
 });
 
 describe("resolveExportPropsEffect", () => {
-  it.effect("applies the schema's defaults", () =>
+  it("applies the schema's defaults", () =>
     Effect.gen(function* () {
       const props = yield* resolveExportPropsEffect(exported, { sandbox: true });
       expect(props).toEqual({ currency: "SAR", sandbox: true });
       expect(Object.isFrozen(props)).toBe(true);
-    }).pipe(Effect.provide(SchemaValidatorLive)),
-  );
+    }).pipe(Effect.provide(SchemaValidatorLive), Effect.runPromise));
 
-  it.effect("gives an empty object without a schema", () =>
+  it("gives an empty object without a schema", () =>
     Effect.gen(function* () {
       expect(yield* resolveExportPropsEffect(exportService(moyasar), undefined)).toEqual({});
-    }).pipe(Effect.provide(SchemaValidatorLive)),
-  );
+    }).pipe(Effect.provide(SchemaValidatorLive), Effect.runPromise));
 
-  it.effect("names the prop a malformed value is at", () =>
+  it("names the prop a malformed value is at", () =>
     Effect.gen(function* () {
       const error = yield* Effect.flip(resolveExportPropsEffect(exported, { sandbox: "yes" }));
       expect(error._tag).toBe("ExportPropsInvalidError");
       expect(error.message).toBe("The props of moyasar are invalid at sandbox.");
-    }).pipe(Effect.provide(SchemaValidatorLive)),
-  );
+    }).pipe(Effect.provide(SchemaValidatorLive), Effect.runPromise));
 
-  it.effect("reports a missing required prop", () =>
+  it("reports a missing required prop", () =>
     Effect.gen(function* () {
       const error = yield* Effect.flip(resolveExportPropsEffect(exported, undefined));
       expect(error.message).toContain("sandbox");
-    }).pipe(Effect.provide(SchemaValidatorLive)),
-  );
+    }).pipe(Effect.provide(SchemaValidatorLive), Effect.runPromise));
 });

@@ -4,7 +4,7 @@
  * hook call takes a replacement, then `dev.hooks`, then the default, and a hook with none fails with
  * `RELKIT_SERVICE_EXPORT_DEV_VALUE`.
  */
-import { describe, expect, it } from "@effect/vitest";
+import { describe, expect, it } from "vitest";
 import { defineFunction } from "../../src/functions/index.js";
 import { bindDescriptorIdentity } from "../../src/invocation/identity-bind.js";
 import { s } from "../../src/schema/index.js";
