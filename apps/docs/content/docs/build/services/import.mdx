@@ -266,7 +266,7 @@ The include above has two. Each hook is an object:
 | With a default    | May leave it out. The default runs. |
 
 - Runs as a private function of the import: `<folder>.<hook word>`, such as `payments.getCustomer`.
-- `relkit` holds your app's clients for its `dependencies`.
+- `relkit` holds your app's clients for its `dependencies`, typed from that hook's own list.
 - Its span is a child of the package function that calls it.
 - `next` exists only for a hook with a default. It runs the default and returns its checked
   output.
