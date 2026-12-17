@@ -70,6 +70,13 @@ export const exportedServiceCodes = [
     fix: "Move the code into the service's folder, or into a plain helper module under `src/lib/`. Reach another exported service by name through `dependencies`.",
   },
   {
+    code: "RELKIT_SERVICE_EXPORT_SIBLING_ENTITY",
+    title: "An exported service reads an entity of its sibling",
+    happened:
+      "A file of an exported service reads `context.database.<key>`, and the entity belongs to another exported service of the same package: its sibling. For example, `plans` reads `payments` from `moyasar`'s `entities/` folder. In an importing application each import sees only its own entities, so the read would find nothing. `relkit check` reports it and `relkit build` stops. The message names the entity, the sibling and the sibling's public functions.",
+    fix: "Call a public function of the sibling that returns what the service needs, and list it under `dependencies.functions`. If the sibling has none, add one to it.",
+  },
+  {
     code: "RELKIT_SERVICE_EXPORT_RAW_SQL",
     title: "An exported service runs raw SQL",
     happened:
@@ -115,8 +122,8 @@ export const exportedServiceCodes = [
     code: "RELKIT_SERVICE_IMPORT_OPTION_INVALID",
     title: "An importService option names something the export does not have",
     happened:
-      'An option given to `importService` does not match the package\'s export: a hook word the export does not declare, a hook without a `handler` function, an `env` key the contract does not list, an `env` value that is not an `envVar` builder such as `envVar.secret("NAME")`, or an `access` key that is not a public function of the export. `relkit check` and server startup load `service.ts`, so both stop. The message names the package and the option.',
-    fix: "Fix the option the message names: use a word, variable or function the export has, give each hook a `handler` function, and give each `env` key an `envVar` builder.",
+      'An option given to `importService` does not match the package\'s export: a hook word the export does not declare, a hook without a `handler` function, an `env` key the contract does not list, an `env` value that is not an `envVar` builder such as `envVar.secret("NAME")`, an `access` key that is not a public function of the export, or no `services` choice when the export calls a sibling export that two or more folders import, such as `payments and paymentsEu each import moyasar`. `relkit check` and server startup load `service.ts`, so both stop. The message names the package and the option.',
+    fix: 'Fix the option the message names: use a word, variable or function the export has, give each hook a `handler` function, and give each `env` key an `envVar` builder. For a sibling, name the folder that serves it, such as `services: { moyasar: "payments-eu" }` (https://relkit.dev/docs/build/services/import#siblings).',
   },
   {
     code: "RELKIT_SERVICE_IMPORT_CONFLICT",
@@ -124,6 +131,13 @@ export const exportedServiceCodes = [
     happened:
       "A name belongs to both an import and another owner. Either a file in the import's folder defines a member the import also has, such as `src/services/payments/functions/charge.function.ts` beside an import that has `payments.charge`, or the import reads an env variable under the same name as the application's `defineEnv` or another import. Or an entity of the import takes the table, entity name or accessor of an entity already in the database service it is bound to, such as the table `payments_payments`. Nothing is overridden. `relkit check` and server startup report it with both owners.",
     fix: 'For a member, rename the file or move it to a service folder of its own. For a variable, read it under another name in the `importService` call, such as `env: { MOYASAR_SECRET_KEY: envVar.secret("PAYMENTS_MOYASAR_SECRET_KEY") }`. For a table, entity or accessor, mount the import under another folder name: the folder is the prefix.',
+  },
+  {
+    code: "RELKIT_SERVICE_IMPORT_SIBLING_MISSING",
+    title: "An imported service calls a sibling the application does not import",
+    happened:
+      "An application imports an export that calls another export of the same package, its sibling, such as `plans` calling `moyasar.status`. No service folder of the application imports that sibling, or the `services` option of `importService` names a folder that does not import it. `relkit check` and server startup both stop. The message names the importing service, the package and the sibling. In the editor, the type of `services` shows what to import.",
+    fix: 'Import the sibling from the same package in a service folder of its own, such as `src/services/payments/service.ts`. Or fix `services` to name a folder that imports it, such as `services: { moyasar: "payments" }`.',
   },
   {
     code: "RELKIT_SERVICE_IMPORT_REQUIREMENT",

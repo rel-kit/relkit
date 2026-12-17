@@ -22,8 +22,9 @@ export interface ImportOptionsAny {
   >;
   readonly env?: Readonly<Record<string, BindingValueRef>>;
   readonly access?: Readonly<Record<string, AccessRule>>;
+  readonly services?: Readonly<Record<string, string>>;
   readonly [kind: string]: unknown;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/services/import-options.types.ts#L231)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/services/import-options.types.ts#L220)

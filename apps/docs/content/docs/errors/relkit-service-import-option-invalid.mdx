@@ -13,11 +13,11 @@ sidebar:
 
 ## What happened
 
-An option given to `importService` does not match the package's export: a hook word the export does not declare, a hook without a `handler` function, an `env` key the contract does not list, an `env` value that is not an `envVar` builder such as `envVar.secret("NAME")`, or an `access` key that is not a public function of the export. `relkit check` and server startup load `service.ts`, so both stop. The message names the package and the option.
+An option given to `importService` does not match the package's export: a hook word the export does not declare, a hook without a `handler` function, an `env` key the contract does not list, an `env` value that is not an `envVar` builder such as `envVar.secret("NAME")`, an `access` key that is not a public function of the export, or no `services` choice when the export calls a sibling export that two or more folders import, such as `payments and paymentsEu each import moyasar`. `relkit check` and server startup load `service.ts`, so both stop. The message names the package and the option.
 
 ## What to do
 
-Fix the option the message names: use a word, variable or function the export has, give each hook a `handler` function, and give each `env` key an `envVar` builder.
+Fix the option the message names: use a word, variable or function the export has, give each hook a `handler` function, and give each `env` key an `envVar` builder. For a sibling, name the folder that serves it, such as `services: { moyasar: "payments-eu" }` (https://relkit.dev/docs/build/services/import#siblings).
 
 Reported by `relkit/diagnostics`, `relkit/services`.
 

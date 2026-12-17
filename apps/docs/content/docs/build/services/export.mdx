@@ -163,6 +163,7 @@ Used by `relkit dev` in the package and by its tests that give no replacement. I
 | [`RELKIT_SERVICE_EXPORT_OUTSIDE_IMPORT`](/docs/errors/relkit-service-export-outside-import)   | An import from outside the service's folder, other than `src/lib/`.                 |
 | [`RELKIT_SERVICE_EXPORT_RAW_SQL`](/docs/errors/relkit-service-export-raw-sql)                 | Raw SQL: `query`, `sql` or `execute` on the database.                               |
 | [`RELKIT_SERVICE_EXPORT_ENTITY_RELATION`](/docs/errors/relkit-service-export-entity-relation) | An entity in `entities/` relates to an entity from another folder.                  |
+| [`RELKIT_SERVICE_EXPORT_SIBLING_ENTITY`](/docs/errors/relkit-service-export-sibling-entity)   | A service reads an entity of a [sibling](#siblings). Call its functions instead.    |
 | [`RELKIT_SERVICE_EXPORT_DEV_VALUE`](/docs/errors/relkit-service-export-dev-value)             | Warning: a required prop or hook has no `dev` value. Error when the server uses it. |
 
 Result: `relkit check` passes, and `relkit dev` runs the service with the `dev` values.
@@ -248,6 +249,29 @@ The entities set the drivers the export runs on:
 
 Package code writes them: `context.database.payments.insert(...)`. An importing app gets them
 under a prefix, read-only: [Read its tables](/docs/build/services/import#database).
+
+## Several services in one package [#siblings]
+
+Give each service its own `export.ts` and a line in the entry module. One can call another, its
+sibling, by the package's own names:
+
+<include
+  source="tests/fixtures/imports/sibling-package/src/services/plans/functions/subscribe.function.ts#subscribe"
+  lang="ts"
+  meta='title="src/services/plans/functions/subscribe.function.ts"'
+>
+  /_snippets/source/tests/fixtures/imports/sibling-package/src/services/plans/functions/subscribe.function--subscribe.ts
+</include>
+
+| From a sibling                       | You                                                                                                                                                     |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Public function                      | List it in `dependencies.functions`.                                                                                                                    |
+| Error                                | List it in `errors`.                                                                                                                                    |
+| Entity: `context.database.<its key>` | Call its public functions instead. A read stops the build: [`RELKIT_SERVICE_EXPORT_SIBLING_ENTITY`](/docs/errors/relkit-service-export-sibling-entity). |
+
+`relkit build` records it in the contract: `siblings: ["moyasar"]` for `plans`.
+
+The importing app must import the sibling too: [Imports that call each other](/docs/build/services/import#siblings).
 
 ## Good to know
 
