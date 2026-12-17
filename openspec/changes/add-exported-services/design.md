@@ -46,7 +46,8 @@ What exists today and shapes the approach:
 - A sandbox. An imported package is trusted code running in the application's process; it can read
   `process.env` and open sockets. The rules here are guardrails for honest packages and are enforced
   in the author's check, not against a hostile one.
-- Changes to `defineApp` or `defineService`, new `package.json` fields, a separate testing API.
+- Changes to `defineApp`, changes to `defineService` other than its `middleware` list (D16), new
+  `package.json` fields, a separate testing API.
 - Long-lived per-application client objects, references from a package to application tables, and
   overridable constants (plan, non-goals and D7).
 - Data migrations shipped by a package (open question 8).
@@ -80,7 +81,7 @@ them. The library build therefore writes two things:
   package. The same data is written to `.relkit/generated/contract.json`, beside the graph and
   manifest every project gets, as the author's snapshot. Per export it holds its members by kind and exposure, requirements by kind,
   database drivers, environment variables with their kind, the JSON Schema of `props`, hooks with
-  their schemas and whether each is required, entities, routes, sibling services, the package name and
+  their schemas and whether each is required, entities, middleware, suggested mounts (D16), sibling services, the package name and
   version, the RelKit version that built it, and `formatVersion`.
 - The emitted declaration of each `export.ts`, rewritten so the export has the type
   `ExportedService<Contract>`, where `Contract` is a literal type with the same facts.
@@ -94,7 +95,7 @@ not exist before the first check, and a hand-written import would be untyped unt
 
 The plan's inference table (5.5) is kept: caches, buckets, entities or `databases`, entity features
 that narrow drivers, channels, jobs and tasks, durable events, emails, agents, environment reads,
-hooks and routes. `database.drivers` in `exportService` may narrow the inferred set and never widen it
+hooks and middleware. `database.drivers` in `exportService` may narrow the inferred set and never widen it
 (`RELKIT_SERVICE_EXPORT_DRIVER_WIDENED`). An exported service uses one database service.
 
 ### D5. Environment variables are inferred from static reads
@@ -111,7 +112,7 @@ arguments. _Alternative:_ declare the variables in `exportService`. Rejected by 
 ### D6. `props` are plain values; development values live beside them
 
 `props` is a Standard Schema of JSON-serialisable values, read as `context.props` in functions, tasks,
-jobs, routes and event functions of the service. A property without a default is required.
+jobs, middleware and event functions of the service. A property without a default is required.
 
 The plan has no way to run a package on its own when a prop or hook is required. `exportService` takes
 `dev: { props, hooks }`, used only when the service runs in its own project (`relkit dev`, and tests
@@ -135,6 +136,12 @@ without a context.
 
 `hooks` is already a word in `defineEntity` and in `invokeFunction`. The dependency kind keeps the name
 because the plan uses it throughout; tests replace hooks through the existing `clients` option (D21).
+
+`next`: when a hook has a `default`, the implementation's handler receives a third argument, `next`,
+that runs the default with an input of the hook's input schema and returns its validated output. It
+lets an application handle some cases and hand the rest back to the package, without copying the
+default (owner's choice, 2026-12-17; answers open question 3). A hook without a default has no `next`,
+and its type says so. `next` runs inside the same nested invocation and adds no span of its own.
 
 ### D8. `importService` makes its own descriptor objects
 
@@ -245,22 +252,50 @@ For MongoDB, where no schema diff exists, `relkit db migrate create` writes the 
 declared indexes of imported entities that a snapshot file in the migrations folder does not yet
 record. The application's own MongoDB migrations stay blank files.
 
-### D16. Routes
+### D16. Middleware and routes are mounted by name from application files
 
-Route files of an exported service live under its `routes/` folder and derive their path from that
-folder. In the package they are served under the export's `routes.basePath` (default `/<service>`).
-In the application they are served under the import's `basePath`, else the export's. With
-`mount: false` none is served and `<service>.handler` is a request handler the application places in
-a catch-all route file with `ALL`. Better Auth's own `ALL` mount and its rule are not changed. Core's rule that a
-service descriptor has no `handler` is relaxed for imported services only.
+Routes already mount a function by name from `src/routes`. Middleware gets the same split, and an import
+serves nothing over HTTP on its own. This replaces the plan's route base path, `mount: false` and the
+service's `handler` (owner's choice, 2026-12-17).
 
-Mounted routes are ordinary routes: route IDs come from the final path, they appear in OpenAPI and the
-Inspector, the application's path-scoped middleware applies, and a path collision is reported by the
-existing route collision check.
+- **A service can own middleware.** `defineMiddleware({ dependencies?, provides?, handler })`, without a
+  path, in `src/services/<name>/middleware/<word>.middleware.ts`, is named `<service>.<word>` and is
+  listed in `defineService({ middleware: [...] })`. Its dependencies reach its own service's members as
+  a function's do. Every service may own middleware, exported or not; the form is Labs.
+- **A middleware file mounts it by name.** `defineMiddleware(path, "<service>.<word>")` in
+  `src/routes/middleware/` mounts it at `path`. The name is typed from the registry; an unknown one is
+  the existing `RELKIT_MISSING_TARGET`. Path grammar, order and route relationships follow the existing
+  rules, and `http.from` reads the data the named middleware provides. Middleware no file mounts never
+  runs; the Inspector shows it as not mounted and the check says nothing, because leaving it off is a
+  choice.
+- **Routes stay in `src/routes`.** No service holds route files, exported or not. An import is served by
+  application route files that name its functions (`POST: "payments.handleWebhook"`) with the existing
+  function-route options. A webhook that needs the exact request bytes verifies them in owned
+  middleware, which has the request.
+- **Suggested mounts.** In the package's own project, a route file under `src/routes/<service>/` and a
+  middleware file that name only members of one exported service and its siblings are mounts that
+  service suggests. The library build records each in the contract as data: kind, path (for routes,
+  relative to `/<service>`), method, target name and the route's serialisable options. A raw `handler`
+  route and any file that names the development host are left out, and the build output says which.
+  `exportService` takes no option for them, and nothing reads them at run time; only the CLI does
+  (D23).
+
+Mounted middleware of an import runs with the import's context: the package's names inside (D9), the
+import's variables and `relkit.props`. A route file the application writes is an ordinary route: its
+ID comes from its path, it is in OpenAPI and the Inspector, and the existing route collision check
+covers it. Better Auth's `ALL` mount and core's rule that a service descriptor has no `handler` are not
+changed.
+
+_Alternative:_ import the middleware object from the package (`defineMiddleware("*", posthogMiddleware)`).
+Rejected: the object belongs to no import, so its functions, variables and props are unbound, and it
+breaks the rule that descriptors refer to each other by name. A plain handler function from any package
+keeps working with `defineMiddleware(path, handler)`. _Alternative:_ `basePath`, `mount` and
+`middleware` options on `importService`. Rejected: they hide where requests are handled inside the
+binding instead of in `src/routes`.
 
 ### D17. Conflicts fail in the check and at startup
 
-A member name the folder already has, a table name, a route path and method, or an environment
+A member name the folder already has, a table name, or an environment
 variable shared by two owners reports `RELKIT_SERVICE_IMPORT_CONFLICT` with both sources and the fix
 the plan's table gives (6.6). Startup repeats the check on the built graph. Nothing is merged or
 overwritten.
@@ -304,7 +339,9 @@ name. In a package's own tests the `dev` values are the defaults.
 
 The guide "Export a service" lists the plan's table of contract changes that break importers
 (section 9). The automatic report from contract snapshots is the plan's later phase and is not in this
-change: no baseline file, no `--accept-contract`, no breaking-change code.
+change: no baseline file, no `--accept-contract`, no breaking-change code. `relkit service diff`
+(D28) only shows the difference between two contracts: it classifies nothing as breaking and blocks
+nothing.
 
 ### D23. CLI
 
@@ -315,9 +352,23 @@ change: no baseline file, no `--accept-contract`, no breaking-change code.
   the flag creates one), `--all`
   imports every export into default folders with siblings bound, `--update` adds stubs for new
   required props and hooks after an upgrade, `--adopt-tables` is D15. Headless runs choose with
-  `--database`, `--cache`, `--storage`, `--jobs`, `--email`, `--model`, `--base-path`, `--no-mount` and
-  repeatable `--prop key=value`; a choice that is needed and not given fails before anything is written.
-- `relkit remove service <name>` removes an imported service's folder and its lines in `.env.example`.
+  `--database`, `--cache`, `--storage`, `--jobs`, `--email`, `--model` and repeatable
+  `--prop key=value`; a choice that is needed and not given fails before anything is written.
+- Mounts are offered, never assumed. For each suggested middleware the import asks whether to enable
+  `<folder>.<word>` and at which path, the suggested path being the default. For the suggested routes it
+  asks once whether to mount them and under which prefix, default `/<folder>`. Each yes writes an
+  ordinary file: `src/routes/middleware/<folder>-<word>.middleware.ts` with
+  `defineMiddleware(path, "<folder>.<word>")`, and route files under `src/routes/<prefix>/` with the
+  package's names rewritten to the folder's. Headless runs mount nothing unless told: repeatable
+  `--middleware <word>[=<path>]`, `--routes [<prefix>]`, `--no-middleware`, `--no-routes`, and `--yes`
+  for every suggestion at its default. An existing file, or a method and path already served, is never
+  overwritten: the command asks for another path or prefix, or fails headless. The output lists what
+  was skipped and the command that mounts it later.
+- `relkit add middleware <service>.<word> [--path <path>]` writes the mount file later, for the
+  middleware of any service.
+- `--update` also offers the suggestions that are new in the contract.
+- `relkit remove service <name>` removes an imported service's folder, its lines in `.env.example` and
+  the mount files that name only that service.
   `--drop-tables` writes a migration that drops its tables; it is never applied implicitly.
 
 Every command goes through the existing scaffold transaction and prints the plan's result lines.
@@ -346,6 +397,37 @@ these fields on the service page and marks imported entities read-only.
 Every task that edits code follows the `use-effect` skill and passes the traits check before its box
 is ticked. Each phase that edits code ends with the `effect-reviewer` agent on the phase's diff, in a
 session that did not write the code.
+
+### D28. `relkit service diff` shows what a version changes, and blocks nothing
+
+`relkit service diff <name> --to <version>` reads the contract of `<version>` from the project's
+configured registry without installing it and compares it with the installed one. In an application
+`<name>` is an import's folder; in a package it is an exported service, compared with a published
+version. The output groups the differences:
+
+- **Act on:** new required requirements, variables, props and hooks; changed hook or prop schemas;
+  removed members, events or entity fields that the application's code names (read from its graph).
+- **Removed** and **Added:** every other difference, by kind.
+
+It exits 0 whatever it finds, writes nothing and adds no code; an unreachable registry or an unknown
+version prints the registry's answer and exits non-zero. `--update` does not change the installed
+version: the developer installs the version they choose with their package manager, then runs
+`--update`. _Alternative:_ a blocking breaking-change report. Rejected for this change (D22).
+
+### D29. `relkit service info` prints a contract
+
+`relkit service info <package>[@<version>]` prints each export's props with their descriptions and
+defaults, hooks and whether each is required, inferred requirements and drivers, variables with their
+kinds, entities, public members, events and suggested mounts. Without a version it reads the installed
+package, else the registry, as D28 does. Given an import's folder instead of a package, it also prints
+the import's bindings. It needs nothing from the author beyond the contract the build already writes.
+
+### D30. A provenance warning at import
+
+`relkit add service --from` and `--update` read the installed version's registry metadata for a
+provenance attestation and print one warning line when there is none, or when the registry cannot be
+reached. The warning never blocks and changes nothing; the guide states that provenance says where a
+package was built, not that its code is safe.
 
 ## Risks / Trade-offs
 
@@ -381,13 +463,13 @@ Each has a default the tasks are written for. An answer that differs changes onl
 
 1. **Adopting existing tables.** Default: `--adopt-tables` renames unprefixed tables (D15, task 5.7).
 2. **`context.props` as the name.** Default: keep it.
-3. **Wrapping a hook's default.** Default: no `next` argument; an implementation replaces the default
-   (D7, task 3.8).
+3. **Wrapping a hook's default.** Decided: an implementation receives `next` when the hook has a
+   default (D7, task 3.9).
 4. **Writes from the application to imported tables.** Default: never; go through the import's
    functions (D14).
 5. **Logical labels for two entries of one kind.** Decided: in this change, as the plan's section 5.5
    (D11, task 3.6).
-6. **Access rules.** Default: the `access` option of D19 (task 3.11). Without it, routes are the only
+6. **Access rules.** Default: the `access` option of D19 (task 3.12). Without it, routes are the only
    place to protect an imported function.
 7. **Raw SQL in exported services.** Default: an error (D14, task 1.9).
 8. **Data migrations shipped by a package.** Default: not in this change.

@@ -21,13 +21,13 @@ SHALL be reachable only from the service that declares it. The kind SHALL be Lab
 
 ### Requirement: Props are read from the context
 
-The handler context of a function, task, job, event function and route of a service declared with
+The handler context of a function, task, job, event function and middleware of a service declared with
 `exportService` SHALL carry `props`, the validated values of the export's `props` schema. In every
 other service `props` SHALL NOT be on the context.
 
-#### Scenario: A route reads a prop
+#### Scenario: Middleware reads a prop
 
-- **WHEN** a route of an exported service reads `relkit.props.callbackUrl`
+- **WHEN** middleware of an exported service reads `relkit.props.ignorePaths`
 - **THEN** it has the type the schema gives it
 
 #### Scenario: An ordinary service
@@ -35,47 +35,43 @@ other service `props` SHALL NOT be on the context.
 - **WHEN** a function of a service without `export.ts` reads `context.props`
 - **THEN** type-checking reports that `props` does not exist
 
-## MODIFIED Requirements
+### Requirement: A service can own middleware
 
-### Requirement: File-system route authoring
+`defineMiddleware(options)` without a path SHALL define middleware owned by the service whose
+`middleware/` folder holds the file, named `<service>.<word>` after its export, and `defineService`
+SHALL accept `middleware`, the list of those names. Its `dependencies` SHALL reach the members of its
+own service as a function's do. It SHALL run only where a middleware file mounts it. The form SHALL be
+Labs.
 
-Application HTTP routes SHALL be exported from `src/routes/**/route.ts`, either as the named export
-`routes` holding a route map or as named HTTP methods, SHALL derive their path and method from source
-structure, SHALL retain explicit stable route IDs, and SHALL allow multiple methods in one file. A
-service declared with `exportService` SHALL also be able to hold route files under its own
-`routes/**/route.ts`, whose paths derive from that folder and are served under the service's base path.
+#### Scenario: Owned middleware calls its own function
 
-#### Scenario: Multi-method route file is authored
+- **WHEN** `src/services/posthog/middleware/track.middleware.ts` exports `track` with
+  `dependencies: { functions: ["posthog.capture"] }` and `posthog` lists `middleware: ["posthog.track"]`
+- **THEN** it compiles as `posthog.track` and `relkit.functions.posthog.capture` is typed in its handler
 
-- **WHEN** one `route.ts` exports `GET` and `PATCH` route descriptors
-- **THEN** both descriptors use the file-derived path, preserve their explicit IDs, and compile as distinct method/path operations
+#### Scenario: Middleware without a path outside a service
 
-#### Scenario: Dynamic and catch-all segments are authored
+- **WHEN** `src/routes/middleware/track.middleware.ts` calls `defineMiddleware({ handler })`
+- **THEN** compilation fails and asks for a path or a move into a service's `middleware/` folder
 
-- **WHEN** route files contain `[id]`, `[...parts]`, or `[[...parts]]` directory segments
-- **THEN** their target inputs receive a string, non-empty string array, or optional string array respectively
+#### Scenario: Not listed by its service
 
-#### Scenario: Legacy route file is authored
+- **WHEN** a service's `middleware/` folder exports `track` and `defineService` does not list it
+- **THEN** `relkit check` fails and names the `middleware` list
 
-- **WHEN** a project exports a route from `*.route.ts`, has a default export, or supplies `method` or `path`
-- **THEN** compilation fails with a source-located migration diagnostic and a minimal corrected example
+### Requirement: Middleware is mounted by name
 
-#### Scenario: A route map is exported
+`defineMiddleware(path, name)` SHALL mount the middleware a service owns under that name at `path`.
+The name SHALL be typed from the registry, and `http.from` SHALL read the data the named middleware
+provides. The handler and options forms SHALL stay valid.
 
-- **WHEN** one `route.ts` has `export const routes = defineRoutes({ GET: …, PATCH: … })`
-- **THEN** both methods use the file-derived path and compile as distinct method/path operations
+#### Scenario: A wrong name
 
-#### Scenario: A map and named methods in one file
+- **WHEN** a middleware file has `defineMiddleware("*", "analytics.trak")`
+- **THEN** type-checking reports the name and `relkit check` fails with `RELKIT_MISSING_TARGET`
 
-- **WHEN** a `route.ts` exports `routes` and also exports a named method
-- **THEN** compilation fails with a diagnostic that names both and asks for one form
+#### Scenario: A plain handler from a package
 
-#### Scenario: A route file inside an exported service
-
-- **WHEN** the exported service `moyasar` has `routes/webhook/route.ts` and its base path is `/moyasar`
-- **THEN** the route compiles as `/moyasar/webhook`
-
-#### Scenario: A route file inside an ordinary service
-
-- **WHEN** a service without `export.ts` has `routes/webhook/route.ts`
-- **THEN** compilation fails with the existing diagnostic that asks to move it to `src/routes`
+- **WHEN** a middleware file has `defineMiddleware("*", securityHeaders)` with a function from an npm
+  package
+- **THEN** it compiles and runs as handler middleware does today

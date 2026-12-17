@@ -2,44 +2,41 @@
 
 ## ADDED Requirements
 
-### Requirement: Routes of an imported service are served under its base path
+### Requirement: A service's middleware runs only where a file mounts it
 
-The route files of an imported service SHALL be served under the `basePath` its import gives, else the
-base path of the export. They SHALL be ordinary routes: named from their final path, listed in the
-OpenAPI document and the Inspector, matched by the application's path-scoped middleware, and subject to
-the route collision check.
+Middleware a service owns SHALL run only where a middleware file mounts it by name with
+`defineMiddleware(path, "<service>.<word>")`, under the existing path grammar, order and route
+relationships. Middleware of an import SHALL run with the import's names, variables and props.
 
-#### Scenario: The import changes the base path
+#### Scenario: Analytics on every route
 
-- **WHEN** the export's base path is `/moyasar`, it has `routes/webhook/route.ts` with `POST`, and the
-  import `payments` sets `basePath: "/payments"`
-- **THEN** the server answers `POST /payments/webhook` and does not answer `POST /moyasar/webhook`
+- **WHEN** the import `analytics` has the middleware `track` and
+  `src/routes/middleware/analytics-track.middleware.ts` has `defineMiddleware("*", "analytics.track")`
+- **THEN** it runs for every route, and its call to `posthog.capture` reaches the import's `capture`
 
-#### Scenario: A path the application already serves
+#### Scenario: Not mounted
 
-- **WHEN** the application has `src/routes/payments/webhook/route.ts` with `POST` and an import serves
-  the same method and path
-- **THEN** `relkit check` fails with `RELKIT_SERVICE_IMPORT_CONFLICT` and suggests `basePath` or
-  `mount: false`
+- **WHEN** no middleware file names `analytics.track`
+- **THEN** it runs for no request and `relkit check` reports nothing about it
 
-#### Scenario: Middleware on the path
+#### Scenario: Mounted twice
 
-- **WHEN** the application has middleware scoped to `/payments`
-- **THEN** it runs for the import's routes under `/payments`
+- **WHEN** two middleware files mount `analytics.track` at `/api/*` and at `*`
+- **THEN** each mount is ordinary middleware with its own ID and a request to `/api/orders` runs it
+  twice
 
-### Requirement: An import can leave mounting to the application
+### Requirement: An import is served by the application's route files
 
-With `mount: false` no route of the import SHALL be served automatically, and the import's `handler`
-SHALL serve them wherever the application places it in a route file with `ALL`.
+An imported service SHALL be served over HTTP only by route files of the application that name its
+functions. They SHALL be ordinary routes: named from their path, listed in the OpenAPI document and
+the Inspector, matched by path-scoped middleware and covered by the existing route collision check.
 
-#### Scenario: A custom mount
+#### Scenario: A webhook route
 
-- **WHEN** an import sets `mount: false` and `src/routes/pay/[...path]/route.ts` has
-  `defineRoutes({ ALL: { handler: payments.handler } })`
-- **THEN** `POST /pay/webhook` reaches the import's webhook route and no other path does
+- **WHEN** `src/routes/payments/webhook/route.ts` has `defineRoutes({ POST: "payments.handleWebhook" })`
+- **THEN** the server answers `POST /payments/webhook` with the import's function
 
-#### Scenario: Nothing mounts the handler
+#### Scenario: Nothing names the import
 
-- **WHEN** an import with routes sets `mount: false` and no route file uses its `handler`
-- **THEN** the server answers none of the import's routes and `relkit check` warns that they are not
-  served
+- **WHEN** no route file names a function of `payments`
+- **THEN** the server answers no request with it

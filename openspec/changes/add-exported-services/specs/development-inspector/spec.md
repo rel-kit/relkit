@@ -28,3 +28,13 @@ hook with whether the application implements it or the default applies, and its 
 
 - **WHEN** a developer opens the trace of a request that ran `payments.createPayment`
 - **THEN** the hook call appears as a child span named `payments.getCustomer`
+
+### Requirement: A service's own middleware shows where it is mounted
+
+The Inspector SHALL list the middleware a service owns on its service page, with each path a
+middleware file mounts it at, or "not mounted".
+
+#### Scenario: An import's middleware is off
+
+- **WHEN** the import `analytics` has `track` and no middleware file mounts it
+- **THEN** its service page lists `analytics.track` as not mounted

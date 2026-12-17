@@ -62,6 +62,36 @@ The command SHALL go through the scaffold transaction and SHALL apply no migrati
 - **WHEN** `--from` names a package with two exports and `--export` is not given
 - **THEN** the command asks which one, or fails listing both when it cannot ask
 
+### Requirement: An import offers its suggested mounts
+
+`relkit add service <name> --from <package>` SHALL offer each mount the contract suggests and SHALL
+write an ordinary file for each one accepted. It SHALL mount nothing headless unless a flag asks, and
+SHALL overwrite no file and no served method and path.
+
+#### Scenario: A suggested middleware is enabled
+
+- **WHEN** `relkit add service analytics --from @acme/relkit-posthog` runs, the contract suggests
+  `track` at `*`, and the developer accepts it at the default path
+- **THEN** `src/routes/middleware/analytics-track.middleware.ts` has
+  `defineMiddleware("*", "analytics.track")`
+
+#### Scenario: Suggested routes under another prefix
+
+- **WHEN** the contract suggests `POST /webhook` and the developer mounts the routes under `/pay`
+- **THEN** `src/routes/pay/webhook/route.ts` names `payments.handleWebhook` and nothing is written under
+  `src/routes/payments`
+
+#### Scenario: A headless run mounts nothing unless told
+
+- **WHEN** the command runs without a terminal and without `--middleware`, `--routes` or `--yes`
+- **THEN** it writes no mount file and prints the flags that would mount each suggestion
+
+#### Scenario: A mount would overwrite
+
+- **WHEN** a suggested mount's file, or its method and path, already exists
+- **THEN** the command asks for another path or prefix, or fails headless before writing anything and
+  names the flag
+
 ### Requirement: Every export of a package can be imported at once
 
 `relkit add service --from <package> --all` SHALL import every export of the package into a folder
@@ -79,10 +109,27 @@ named after the export and SHALL bind siblings to each other.
   folder imports `moyasar`
 - **THEN** the command offers to import `moyasar` first
 
+### Requirement: A service's middleware can be mounted later
+
+`relkit add middleware <service>.<word>` SHALL write `src/routes/middleware/<service>-<word>.middleware.ts`
+that mounts it at `--path`, else at the contract's suggested path, else at the path it asks for. It
+SHALL work for the middleware of any service.
+
+#### Scenario: Enabling analytics after the import
+
+- **WHEN** `relkit add middleware analytics.track --path "/api/*"` runs
+- **THEN** the file mounts `analytics.track` at `/api/*` and `relkit check` passes
+
+#### Scenario: An unknown name
+
+- **WHEN** the name is not middleware a service owns
+- **THEN** the command writes nothing and lists the middleware that exist
+
 ### Requirement: An import is brought up to date after an upgrade
 
 `relkit add service <name> --from <package> --update` SHALL add a stub for each new required prop and
-hook to the existing `service.ts`, check the bindings again and report what changed. It SHALL keep
+hook to the existing `service.ts`, check the bindings again, offer the suggested mounts that are new in the contract and report what
+changed. It SHALL keep
 every line the developer wrote.
 
 #### Scenario: A new required hook
@@ -97,8 +144,8 @@ every line the developer wrote.
 
 ### Requirement: An import can be removed
 
-`relkit remove service <name>` SHALL remove an imported service's folder and its lines in
-`.env.example`, SHALL keep its tables, and SHALL refuse a service that is not an import.
+`relkit remove service <name>` SHALL remove an imported service's folder, its lines in
+`.env.example` and the mount files that name only that service, SHALL keep its tables, and SHALL refuse a service that is not an import.
 `--drop-tables` SHALL also write a migration that drops the tables.
 
 #### Scenario: An import is removed
@@ -112,11 +159,60 @@ every line the developer wrote.
 - **WHEN** `relkit remove service orders` runs and `orders` is not an import
 - **THEN** the command changes nothing and says it removes imported services only
 
+### Requirement: A version's changes can be read before installing it
+
+`relkit service diff <name> --to <version>` SHALL compare the installed contract of an import, or of an
+exported service in a package, with the contract of `<version>` read from the configured registry,
+SHALL group what the application must act on apart from other removals and additions, and SHALL exit 0
+and write nothing whatever it finds.
+
+#### Scenario: A new required variable
+
+- **WHEN** `relkit service diff payments --to 1.6.0` runs and 1.6.0 reads `MOYASAR_REGION`
+- **THEN** the output lists `MOYASAR_REGION` under what to act on, and no file changes
+
+#### Scenario: A removed function the application calls
+
+- **WHEN** 2.0.0 removes `refund` and an application function lists `payments.refund`
+- **THEN** the output lists `refund` under what to act on and names that function
+
+#### Scenario: An unknown version
+
+- **WHEN** `--to` names a version the registry does not have
+- **THEN** the command prints the registry's answer and exits non-zero
+
+### Requirement: A contract can be printed
+
+`relkit service info <package>[@<version>]` SHALL print each export's props, hooks, requirements,
+variables, entities, public members, events and suggested mounts from its contract, from the installed
+package or the registry. Given an import's folder it SHALL also print the import's bindings.
+
+#### Scenario: Before importing
+
+- **WHEN** `relkit service info relkit-moyasar@2.0.0` runs in an application that does not have it
+- **THEN** it prints the contract of 2.0.0 and installs nothing
+
+#### Scenario: An import
+
+- **WHEN** `relkit service info payments` runs
+- **THEN** it prints the contract of the installed package and the entry each requirement is bound to
+
+### Requirement: An import warns about missing provenance
+
+`relkit add service --from` and `--update` SHALL print one warning when the installed version has no
+provenance attestation or the registry cannot tell, and SHALL NOT block or change anything because of it.
+
+#### Scenario: No provenance
+
+- **WHEN** `relkit add service payments --from relkit-moyasar` installs a version without provenance
+- **THEN** the import completes and the output has one warning naming the package and version
+
 ### Requirement: The library build is part of the CLI contract
 
 `relkit build` SHALL build a library in a project with an exported service and a server otherwise, and
 SHALL say which it built. The CLI
-reference SHALL document the build, the new `add service` flags and `remove service`.
+reference SHALL document the build, the new `add service` flags, `add middleware`, `service diff`, `service info` and `remove
+service`.
 
 #### Scenario: A library build
 
