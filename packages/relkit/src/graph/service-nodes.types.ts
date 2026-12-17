@@ -30,7 +30,10 @@ export interface DatabaseEntityMetadata {
   }[];
   /** The names of its `extend` methods. */
   readonly methods: readonly string[];
-  /** For an entity of an import: the import that owns it. The application only reads it. */
+  /**
+   * For an entity of an import: the import that owns it. The application only reads it.
+   * @experimental
+   */
   readonly imported?: {
     readonly service: string;
     readonly package: string;
@@ -43,6 +46,7 @@ export interface DatabaseEntityMetadata {
 /**
  * What an imported service brings (design D26): its package, export, the entry bound to each
  * requirement, its variables by name, its hooks and its props. Only an import's node has it.
+ * @experimental
  * @example const inspect = (value: ImportedServiceFacts): void => { console.log(value); };
  */
 export interface ImportedServiceFacts {
@@ -139,7 +143,10 @@ export interface ServiceNode {
   readonly tasks?: readonly ServiceTaskRef[];
   readonly jobs?: readonly ServiceJobRef[];
   readonly capability?: ServiceCapability;
-  /** Set when `importService` made this service. */
+  /**
+   * Set when `importService` made this service.
+   * @experimental
+   */
   readonly imported?: ImportedServiceFacts;
 }
 

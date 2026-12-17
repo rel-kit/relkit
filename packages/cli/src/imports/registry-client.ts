@@ -4,12 +4,13 @@
  * and `dist/contract.json` inside it. It writes nothing. An unreachable registry, or a package or
  * version it does not have, fails with a coded error that carries the registry's answer.
  */
-import { Effect, Option } from "effect";
+import { Duration, Effect, Option } from "effect";
 import type { ExportContract } from "relkit/services";
-import { cliPromise, cliTry, type CliFailureError } from "../cli-errors.js";
+import { cliTry, type CliFailureError } from "../cli-errors.js";
 import { fail } from "../main-support.js";
 import { CliHttp } from "../services/http.service.js";
 import { registryConfigEffect, registryHeaders, type RegistryConfig } from "./registry-config.js";
+import { boundedBytesEffect, RegistryLimits } from "./registry-limits.js";
 import { tarballFileText } from "./registry-tar.js";
 
 /** The registry could not be reached, or answered with an error. */
@@ -20,7 +21,6 @@ export const REGISTRY_NOT_FOUND = "RELKIT_SERVICE_REGISTRY_NOT_FOUND";
 export const REGISTRY_CONTRACT = "RELKIT_SERVICE_REGISTRY_CONTRACT";
 
 const MAX_PACKUMENT_BYTES = 64 * 1024 * 1024;
-const MAX_TARBALL_BYTES = 64 * 1024 * 1024;
 const MAX_ANSWER_CHARACTERS = 300;
 
 /**
@@ -100,7 +100,10 @@ export const registryContractsEffect = Effect.fn("Imports.registryContracts")(fu
   const tarball = entry.dist.tarball;
   if (tarball === undefined)
     return yield* Effect.fail(fail(REGISTRY_CONTRACT, `${name} has no tarball in the registry.`));
-  const bytes = yield* getEffect(entry.config, tarball, name, bytesOf);
+  const { tarballBytes } = yield* RegistryLimits;
+  const bytes = yield* getEffect(entry.config, tarball, name, (response) =>
+    boundedBytesEffect(response, tarballBytes),
+  );
   const maybeText = yield* cliTry("registry.tarball", () =>
     tarballFileText(bytes, "dist/contract.json"),
   ).pipe(Effect.mapError(() => fail(REGISTRY_CONTRACT, `${tarball} is not a gzipped tarball.`)));
@@ -127,8 +130,35 @@ interface Packument {
   readonly "dist-tags"?: Readonly<Record<string, string>>;
 }
 
-/** Sends a GET and reads an OK answer; anything else fails with the registry's answer. */
+/**
+ * Sends a GET and reads an OK answer within the request limit; anything else fails with the
+ * registry's answer, and no answer in time fails with `RELKIT_SERVICE_REGISTRY_UNREACHABLE`.
+ */
 function getEffect<A>(
+  config: RegistryConfig,
+  url: string,
+  what: string,
+  read: (response: Response) => Effect.Effect<A, unknown, CliHttp>,
+): Effect.Effect<A, CliFailureError, CliHttp> {
+  return Effect.gen(function* () {
+    const limits = yield* RegistryLimits;
+    return yield* getOnceEffect(config, url, what, read).pipe(
+      Effect.timeoutOrElse({
+        duration: limits.request,
+        orElse: () =>
+          Effect.fail(
+            fail(
+              REGISTRY_UNREACHABLE,
+              `${config.registry} did not answer for ${what} in ${Duration.format(limits.request)}.`,
+            ),
+          ),
+      }),
+    );
+  });
+}
+
+/** One GET without its time limit. */
+function getOnceEffect<A>(
   config: RegistryConfig,
   url: string,
   what: string,
@@ -137,6 +167,8 @@ function getEffect<A>(
   return Effect.scoped(
     Effect.gen(function* () {
       const http = yield* CliHttp;
+      // fetch follows redirects and drops `authorization` on one to another origin, as the Fetch
+      // standard says; service-registry-limits.test.ts checks it.
       const response = yield* http
         .request(url, { headers: registryHeaders(config, url) })
         .pipe(
@@ -160,20 +192,6 @@ function getEffect<A>(
         Effect.mapError(() => fail(REGISTRY_UNREACHABLE, `Could not read ${url}.`)),
       );
     }),
-  );
-}
-
-/** A tarball's bytes, bounded. */
-function bytesOf(response: Response) {
-  const declared = Number(response.headers.get("content-length"));
-  if (Number.isFinite(declared) && declared > MAX_TARBALL_BYTES)
-    return Effect.fail(new Error("The tarball is larger than 64 MiB."));
-  return cliPromise("registry.tarball", () => response.arrayBuffer()).pipe(
-    Effect.flatMap((buffer) =>
-      buffer.byteLength > MAX_TARBALL_BYTES
-        ? Effect.fail(new Error("The tarball is larger than 64 MiB."))
-        : Effect.succeed(new Uint8Array(buffer)),
-    ),
   );
 }
 

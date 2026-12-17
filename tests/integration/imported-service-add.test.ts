@@ -13,9 +13,11 @@ import { readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { registerCommandCleanup } from "../fixtures/cli/commands-core-fixture.ts";
 import { TSCONFIG } from "../compiler/library-build-fixture.ts";
+import { isolateNpmConfig } from "../generator/add-import-fixture.ts";
 import { builtPackage, cli, importingApp } from "./imported-service-fixture.ts";
 
 registerCommandCleanup();
+isolateNpmConfig();
 
 /** An application whose import of the built package is removed, so the command writes it again. */
 async function withoutImport(fixture: string, packageFixture: string): Promise<string> {
@@ -135,7 +137,7 @@ test("an import with entities gets one migration, never applied; remove --drop-t
   const dropped = await migrations();
   expect(dropped).toHaveLength(created.length + 1);
   expect(removed.output).toContain(
-    "Next: apply the migration that drops its tables with relkit db migrate up.",
+    "Next: Apply the migration that drops its tables with relkit db migrate up.",
   );
   expect(await readFile(join(folder, dropped.at(-1)!), "utf8")).toContain("payments_payments");
   expect(await tables(root)).not.toContain("payments_payments");

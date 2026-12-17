@@ -4,7 +4,8 @@
  * `--no-routes`, `--yes`), else a terminal question, else the mount is skipped and the result names
  * the flag that would write it. A mount whose file exists is never overwritten: the command asks
  * for another prefix, or fails headless with `RELKIT_SERVICE_IMPORT_MOUNT_CONFLICT` before anything
- * is written. `--update` passes the targets application files already name, so only new
+ * is written. A route whose method and path a file under `src/routes` already serves, under any
+ * parameter name, counts as a file that exists. `--update` passes the targets application files already name, so only new
  * suggestions are offered.
  */
 import { Effect } from "effect";
@@ -14,7 +15,7 @@ import { IMPORT_COMMAND_CODES, importFailure } from "./import-codes.js";
 import {
   isMiddlewarePath,
   middlewareMountFile,
-  routeMountFiles,
+  routeMountFilesEffect,
   type MountFile,
   type RouteMount,
 } from "./import-mount-files.js";
@@ -38,6 +39,7 @@ export interface MountPlan {
  * @param contract - The export's contract.
  * @param request - The mount flags.
  * @param mounted - The `<service>.<word>` names application files already name.
+ * @param served - The `servedRouteKey` of each method and path `src/routes` already serves.
  * @param exists - Whether a project-relative file exists, or is already planned.
  * @param asker - The terminal's questions; undefined headless.
  * @returns The files to write and the lines for what was skipped. Fails with `RELKIT_ADD_USAGE`
@@ -50,6 +52,7 @@ export const chooseMountsEffect = Effect.fn("Imports.chooseMounts")(function* (
   contract: ExportContract,
   request: Pick<ImportRequest, "middleware" | "routes" | "noMiddleware" | "noRoutes" | "yes">,
   mounted: ReadonlySet<string>,
+  served: ReadonlySet<string>,
   exists: (path: string) => Effect.Effect<boolean>,
   asker: ImportAsker | undefined,
 ) {
@@ -128,16 +131,18 @@ export const chooseMountsEffect = Effect.fn("Imports.chooseMounts")(function* (
         : undefined;
     if (prefix === undefined)
       skipped.push(`Not served: ${listed}. Write them with --routes [/<prefix>].`);
-    else files.push(...(yield* freeRouteFiles(prefix, routes, exists, asker)));
+    else files.push(...(yield* freeRouteFiles(prefix, routes, served, exists, asker)));
   }
 
   return { files, skipped } satisfies MountPlan;
 });
 
 /**
- * The route files under a prefix, asking for another prefix while one of them exists.
+ * The route files under a prefix, asking for another prefix while one of them exists or serves
+ * a method and path that is already served.
  * @param start - The first prefix.
  * @param routes - The routes.
+ * @param served - The keys of the methods and paths already served.
  * @param exists - Whether a file exists.
  * @param asker - The terminal's questions; undefined headless.
  * @returns Files that do not exist. Fails headless with `RELKIT_SERVICE_IMPORT_MOUNT_CONFLICT`.
@@ -145,6 +150,7 @@ export const chooseMountsEffect = Effect.fn("Imports.chooseMounts")(function* (
 const freeRouteFiles = Effect.fn("Imports.freeRouteFiles")(function* (
   start: string,
   routes: readonly RouteMount[],
+  served: ReadonlySet<string>,
   exists: (path: string) => Effect.Effect<boolean>,
   asker: ImportAsker | undefined,
 ) {
@@ -153,9 +159,27 @@ const freeRouteFiles = Effect.fn("Imports.freeRouteFiles")(function* (
       return yield* Effect.fail(
         importFailure(IMPORT_COMMAND_CODES.usage, `A route prefix starts with /; got ${prefix}.`),
       );
-    const files = routeMountFiles(prefix, routes);
+    const files = yield* routeMountFilesEffect(prefix, routes);
     const taken = yield* Effect.filter(files, (file) => exists(file.path));
-    if (taken.length === 0) return files;
+    const clashes = files.flatMap((file) =>
+      file.serves.filter((route) => served.has(route.key)).map((route) => route.label),
+    );
+    if (taken.length === 0 && clashes.length === 0) return files;
+    if (taken.length === 0) {
+      const routesTaken = clashes.join(", ");
+      if (asker === undefined)
+        return yield* Effect.fail(
+          importFailure(
+            IMPORT_COMMAND_CODES.mountConflict,
+            `${routesTaken} is already served, so the routes under ${prefix} would collide with it. Pass --routes /<prefix> with another prefix, or --no-routes.`,
+          ),
+        );
+      prefix = yield* asker.text(
+        `${routesTaken} is already served. Another prefix for the routes`,
+        `${prefix}-2`,
+      );
+      continue;
+    }
     const paths = taken.map((file) => file.path).join(", ");
     if (asker === undefined)
       return yield* Effect.fail(

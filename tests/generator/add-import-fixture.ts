@@ -3,9 +3,9 @@
  * a temporary folder with the entries a test asks for, and a hand-written installed package,
  * `node_modules/@acme/moyasar` with its `package.json` and `dist/contract.json`, so no build and no
  * network run. `.npmrc` points the registry at a closed local port, so the provenance warning
- * fails fast. `run` drives the CLI in process, headless or with scripted answers.
+ * fails fast, and the user's npm registry settings are cleared for the run. `run` drives the CLI in process, headless or with scripted answers.
  */
-import { afterEach } from "bun:test";
+import { afterAll, afterEach, beforeAll } from "bun:test";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -18,6 +18,26 @@ const roots: string[] = [];
 afterEach(async () => {
   await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
 });
+
+/**
+ * Keeps the user's npm settings out of in-process CLI runs: the registry variables are cleared and
+ * `npm_config_userconfig` names a file that does not exist, so only the project's `.npmrc` counts.
+ * @returns Nothing; it registers hooks that restore the environment after the file's tests.
+ */
+export function isolateNpmConfig(): void {
+  const saved = { ...process.env };
+  beforeAll(() => {
+    for (const key of Object.keys(process.env))
+      if (/^npm_config_.*registry$/iu.test(key)) delete process.env[key];
+    process.env["npm_config_userconfig"] = join(tmpdir(), "relkit-no-such-npmrc");
+  });
+  afterAll(() => {
+    for (const key of Object.keys(process.env)) if (!(key in saved)) delete process.env[key];
+    Object.assign(process.env, saved);
+  });
+}
+
+isolateNpmConfig();
 
 /** The default application entries: one database, three caches and two storage entries. */
 export const ENTRIES = `  database: { default: sqlite() },

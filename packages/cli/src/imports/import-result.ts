@@ -4,12 +4,11 @@
  * reads the installed version's provenance, and prints the result lines: what was imported, the
  * files, what was not mounted with the flag that mounts it, what to fill in next and the
  * provenance warning. A failed migration keeps the written files and returns its exit status.
+ * Under `--json` the migration's result is part of the one document printed.
  */
-import { Effect, Layer, Option } from "effect";
-import { runDbEffect } from "../commands/db.js";
+import { Effect, Option } from "effect";
 import { CLI_EXIT_CODES, type CliCommandContext } from "../main-support.js";
-import { fileSystemLayer } from "../services/filesystem.service.js";
-import { processLayer } from "../services/process.service.js";
+import { dbStepEffect, type DbStepResult } from "./import-db-step.js";
 import type { InstalledContracts } from "./installed-contract.js";
 import { provenanceWarningEffect } from "./provenance.js";
 
@@ -55,13 +54,12 @@ export const finishImportEffect = Effect.fn("Imports.finish")(function* (
   outcome: ImportOutcome,
 ) {
   let status: number = CLI_EXIT_CODES.success;
+  let step: DbStepResult["json"] = {};
   const next = [...outcome.next];
   if (outcome.migrate !== undefined) {
     const args = ["migrate", "create", "--name", outcome.migrate.name];
     if (outcome.migrate.adoptTables) args.push("--adopt-tables");
-    status = yield* runDbEffect(args, { ...context, cwd: root }).pipe(
-      Effect.provide(Layer.merge(processLayer, fileSystemLayer)),
-    );
+    ({ status, json: step } = yield* dbStepEffect(args, context, root));
     next.push(
       status === CLI_EXIT_CODES.success
         ? "Apply the migration with relkit db migrate up."
@@ -86,6 +84,7 @@ export const finishImportEffect = Effect.fn("Imports.finish")(function* (
       updated: outcome.updated,
       skipped: outcome.skipped,
       next,
+      ...step,
       ...(Option.isSome(warning) ? { warning: warning.value } : {}),
     },
     lines.join("\n"),

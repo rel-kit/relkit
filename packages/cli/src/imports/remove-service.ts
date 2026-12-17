@@ -1,18 +1,17 @@
 /**
  * `relkit remove service <name> [--drop-tables]` (design D23, Labs): removes an imported service's
- * folder, its variables' lines in `.env.example` and the mount files under `src/routes` that name
- * only that service, and names every other application file that still refers to it. Its tables
- * stay unless `--drop-tables` asks for the migration that drops them, which is created, never
- * applied. A folder whose `service.ts` is not an import changes nothing. The scaffold transaction
+ * folder, its variables' lines in `.env.example` and the mount files under `src/routes` in the exact
+ * shape the import commands write for it, and names every other application file that still refers
+ * to it. The folder goes last. Its tables stay unless `--drop-tables` asks for the migration that
+ * drops them, which is created, never applied. A folder whose `service.ts` is not an import changes nothing. The scaffold transaction
  * has no delete, so the files are removed directly, after every read and check has passed.
  */
 import { join, resolve } from "node:path";
-import { Effect, Layer, Option } from "effect";
-import { runDbEffect } from "../commands/db.js";
+import { Effect, Option } from "effect";
 import { CLI_EXIT_CODES, type CliCommandContext } from "../main-support.js";
-import { CliFileSystem, fileSystemLayer } from "../services/filesystem.service.js";
-import { processLayer } from "../services/process.service.js";
+import { CliFileSystem } from "../services/filesystem.service.js";
 import { IMPORT_COMMAND_CODES, importFailure } from "./import-codes.js";
+import { dbStepEffect, type DbStepResult } from "./import-db-step.js";
 import { serviceReferencesEffect } from "./import-project.js";
 import { readImportSource } from "./import-source.js";
 import { installedContractsEffect } from "./installed-contract.js";
@@ -40,7 +39,7 @@ export const removeServiceEffect = Effect.fn("Imports.removeService")(function* 
     return yield* Effect.fail(
       importFailure(
         IMPORT_COMMAND_CODES.notImport,
-        `relkit remove service removes imported services only. ${exists ? `${path} does not call importService` : `${path} does not exist`}, so nothing was changed.`,
+        `relkit remove service removes imported services only. ${exists ? `${path} does not call importService` : `${path} does not exist`}, so nothing was changed. To remove your own service, delete its folder and the references to it.`,
       ),
     );
   const installed = yield* installedContractsEffect(root, facts.packageName).pipe(
@@ -57,7 +56,6 @@ export const removeServiceEffect = Effect.fn("Imports.removeService")(function* 
     `Removed the import ${folder} (${facts.packageName}).`,
     `  Removed src/services/${folder}`,
   ];
-  yield* files.remove(join(root, "src/services", folder));
   for (const file of references.mountsOnly) {
     yield* files.remove(join(root, file));
     lines.push(`  Removed ${file}`);
@@ -71,18 +69,22 @@ export const removeServiceEffect = Effect.fn("Imports.removeService")(function* 
       lines.push(`  Updated .env.example: removed ${variables.join(", ")}`);
     }
   }
+  // Last, so a failed delete above leaves the import in place to run the command again.
+  yield* files.remove(join(root, "src/services", folder));
   if (contract === undefined)
     lines.push(`${facts.packageName} is not installed, so its variables stay in .env.example.`);
   let status: number = CLI_EXIT_CODES.success;
+  let step: DbStepResult["json"] = {};
   const tables = (contract?.entities.length ?? 0) > 0;
   if (args.includes("--drop-tables") && tables) {
-    status = yield* runDbEffect(["migrate", "create", "--name", `remove-${folder}`], {
-      ...context,
-      cwd: root,
-    }).pipe(Effect.provide(Layer.merge(processLayer, fileSystemLayer)));
+    ({ status, json: step } = yield* dbStepEffect(
+      ["migrate", "create", "--name", `remove-${folder}`],
+      context,
+      root,
+    ));
     lines.push(
       status === CLI_EXIT_CODES.success
-        ? "Next: apply the migration that drops its tables with relkit db migrate up."
+        ? "Next: Apply the migration that drops its tables with relkit db migrate up."
         : "The drop migration was not created. Fix the error above, then run relkit db migrate create.",
     );
   } else if (tables)
@@ -97,6 +99,7 @@ export const removeServiceEffect = Effect.fn("Imports.removeService")(function* 
       removed: folder,
       mounts: references.mountsOnly,
       referring: references.referring,
+      ...step,
     },
     lines.join("\n"),
   );

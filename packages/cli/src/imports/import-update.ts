@@ -14,9 +14,9 @@ import { discoverProject } from "../scaffolding/project-discovery.js";
 import { CliFileSystem } from "../services/filesystem.service.js";
 import { applyImportWritesEffect, missingEnvLines } from "./import-apply.js";
 import { chooseEntriesEffect, requirementFits } from "./import-bindings.js";
-import { IMPORT_COMMAND_CODES, importFailure } from "./import-codes.js";
+import { IMPORT_COMMAND_CODES, importFailure, publicFailure } from "./import-codes.js";
 import { chooseMountsEffect } from "./import-mounts.js";
-import { mountedNamesEffect } from "./import-project.js";
+import { mountedNamesEffect, servedRoutesEffect } from "./import-project.js";
 import type { ImportAsker } from "./import-prompts.js";
 import { choosePropsEffect } from "./import-props.js";
 import type { ImportRequest } from "./import-request.js";
@@ -64,12 +64,27 @@ export const importUpdateEffect = Effect.fn("Imports.update")(function* (
       ),
     );
   const discovery = yield* cliPromise("import.discover", () => discoverProject(root));
+  // A flag for a key already written is dropped when it names the same entry; another entry would
+  // add a second key, so it fails.
+  const given: Record<string, string> = {};
+  for (const fit of requirementFits(contract, discovery.profiles)) {
+    const named = request.entries[fit.kind];
+    if (named === undefined || facts.values[fit.key] === named) continue;
+    if (facts.keys.has(fit.key))
+      return yield* Effect.fail(
+        importFailure(
+          IMPORT_COMMAND_CODES.usage,
+          `${path} already sets ${fit.key}. To use ${named}, edit the value in ${path}.`,
+        ),
+      );
+    given[fit.kind] = named;
+  }
   const additions = {
     entries: yield* chooseEntriesEffect(
       folder,
       contract,
       discovery.profiles,
-      request.entries,
+      given,
       facts.keys,
       asker,
     ),
@@ -104,6 +119,7 @@ export const importUpdateEffect = Effect.fn("Imports.update")(function* (
     contract,
     request,
     yield* mountedNamesEffect(root),
+    yield* servedRoutesEffect(root),
     (file) => files.exists(join(root, file)),
     asker,
   );
@@ -117,9 +133,18 @@ export const importUpdateEffect = Effect.fn("Imports.update")(function* (
       updated: [],
     });
   }
+  // A call or options the edit cannot follow is a typed failure with the scaffold layer's code.
   const updates = noAdditions(additions)
     ? []
-    : [{ path, content: addToImport(text, folder, additions) }];
+    : [
+        {
+          path,
+          content: yield* Effect.try({
+            try: () => addToImport(text, folder, additions),
+            catch: publicFailure,
+          }),
+        },
+      ];
   const result = yield* applyImportWritesEffect(
     discovery,
     { creates: mounts.files, updates, env },

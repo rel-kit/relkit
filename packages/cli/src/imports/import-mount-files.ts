@@ -2,11 +2,19 @@
  * The files that mount a service's middleware and serve an import's suggested routes (design D16
  * and D23, Labs). They are ordinary application files under `src/routes`: a middleware file names
  * the middleware by `<service>.<word>`, and a route file names each function by the import's name,
- * with the route options the package suggests. Paths are project-relative; nothing here reads or
+ * with the route options the package suggests. A route's path goes through the router's own file
+ * rule, so a `.` or `..` segment is refused. Paths are project-relative; nothing here reads or
  * writes the disk.
  */
+import { Effect } from "effect";
 import type { ExportSuggestedMount } from "relkit/services";
+import {
+  parseRouteFilePathEffect,
+  routePathToFilePathEffect,
+  type ParsedRouteFilePath,
+} from "../compiler/route-file.js";
 import { normalizeArtifactName } from "../scaffolding/add-name.js";
+import { IMPORT_COMMAND_CODES, importFailure } from "./import-codes.js";
 
 /**
  * One file to write, project-relative.
@@ -17,6 +25,8 @@ export interface MountFile {
   readonly path: string;
   /** The file's text. */
   readonly content: string;
+  /** For a route file, each method and path it serves. */
+  readonly serves?: readonly { readonly key: string; readonly label: string }[];
 }
 
 /**
@@ -57,23 +67,48 @@ export const ${name.identifier} = defineMiddleware(${JSON.stringify(path)}, ${JS
 }
 
 /**
+ * A route file to write, with each method and path it serves.
+ * @experimental
+ */
+export interface RouteMountFile extends MountFile {
+  /** Each served route: its `servedRouteKey` and a label such as `GET /payments/:id`. */
+  readonly serves: readonly { readonly key: string; readonly label: string }[];
+}
+
+/**
  * The route files that serve suggested routes under a prefix, one per path.
  * @param prefix - The prefix, such as `/payments` or `/`.
  * @param routes - The routes.
- * @returns One `route.ts` per path, each naming the function of every method on that path.
+ * @returns One `route.ts` per path, each naming the function of every method on that path. Fails
+ *   with `RELKIT_ADD_USAGE` for a path the router refuses, such as one with a `..` segment.
  * @experimental
  */
-export function routeMountFiles(
+export const routeMountFilesEffect = Effect.fn("Imports.routeMountFiles")(function* (
   prefix: string,
   routes: readonly RouteMount[],
-): readonly MountFile[] {
-  const byPath = new Map<string, RouteMount[]>();
+) {
+  const byPath = new Map<string, { parsed: ParsedRouteFilePath; mounts: RouteMount[] }>();
   for (const route of routes) {
-    const path = routeFilePath(prefix, route.path);
-    byPath.set(path, [...(byPath.get(path) ?? []), route]);
+    const segments = `${prefix}/${route.path}`.split("/").filter((segment) => segment !== "");
+    const routePath = `/${segments.join("/")}`;
+    const parsed = yield* routePathToFilePathEffect(routePath).pipe(
+      Effect.flatMap(parseRouteFilePathEffect),
+      Effect.mapError(() =>
+        importFailure(
+          IMPORT_COMMAND_CODES.usage,
+          `${route.method} ${routePath} is not a route path RelKit can serve, so nothing was written.`,
+        ),
+      ),
+    );
+    const entry = byPath.get(parsed.sourcePath) ?? { parsed, mounts: [] };
+    byPath.set(parsed.sourcePath, { parsed, mounts: [...entry.mounts, route] });
   }
-  return [...byPath].map(([path, mounts]) => ({
+  return [...byPath].map(([path, { parsed, mounts }]): RouteMountFile => ({
     path,
+    serves: mounts.map((mount) => ({
+      key: servedRouteKey(mount.method, parsed),
+      label: `${mount.method} ${parsed.canonicalPath}`,
+    })),
     content: `/** Serves ${mounts.map((mount) => mount.target).join(", ")} under ${prefix}. */
 import { defineRoutes } from "relkit/routes";
 
@@ -82,6 +117,24 @@ ${mounts.map(routeLine).join("\n")}
 });
 `,
   }));
+});
+
+/** The shape of each parameter segment, whatever its name. */
+const PARAMETER_SHAPES = { dynamic: ":", "catch-all": "*", "optional-catch-all": "*?" } as const;
+
+/**
+ * The key of a served method and path, the same for every parameter name: `GET /a/:` serves what
+ * both `src/routes/a/[id]/route.ts` and `src/routes/a/[paymentId]/route.ts` serve.
+ * @param method - The HTTP method.
+ * @param parsed - The route file's parsed path.
+ * @returns The key, such as `GET /payments/:`.
+ * @experimental
+ */
+export function servedRouteKey(method: string, parsed: ParsedRouteFilePath): string {
+  const shape = parsed.segments.map((segment) =>
+    segment.kind === "static" ? segment.value : PARAMETER_SHAPES[segment.kind],
+  );
+  return `${method} /${shape.join("/")}`;
 }
 
 /**
@@ -92,20 +145,6 @@ ${mounts.map(routeLine).join("\n")}
  */
 export function isMiddlewarePath(path: string): boolean {
   return path === "*" || path === "/" || (path.startsWith("/") && !path.endsWith("/"));
-}
-
-/**
- * The route file of a path under a prefix: `:name` segments become `[name]` folders.
- * @param prefix - The prefix, such as `/pay`.
- * @param path - The route's path relative to it, such as `/webhook`.
- * @returns The project-relative file, such as `src/routes/pay/webhook/route.ts`.
- */
-function routeFilePath(prefix: string, path: string): string {
-  const segments = `${prefix}/${path}`
-    .split("/")
-    .filter((segment) => segment !== "")
-    .map((segment) => (segment.startsWith(":") ? `[${segment.slice(1)}]` : segment));
-  return ["src/routes", ...segments, "route.ts"].join("/");
 }
 
 /** One method's line in `defineRoutes`, with the route's options when it has any. */

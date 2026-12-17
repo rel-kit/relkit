@@ -17,7 +17,7 @@ import { chooseEntriesEffect } from "./import-bindings.js";
 import { IMPORT_COMMAND_CODES, importFailure } from "./import-codes.js";
 import type { MountFile } from "./import-mount-files.js";
 import { chooseMountsEffect } from "./import-mounts.js";
-import { mountedNamesEffect, projectImportsEffect } from "./import-project.js";
+import { mountedNamesEffect, projectImportsEffect, servedRoutesEffect } from "./import-project.js";
 import type { ImportAsker } from "./import-prompts.js";
 import { choosePropsEffect } from "./import-props.js";
 import type { ImportRequest } from "./import-request.js";
@@ -57,6 +57,7 @@ export const importAddEffect = Effect.fn("Imports.add")(function* (
     asker,
   );
   const mounted = yield* mountedNamesEffect(root);
+  const served = new Set(yield* servedRoutesEffect(root));
   const planned = new Set<string>();
   const exists = (path: string) =>
     planned.has(path) ? Effect.succeed(true) : files.exists(join(root, path));
@@ -102,10 +103,12 @@ export const importAddEffect = Effect.fn("Imports.add")(function* (
       contract,
       request,
       mounted,
+      served,
       exists,
       asker,
     );
     for (const file of [service, ...mounts.files]) planned.add(file.path);
+    for (const file of mounts.files) for (const route of file.serves ?? []) served.add(route.key);
     creates.push(service, ...mounts.files);
     const lines = missingEnvLines(example, contract.env);
     env.push(...lines);
@@ -114,6 +117,7 @@ export const importAddEffect = Effect.fn("Imports.add")(function* (
       `Imported ${target.exportName} from ${installed.name} ${installed.version} as ${target.folder}.`,
     );
     summary.skipped.push(...mounts.skipped);
+    summary.next.push(...(target.next ?? []));
     for (const hook of hooks) summary.next.push(`Write the ${hook.word} hook in ${service.path}.`);
     for (const variable of contract.env.filter((item) => item.required))
       summary.next.push(`Set ${variable.name} in .env.`);

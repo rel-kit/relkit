@@ -199,12 +199,12 @@ export const exportedServiceCodes = [
     code: "RELKIT_SERVICE_IMPORT_MOUNT_CONFLICT",
     title: "A suggested mount would overwrite a file",
     happened:
-      "An import's suggested middleware or route would be written to a file that already exists, so it would replace a mount or a served method and path. Nothing is written. In a terminal the command asks for another prefix instead.",
+      "An import's suggested middleware or route would be written to a file that already exists, so it would replace a mount or a served method and path. Nothing is written. In a terminal the command asks for another route prefix, or offers to skip the middleware.",
     fix: "Pass the flag the message names: `--routes /<prefix>` for another prefix, or `--no-routes` or `--no-middleware` to skip the mount.",
   },
   {
     code: "RELKIT_SERVICE_REMOVE_NOT_IMPORT",
-    title: "relkit remove service removes imported services only",
+    title: "The service to remove is not an import",
     happened:
       "`relkit remove service <name>` names a service whose `service.ts` does not call `importService`, or a folder that does not exist. Nothing is changed.",
     fix: "Remove an application's own service by deleting its folder and the references to it by hand.",

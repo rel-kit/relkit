@@ -26,6 +26,8 @@ export interface ImportTarget {
   readonly exportName: string;
   /** The folder serving each sibling, written as `services`; empty when the default fits. */
   readonly services: Readonly<Record<string, string>>;
+  /** What to run next, such as the import of a sibling the developer declined. */
+  readonly next?: readonly string[];
 }
 
 /**
@@ -79,6 +81,7 @@ export const importTargetsEffect = Effect.fn("Imports.targets")(function* (
     }));
   const exportName = yield* exportNameEffect(request, installed, names, asker);
   const first: ImportTarget[] = [];
+  const next: string[] = [];
   const services: Record<string, string> = {};
   for (const sibling of installed.contracts[exportName]!.siblings) {
     const folders = imports
@@ -113,9 +116,10 @@ export const importTargetsEffect = Effect.fn("Imports.targets")(function* (
           `${request.folder} calls ${sibling} of ${installed.name}, which no folder imports, so nothing was written. Import it first with ${command}, or import every export with --all.`,
         ),
       );
+    next.push(`Import ${sibling} with ${command}.`);
   }
 
-  return [...first, { folder: request.folder!, exportName, services }];
+  return [...first, { folder: request.folder!, exportName, services, next }];
 });
 
 /**

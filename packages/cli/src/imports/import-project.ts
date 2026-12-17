@@ -1,14 +1,18 @@
 /**
  * What the import commands read of the application's own files (design D23, Labs), by syntax and
  * without loading a module: each service folder's import, if its `service.ts` has one; the
- * `<service>.<word>` names the files under `src/routes` already mount or serve; the middleware the
- * application's own services list; and the files that still name a service. Each read is one glob
- * and one text read per file, done only when one of the on-demand commands runs.
+ * `<service>.<word>` names the files under `src/routes` already mount or serve, and the methods and
+ * paths they serve; the middleware the application's own services list; and the files that still
+ * name a service. Each read is one glob and one text read per file, done only when one of the
+ * on-demand commands runs.
  */
 import { join } from "node:path";
-import { Effect } from "effect";
+import { Effect, Option } from "effect";
 import { camelCaseSegment } from "relkit/contracts";
+import { parseRouteFilePathEffect } from "../compiler/route-file.js";
 import { CliFileSystem } from "../services/filesystem.service.js";
+import { servedRouteKey } from "./import-mount-files.js";
+import { isOwnMountFile } from "./import-mount-shapes.js";
 import { readImportSource, type ImportSourceFacts } from "./import-source.js";
 
 /**
@@ -24,6 +28,9 @@ export interface ProjectImport {
 
 /** A quoted `<service>.<word>` name in source text. */
 const NAME = /["'`]([a-z][A-Za-z0-9]*\.[a-z][A-Za-z0-9]*)["'`]/gu;
+
+/** An HTTP method key in a route file. */
+const METHOD = /\b(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS|ALL)\s*:/gu;
 
 /**
  * The application's imports, one per service folder that has one.
@@ -59,6 +66,25 @@ export const mountedNamesEffect = Effect.fn("Imports.mountedNames")(function* (r
 });
 
 /**
+ * The methods and paths the route files under `src/routes` already serve.
+ * @param root - The application root.
+ * @returns The `servedRouteKey` of each method key of each `route.ts` whose path RelKit accepts.
+ * @experimental
+ */
+export const servedRoutesEffect = Effect.fn("Imports.servedRoutes")(function* (root: string) {
+  const files = yield* CliFileSystem;
+  const served = new Set<string>();
+  for (const file of yield* files.files(root, ["src/routes/**/route.ts"])) {
+    const parsed = yield* parseRouteFilePathEffect(file).pipe(Effect.option);
+    if (Option.isNone(parsed)) continue;
+    for (const match of (yield* files.readText(join(root, file))).matchAll(METHOD))
+      served.add(servedRouteKey(match[1]!, parsed.value));
+  }
+
+  return served;
+});
+
+/**
  * The middleware the application's own services list in `defineService({ middleware: [...] })`.
  * @param root - The application root.
  * @returns Each listed `<service>.<word>` name.
@@ -77,12 +103,13 @@ export const ownedMiddlewareEffect = Effect.fn("Imports.ownedMiddleware")(functi
 });
 
 /**
- * The route and middleware files that name only one service, and every other file that names it.
+ * The mount files an import command wrote for one service, and every other file that names it.
  * @param root - The application root.
  * @param folder - The service's folder, whose files are left out.
- * @returns `mountsOnly`: files under `src/routes` whose every quoted name is the service's;
- *   `referring`: every other file under `src` that names the service, as a quoted
- *   `<service>.<word>` or a `.<service>.` client path.
+ * @returns `mountsOnly`: files under `src/routes` in the exact shape the commands write for the
+ *   service (`isOwnMountFile`); `referring`: every other file under `src` that names the service,
+ *   as a quoted `<service>.<word>`, a `.<service>.` client path, or a sibling import's
+ *   `services: { ...: "<folder>" }`.
  * @experimental
  */
 export const serviceReferencesEffect = Effect.fn("Imports.serviceReferences")(function* (
@@ -96,11 +123,11 @@ export const serviceReferencesEffect = Effect.fn("Imports.serviceReferences")(fu
   for (const file of yield* files.files(root, ["src/**/*.ts", "src/**/*.tsx"])) {
     if (file.startsWith(`src/services/${folder}/`)) continue;
     const text = yield* files.readText(join(root, file));
-    const names = [...text.matchAll(NAME)].map((match) => match[1]!);
-    const own = names.filter((name) => name.startsWith(`${service}.`));
-    if (file.startsWith("src/routes/") && own.length > 0 && own.length === names.length)
-      mountsOnly.push(file);
-    else if (own.length > 0 || text.includes(`.${service}.`)) referring.push(file);
+    const own = [...text.matchAll(NAME)].some((match) => match[1]!.startsWith(`${service}.`));
+    // A sibling import binds the folder by name in `services: { <sibling>: "<folder>" }`.
+    const sibling = new RegExp(`\\bservices\\s*:\\s*\\{[^}]*["'\`]${folder}["'\`]`, "u");
+    if (file.startsWith("src/routes/") && isOwnMountFile(text, service)) mountsOnly.push(file);
+    else if (own || text.includes(`.${service}.`) || sibling.test(text)) referring.push(file);
   }
 
   return { mountsOnly, referring };
