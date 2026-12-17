@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 1.4.1 (2026-12-17)
+
+### Fixed
+
+- chore(deps): bump the npm_and_yarn group across 7 directories with 3 updates
+
 ## 1.4.0 (2026-12-17)
 
 ### New
