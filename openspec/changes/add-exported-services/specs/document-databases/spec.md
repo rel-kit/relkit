@@ -5,9 +5,9 @@
 ### Requirement: MongoDB migrations are written by hand
 
 `relkit db migrate create` SHALL write a blank migration for a MongoDB service, because no schema diff exists
-for it. For the entities of imported services bound to that service it SHALL instead write the
-collections and declared indexes that the migration history does not yet record, so an application
-never writes an imported entity's migration by hand.
+for it. `relkit db migrate up` SHALL create the declared indexes of every entity registered in the service
+before it runs the migrations, the entities of imported services bound to that service included under their
+prefixed collection names, so an application never writes an imported entity's migration by hand.
 
 #### Scenario: A migration is created for MongoDB
 
@@ -17,11 +17,12 @@ never writes an imported entity's migration by hand.
 #### Scenario: An import is bound to MongoDB
 
 - **WHEN** an import whose export supports MongoDB is bound to `documents` and
-  `relkit db migrate create --database documents` runs
-- **THEN** the migration creates the import's collections and their declared indexes
+  `relkit db migrate up --database documents` runs
+- **THEN** the import's prefixed collections exist with their declared indexes, and the migration file
+  `relkit db migrate create` wrote for them is blank
 
 #### Scenario: An upgrade adds an index
 
 - **WHEN** an imported package is upgraded to a version that declares one more index and
-  `relkit db migrate create --database documents` runs
-- **THEN** the migration creates that index only
+  `relkit db migrate up --database documents` runs
+- **THEN** that index is created on the import's collection, with no migration file written for it

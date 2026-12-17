@@ -152,6 +152,15 @@ names each instance `<folder>.<word>`, and the manifest binds it through the app
 imported under any folder name and more than once. _Alternative:_ bind the package's objects directly
 and allow one import per export. Rejected: the plan allows several (`payments`, `payments-eu`).
 
+An instance is made by running the member's own define factory again, never by copying the object
+(spike 0.1). Each factory keeps the options it was given on the descriptor under an internal,
+non-enumerable symbol, and `importService` calls the factory with those options, with every name they
+store rewritten through the import's name map (D9): dependency lists, `errors` by name, a job's
+`task`, an agent's `tools`, a tool's `target`. A copied object would keep closures over the original
+(a task's and a job's `trigger`, an error's class, which raises its own bound identity) and would miss
+what a factory does not keep as a field (an agent's runtime adapter; a bucket's `connection`, kept as
+`profile`). Every copy gets a fresh `id` and `ref`, since both hold the original's unbound ID.
+
 ### D9. Folder names outside, the package's names inside
 
 The published code refers to its own members by the export's name. At run time every member of an
@@ -167,6 +176,12 @@ spans and logs. When the folder has the export's name the map is the identity.
 Renaming an import's folder therefore changes stored identities and table names. The existing
 `RELKIT_IDENTITY_MOVED` report covers the identities; D15 covers the tables.
 
+The map is applied in two places, both when the instance is made (spike 0.2): the names the options
+store are rewritten (D8), so the engine resolves `payments.idempotency` with no change, and the
+instance's handler is wrapped so the context it receives shows each client map under the package's
+service name (`context.cache.moyasar` reads `context.cache.payments`) and `context.fail` maps the
+error name. The engine's context building is not changed for this.
+
 ### D10. The option type per kind
 
 For each required kind the application has zero, one or several entries that can serve it:
@@ -181,6 +196,13 @@ A database service on a driver the export does not support is left out of the un
 left the type is the message. Required props and hooks are required properties. Each key carries the
 contract's description as TSDoc, and `RequirementsOf<typeof exported>` shows the whole contract in one
 hover. The messages are literal string types, checked in the type tests on TypeScript 5.9 and 7.
+
+The library build writes each message into the contract type (`messages: { cache: "…" }`), and the
+option type reads it; the type never builds a message from a union (spike 0.4). A template over the
+drivers `"postgres" | "sqlite"` gives one message per driver. The two compilers report the same message
+text with different codes (5.9: `TS2345` with the missing property as a second line; 7: `TS2741`),
+different union and property order, and 5.9 shortens long types with `{ ...; }`, so type tests assert
+the message text, never a whole diagnostic.
 
 The registry gains two things for this: the driver of each database service, and the map of import
 folder to export (for D18).
@@ -224,7 +246,10 @@ bound database service, with the folder as prefix on all three names:
 Relations between the export's own entities keep working; an entity cannot relate to an application
 entity. Inside the import `context.database` has only its own entities under the package's keys.
 The entity name is prefixed as well as the table because two entities named `Payment` cannot share one
-database service.
+database service. The prefix goes on the package's own table name, whatever it is: the default table of
+`Payment` is `payments`, so its imported table is `payments_payments`. Index and constraint names follow
+the prefixed table, so two imports do not collide (spike 0.3). An instance is the entity defined again
+with each relation thunk returning the instance of its target.
 
 ### D14. The application reads, only the import writes
 
@@ -248,9 +273,10 @@ reported, naming each import whose entities changed and its installed version.
 the unprefixed names, the migration renames them instead of creating new ones. Renaming an import's
 folder is handled the same way.
 
-For MongoDB, where no schema diff exists, `relkit db migrate create` writes the collections and
-declared indexes of imported entities that a snapshot file in the migrations folder does not yet
-record. The application's own MongoDB migrations stay blank files.
+On MongoDB imported entities follow the application's own (spike 0.6): `relkit db migrate create`
+writes a blank file, with the search index of each new vector index as today, and `relkit db migrate
+up` creates the declared indexes of every registered entity before the migrations run, imported ones
+included under their prefixed collection names. There is no snapshot file and no second generator.
 
 ### D16. Middleware and routes are mounted by name from application files
 
@@ -473,3 +499,55 @@ Each has a default the tasks are written for. An answer that differs changes onl
    place to protect an imported function.
 7. **Raw SQL in exported services.** Default: an error (D14, task 1.9).
 8. **Data migrations shipped by a package.** Default: not in this change.
+
+## Spike result
+
+Phase 0 ran on 2026-12-17 at `4cbf317f7`, with scratch tests that are removed. Every item is a go; the
+design changes they caused are recorded in the decisions named.
+
+| Item                  | Result | What it showed                                                                                                                                                                                                                                                                                                                                                                                                                                           | Decision changed                                                  |
+| --------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| 0.1 Instances         | Go     | A function, event, error, cache, bucket, task, job, channel, email and agent each ran under `moyasar.*` and `payments.*` in one process with no "already bound" error. A copied object does not work: see below.                                                                                                                                                                                                                                         | D8: instances come from the factory and its kept options          |
+| 0.2 Name map          | Go     | Through the map, the cache key and the observed edge use `payments.idempotency`, `context.fail("moyasar.declined")` raises code `payments.declined`, and the nested call's span is `payments.charge` with the caller as parent.                                                                                                                                                                                                                          | D9: rewrite stored names and wrap the handler; no engine change   |
+| 0.3 Prefixed entities | Go     | Two prefixes of `Payment` and `Refund` in one service: `relkit db migrate create` wrote four tables with foreign keys to their own prefix's table, on SQLite and Postgres 16; a second run, before and after `up`, wrote nothing.                                                                                                                                                                                                                        | D13: the prefix goes on the real table name (`payments_payments`) |
+| 0.4 Option type       | Go     | Both compilers show each message (below).                                                                                                                                                                                                                                                                                                                                                                                                                | D10: the build writes the messages into the contract type         |
+| 0.5 Environment pass  | Go     | On a copy of commerce's `orders` service with reads added in every form, the pass found all seven named reads (`context.env.X`, `relkit.env.X`, `env["X"]`, a destructured and renamed read, a destructured parameter, a read through an alias) and flagged the computed read, `env` passed whole and `process.env`, with no false finding. Commerce's services read no variable. Time on `examples/commerce/src` (89 files): 36–43 ms cold, 11 ms warm. | None                                                              |
+| 0.6 MongoDB           | Go     | On `mongo:8.0` with MikroORM 7.2.13, a migration file created `payments_payments` and its two declared indexes; and with the prefixed entities registered, `up` created both prefixes' collections and indexes with a blank file.                                                                                                                                                                                                                        | D15: no snapshot file on MongoDB                                  |
+
+Hidden state a copy would have to carry (0.1), beyond each kind's data fields:
+
+- Every kind: the `Symbol.for("relkit.descriptor")` brand, and `id` and `ref` holding the unbound ID.
+- Error: the descriptor is a class (`length`, `name`, `prototype` not enumerable); `create` closes over
+  it, and its constructor reads the class's bound identity.
+- Function: `asTool` and `asGraphNode`, not enumerable, which use `this`.
+- Task: `trigger`, which closes over the original.
+- Job: `taskName`, `trigger` over the original, and getters (`task`, `input`, `output`, `errors`,
+  `progress`, `streams`, `execution`, `observation`) that look the task up by name.
+- Agent: `clientContract` built with the ID at definition, fields the runtime adapter adds, and a
+  reference to the adapter instead of the adapter.
+- Side tables keyed by the object: the identity store, the descriptor-name index, failure details.
+
+Option type messages (0.4), as each compiler prints them:
+
+| Case                          | TypeScript 5.9.3                                                                                                                                                                        | TypeScript 7.0.2                                                                                                                                                                        |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| No cache, none given          | `TS2345` … `Property 'cache' is missing in type '{ props: …; hooks: …; }' but required in type '{ readonly cache: "moyasar needs a cache: add an entry to defineApp({ cache })"; … }'.` | `TS2741: Property 'cache' is missing in type '{ props: …; hooks: …; }' but required in type '{ …; readonly cache: "moyasar needs a cache: add an entry to defineApp({ cache })"; … }'.` |
+| No cache, one named           | `TS2322: Type '"requests"' is not assignable to type '"moyasar needs a cache: add an entry to defineApp({ cache })"'.`                                                                  | the same                                                                                                                                                                                |
+| Three caches, none named      | `TS2345` … `required in type '{ readonly cache: "requests" \| "timeline" \| "sessions"; … }'.`                                                                                          | `TS2741` … `readonly cache: "requests" \| "sessions" \| "timeline"; …`                                                                                                                  |
+| Three caches, unknown name    | `TS2322: Type '"other"' is not assignable to type '"requests" \| "timeline" \| "sessions"'.`                                                                                            | the same, with `"requests" \| "sessions" \| "timeline"`                                                                                                                                 |
+| MongoDB only                  | `TS2345` … `Property 'database' is missing … required in type '{ …; readonly database: "moyasar needs a database service on postgres or sqlite: this application has none"; … }'.`      | `TS2741` with the same message                                                                                                                                                          |
+| Required prop or hook missing | `TS2345` … `Property 'props' is missing …` (or `'hooks'`)                                                                                                                               | `TS2741: Property 'props' is missing …`                                                                                                                                                 |
+
+One cache with nothing named, and three caches with one named, compile on both.
+
+What the next phases must know:
+
+- 1.7: the pass found reads through the handler's second parameter under any name; each handler form
+  (middleware, event functions, tasks, jobs, tools) needs its context position named. It runs only in a
+  package with an `export.ts`, after the check cache lookup.
+- 3.1: the factories gain the kept-options symbol; field names are not option names (a bucket's
+  `connection` is kept as `profile`, a job's `task` as `taskName`).
+- 3.3 and 3.4: a job's task, a function's errors by name and an agent's tools are looked up by name
+  globally at run time, so they are rewritten in the instance's options, not only in the context.
+- 5.2: the entity runtime is read with the internal `entityRuntimeOf`; it is not public.
+- 5.6: covered by `up` today; the task verifies it.

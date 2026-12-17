@@ -34,13 +34,13 @@
 
 ## 0. Spike gate
 
-- [ ] 0.1 In a scratch script inside `packages/relkit/tests`, make a second object from a function, an event, an error, a cache, a bucket, a task, a job, a channel, an email and an agent descriptor (same options and handler, new unbound identity), bind the original and the copy under two names in one process with the existing identity functions (`invocation/identity-bind.ts`), and invoke both. Verify each kind runs under both names with no "already bound" error; list every hidden property (symbol-keyed or non-enumerable) a copy has to carry.
-- [ ] 0.2 In the same script, build a handler context for the copy through a name map (`moyasar.idempotency` → `payments.idempotency`) and call `context.cache.moyasar.idempotency`, `context.fail("moyasar.declined")` and a nested function by its package name. Verify the cache key, the raised error code and the callee's span carry the folder's name.
-- [ ] 0.3 Register one `defineEntity` twice in one database service under two prefixes (entity name, table, accessor), with a relation between two entities of the same prefix, on Postgres and on SQLite. Verify `relkit db migrate create` writes both sets of tables with correct foreign keys and that a second run writes no change.
-- [ ] 0.4 Write the option type of design D10 as a type-only prototype against a hand-written contract type and three fake application registries (no cache, one cache, three caches; a MongoDB-only database). Verify under TypeScript 5.9 and the TypeScript 7 compiler that each case gives the error text the design shows, and record both compilers' exact messages.
-- [ ] 0.5 Prototype the environment pass of design D5 on a copy of a commerce service: collect `context.env.X`, `relkit.env.X` and destructured reads, and flag computed reads and `env` passed whole. Verify it finds every read the service makes, and record its time on `examples/commerce`.
-- [ ] 0.6 Check MongoDB on the pinned MikroORM version: create a collection and a declared index for an entity registered under a prefixed name from a migration file. Verify against a local MongoDB that the collection and index exist with the prefixed names.
-- [ ] 0.7 Record the result of 0.1 to 0.6 in `design.md` under "Spike result": go or no-go per item, each difference from the design, and the decision it changes. Remove the scratch files. On a no-go that has no changed design, stop and report to the owner.
+- [x] 0.1 In a scratch script inside `packages/relkit/tests`, make a second object from a function, an event, an error, a cache, a bucket, a task, a job, a channel, an email and an agent descriptor (same options and handler, new unbound identity), bind the original and the copy under two names in one process with the existing identity functions (`invocation/identity-bind.ts`), and invoke both. Verify each kind runs under both names with no "already bound" error; list every hidden property (symbol-keyed or non-enumerable) a copy has to carry.
+- [x] 0.2 In the same script, build a handler context for the copy through a name map (`moyasar.idempotency` → `payments.idempotency`) and call `context.cache.moyasar.idempotency`, `context.fail("moyasar.declined")` and a nested function by its package name. Verify the cache key, the raised error code and the callee's span carry the folder's name.
+- [x] 0.3 Register one `defineEntity` twice in one database service under two prefixes (entity name, table, accessor), with a relation between two entities of the same prefix, on Postgres and on SQLite. Verify `relkit db migrate create` writes both sets of tables with correct foreign keys and that a second run writes no change.
+- [x] 0.4 Write the option type of design D10 as a type-only prototype against a hand-written contract type and three fake application registries (no cache, one cache, three caches; a MongoDB-only database). Verify under TypeScript 5.9 and the TypeScript 7 compiler that each case gives the error text the design shows, and record both compilers' exact messages.
+- [x] 0.5 Prototype the environment pass of design D5 on a copy of a commerce service: collect `context.env.X`, `relkit.env.X` and destructured reads, and flag computed reads and `env` passed whole. Verify it finds every read the service makes, and record its time on `examples/commerce`.
+- [x] 0.6 Check MongoDB on the pinned MikroORM version: create a collection and a declared index for an entity registered under a prefixed name from a migration file. Verify against a local MongoDB that the collection and index exist with the prefixed names.
+- [x] 0.7 Record the result of 0.1 to 0.6 in `design.md` under "Spike result": go or no-go per item, each difference from the design, and the decision it changes. Remove the scratch files. On a no-go that has no changed design, stop and report to the owner.
 
 ## 1. Authoring
 
@@ -105,7 +105,7 @@
 - [ ] 5.3 Give the application read-only repositories for imported entities and deny writes at run time with `RELKIT_SERVICE_IMPORT_WRITE_DENIED`. Verify with a type test and integration tests that an untyped write from an application function or from a hook fails and writes nothing.
 - [ ] 5.4 Limit `context.database` inside an import to its own entities under the package's keys, and give hooks the application's view. Verify with the three scenarios of the third `database-module` requirement.
 - [ ] 5.5 Include imported entities in `relkit db migrate create` and name the import and its installed version in `RELKIT_DB_MIGRATION_PENDING` (`database/migration-runner.ts`). Verify with a test that upgrades a fixture package with a new column: the check reports it and the next migration adds the column only.
-- [ ] 5.6 Write collections and declared indexes for imported entities on MongoDB from a snapshot in the migrations folder, leaving the application's own MongoDB migrations blank. Verify against a local MongoDB with the two new scenarios of the `document-databases` delta.
+- [ ] 5.6 Check that `relkit db migrate up` creates the declared indexes of imported entities on MongoDB under their prefixed collection names, and that `relkit db migrate create` writes a blank file, with the search index of an imported vector index (design D15, spike 0.6); there is no snapshot file. Verify against a local MongoDB with the two new scenarios of the `document-databases` delta.
 - [ ] 5.7 Add adoption of unprefixed tables to the migration (design D15) for `--adopt-tables` and for a renamed import folder. Verify on Postgres and SQLite that rows survive the rename and that without the flag the unprefixed table is left alone and mentioned.
 - [ ] 5.8 Document the data rules in both guides and on the migrations page with the `docs-writer` agent: prefixes, read-only access, write denial and its limit for raw SQL, upgrades, MongoDB, and that a renamed column is a drop and an add. Add the codes of this phase to the catalog. Verify `bun run test:docs`.
 - [ ] 5.9 Add changesets for `relkit` and `@relkit/cli`. Verify the changelog check of `bun run check`.
@@ -172,3 +172,18 @@
   `fast-start-and-build` or leave a new input out of its key; `start-unchanged` and `build-unchanged` keep
   their one-second budget. `AGENTS.md` gains this rule in phase 1.
 - **Example package.** `examples/relkit-moyasar` is `private: true`; publishing is the owner's.
+- **Spike result (phase 0, 2026-12-17).** Every item of 0.1 to 0.6 is a go; the results are under "Spike
+  result" in `design.md`. The phase changed four decisions and one task, without the owner (run rule above):
+  - D8: an instance comes from running the member's define factory again with the options it kept under an
+    internal symbol, names rewritten. A copied object keeps closures over the original (`trigger`, an
+    error's class) and lacks what is not kept as a field (an agent's runtime adapter).
+  - D9: the name map is applied when the instance is made: stored names are rewritten and the handler is
+    wrapped so its context shows the package's service names. The engine's context building is unchanged.
+  - D10: the library build writes each requirement's message into the contract type; a message built from
+    the drivers' union splits into one message per driver. Type tests assert the message text only, because
+    TypeScript 5.9 and 7 differ in code, order and shortening.
+  - D13: the prefix goes on the package's actual table name (`Payment`'s default table `payments` becomes
+    `payments_payments`).
+  - D15 and task 5.6: on MongoDB, `relkit db migrate up` already creates the declared indexes of every
+    registered entity, imported ones included, so there is no snapshot file or second generator; the
+    `document-databases` delta says so.
