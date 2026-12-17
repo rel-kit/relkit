@@ -28,13 +28,10 @@ export {
 export type { DatabaseCandidate } from "./import-database.js";
 export { boundEntitiesOf, importedEntityNodes, tablePrefixOf } from "./import-entities.js";
 export type { ExportMember, ExportMemberEntry } from "./export-members.js";
-export {
-  importService,
-  importedListsOf,
-  importedMembersOf,
-  importStateOf,
-  isImportedService,
-} from "./import-service.js";
+export { importService, importedListsOf, importedMembersOf } from "./import-service.js";
+export { importStateOf, isImportedService } from "./import-states.js";
+export { bindImportSiblings } from "./import-siblings.js";
+export type { ImportSiblingBinding } from "./import-siblings.js";
 export type { ImportedService } from "./import-service.js";
 export {
   ImportConflictError,
@@ -44,6 +41,7 @@ export {
   ImportPropsAsyncError,
   ImportPropsInvalidError,
   ImportRuntimeCopyError,
+  ImportSiblingMissingError,
 } from "./import-errors.js";
 export type { ImportError } from "./import-errors.js";
 export { importsAmong, withImportedEnv } from "./import-env.js";

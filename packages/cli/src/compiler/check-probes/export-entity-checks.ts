@@ -65,8 +65,13 @@ function relationTarget(node: ts.Node): ts.Identifier | undefined {
   return first !== undefined && ts.isIdentifier(first) ? first : undefined;
 }
 
-/** Each imported binding of a file with the absolute file it comes from. */
-function importOrigins(
+/**
+ * Each imported binding of a file with the absolute file it comes from.
+ * @param source - The file.
+ * @param imports - Its resolved module specifiers.
+ * @returns The absolute file of each named import, with forward slashes.
+ */
+export function importOrigins(
   source: ts.SourceFile,
   imports: ReadonlyMap<string, string>,
 ): ReadonlyMap<string, string> {

@@ -57,6 +57,11 @@ export const LABS_SOURCES_BY_FEATURE: Readonly<Record<string, readonly string[]>
     "packages/cli/src/compiler/import-database-nodes.ts",
     "packages/cli/src/compiler/import-migration-check.ts",
     "packages/cli/src/database/migrate-imports.ts",
+    "packages/relkit/src/services/import-states.ts",
+    "packages/relkit/src/services/import-siblings.ts",
+    "packages/relkit/src/services/import-siblings.types.ts",
+    "packages/relkit/src/services/import-fit.types.ts",
+    "packages/relkit/src/invocation/imported-copies.ts",
   ],
   PDFs: [
     "packages/relkit/src/graph/template-nodes.types.ts",

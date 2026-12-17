@@ -1,10 +1,13 @@
 /**
  * The imported services of the generated registry (design D10 and D18, Labs): each folder whose
- * `service.ts` calls `importService`, with the type of the export it imports. The evaluator marks an
+ * `service.ts` calls `importService`, with the type of the export it imports, and by folder the
+ * package and export each mounts, which types the `services` option. The evaluator marks an
  * import's own snapshot with `metadata.import`; an application without an import adds nothing.
  * The entities of an import, which the check adds to the database service it is bound to, are
  * listed in `Relkit.ImportedEntities` by prefixed accessor, typed from the export's declaration.
  */
+import { serviceFolderOf } from "./discovery/service-imports.js";
+import { importProvenance } from "./imported-members.js";
 import type { ExtractedDescriptor } from "./discovery/extract.js";
 import { storedIdOf } from "./context-registry-identities.js";
 import { importPath } from "./context-registry-paths.js";
@@ -12,12 +15,12 @@ import { isRecord } from "./normalize-utils-values.js";
 import { isDatabaseService } from "./context-registry-capabilities.js";
 
 /**
- * Renders `Relkit.ImportedServices`.
+ * Renders `Relkit.ImportedServices` and `Relkit.ImportedFolders`.
  * @param descriptors - Extracted descriptors.
  * @param output - Absolute generated directory, which the type imports are relative to.
  * @param root - Absolute project root.
  * @param identities - Resolved IDs keyed by `<module>\0<export name>`.
- * @returns The interface's lines, or none without an import.
+ * @returns The interfaces' lines, or none without an import.
  * @experimental
  */
 export function importRegistry(
@@ -38,6 +41,16 @@ export function importRegistry(
       (entry) =>
         `      readonly ${JSON.stringify(storedIdOf(identities, entry))}: NonNullable<typeof import(${JSON.stringify(importPath(output, root, entry.reference.module))})[${JSON.stringify(entry.exportName)}]["~imported"]>;`,
     ),
+    "    }",
+    // Plain names, not the export's type: the `services` option of one import reads every other's.
+    "    interface ImportedFolders {",
+    ...imports.map((entry) => {
+      const provenance = importProvenance(
+        entry.descriptor as Readonly<Record<string, unknown>>,
+      ).import;
+      const folder = serviceFolderOf(entry.reference.module);
+      return `      readonly ${JSON.stringify(folder)}: { readonly package: ${JSON.stringify(provenance?.["package"] ?? "")}; readonly export: ${JSON.stringify(provenance?.["export"] ?? "")} };`;
+    }),
     "    }",
   ];
 }

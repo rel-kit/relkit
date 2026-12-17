@@ -35,6 +35,7 @@ import {
   databaseMigrationModules,
 } from "./generate-manifest-migrations.js";
 import { identityBindingStatements } from "./generate-manifest-identities.js";
+import { importSiblingStatements } from "./generate-manifest-siblings.js";
 
 export const MANIFEST_CODES = Object.freeze({
   handler: "RELKIT_MANIFEST_HANDLER_MISSING",
@@ -115,7 +116,10 @@ export const generateManifestEffect: (
     const bindings = importBindings(
       [...new Set([...modules, ...[...migrationModules.values()].flat()])].sort(),
     );
-    const identityBindings = identityBindingStatements(input.descriptors, bindings, input);
+    const identityBindings = [
+      ...importSiblingStatements(input.descriptors, bindings, input),
+      ...identityBindingStatements(input.descriptors, bindings, input),
+    ];
     const functionExpressions = functionExpressionsFor(
       functions,
       functionById,

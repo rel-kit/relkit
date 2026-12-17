@@ -64,17 +64,35 @@ export function attachExportMembers<Exported extends ExportedServiceAny>(
 /**
  * The members of a built export, each found in its module.
  * @param exported - The export.
- * @returns The members; undefined for an export that was not built as a library.
+ * @returns The members, without the jobs that tasks make; undefined for an export that was not
+ * built as a library.
  * @throws TypeError when a module does not export the member its entry names.
  * @example exportMembersOf(exported)?.map((member) => member.name);
  * @experimental
  */
 export function exportMembersOf(exported: ExportedServiceAny): readonly ExportMember[] | undefined {
-  return members.get(exported)?.entries.map((entry) => ({
-    name: entry.name,
-    kind: entry.kind,
-    descriptor: memberIn(entry),
-  }));
+  return members.get(exported)?.entries.flatMap((entry) =>
+    // A task's `job` option makes its job: the task's instance makes the import's job.
+    isTaskJob(entry) ? [] : [{ name: entry.name, kind: entry.kind, descriptor: memberIn(entry) }],
+  );
+}
+
+/**
+ * Whether a job entry is made by its task's `job` option: its module exports no job, and a task
+ * there has the option.
+ * @param entry - A member entry of the built export.
+ * @returns True for a job the task's instance makes.
+ */
+function isTaskJob(entry: ExportMemberEntry): boolean {
+  if (entry.kind !== "job") return false;
+  const values = Object.values(entry.module);
+  return (
+    !values.some((value) => kindOf(value) === "job") &&
+    values.some(
+      (value) =>
+        kindOf(value) === "task" && (value as { readonly job?: unknown }).job !== undefined,
+    )
+  );
 }
 
 /**

@@ -1,5 +1,5 @@
 /**
- * The checks an import passes when its `service.ts` loads (design D6, D7, D12 and D19, Labs). `relkit
+ * The checks an import passes when its `service.ts` loads (design D6, D7, D12, D18 and D19, Labs). `relkit
  * check` evaluates `service.ts` and the server loads it at startup, so both stop at the same coded
  * error before any handler runs. The checks resolve what the import keeps: its props with defaults
  * applied, its variables with their sources, and its access rules.
@@ -28,7 +28,8 @@ type Checked = Pick<ImportState, "packageName" | "props" | "variables" | "access
  * @param options - The options given to `importService`.
  * @returns An Effect of the resolved props, variables and access rules. It fails with
  *   `ImportPropsInvalidError` or `ImportPropsAsyncError` for props, `ImportHookMissingError` for a
- *   required hook, and `ImportOptionInvalidError` for an option that names something the export lacks;
+ *   required hook, and `ImportOptionInvalidError` for an option that names something the export lacks,
+ *   such as a sibling in `services` it does not call;
  *   a broken props validator keeps its own schema error.
  * @experimental
  */
@@ -80,6 +81,14 @@ export const checkImportEffect = Effect.fn("Services.checkImport")(function* (
   const unknownWord = Object.keys(access).find((word) => !words.has(word));
   if (unknownWord !== undefined)
     return yield* invalid(`access.${unknownWord}`, "names no public function of the export");
+
+  const siblings = new Set(contract?.siblings ?? []);
+  for (const [sibling, folder] of Object.entries(recordOption(options["services"]))) {
+    if (!siblings.has(sibling))
+      return yield* invalid(`services.${sibling}`, "names no sibling the export calls");
+    if (typeof folder !== "string")
+      return yield* invalid(`services.${sibling}`, "needs the name of a service folder");
+  }
 
   return { packageName, props, variables, access } satisfies Checked;
 });

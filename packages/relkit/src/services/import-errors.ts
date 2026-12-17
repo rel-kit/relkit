@@ -128,6 +128,32 @@ export class ImportConflictError extends Data.TaggedError("ImportConflictError")
 }
 
 /**
+ * An import's export needs a sibling export of its package, and no folder of the application
+ * imports that sibling, or `services` names a folder that does not.
+ * @experimental
+ */
+export class ImportSiblingMissingError extends Data.TaggedError("ImportSiblingMissingError")<{
+  /** The importing service, such as `billing`. */
+  readonly service: string;
+  /** The package's name. */
+  readonly packageName: string;
+  /** The sibling export, such as `moyasar`. */
+  readonly sibling: string;
+  /** The folder `services` names for it, when it names one. */
+  readonly folder?: string;
+}> {
+  /** The diagnostic code of this failure. */
+  readonly code = "RELKIT_SERVICE_IMPORT_SIBLING_MISSING";
+  override get message(): string {
+    const found =
+      this.folder === undefined
+        ? `no folder of this application imports ${this.sibling}`
+        : `services.${this.sibling} names ${this.folder}, and that folder does not import ${this.sibling}`;
+    return `${this.code}: ${this.service} imports an export of ${this.packageName} that calls its sibling ${this.sibling}, and ${found}. Import ${this.sibling} from ${this.packageName} in a service folder of its own, such as src/services/${this.sibling}/service.ts.`;
+  }
+}
+
+/**
  * Every failure `importService` throws when its `service.ts` loads.
  * @experimental
  */
@@ -138,4 +164,5 @@ export type ImportError =
   | ImportOptionInvalidError
   | ImportContractVersionError
   | ImportRuntimeCopyError
-  | ImportConflictError;
+  | ImportConflictError
+  | ImportSiblingMissingError;

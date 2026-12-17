@@ -31,6 +31,7 @@ import type {
   EvaluatorManifestReference,
   EvaluatorRequest,
 } from "./evaluator-protocol.types.js";
+import { bindEvaluatedSiblingsEffect } from "./evaluator-siblings.js";
 import { snapshotDescriptorEffect } from "./evaluator-snapshot.js";
 import { serviceImportsOf } from "./service-imports.js";
 import type { SnapshotDescriptorLike } from "./evaluator-snapshot.types.js";
@@ -65,10 +66,14 @@ export const importedExportsEffect = Effect.fn("Discovery.importedExports")(func
   candidate: EvaluatorCandidate,
   request: EvaluatorRequest,
 ) {
-  const { service, containers } = yield* Effect.try({
+  const own = yield* Effect.try({
     try: () => serviceImportsOf(module, candidate.file),
     catch: (cause) => new ImportedMembersError({ cause }),
   });
+  const { service, containers } = own;
+  yield* bindEvaluatedSiblingsEffect(module, own, candidate, request).pipe(
+    Effect.mapError((error) => new ImportedMembersError({ cause: error.cause })),
+  );
 
   const imported = yield* Effect.forEach(containers, (container) =>
     Effect.gen(function* () {

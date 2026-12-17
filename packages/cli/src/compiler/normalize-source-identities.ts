@@ -1,4 +1,5 @@
 import { Effect } from "effect";
+import { importedServiceId } from "./imported-members.js";
 import { runCompilerSync } from "./compatibility.js";
 import { observeCompiler } from "./observability.js";
 import type { IdentityCandidate } from "./normalize-source-identities.types.js";
@@ -35,7 +36,6 @@ const SOURCE_SCOPED_KINDS = new Set([
   "middleware",
   "transform",
 ]);
-
 /**
  * Resolves source-derived descriptor identities and rewrites their references.
  * @param work - Invocation-owned descriptors, indexes, and diagnostics.
@@ -246,5 +246,5 @@ const deriveEffect = Effect.fn("Compiler.derive")(function* (
     exportKind: descriptor.exportKind,
     ...(binding === undefined ? {} : { binding }),
     ...route,
-  });
+  }).pipe(Effect.map((id) => importedServiceId(descriptor.kind, value, id)));
 });

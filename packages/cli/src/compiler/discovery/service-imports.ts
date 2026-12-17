@@ -6,6 +6,29 @@
 import { camelCaseSegment } from "relkit/contracts";
 import { isImportedService } from "relkit/services";
 
+/** Where a service's `service.ts` is, grouped or flat, as project globs. */
+export const SERVICE_FILES = ["src/services/*/service.ts", "src/*/service.ts"] as const;
+
+const SERVICE_FILE = /^src\/(?:services\/)?[^/]+\/service\.ts$/u;
+
+/**
+ * Whether a project path is a service's `service.ts`, as `SERVICE_FILES` matches it.
+ * @param file - A project-relative path.
+ * @returns True for `src/services/<folder>/service.ts` or `src/<folder>/service.ts`.
+ */
+export function isServiceFile(file: string): boolean {
+  return SERVICE_FILE.test(file.replaceAll("\\", "/"));
+}
+
+/**
+ * The folder of a service module, which names an import.
+ * @param file - The module's path, `.../<folder>/service.ts`.
+ * @returns The folder, such as `payments-eu`.
+ */
+export function serviceFolderOf(file: string): string {
+  return file.replaceAll("\\", "/").split("/").at(-2) ?? "";
+}
+
 /** A service module's imports. */
 export interface ServiceImports {
   /** The application's service name: the folder, in camelCase. */
@@ -25,7 +48,6 @@ export function serviceImportsOf(
   module: Readonly<Record<string, unknown>>,
   file: string,
 ): ServiceImports {
-  const segments = file.replaceAll("\\", "/").split("/");
   const containers = Object.keys(module)
     .sort()
     .filter((container) => isImportedService(module[container]));
@@ -33,5 +55,5 @@ export function serviceImportsOf(
     throw new TypeError(
       `${file} exports ${containers.length} imports (${containers.join(", ")}). Give each import a service folder of its own.`,
     );
-  return { service: camelCaseSegment(segments.at(-2) ?? ""), containers };
+  return { service: camelCaseSegment(serviceFolderOf(file)), containers };
 }

@@ -7,6 +7,7 @@
  * the importer's access rule joins the member's own. The package's own descriptor is never bound.
  */
 import type { AccessRule } from "../contracts/access.types.js";
+import { markImportedCopy } from "../invocation/imported-copies.js";
 import { keptDefinitionOf } from "../invocation/kept-definition.js";
 import type { ExportMember } from "./export-members.js";
 import { memberEntryKeyOf } from "./import-requirements.js";
@@ -82,7 +83,7 @@ export function instantiateMember(member: ExportMember, plan: InstancePlan): obj
   const rule = plan.access[name.slice(name.indexOf(".") + 1)];
   if (member.kind === "function" && rule !== undefined)
     options["access"] = joinedAccess(kept.options["access"], rule);
-  return kept.define(options as never);
+  return markImportedCopy(kept.define(options as never) as object);
 }
 
 /** Where a handler of the kind reads its context: middleware is `(context, next, relkit)`. */

@@ -3,8 +3,9 @@
  * TypeScript 7's language server: a kind with no entry shows the contract's message, one entry is
  * optional, several are required unless one is `default`, labels map one by one, a database on an
  * unsupported driver is left out, and a missing prop or hook is named. A hook without a default has
- * no `next` (task 3.9). `basePath`, `mount` and `middleware` are not options (task 4.2). Only the
- * message text is asserted: the two compilers differ in code and order.
+ * no `next` (task 3.9). `basePath`, `mount` and `middleware` are not options (task 4.2). `services`
+ * names the folder of each sibling the export calls, typed from the folders that import it (task 6.2).
+ * Only the message text is asserted: the two compilers differ in code and order.
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { EDITORS, FIXTURE } from "./drivers.js";
@@ -35,6 +36,9 @@ const hooks = { getCustomer: { handler: async ({ orderId }: { orderId: string })
 type One = { cache: "requests"; bucket: "files"; database: "main" };
 declare const secret: import("relkit/config").BindingValueRef;
 type Three = { cache: "requests" | "timeline" | "sessions"; bucket: "files" | "archive"; database: "main" };
+type Sibling = ExportedService<Omit<Contract, "service" | "siblings"> & { service: "plans"; siblings: ["moyasar"] }, ExportedServiceDescriptor<ListServiceDescriptor<string, readonly ["moyasar.charge"], readonly [], readonly [], readonly []>, Props, Hooks>>;
+declare function subscribe<Folders>(): (options: ImportOptions<Sibling, One, {}, Folders>) => void;
+type Pay = { readonly package: "@acme/moyasar"; readonly export: "moyasar" };
 ${body}
 `;
 }
@@ -124,6 +128,51 @@ const CASES: readonly {
     name: "a hook with a default receives next",
     body: `mount<One>()({ props, hooks: { ...hooks, describe: { handler: async (input, _relkit, next) => \`\${await next(input)} (paid)\` } } });`,
     messages: [],
+  },
+  // A sibling export is reached through the folder that imports it (design D18, task 6.2).
+  {
+    name: "a sibling no folder imports shows what to import",
+    body: `subscribe<{ shop: { package: "@acme/shop"; export: "shop" } }>()({ props, hooks });`,
+    messages: [
+      "plans calls its sibling moyasar. Import moyasar from @acme/moyasar in a service folder of its own.",
+    ],
+  },
+  {
+    name: "one folder importing the sibling is optional",
+    body: `subscribe<{ payments: Pay }>()({ props, hooks });`,
+    messages: [],
+  },
+  {
+    name: "two folders importing the sibling: services is required",
+    body: `subscribe<{ payments: Pay; "payments-eu": Pay }>()({ props, hooks });`,
+    messages: ["'services' is missing"],
+  },
+  {
+    name: "two folders importing the sibling: services names one",
+    body: `subscribe<{ payments: Pay; "payments-eu": Pay }>()({ props, hooks, services: { moyasar: "payments-eu" } });`,
+    messages: [],
+  },
+  {
+    name: "services refuses a folder that does not import the sibling",
+    body: `subscribe<{ payments: Pay; "payments-eu": Pay; shop: { package: "@acme/shop"; export: "shop" } }>()({ props, hooks, services: { moyasar: "shop" } });`,
+    messages: [`'"shop"' is not assignable`],
+  },
+  {
+    name: "a folder named default is not chosen for a sibling",
+    body: `subscribe<{ default: Pay; payments: Pay }>()({ props, hooks });`,
+    messages: ["'services' is missing"],
+  },
+  {
+    name: "an export whose contract does not name its siblings takes services as an option",
+    body: `declare function wide<Folders>(): (options: ImportOptions<ExportedService<Omit<Contract, "siblings"> & { siblings: readonly string[] }, ExportedServiceDescriptor<ListServiceDescriptor<string, readonly ["moyasar.charge"], readonly [], readonly [], readonly []>, Props, Hooks>>, One, {}, Folders>) => void;
+wide<{ payments: Pay; "payments-eu": Pay }>()({ props, hooks });
+wide<{}>()({ props, hooks, services: { moyasar: "payments-eu" } });`,
+    messages: [],
+  },
+  {
+    name: "services is not an option of an export without siblings",
+    body: `mount<One>()({ props, hooks, services: { moyasar: "payments" } });`,
+    messages: ["'services' does not exist"],
   },
   // Routing is not an import option: files in src/routes mount routes and middleware (design D16).
   ...['basePath: "/pay"', "mount: false", 'middleware: ["moyasar.audit"]'].map((option) => ({

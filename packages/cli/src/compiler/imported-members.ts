@@ -5,6 +5,8 @@
  * authored file (its directory, suffix, export name and declared `id`) do not apply to them.
  */
 
+import { camelCaseSegment } from "relkit/contracts";
+
 /** Where the manifest reaches a descriptor: an imported member is an entry of an export. */
 type MemberReference = { readonly container?: string } | undefined;
 
@@ -38,4 +40,41 @@ export function importProvenance(value: Readonly<Record<string, unknown>>): {
   const keys = ["package", "version", "export", "packageName"] as const;
   if (!keys.every((key) => typeof record[key] === "string")) return {};
   return { import: Object.fromEntries(keys.map((key) => [key, String(record[key])])) };
+}
+
+/**
+ * The ID of an import's service: its folder in camelCase, as `importService` names its members
+ * (design D8), so `src/services/payments-eu/service.ts` is `paymentsEu`. Any other ID is kept.
+ * @typeParam Id - The ID's type, kept so a defined ID stays defined.
+ * @param kind - The descriptor's kind.
+ * @param value - The normalized descriptor's value.
+ * @param id - The ID its source gives.
+ * @returns The ID the graph uses.
+ */
+export function importedServiceId<Id extends string | undefined>(
+  kind: string,
+  value: Readonly<Record<string, unknown>>,
+  id: Id,
+): Id {
+  if (id === undefined || kind !== "service" || importProvenance(value).import === undefined)
+    return id;
+  return camelCaseSegment(id) as Id;
+}
+
+/**
+ * The job name of an import's task: the import and the task's word, as `paymentsEuSettle`, so two
+ * imports of one export each keep a job of their own, wherever the import exports the task.
+ * @param taskId - The task's stored ID, such as `task.paymentsEu.settle`.
+ * @param value - The task's value.
+ * @returns The name; undefined for a task of the application.
+ */
+export function importedJobName(
+  taskId: string,
+  value: Readonly<Record<string, unknown>>,
+): string | undefined {
+  const packageName = importProvenance(value).import?.["packageName"];
+  if (packageName === undefined) return undefined;
+  const word = packageName.slice(packageName.indexOf(".") + 1);
+  const service = taskId.replace(/^task\./u, "").split(".")[0] ?? "";
+  return `${service}${word.charAt(0).toUpperCase()}${word.slice(1)}`;
 }

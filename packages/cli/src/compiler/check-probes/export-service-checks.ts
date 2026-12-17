@@ -2,8 +2,9 @@
  * The rules an exported service must meet (spec `exported-services`, design D7, D14 and D18, Labs),
  * read from syntax when the type-check is planned: a hook listed under `dependencies.hooks` that
  * `exportService` does not declare, a declared hook nobody lists (a warning), a dependency on a
- * service of the package that is not exported, an import from outside the service's folder and
- * `src/lib/`, raw SQL, and a hook without a default that has no `dev` implementation (a warning).
+ * service of the package that is not exported, a read of a sibling's entity, an import from outside
+ * the service's folder and `src/lib/`, raw SQL, and a hook without a default that has no `dev`
+ * implementation (a warning).
  * Each rule is one function over one exported service; `exportServiceFindings` runs them all.
  */
 import type { Diagnostic } from "relkit/diagnostics";
@@ -14,6 +15,7 @@ import { entityRelationFindings } from "./export-entity-checks.js";
 import { exportFileFindings } from "./export-file-checks.js";
 import { hookFindings } from "./export-hook-checks.js";
 import { listedEntries } from "./export-service-syntax.js";
+import { siblingEntityFindings } from "./export-sibling-checks.js";
 import {
   EXPORT_CODES,
   exportFinding,
@@ -35,6 +37,7 @@ export function exportServiceFindings(scope: ExportScope): readonly Diagnostic[]
     outsideImportFindings,
     rawSqlFindings,
     entityRelationFindings,
+    siblingEntityFindings,
   ];
   return [...scope.services.values()].flatMap((service) => {
     const file = exportFileFindings(service, scope.projectRoot);

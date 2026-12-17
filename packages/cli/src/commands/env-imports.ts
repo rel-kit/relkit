@@ -9,15 +9,12 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { Effect } from "effect";
 import type { EnvDefinition, EnvShape } from "relkit/config";
-import { importedMembersOf, withImportedEnv } from "relkit/services";
+import { bindImportSiblings, importedMembersOf, withImportedEnv } from "relkit/services";
 import { cliAdapterError, cliOriginalError } from "../cli-errors.js";
-import { serviceImportsOf } from "../compiler/discovery/service-imports.js";
+import { SERVICE_FILES, serviceImportsOf } from "../compiler/discovery/service-imports.js";
 import type { FileSystemCapabilities } from "../services/filesystem.types.js";
 import type { ModuleCapabilities } from "../services/modules.types.js";
 import { EnvCommandError } from "./env-format.js";
-
-/** Where a service's `service.ts` is, grouped or flat. */
-const SERVICE_FILES = ["src/services/*/service.ts", "src/*/service.ts"] as const;
 
 /**
  * Adds the variables of every import in a project to its environment contract.
@@ -35,23 +32,36 @@ export const withImportVariablesEffect = Effect.fn("EnvironmentProject.imports")
   files: FileSystemCapabilities,
   modules: ModuleCapabilities,
 ) {
-  const members: unknown[] = [];
+  const imports: (readonly [object, string, string])[] = [];
   for (const file of yield* files.files(root, SERVICE_FILES)) {
     if (!(yield* files.readText(join(root, file))).includes("importService")) continue;
     const loaded = yield* modules
       .load(pathToFileURL(join(root, file)).href)
       .pipe(Effect.mapError((error) => importFailure(file, cliOriginalError(error))));
+    const found = yield* Effect.try({
+      try: () => serviceImportsOf(loaded, file),
+      catch: (cause) => importFailure(file, cause),
+    });
+    for (const container of found.containers)
+      imports.push([loaded[container] as object, found.service, file]);
+  }
+  if (imports.length === 0) return definition;
+  // Every import is loaded before any is made, so each finds the folder of a sibling it calls.
+  yield* Effect.try({
+    try: () =>
+      bindImportSiblings({
+        imports: imports.map(([descriptor, service]) => ({ descriptor, service })),
+      }),
+    catch: (cause) => importFailure("the imported services", cause),
+  });
+  const members: unknown[] = [];
+  for (const [value, service, file] of imports)
     yield* Effect.try({
       try: () => {
-        const { service, containers } = serviceImportsOf(loaded, file);
-        for (const container of containers)
-          for (const member of importedMembersOf(loaded[container] as object, service))
-            members.push(member.descriptor);
+        for (const member of importedMembersOf(value, service)) members.push(member.descriptor);
       },
       catch: (cause) => importFailure(file, cause),
     });
-  }
-  if (members.length === 0) return definition;
   return yield* Effect.try({
     try: () => withImportedEnv(definition, members),
     catch: (cause) => importFailure("the environment contract", cause),

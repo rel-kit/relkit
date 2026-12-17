@@ -9,6 +9,7 @@ import {
   RUNTIME_INTEGRATION_PLAN_FILE,
   RUNTIME_INTEGRATION_PLAN_VERSION,
 } from "relkit/contracts";
+import { BIND_IMPORT_SIBLINGS } from "./generate-manifest-siblings.js";
 import type { ManifestGenerationInput } from "./generate-manifest.js";
 import type { ImportBinding } from "./generate-manifest-utils.js";
 import { templateLoaders } from "./generate-manifest-templates.js";
@@ -135,6 +136,9 @@ function frameworkImports(
     'import runtimeActivationFingerprint from "./runtime-activation.json" with { type: "json" };',
     identityBindings.length > 0
       ? 'import { bindDescriptorIdentity as __relkit_bindDescriptorIdentity } from "relkit/host";'
+      : "",
+    identityBindings.some((statement) => statement.startsWith(`${BIND_IMPORT_SIBLINGS}(`))
+      ? `import { bindImportSiblings as ${BIND_IMPORT_SIBLINGS} } from "relkit/services";`
       : "",
     [...functions.values()].some((value) =>
       value.startsWith("__relkit_createGeneratedAgentFunction("),

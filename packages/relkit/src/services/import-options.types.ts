@@ -1,15 +1,17 @@
 /**
- * The options of `importService` (design D10, Labs), read from the type of a built export: one key
- * per requirement kind, typed by the entries the application declares for that kind; the props the
- * export's schema takes; an implementation of each hook; renames of its environment variables; and
- * access rules for its functions. A kind no entry can serve is typed as the contract's message, so
- * the compiler error shows what to add.
+ * The options of `importService` (design D10 and D18, Labs), read from the type of a built export:
+ * one key per requirement kind, typed by the entries the application declares for that kind; the
+ * props the export's schema takes; an implementation of each hook; renames of its environment
+ * variables; access rules for its functions; and the folder of each sibling it calls. A kind no
+ * entry can serve is typed as the contract's message, so the compiler error shows what to add.
  */
 import type { AccessRule } from "../contracts/access.types.js";
 import type { BindingValueRef } from "../provider/protocol.types.js";
 import type { FunctionContext, FunctionDependencies } from "../functions/function-context.types.js";
 import type { InferInput, InferOutput, StandardSchemaV1 } from "../schema/standard-schema.types.js";
 import type { ExportContract, ExportedService } from "./export-contract.types.js";
+import type { Fit } from "./import-fit.types.js";
+import type { ServicesKey } from "./import-siblings.types.js";
 import type {
   ExportHookAny,
   ExportPropsInput,
@@ -19,13 +21,6 @@ import type {
 /** The contract of a built export, or `never` for an export without one in its type. */
 type ContractOf<Exported> =
   Exported extends ExportedService<infer Contract, ExportedServiceAny> ? Contract : never;
-
-/** Whether a string type is a union of more than one name. */
-type IsUnion<Name, All = Name> = Name extends unknown
-  ? [All] extends [Name]
-    ? false
-    : true
-  : never;
 
 /** The entry names the application declares for a kind, from the generated registry. */
 type EntryNames<Kind extends string, Connections> = Connections extends {
@@ -72,15 +67,6 @@ type MessageOf<
 }
   ? Message
   : `${Contract["service"]} needs a ${Kind} provider. Add one to relkit.config.ts.`;
-
-/** The rule of design D10 for one key: required with the message, optional, or required. */
-type Fit<Name extends string, Message extends string> = [Name] extends [never]
-  ? { readonly required: true; readonly value: Message }
-  : true extends IsUnion<Name>
-    ? "default" extends Name
-      ? { readonly required: false; readonly value: Name }
-      : { readonly required: true; readonly value: Name }
-    : { readonly required: false; readonly value: Name };
 
 /** The requirements of a contract by kind, each with its labels. */
 type Requirements<Contract extends ExportContract> = {
@@ -201,15 +187,18 @@ type EnvNames<Contract extends ExportContract> = Contract["env"][number]["name"]
  * @typeParam Exported - `typeof` the export.
  * @typeParam Connections - The entry names per kind; the generated registry's by default.
  * @typeParam Drivers - The driver of each database entry; the generated registry's by default.
+ * @typeParam Folders - Each import's folder with its package and export; the registry's by default.
  * @experimental
  */
 export type ImportOptions<
   Exported,
   Connections = Relkit.ApplicationConnections,
   Drivers = Relkit.DatabaseDrivers,
+  Folders = Relkit.ImportedFolders,
 > = [ContractOf<Exported>] extends [never]
   ? ImportOptionsAny
   : KindKeys<ContractOf<Exported>, Connections, Drivers> &
+      ServicesKey<ContractOf<Exported>, Folders> &
       PropsKey<Exported extends { readonly props: infer Props } ? Props : undefined> &
       HookKeys<
         Exported extends {
@@ -235,5 +224,6 @@ export interface ImportOptionsAny {
   >;
   readonly env?: Readonly<Record<string, BindingValueRef>>;
   readonly access?: Readonly<Record<string, AccessRule>>;
+  readonly services?: Readonly<Record<string, string>>;
   readonly [kind: string]: unknown;
 }

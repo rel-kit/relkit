@@ -3,7 +3,11 @@
  * shared layout, reports conflicts and checks each evidenced public boundary.
  * Direct descriptor-only normalization remains independent of application files.
  */
-import { selectApplicationLayout, type ApplicationLayout } from "relkit/contracts";
+import {
+  camelCaseSegment,
+  selectApplicationLayout,
+  type ApplicationLayout,
+} from "relkit/contracts";
 import { createDiagnostic } from "relkit/diagnostics";
 import { Effect } from "effect";
 import { observeCompiler } from "./observability.js";
@@ -93,7 +97,8 @@ export function validateLayoutCapabilities(
   services: ReadonlyMap<string, NormalizedDescriptor>,
 ): void {
   for (const owner of layout.services) {
-    const service = services.get(owner.name);
+    // An import's service is named by its folder in camelCase (design D8).
+    const service = services.get(owner.name) ?? services.get(camelCaseSegment(owner.name));
     if (!service) {
       domainDiagnostic(
         work,
@@ -103,7 +108,7 @@ export function validateLayoutCapabilities(
       continue;
     }
     const artifacts = work.descriptors.filter(
-      (descriptor) => descriptor.domainId === owner.name && descriptor.kind !== "service",
+      (descriptor) => descriptor.domainId === service.id && descriptor.kind !== "service",
     );
     const capability = isRecord(service.value) ? service.value.capability : undefined;
     if (artifacts.length === 0 && !isRecord(capability)) {

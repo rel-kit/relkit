@@ -75,24 +75,26 @@ function packageValue(key: string, value: unknown, view: PackageView): unknown {
     const fail = value as (name: string, data?: unknown) => never;
     return (name: string, data?: unknown) => fail(String(renamed(name, view.map)), data);
   }
-  // A client map is any record holding the import's service; the others are kept as they are.
-  if (value === null || typeof value !== "object" || !Object.hasOwn(value, view.service))
-    return value;
-  return aliased(value, view.packageService, view.service);
+  // A client map is any record holding the import's service or a sibling's; others are kept.
+  if (value === null || typeof value !== "object") return value;
+  const aliases = new Map([...view.map].filter(([, service]) => Object.hasOwn(value, service)));
+  return aliases.size === 0 ? value : aliased(value, aliases);
 }
 
 /**
- * The map read through another name for one key. Every other read goes to the map itself, so the
- * engine's guard still refuses a client the member does not declare.
+ * The map read through the package's names for the application's keys. Every other read goes to
+ * the map itself, so the engine's guard still refuses a client the member does not declare.
  */
-function aliased(map: object, alias: string, key: string): object {
-  const read = (name: string | symbol) => Reflect.get(map, name === alias ? key : name);
+function aliased(map: object, aliases: ReadonlyMap<string, string>): object {
+  const read = (name: string | symbol) =>
+    Reflect.get(map, typeof name === "string" ? (aliases.get(name) ?? name) : name);
+  const isAlias = (name: string | symbol) => typeof name === "string" && aliases.has(name);
   return new Proxy(Object.create(null) as object, {
     get: (_target, name) => read(name),
-    has: (_target, name) => name === alias || Reflect.has(map, name),
-    ownKeys: () => [...new Set([...Reflect.ownKeys(map), alias])],
+    has: (_target, name) => isAlias(name) || Reflect.has(map, name),
+    ownKeys: () => [...new Set([...Reflect.ownKeys(map), ...aliases.keys()])],
     getOwnPropertyDescriptor: (_target, name) =>
-      name === alias || Reflect.getOwnPropertyDescriptor(map, name) !== undefined
+      isAlias(name) || Reflect.getOwnPropertyDescriptor(map, name) !== undefined
         ? { value: read(name), enumerable: true, configurable: true, writable: false }
         : undefined,
   });

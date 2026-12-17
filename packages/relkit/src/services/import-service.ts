@@ -15,7 +15,6 @@ import {
   getDescriptorIdentity,
   isUnboundIdentityValue,
 } from "../invocation/identity-resolve.js";
-import { sharedAcrossCopies } from "../invocation/package-identity.js";
 import { exportContractOf } from "./export-contract.js";
 import { exportMembersOf, type ExportMember } from "./export-members.js";
 import { isExportedService } from "./export-service.js";
@@ -29,7 +28,9 @@ import { hookMembers } from "./import-hooks.js";
 import { instantiateMember } from "./import-instance.js";
 import { byCodeUnit, renamed } from "./import-names.js";
 import type { ImportOptions } from "./import-options.types.js";
+import { siblingsOf } from "./import-siblings.js";
 import type { ImportedMember, ImportNameMap, ImportState } from "./import-state.types.js";
+import { importStateOf, keepImportState, ownImportStateOf } from "./import-states.js";
 import { SERVICE_LIST_KEYS } from "./service-lists.js";
 
 /** The contract format this copy of relkit reads; `relkit build` writes the same. */
@@ -45,11 +46,6 @@ export interface ImportedService<Exported extends ExportedServiceAny = ExportedS
   /** Type only: the export, for the generated registry. */
   readonly "~imported"?: Exported;
 }
-
-const states = sharedAcrossCopies(
-  "imported-service-states@2",
-  () => new WeakMap<object, ImportState>(),
-);
 
 /**
  * Mounts a built export as a service of this application, named by its folder.
@@ -113,28 +109,8 @@ export function importService(exported: unknown, options: unknown = {}): object 
       enumerable: false,
       get: () => instanceOf(descriptor, key),
     });
-  states.set(descriptor, { exported, options: given, members, ...checked });
+  keepImportState(descriptor, { exported, options: given, members, ...checked });
   return Object.freeze(descriptor);
-}
-
-/**
- * Whether a value was made by `importService`.
- * @param value - A candidate export of `service.ts`.
- * @returns True for an import.
- * @experimental
- */
-export function isImportedService(value: unknown): value is object {
-  return value !== null && typeof value === "object" && states.has(value);
-}
-
-/**
- * What an import was given and resolved when its `service.ts` loaded.
- * @param descriptor - What `importService` returned.
- * @returns The import; undefined for any other value.
- * @experimental
- */
-export function importStateOf(descriptor: object): Readonly<ImportState> | undefined {
-  return states.get(descriptor);
 }
 
 /**
@@ -147,7 +123,7 @@ export function importStateOf(descriptor: object): Readonly<ImportState> | undef
  * @experimental
  */
 export function importedMembersOf(descriptor: object, name: string): readonly ImportedMember[] {
-  const state = states.get(descriptor);
+  const state = ownImportStateOf(descriptor);
   if (state === undefined) throw new TypeError("The value is not an imported service.");
   if (state.made !== undefined) {
     if (state.made.name !== name)
@@ -155,7 +131,7 @@ export function importedMembersOf(descriptor: object, name: string): readonly Im
     return [...state.made.members.values()];
   }
   const packageService = packageServiceOf(state, name);
-  const map: ImportNameMap = new Map([[packageService, name]]);
+  const map: ImportNameMap = new Map([[packageService, name], ...siblingsOf(state, name)]);
   const plan = {
     map,
     names: new Map(state.members.map((member) => [member.descriptor, member.name])),
@@ -208,7 +184,7 @@ export function importedListsOf(
   descriptor: object,
   name: string,
 ): Readonly<Partial<Record<(typeof SERVICE_LIST_KEYS)[number], readonly string[]>>> {
-  const state = states.get(descriptor);
+  const state = importStateOf(descriptor);
   if (state === undefined) throw new TypeError("The value is not an imported service.");
   const service = state.exported.service as unknown as Readonly<Record<string, unknown>>;
   const map: ImportNameMap = new Map([[packageServiceOf(state, name), name]]);

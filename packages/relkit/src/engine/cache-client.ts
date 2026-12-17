@@ -1,8 +1,9 @@
 import { createCacheClient } from "../cache/index.js";
 import type { DependencyClientBuildOptions } from "./dependencies.js";
+import { isImportedCopy } from "../invocation/imported-copies.js";
+import { importCacheSource } from "./cache-import-scope.js";
+import { CACHE_OPERATIONS } from "./cache-operations.js";
 import { DependencyNotConfiguredError } from "./dependency-errors.js";
-
-const CACHE_OPERATIONS = ["get", "set", "delete", "has", "getOrSet", "increment"] as const;
 
 /** Build a declared cache client that observes reads/writes through the invocation bridge.
  * @returns A guarded cache client whose methods retain the active invocation bridge.
@@ -28,7 +29,8 @@ export function createCacheDependencyClient(
   return createCacheClient({
     ownerId: options.ownerId,
     cacheId,
-    source,
+    // An import's cache keeps its keys apart from another import of the same export (Labs).
+    source: isImportedCopy(declaration) ? importCacheSource(source, cacheId) : source,
     ...(declaration?.key === undefined ? {} : { keySchema: declaration.key }),
     ...(declaration?.value === undefined ? {} : { valueSchema: declaration.value }),
     ...(declaration?.defaultTtlMs === undefined ? {} : { defaultTtlMs: declaration.defaultTtlMs }),

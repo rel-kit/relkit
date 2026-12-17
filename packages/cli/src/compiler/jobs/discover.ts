@@ -4,6 +4,7 @@ import { observeJobs, recordJobsWorkload } from "./observability.js";
 import { taskReferenceIdEffect } from "./reference.js";
 import { serializeJsonEffect } from "relkit/contracts";
 import { add } from "../normalize-pass-utils.js";
+import { importedJobName, importProvenance } from "../imported-members.js";
 import { isRecord } from "../normalize-utils.js";
 import {
   NORMALIZE_CODES,
@@ -172,6 +173,8 @@ const deduplicateAliasesEffect = Effect.fn("Jobs.deduplicateAliases")(function* 
  * @returns the single candidate name or an empty array.
  */
 function taskName(task: NormalizedDescriptor): readonly string[] {
+  const imported = importedJobName(task.id, isRecord(task.value) ? task.value : {});
+  if (imported !== undefined) return [imported];
   if (task.reference === undefined) return [];
   const binding = task.exportFact?.binding ?? task.exportFact?.factory?.binding;
   const candidate = task.exportName === "default" ? binding : task.exportName;
@@ -200,6 +203,8 @@ function implicitJob(task: NormalizedDescriptor, name: string): NormalizedDescri
     ...(taskValue.execution === undefined ? {} : { execution: taskValue.execution }),
     ...(taskValue.version === undefined ? {} : { version: taskValue.version }),
     ...configured.fields,
+    // The job of an import's task belongs to the import, as its task does.
+    ...importProvenance(taskValue),
     implicit: true,
     private: !configured.exposed,
     default: true,

@@ -6,6 +6,8 @@ declare global {
     interface DatabaseDrivers {}
     /** Generated (Labs): the imported services, by folder name, each with its export's type. */
     interface ImportedServices {}
+    /** Generated (Labs): each import's folder, with the package and export it mounts. */
+    interface ImportedFolders {}
   }
 }
 
