@@ -115,8 +115,8 @@
 - [x] 8.5 Create one project from a packed build outside the repository. Start it twice and build it twice with `--timings`; change three files and do both again. Record the commands and the stage tables in `evidence/report.md`.
 - [x] 8.6 Run the traits check on every TypeScript file this change added or edited, in its final state, and have the `effect-reviewer` agent pass the whole diff of the branch against `main`.
 - [x] 8.7 Run `bun run prepush`. It passes.
-- [ ] 8.8 On the commit to be pushed, run `bun scripts/ci-local.ts --full`. It passes, or each job that differs from GitHub because of the local architecture is named in the report.
-- [ ] 8.9 With the owner's go-ahead, push the branch and open the pull request. Its CI is green, including the development-loop benchmark job on the runner.
+- [x] 8.8 On the commit to be pushed, run `bun scripts/ci-local.ts --full`. It passes, or each job that differs from GitHub because of the local architecture is named in the report.
+- [x] 8.9 With the owner's go-ahead, push the branch and open the pull request. Its CI is green, including the development-loop benchmark job on the runner.
 
 ## Workflow follow-up
 
@@ -782,3 +782,8 @@ start-unchanged,build-unchanged` and keeps failing on reload and memory as befor
   `commerce-measure.ts --runs 3` refreshed `apps/docs/data/dev-loop-commerce.json` (start unchanged 1416 ms,
   build unchanged 265 ms, check unchanged 1104 ms); the docs generator rewrote the benchmarks and criteria
   snippets (and one API page whose example link had moved in fc57cb776); `bun run test:docs` passes.
+- 8.8 (2026-12-16, lead): `bun scripts/ci-local.ts --full` passed on f0d2da3bf; Workspace type-checks on
+  TypeScript 7 first hit ENOSPC in Docker and passed on rerun after a leftover volume was removed. Earlier,
+  `tests/editor/names-rename.test.ts` timed out once under act from host load (about 1 s on Mac and GitHub).
+- 8.9 (2026-12-17, lead): PR #269 at f0d2da3bf has 72 checks passing and 4 skipped, including CodeQL, the
+  Standalone inspector container and Benchmark the development loop.
