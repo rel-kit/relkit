@@ -6,6 +6,10 @@ import { PACKAGE_MANAGERS, type PackageManagerName } from "./package-manager.js"
 export const CREATE_TEMPLATES = ["minimal", "api", "agent", "fullstack", "tasks"] as const;
 /** Supported template selected by an explicit creation flag. */
 export type CreateTemplate = (typeof CREATE_TEMPLATES)[number];
+/** The package template `--export` selects instead of `--template` (Labs). */
+export const PACKAGE_TEMPLATE = "package";
+/** Any template a creation copies: one `--template` offers, or the Labs package template of `--export`. */
+export type CreateProjectTemplate = CreateTemplate | typeof PACKAGE_TEMPLATE;
 /** Minimal local defaults applied before explicit create flags are parsed. */
 export const CREATE_OPTION_DEFAULTS = Object.freeze({
   template: "minimal" as CreateTemplate,
@@ -20,7 +24,8 @@ export const CREATE_OPTION_DEFAULTS = Object.freeze({
 /** Normalized creation flags preserving an omitted directory field. */
 export interface CreateOptions {
   readonly name: string;
-  readonly template: CreateTemplate;
+  /** `--template`, or `package` with `--export`. */
+  readonly template: CreateProjectTemplate;
   readonly install: boolean;
   readonly git: boolean;
   readonly examples: boolean;
@@ -68,6 +73,7 @@ export function normalizeCreateOptions(
   context: CreateOptionsContext = {},
 ): CreateOptions {
   const state = createParsingState(context);
+  let templateFlag = false;
   for (let index = 0; index < args.length; index += 1) {
     const argument = args[index]!;
     if (applyCreateBoolean(argument, state)) continue;
@@ -75,6 +81,7 @@ export function normalizeCreateOptions(
       const option = readValue(args, index, argument, "--template");
       index = option.index;
       state.template = choice(option.value, "--template", CREATE_TEMPLATES);
+      templateFlag = true;
     } else if (argument === "--package-manager" || argument.startsWith("--package-manager=")) {
       const option = readValue(args, index, argument, "--package-manager");
       index = option.index;
@@ -90,9 +97,11 @@ export function normalizeCreateOptions(
   }
   if (state.name === undefined)
     throw new CreateOptionsError("Usage: create-relkit <name> [options]");
+  if (state.export && templateFlag)
+    throw new CreateOptionsError("--export and --template are exclusive.");
   return Object.freeze({
     name: state.name,
-    template: state.template,
+    template: state.export ? PACKAGE_TEMPLATE : state.template,
     install: state.install,
     git: state.git,
     examples: state.examples,

@@ -24,12 +24,16 @@ export function domainRequest(
       const include = many(values, "include").map(serviceInclude);
       if (parsed.flags.has("full") && include.length > 0)
         usage("--full and --include are exclusive.");
+      const exported = parsed.flags.has("export");
+      if (exported && (parsed.flags.has("full") || include.length > 0))
+        usage("--export cannot be combined with --full or --include.");
       return {
         ...common,
         kind: "service",
         name: requiredName(parsed),
         full: parsed.flags.has("full"),
         include,
+        ...(exported ? { export: true as const } : {}),
       };
     }
     case "function":

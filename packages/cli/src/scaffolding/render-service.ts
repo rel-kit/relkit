@@ -12,6 +12,7 @@ import { ADD_FAILURE_CODES, AddScaffoldError, type AddRequest } from "create-rel
 import { normalizeArtifactName } from "./add-name.js";
 import { serviceSource, type DomainTarget } from "./domain-planning.js";
 import { scaffoldServiceBoundary } from "./scaffold-layout.js";
+import { renderExportedServiceEffect } from "./render-service-export.js";
 import { FULL_SERVICE, serviceIncludes } from "./render-service-requests.js";
 import { renderServiceMembersEffect, renderServiceWorkEffect } from "./render-service-members.js";
 import {
@@ -44,6 +45,8 @@ export const renderServiceEffect = Effect.fn("Scaffold.renderService")(
     const servicePath = yield* domainTry(() =>
       scaffoldServiceBoundary(builder.discovery, domain.fileStem),
     );
+    if (request.export === true)
+      return yield* renderExportedServiceEffect(builder, domain, servicePath);
     const target: DomainTarget = { domain, servicePath, service: undefined, nameForm: true };
     yield* builder.createEffect(target.servicePath, serviceSource(domain));
     let includes = request.include;

@@ -166,7 +166,11 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
       "/docs/api/pdfs",
     ],
   ),
-  labs("Exported services", [], ["/docs/build/services/export"]),
+  labs(
+    "Exported services",
+    [],
+    ["/docs/build/services/export", "/docs/build/services/export-build"],
+  ),
   labs(
     "Resend email adapter",
     ["@relkit/resend"],

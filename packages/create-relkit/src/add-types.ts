@@ -67,7 +67,8 @@ type NamedRequest<Kind extends AddKind, Options = object> = AddRequestBase &
   Readonly<Options>;
 /** Validated discriminated union of supported artifact scaffold requests. */
 export type AddRequest =
-  | NamedRequest<"service", { full: boolean; include: readonly ServiceInclude[] }>
+  // `export` is `--export` (Labs): an exported service, re-exported by `src/index.ts`.
+  | NamedRequest<"service", { full: boolean; include: readonly ServiceInclude[]; export?: true }>
   | NamedRequest<"function", { internal: boolean }>
   | NamedRequest<"error">
   | NamedRequest<"event", { internal: boolean; profile?: string }>

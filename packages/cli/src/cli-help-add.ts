@@ -86,6 +86,11 @@ export const addHelp = command("add", "Add a compile-ready artifact", "relkit ad
         ],
         true,
       ),
+      option(
+        "export",
+        "boolean",
+        "Labs: create an exported service and re-export it from src/index.ts; exclusive with --full and --include",
+      ),
     ]),
     named("function", "Create a callable function", [internal]),
     named("task", "Create a task artifact", [

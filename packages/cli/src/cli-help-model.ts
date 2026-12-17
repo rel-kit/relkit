@@ -49,6 +49,11 @@ const root = withExamples(
             [],
             ["minimal", "api", "agent", "fullstack", "tasks"],
           ),
+          option(
+            "export",
+            "boolean",
+            "Labs: create a package with one exported service; exclusive with --template",
+          ),
           option("directory", "string", "Destination directory"),
           ...["install", "no-install", "git", "no-git", "examples", "no-examples"].map((name) =>
             option(name, "boolean", `${title(name)} generated project setup`),

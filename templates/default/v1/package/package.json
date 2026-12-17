@@ -1,0 +1,38 @@
+{
+  "name": "my-app",
+  "version": "0.1.0",
+  "type": "module",
+  "packageManager": "bun@1.3.10",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "relkit build",
+    "check": "relkit check",
+    "dev": "relkit dev",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  },
+  "peerDependencies": {
+    "relkit": "^1.4.1"
+  },
+  "devDependencies": {
+    "@relkit/cli": "1.4.1",
+    "@relkit/testing": "1.4.1",
+    "@scalar/hono-api-reference": "0.12.9",
+    "@types/bun": "1.3.10",
+    "relkit": "1.4.1",
+    "typescript": "5.9.3"
+  }
+}
