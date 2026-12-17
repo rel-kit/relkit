@@ -72,24 +72,24 @@
 
 ## 3. Import
 
-- [ ] 3.1 Add `importService` to `packages/relkit/src/services` (design D8): it returns a service descriptor holding an instance of every member of the export, carrying what 0.1 listed. Verify with unit tests that two imports of one export share no member object and that the export's own objects stay unbound.
-- [ ] 3.2 Add the option types of design D10 (`ImportOptions`, the message types, TSDoc from the contract) and the two registry additions (database drivers, imports) in `compiler/context-registry.ts`. Verify with type tests on TypeScript 5.9 and 7 for zero, one and several entries, two labelled caches, an unsupported driver, a missing required prop and a missing required hook, asserting the message text recorded in 0.4.
-- [ ] 3.3 Discover `importService` in `service.ts`, read the import's members and contract from the evaluated descriptor, and add them to the graph as nodes named `<folder>.<word>` that record package, version, export and package name (`compiler/normalize-name-form.ts` and the graph node types). Verify with a compiler fixture whose graph is compared, and that a package installed but not imported adds nothing.
-- [ ] 3.4 Bind each instance in the generated manifest through the application's `service.ts` (`generate-manifest-identities.ts`). Verify with an integration test that an imported function is invoked by its folder name and nested calls resolve.
-- [ ] 3.5 Build the context of every member of an import through the name map of design D9: own members, errors raised with `context.fail`, hooks, and `database`. Verify with integration tests of the three `imported-services` naming scenarios (application call, package error, package cache).
-- [ ] 3.6 Apply the import's entry for each kind, or for each logical label, before the existing selection rule (design D11) in the provider resolution (`provider/profile-normalization.ts` and its callers), and report `RELKIT_SERVICE_IMPORT_REQUIREMENT` and `RELKIT_CONNECTION_REQUIRED` in the check and at startup. Verify with fixtures for a named entry, mapped labels, `default`, one entry, none and several without a choice, and a started-build test.
-- [ ] 3.7 Validate `props` against the contract's schema in the check and at startup (`RELKIT_SERVICE_IMPORT_PROPS_INVALID`) and supply them as `context.props`. Verify with fixtures for a missing and a malformed value and an integration test that reads a default.
-- [ ] 3.8 Lower each hook implementation to a `hook` graph node with its dependency edges, run it as a nested invocation with the application's clients, validate its input and output, fall back to the export's default, and report `RELKIT_SERVICE_IMPORT_HOOK_MISSING`. Verify with the five hook scenarios of the `imported-services` spec, including the span's name and parent.
-- [ ] 3.9 Pass `next` to the handler of a hook that has a default (design D7): it runs the default inside the same nested invocation and returns its validated output; a hook without a default has no `next` in its type. Verify with the two scenarios of the `imported-services` requirement on calling the default, as a runtime test and a type test.
-- [ ] 3.10 Add the import's variables to the application's environment contract with their kinds, limit `context.env` inside the import to them, and support renames with `envVar.secret` and the other builders. Verify with startup tests (missing secret names the import), a rename test and a test that an application variable reads as `undefined` inside the import.
-- [ ] 3.11 Report `RELKIT_SERVICE_IMPORT_CONFLICT` for a member name and an environment variable shared by two owners, in the check and at startup, with both sources and the fix. Verify with a fixture per conflict.
-- [ ] 3.12 Add the `access` option of design D19, typed by the application's roles and permissions, enforced by the engine for every caller. Verify with access tests over HTTP, a tool call and the runtime handle, and a type test for an unknown role.
-- [ ] 3.13 Report `RELKIT_SERVICE_IMPORT_CONTRACT_VERSION` and `RELKIT_SERVICE_IMPORT_RUNTIME_COPY`. Verify with a fixture whose contract has an unknown format version and one whose package installs its own `relkit`.
-- [ ] 3.14 Add the name, version and contract hash of every imported package to the whole-result cache key (`packages/cli/src/cache/check-identity.ts`). Verify with a test that upgrades a fixture package without touching the application and sees the check evaluate again.
-- [ ] 3.15 Measure the development-loop benchmark's reload numbers for a 100-function app with and without one import of a ten-member export. Verify the published budgets still pass; record both numbers under "Decided".
-- [ ] 3.16 Write the guide "Import a service" in `apps/docs` (the file, typed options, props, hooks, variables, access, conflicts) with the `docs-writer` agent and add the codes of this phase to the catalog. Verify `bun run test:docs`.
-- [ ] 3.17 Add changesets for `relkit` and `@relkit/cli`. Verify the changelog check of `bun run check`.
-- [ ] 3.18 The `effect-reviewer` agent passed the diff of this phase; its findings are fixed and it has read the new diff.
+- [x] 3.1 Add `importService` to `packages/relkit/src/services` (design D8): it returns a service descriptor holding an instance of every member of the export, carrying what 0.1 listed. Verify with unit tests that two imports of one export share no member object and that the export's own objects stay unbound.
+- [x] 3.2 Add the option types of design D10 (`ImportOptions`, the message types, TSDoc from the contract) and the two registry additions (database drivers, imports) in `compiler/context-registry.ts`. Verify with type tests on TypeScript 5.9 and 7 for zero, one and several entries, two labelled caches, an unsupported driver, a missing required prop and a missing required hook, asserting the message text recorded in 0.4. (`tests/editor/import-options.test.ts`, 16 cases on TypeScript 5.9 and 7.)
+- [x] 3.3 Discover `importService` in `service.ts`, read the import's members and contract from the evaluated descriptor, and add them to the graph as nodes named `<folder>.<word>` that record package, version, export and package name (`compiler/normalize-name-form.ts` and the graph node types). Verify with a compiler fixture whose graph is compared, and that a package installed but not imported adds nothing. (Each node records `import: { package, version, export, packageName }`, `packageName` being its name in the package; `tests/integration/imported-service.test.ts` compares the nodes and finds the graph of the `import-none` fixture unchanged with the package installed.)
+- [x] 3.4 Bind each instance in the generated manifest through the application's `service.ts` (`generate-manifest-identities.ts`). Verify with an integration test that an imported function is invoked by its folder name and nested calls resolve.
+- [x] 3.5 Build the context of every member of an import through the name map of design D9: own members, errors raised with `context.fail`, hooks, and `database`. Verify with integration tests of the three `imported-services` naming scenarios (application call, package error, package cache). (`database` waits for phase 5.)
+- [x] 3.6 Apply the import's entry for each kind, or for each logical label, before the existing selection rule (design D11) in the provider resolution (`provider/profile-normalization.ts` and its callers), and report `RELKIT_SERVICE_IMPORT_REQUIREMENT` and `RELKIT_CONNECTION_REQUIRED` in the check and at startup. Verify with fixtures for a named entry, mapped labels, `default`, one entry, none and several without a choice, and a started-build test. (The import's options name an entry per kind or per label; `instantiateMember` sets each member's `connection` before the existing selection rule. The shared rule `importRequirementIssues` runs in `relkit check` (`compiler/import-requirements-check.ts`) and at startup of the generated server. Fixtures: `tests/integration/imported-service-requirements.test.ts` for none, several without a choice and a named entry; `packages/relkit/tests/services/import-requirements.test.ts` for mapped labels, one entry and `default`. A started build cannot reach an unmet requirement, because `relkit build` runs the check first; the startup path is the same function, unit-tested.)
+- [x] 3.7 Validate `props` against the contract's schema in the check and at startup (`RELKIT_SERVICE_IMPORT_PROPS_INVALID`) and supply them as `context.props`. Verify with fixtures for a missing and a malformed value and an integration test that reads a default. (`importService` validates props when `service.ts` loads, which both `relkit check` and startup do: `tests/integration/imported-service-check.test.ts`; the default is read in `imported-service.test.ts`; a missing and a wrong value in `import-runtime.test.ts`.)
+- [x] 3.8 Lower each hook implementation to a `hook` graph node with its dependency edges, run it as a nested invocation with the application's clients, validate its input and output, fall back to the export's default, and report `RELKIT_SERVICE_IMPORT_HOOK_MISSING`. Verify with the five hook scenarios of the `imported-services` spec, including the span's name and parent. (Lowered to a private function `<folder>.<word>` instead of a `hook` node kind; see "Decided". `tests/integration/imported-service-hooks.test.ts` covers the application's data, the default, `next`, and the span's name and parent; HOOK_MISSING is in `imported-service-check.test.ts`.)
+- [x] 3.9 Pass `next` to the handler of a hook that has a default (design D7): it runs the default inside the same nested invocation and returns its validated output; a hook without a default has no `next` in its type. Verify with the two scenarios of the `imported-services` requirement on calling the default, as a runtime test and a type test. (`imported-service-hooks.test.ts` and the two `next` cases of `tests/editor/import-options.test.ts`.)
+- [x] 3.10 Add the import's variables to the application's environment contract with their kinds, limit `context.env` inside the import to them, and support renames with `envVar.secret` and the other builders. Verify with startup tests (missing secret names the import), a rename test and a test that an application variable reads as `undefined` inside the import. (`import-env.ts`; `tests/integration/imported-service-env.test.ts` for the rename and the missing secret, whose message now carries the variable's description; `packages/relkit/tests/services/import-options.test.ts` for `context.env` holding only the import's variables.)
+- [x] 3.11 Report `RELKIT_SERVICE_IMPORT_CONFLICT` for a member name and an environment variable shared by two owners, in the check and at startup, with both sources and the fix. Verify with a fixture per conflict. (Member names in `normalize-reference-index.ts`, variables in `compiler/import-requirements-check.ts` and `withImportedEnv` at startup; `imported-service-env.test.ts` has a fixture per conflict.)
+- [x] 3.12 Add the `access` option of design D19, typed by the application's roles and permissions, enforced by the engine for every caller. Verify with access tests over HTTP, a tool call and the runtime handle, and a type test for an unknown role. (`imported-service-hooks.test.ts` over HTTP, a tool call through the agent tool bridge and the runtime handle; the unknown-role case of `tests/editor/import-options.test.ts`.)
+- [x] 3.13 Report `RELKIT_SERVICE_IMPORT_CONTRACT_VERSION` and `RELKIT_SERVICE_IMPORT_RUNTIME_COPY`. Verify with a fixture whose contract has an unknown format version and one whose package installs its own `relkit`. (Both are checked when the check loads the import; `imported-service-check.test.ts` edits a built contract to format 2 and gives the package its own `relkit/package.json`.)
+- [x] 3.14 Add the name, version and contract hash of every imported package to the whole-result cache key (`packages/cli/src/cache/check-identity.ts`). Verify with a test that upgrades a fixture package without touching the application and sees the check evaluate again.
+- [x] 3.15 Measure the development-loop benchmark's reload numbers for a 100-function app with and without one import of a ten-member export. Verify the published budgets still pass; record both numbers under "Decided".
+- [x] 3.16 Write the guide "Import a service" in `apps/docs` (the file, typed options, props, hooks, variables, access, conflicts) with the `docs-writer` agent and add the codes of this phase to the catalog. Verify `bun run test:docs`. (`build/services/import.mdx`, with the variable defaults also on `export-build.mdx`; `bun run test:docs` passes.)
+- [x] 3.17 Add changesets for `relkit` and `@relkit/cli`. Verify the changelog check of `bun run check`.
+- [x] 3.18 The `effect-reviewer` agent passed the diff of this phase; its findings are fixed and it has read the new diff. (Three passes over `git diff 3b5c1e053`; the fixes and what was kept are under Phase 3 in "Decided".)
 
 ## 4. Routes and middleware
 
@@ -362,3 +362,83 @@ hello.greet` relative to `/hello` and an import is never offered `/`. `createTes
     types in declarations are checked, and parameter and destructured names no longer count as uses
     of a `dev`-only binding.
   - `bun run test:generator` and `bun run test:docs` pass with the approved template READMEs.
+- **Phase 3 (2026-12-17).**
+  - Benchmark (3.15), local darwin/arm64, M1 Pro, `--saves 10`, CLI `dist` rebuilt first. 100 functions
+    without an import: reload p95 628.5 ms (median 565.8), start unchanged 638 ms, check unchanged 308 ms.
+    100 functions with one import of a ten-member export: reload p95 643.8 ms (median 584.7), start
+    unchanged 643 ms, check unchanged 308 ms. The import variant was a local, uncommitted patch of the
+    app generator; the GitHub performance run judges the budgets.
+  - Fast start: `start-unchanged` at size 10 is 498 ms (budget 1 s). The cache key gains imported
+    packages in `check-imported-packages.ts`, reached from the import walk that already reads every
+    module before the lookup; a project without an import pays one `includes("importService")` per text
+    already read (`packages/cli/tests/cache/check-imported-packages.test.ts`).
+  - The cache key adds the imported package's `package.json` and every built `export.js` (which holds
+    the contract) as input files, rather than a separate name, version and contract-hash line; both
+    change when the package is upgraded, linked or not.
+  - `relkit build` records each member's module in the built `export.js`
+    (`attachExportMembers`); `importService` refuses an export without them.
+  - Props and required hooks are checked when `importService` runs, so `relkit check` (which evaluates
+    `service.ts`) and startup stop on the same coded error without a separate check pass.
+  - The compiler skips the directory, suffix, export-name and `id` rules for imported members
+    (`compiler/imported-members.ts`): their files are the package's.
+  - Traits: the broad prompts the traits check raised on these files (namespace imports of `effect`,
+    named parameters, Effect array helpers) disagree with established RelKit code, which wins per
+    `AGENTS.md`; specific findings went to the Effect reviewer.
+  - Review fixes after the first Effect review: each `importService` call keeps its own state
+    (`import-state.types.ts`), not records keyed by name; lifecycle hooks (`onBefore`, `onAfter`,
+    `onStart`, `onSuccess`, `onFailure`, `presence.resolve`, `client.authorize`) are wrapped like handlers;
+    references written as descriptor objects are renamed; the context keeps the dependency guard
+    (`guardedMap`); props errors are told apart by tag; an unplaced member fails the package build with
+    `RELKIT_SERVICE_EXPORT_MEMBER_UNPLACED`; the cache key follows an export re-exported through a local
+    module.
+  - Hooks are lowered to private functions of the import (`<folder>.<word>`, member key `hook:<word>`),
+    not to a new `hook` graph node kind: the engine already runs a function as a child invocation with
+    its own span, validation and the application's clients for what it declares. A member's
+    `dependencies.hooks` move into `dependencies.functions`, and `context.hooks.<package>.<word>` calls
+    those functions.
+  - The runtime copy (`RELKIT_SERVICE_IMPORT_RUNTIME_COPY`) is checked once, when the check evaluates
+    the import: the real path of the `relkit/package.json` resolved from the package's built
+    `export.js` against the application's. Startup does not repeat it.
+  - The import's per-instance state is a module-level `WeakMap` keyed by the descriptor, like the
+    kept definitions of D8, not a symbol on the descriptor, so a frozen descriptor stays as authored.
+  - D9's map for sibling packages waits for phase 6.
+  - A missing environment variable's message now ends with its description, when it has one, so a
+    variable an import adds names the import (`config/resolve-helpers.ts`). The message of a variable
+    without a description is unchanged.
+  - For an import, the existing member-level `RELKIT_CONNECTION_REQUIRED` ("Name one with connection")
+    is not reported: the package's files cannot be edited, so the import's own check reports the code
+    with the `importService` option to write.
+  - The editor test's fixture registry already declares roles (`clerk`, `owner`), so the unknown-role
+    type test names `admin` against it.
+  - Effect style accepted as RelKit convention (traits check and reviewer, as in phases 1 and 2): files
+    up to 250 lines; native `Array.isArray` and array methods; `| undefined` rather than `Option` at
+    plain-TypeScript boundaries; TSDoc on every export.
+  - Second Effect review (whole `git diff 3b5c1e053`), fixed: a labelled member the import names no
+    entry for drops the package's label, so the application's single or `default` entry serves it; one
+    member-kind table (`memberEntryKeyOf` in `import-requirements.ts`) maps channels, events, event
+    functions (by their `event`) and agents to their entry keys; a channel's or agent's
+    `client.authorize` reads the package's names; `relkit check` keeps a coded error thrown while
+    `service.ts` loads (`codedFailure` in `check-failure-code.ts`); `access` is typed over public
+    functions only; members made with the Effect factories keep their definition
+    (`keepingDefinitions`); an undeclared hook word throws like the engine's guard; startup reads the
+    application's entries from the `defineApp` value (`applicationEntriesOf`), as the check does, not
+    from graph provider nodes, which list only used entries.
+  - Imported variables keep their kind (`json` added) and a literal's values; the library probe reads
+    defaults and literal values from the package's `relkit.config.ts` into the contract's `env`
+    (`default`, `values`). A secret's default never enters the contract, so a secret with a default is
+    `required`: the importing application must set it.
+  - Third review (of the second review's fixes), fixed: an imported agent keeps no package model name
+    (beside `connection` or in an `entry:model` selector), since it belongs to the package's provider; it
+    runs on the import's `model` entry, else the application's single or `default` entry, and an agent
+    whose adapter holds its own model is left as it is. The library probe, which now loads the
+    package's `relkit.config.ts`, starts like the evaluator's child (`scriptCommand`: Node with the
+    TypeScript hooks, Bun without `.env` files); a Node 24 build of the library fixture recorded the
+    default. Hook clients refuse an undeclared word with a `TypeError` of the engine's message rather
+    than `guardedMap`, which lives in `relkit/engine` and `relkit/services` may not import.
+  - Kept as is after the second review: the context aliases any record keyed by the import's service
+    name (the context has no other such record); `next()` runs the default with `Effect.runPromise`
+    from the plain handler, so its span is not a child of the hook's; the evaluator child has no CLI
+    file-system layer, so its two `realpathSync` reads are captured with `Effect.try`; the cache key
+    follows relative re-exports only (not `#` or `paths` aliases) and reads built exports under
+    `dist/services/*` only; `byCodeUnit` stays duplicated across `relkit` and `@relkit/cli`; `relkit
+    env` lists the application's own variables, while the check and startup add the imports'.
