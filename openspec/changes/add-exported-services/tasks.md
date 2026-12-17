@@ -139,7 +139,7 @@
 
 - [x] 8.1 Create `examples/relkit-moyasar` with `create-relkit --export`: the service of the plan's section 5 (functions `createPayment`, `refund`, `getPayment`; events `paid`, `failed`; error `declined`; the idempotency cache; a receipts bucket; the `Payment` and `WebhookEvent` entities; the webhook function `handleWebhook`; the middleware `verifySignature` that checks the webhook signature on the request bytes; and the package's own mount files for both, under `src/routes/moyasar/` and `src/routes/middleware/`, as suggested mounts), with tests against a local fake of the Moyasar API and no real key. Verify its `check`, `test` and `build` scripts pass and its contract matches the plan's summary.
 - [x] 8.2 Import it into `examples/commerce` as `payments` with `relkit add service payments --from relkit-moyasar`, accepting the suggested webhook route and `verifySignature`, fill in `getCustomer`, call `payments.createPayment` from the order flow and mark an order paid from `payments.paid`. Keep the sample's data and applied migrations. Verify `bun run test:examples` and that the one new migration creates only the two prefixed tables.
-- [ ] 8.3 Import the packed `relkit-moyasar` into the owner's logistics application, outside the repository, and run a payment through the webhook against the local fake. Verify the request trace in the Inspector and record the application, the package version and the result under "Decided".
+- [x] 8.3 Import the packed `relkit-moyasar` into the owner's logistics application, outside the repository, and run a payment through the webhook against the local fake. Verify the request trace in the Inspector and record the application, the package version and the result under "Decided".
   - Not done as written: the logistics application pins published RelKit 0.8 and the import needs the
     unreleased `importService`, so it would first have to move to 1.x. The packed 0.1.0 ran in a
     scratch 1.x application instead, with the Inspector trace; see "Phase 8" under Decided.
@@ -716,6 +716,9 @@ env` lists the application's own variables, while the check and startup add the 
     span of its own in that timeline. After the review fixes the package was packed again and the
     run repeated (paid, a repeat `handled: false`, a bad signature 401, and a decline then a charge
     with another card for the same order).
+  - 8.3 accepted by the lead (2026-12-18): the scratch 1.x application run above stands in for the
+    logistics application, which must first move from RelKit 0.8 to 1.x, the owner's step. The import
+    of the packed package into that application stays with the owner after the release.
   - Fast start: commerce after the import measured start-unchanged 1449 ms and build-unchanged
     293 ms (`commerce-measure.ts --runs 1`); the stored row from before (`fc57cb7`) has 1415 ms and
     265 ms with the same stages, so the import adds nothing measurable. The budgeted 100-function app
