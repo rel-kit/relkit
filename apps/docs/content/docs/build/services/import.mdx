@@ -63,6 +63,43 @@ The folder is the service name. Every member of the package moves under it: `pay
 The package's own code keeps its own names. RelKit maps them. A package error reaches callers as
 `payments.declined`.
 
+## Mount its middleware [#middleware]
+
+The import's middleware runs only where a middleware file of your app mounts it by name:
+
+```ts illustrative="true" title="src/routes/middleware/signed.middleware.ts"
+import { defineMiddleware } from "relkit/routes";
+
+export const signed = defineMiddleware("/payments/*", "payments.verifySignature");
+```
+
+- The name uses the folder's name, `payments`, not the package's.
+- Paths and order follow the usual [middleware rules](/docs/build/routes/middleware).
+- It runs with the import's names (`relkit.functions.moyasar.status` in package code), the import's
+  variables, renamed ones too, and your props.
+- Each mount is its own middleware with its own ID. Mounted at `*` and `/payments/*`, it runs twice
+  for `/payments/status`.
+- No mount: it never runs, and `relkit check` says nothing.
+
+## Serve it over HTTP [#routes]
+
+An import serves nothing over HTTP by itself. A route file of your app names its function:
+
+<include
+  source="tests/compiler/fixtures/import-app/src/routes/refunds/route.ts"
+  lang="ts"
+  meta='title="src/routes/refunds/route.ts"'
+>
+  /_snippets/source/tests/compiler/fixtures/import-app/src/routes/refunds/route.ts
+</include>
+
+An ordinary [function route](/docs/build/routes/define): ID from its path, in OpenAPI and the
+Inspector, run through path-scoped middleware, covered by the route collision check.
+
+`importService` has no `basePath`, `mount` or `middleware` option. TypeScript refuses them.
+
+A webhook that needs the request bytes checks them in the package's own middleware.
+
 ## Entries [#entries]
 
 One key per kind the package needs: `cache`, `bucket`, `job`, `event`, `email`, `model`,
@@ -124,7 +161,11 @@ export const payments = importService(moyasar, {
 Set `MOYASAR_LIVE_KEY`. The package still reads `context.env.MOYASAR_SECRET_KEY`.
 
 A variable you leave unset gets the package's default, if it has one. A package secret has no
-default here: always set it.
+default here: always set it, even when the package gives it one.
+
+`relkit env` (`list`, `check`, `example`) shows the import's variables beside yours, under the
+name you read each by: `MOYASAR_LIVE_KEY` after the rename above. See
+[`relkit env`](/docs/api/cli/env).
 
 A missing variable stops startup. The message names the variable and the import.
 
@@ -167,5 +208,7 @@ Result: `relkit check` passes, and `checkout` charges through `payments.charge`.
   packages only.
 - Other services call only the functions the package's service lists.
 - Upgrade the package and `relkit check` runs again, even with no change to your files.
+- Name a mount file after something other than the folder: `payments.middleware.ts` exports
+  `payments`, which collides with the service, `RELKIT_GRAPH_ID_COLLISION`.
 
 <include>/_snippets/generated/related/docs-build-services-import.mdx</include>

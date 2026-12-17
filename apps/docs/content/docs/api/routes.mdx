@@ -43,7 +43,7 @@ The most-used APIs come first, then the rest by name. Each name opens its own pa
 | <a id="declaredclients-type-alias"></a><a id="declaredclients"></a>[DeclaredClients](/docs/api/routes/declaredclients) | The clients a list of names declares: one per declared kind, nested by service, then word. |
 | <a id="definedroute-type-alias"></a>[DefinedRoute](/docs/api/routes/definedroute) | The descriptor a `defineRoute` call returns for its form. |
 | <a id="definemiddlewareeffect"></a>[defineMiddlewareEffect](/docs/api/routes/definemiddlewareeffect) | Defines path-scoped middleware through a typed Effect. |
-| <a id="defineownedmiddlewareeffect"></a><a id="defineownedmiddlewareeffect-1"></a>[defineOwnedMiddlewareEffect](/docs/api/routes/defineownedmiddlewareeffect) | Defines middleware a service owns through a typed Effect. |
+| <a id="defineownedmiddlewareeffect"></a><a id="defineownedmiddlewareeffect-1"></a>[defineOwnedMiddlewareEffect](/docs/api/routes/defineownedmiddlewareeffect) | Defines middleware a service owns through a typed Effect, keeping how it was defined so an import can define it again under the importer's names (design D8). |
 | <a id="definerouteeffect"></a>[defineRouteEffect](/docs/api/routes/definerouteeffect) | Defines a raw or function route through Effect. |
 | <a id="definerouteoptions-type-alias"></a>[DefineRouteOptions](/docs/api/routes/definerouteoptions) | The options of one `defineRoute` call: those of a function route when the call has a `target`, those of a raw route otherwise. |
 | <a id="defineroutes"></a>[defineRoutes](/docs/api/routes/defineroutes) | Defines the routes of one `src/routes/**\/route.ts` file, exported as `routes`. |

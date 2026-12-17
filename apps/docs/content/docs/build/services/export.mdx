@@ -166,6 +166,47 @@ Result: `relkit check` passes, and `relkit dev` runs the service with the `dev` 
 
 Then build the package for npm: [Build a service package](/docs/build/services/export-build).
 
+## Own middleware [#middleware]
+
+A service can own middleware: a handler with no path, one per file, in
+`src/services/<name>/middleware/<word>.middleware.ts`.
+
+<include
+  source="tests/compiler/fixtures/import-package/src/services/moyasar/middleware/verify-signature.middleware.ts"
+  lang="ts"
+  meta='title="src/services/moyasar/middleware/verify-signature.middleware.ts"'
+>
+  /_snippets/source/tests/compiler/fixtures/import-package/src/services/moyasar/middleware/verify-signature.middleware.ts
+</include>
+
+List it in the service by name, `<service>.<word>`:
+
+```ts illustrative="true" title="src/services/moyasar/service.ts"
+export const moyasar = defineService({
+  functions: ["moyasar.status"],
+  middleware: ["moyasar.verifySignature"],
+});
+```
+
+| Option                           | Does                                                                                           |
+| -------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `dependencies`                   | Optional. Members of its own service it calls, as a function lists them.                       |
+| `provides`                       | Optional. Schema of the data it hands to routes.                                               |
+| `handler(context, next, relkit)` | `relkit` holds the clients it lists, `relkit.env` and, in an exported service, `relkit.props`. |
+
+It runs only where a middleware file mounts it. Left unmounted, it never runs and `relkit check`
+says nothing. Importers mount it by name: [Mount its middleware](/docs/build/services/import#middleware).
+A mount in your package's own `src/routes/middleware/` is a
+[suggested mount](/docs/build/services/export-build#mounts).
+
+## Variables [#env]
+
+Each `context.env.X` and `relkit.env.X` the service reads is a variable the importing app sets.
+Its kind comes from your `defineEnv`.
+
+A secret is always required in the importing app, even with a default here. The default never
+leaves the package. A default of any other variable applies there.
+
 ## Good to know
 
 - An imported package runs as trusted code in the app's process. The rules guard honest packages
