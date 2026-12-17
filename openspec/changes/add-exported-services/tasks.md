@@ -113,11 +113,11 @@
 
 ## 6. Siblings and several imports
 
-- [ ] 6.1 Allow a dependency of an exported service on a public member of another exported service of the same package, record the sibling in the contract, and reject a read of a sibling's entity. Verify with a two-service package fixture.
-- [ ] 6.2 Add the `services` option to `importService`, typed from the registry's imports, map the sibling's package name to the bound folder inside the import, and report `RELKIT_SERVICE_IMPORT_SIBLING_MISSING`. Verify with the three sibling scenarios of the `imported-services` spec, as type tests and as a check fixture.
-- [ ] 6.3 Verify two imports of one export end to end: an integration test with `payments` and `payments-eu` on one database service, different props and hooks, separate tables, cache keys and job identities, and a conflict on a shared variable until one is renamed.
-- [ ] 6.4 Document several services per package and several imports of one export in both guides with the `docs-writer` agent. Verify `bun run test:docs`.
-- [ ] 6.5 The `effect-reviewer` agent passed the diff of this phase; its findings are fixed and it has read the new diff.
+- [x] 6.1 Allow a dependency of an exported service on a public member of another exported service of the same package, record the sibling in the contract, and reject a read of a sibling's entity. Verify with a two-service package fixture.
+- [x] 6.2 Add the `services` option to `importService`, typed from the registry's imports, map the sibling's package name to the bound folder inside the import, and report `RELKIT_SERVICE_IMPORT_SIBLING_MISSING`. Verify with the three sibling scenarios of the `imported-services` spec, as type tests and as a check fixture.
+- [x] 6.3 Verify two imports of one export end to end: an integration test with `payments` and `payments-eu` on one database service, different props and hooks, separate tables, cache keys and job identities, and a conflict on a shared variable until one is renamed.
+- [x] 6.4 Document several services per package and several imports of one export in both guides with the `docs-writer` agent. Verify `bun run test:docs`.
+- [x] 6.5 The `effect-reviewer` agent passed the diff of this phase; its findings are fixed and it has read the new diff.
 
 ## 7. CLI, testing and Inspector
 
@@ -532,3 +532,64 @@ env` lists the application's own variables, while the check and startup add the 
     modules stay plain async TypeScript like their neighbours.
   - `docs-writer` could not confirm two items: package jobs and middleware views, and whether
     `migrate status --check` reports imported tables.
+- **Phase 6 (2026-12-17).**
+  - A sibling's entity read inside a package is its own code, `RELKIT_SERVICE_EXPORT_SIBLING_ENTITY`
+    (reported by `relkit build`): entities stay private to their export; a sibling calls the public
+    functions instead.
+  - Siblings are bound per application, not in a process-wide registry, since several application
+    copies run in one process (tests, `@relkit/testing`). The generated manifest binds them with one
+    `__relkit_bindImportSiblings([...])` statement, emitted only when the application has an import;
+    the evaluator loads every import module (a module that fails to load is skipped and reported
+    by its own candidate) and binds only the module it snapshots (`targets`), so one folder's
+    sibling error is reported under that folder; `relkit env` binds before reading variables.
+    `bindImportSiblings` takes `{ imports: [{ descriptor, service }], targets? }`.
+  - Fast start: an application with no import gets no binding statement and no `ImportedFolders`
+    block (asserted in `imported-service-siblings.test.ts`).
+  - `Relkit.ImportedFolders` lists each import's folder against its package and export as plain
+    string literals, not `typeof` the import, to avoid a type cycle through the service module. The
+    `services` value is flattened through `infer` so editors print the message, not the alias.
+    Sibling folders use `Fit` without the `default` rule (a folder named `default` is not chosen),
+    matching the runtime. An export whose contract types its siblings as `string[]` takes an
+    optional `services` record; the check still reports a missing sibling.
+  - Two folders importing a sibling without `services` is `RELKIT_SERVICE_IMPORT_OPTION_INVALID`
+    (an option is missing); a sibling no folder imports, or a `services` entry naming a folder that
+    does not import it, is `RELKIT_SERVICE_IMPORT_SIBLING_MISSING`. Folder names in that message are
+    sorted.
+  - An import's service and domain IDs are its folder name in camelCase (`payments-eu` →
+    `paymentsEu`), as `importService` already named its members; `normalize-domain-helpers`,
+    `normalize-domain-layout` and `normalize-source-identities` follow it.
+  - Cache providers are made once per entry and namespace keys by entry, so two caches on one entry
+    share a keyspace. An import's cache now scopes its keys by the application cache ID
+    (`cache-import-scope.ts`), keyed on a registry of import member copies (`imported-copies.ts`),
+    since the runtime copy carries no import metadata. The scoped provider is a frozen plain object
+    whose properties, its prototype's included, are own getters bound to the provider: the cache
+    client copies the provider's own properties, so a Proxy or `Object.create` lost the scoping. Ordinary application caches on one entry still
+    share the keyspace: long-standing Core behaviour, left as a follow-up.
+  - A task with a `job` option is listed in the library contract with a `job` member, but its module
+    exports only the task; `exportMembersOf` skips that job entry when the module exports no job and
+    a task there has the option, and the task's copy makes the import's job. The implicit job of an
+    imported task is named `<import><Word>` (`paymentsSettle`, `paymentsEuSettle`), since job names
+    are application-wide, and carries the task's import marker. Scope of 6.3: a job file
+    (`defineJob`) inside an export keeps its package name, so two imports of such an export
+    collide; the duplicate-name message then says to rename the import folder. Renaming explicit
+    imported jobs is a follow-up.
+  - Jobs need Postgres or a jobs provider (`RELKIT_APP_STORE_REQUIRED`), so job identities of two
+    imports are asserted on the Postgres run only (`postgres:16` in Docker, `--cpus=2 --memory=3g`);
+    tables, cache, props, hooks, routes and the shared-secret conflict run on both.
+  - Fixtures that are overlays, not whole projects, moved to `tests/fixtures/imports`, since the
+    cache-equivalence test checks every folder of `tests/compiler/fixtures`. The sibling export is
+    `plans`: the scope check bans the word "subscriptions".
+  - `importStateOf` stays `Readonly<ImportState>`; bound siblings live in their own map
+    (`keepImportSiblings`, `boundSiblingsOf`), and `importService` writes `made` through
+    `ownImportStateOf`.
+  - Known limits of `RELKIT_SERVICE_EXPORT_SIBLING_ENTITY`: element access
+    (`context.database["payments"]`), destructuring, `defineDatabase` through a namespace, and a key
+    two services register (the last one seen owns it) are not seen.
+  - The reviewer's second read passed; its one open nit (the registry's hand casts of the import
+    metadata) now uses `importProvenance`.
+  - Kept from the review: the manifest's sibling import is still chosen by the statement's prefix,
+    as its neighbours in `frameworkImports` are.
+  - Traits: the same file-wide prompts as earlier phases (namespace imports, Effect array helpers,
+    `Option` for lookups, barrel imports, object parameters), which RelKit convention overrides.
+  - `docs-writer` kept both new rows in the guides' error tables and added the sibling case to the
+    `RELKIT_SERVICE_IMPORT_OPTION_INVALID` catalog entry; the inventory's line counts were updated.
