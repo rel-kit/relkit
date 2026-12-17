@@ -1,6 +1,7 @@
 import { Effect } from "effect";
 import { runCompilerSync } from "./compatibility.js";
 import { observeCompiler } from "./observability.js";
+import { isImportedMember } from "./imported-members.js";
 import { add } from "./normalize-pass-utils.js";
 import { providerMaps, selectedProviderProfile } from "./normalize-graph-app.js";
 import {
@@ -104,12 +105,14 @@ export const validateProviderProfileEffect = Effect.fn("Compiler.validateProvide
     );
     if (selected !== undefined && profiles.get(selected)?.includes(capability)) return;
     if (requested === undefined && entryNames(application, capability).length > 1) {
-      add(
-        work,
-        descriptor,
-        NORMALIZE_CODES.connectionRequired,
-        connectionRequired(descriptor, application, capability),
-      );
+      // An import names its entry in importService, and its own check says so.
+      if (!isImportedMember(descriptor.kind, descriptor.reference))
+        add(
+          work,
+          descriptor,
+          NORMALIZE_CODES.connectionRequired,
+          connectionRequired(descriptor, application, capability),
+        );
       return;
     }
     add(

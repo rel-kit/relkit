@@ -15,6 +15,7 @@ import type { GraphNode, NormalizedDescriptor, NormalizationWork } from "./norma
 import { isRecord, refId } from "./normalize-utils.js";
 import { graphIdForDescriptor } from "./normalize-graph-id.js";
 import { accessMetadata } from "./normalize-graph-access.js";
+import { importProvenance } from "./imported-members.js";
 import { templateNodeData } from "./normalize-graph-templates.js";
 import { ownedMiddlewareId } from "./normalize-owned-middleware.js";
 import {
@@ -45,6 +46,7 @@ export const graphNodeForEffect = Effect.fn("Compiler.graphNodeFor")(
       id: graphIdForDescriptor(descriptor),
       source: descriptor.source,
       ...(descriptor.domainId === undefined ? {} : { domainId: descriptor.domainId }),
+      ...importProvenance(value),
     };
     const application = work.descriptors.find((entry) => entry.kind === "app")?.value;
     switch (descriptor.kind) {

@@ -133,11 +133,13 @@ const writeLibraryEffect = Effect.fn("Library.write")(function* (options: {
     });
     contracts[name] = assembled.contract;
     skipped.push(...assembled.skipped);
+    const members = memberModulesOf(graph, services.get(folder)!);
+    if (members.unplaced.length > 0) return memberFailure(projectRoot, file, members.unplaced);
     yield* embedContractEffect({
       built,
       exportFile: file,
       contract: JSON.stringify(assembled.contract),
-      members: memberModulesOf(graph, services.get(folder)!),
+      members: members.modules,
     });
   }
   yield* writeEntryEffect({
@@ -218,6 +220,26 @@ function peerFailure(projectRoot: string): BuildResult {
         severity: "error",
         message: PEER_MESSAGE,
         file: "package.json",
+        line: 1,
+        column: 1,
+      }),
+    ],
+    artifacts: [],
+  });
+}
+
+/** The build's failure for members an importer could not reach: none has a source file. */
+function memberFailure(projectRoot: string, file: string, names: readonly string[]): BuildResult {
+  return Object.freeze({
+    ok: false,
+    projectRoot,
+    buildDirectory: join(projectRoot, "dist"),
+    diagnostics: [
+      createDiagnostic({
+        code: "RELKIT_SERVICE_EXPORT_MEMBER_UNPLACED",
+        severity: "error",
+        message: `${names.join(", ")} ${names.length === 1 ? "has" : "have"} no source file, so an application that imports this service could not reach ${names.length === 1 ? "it" : "them"}. Define each member in a file of its own under the service.`,
+        file,
         line: 1,
         column: 1,
       }),

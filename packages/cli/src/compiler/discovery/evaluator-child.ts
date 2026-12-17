@@ -154,13 +154,12 @@ export const evaluateCandidate = Effect.fn("Discovery.evaluateCandidate")(
         );
         const report = yield* detector.finishEffect();
         const warnings = reported.length === 0 ? {} : { warnings: Object.freeze([...reported]) };
+        const output = { stdout: report.stdout, stderr: report.stderr, ...warnings };
         if (report.sideEffects.length > 0) {
           return CandidateResultSchema.make({
             module: undefined,
             failure: yield* sideEffectFailureEffect(report.sideEffects, candidate.file, request),
-            stdout: report.stdout,
-            stderr: report.stderr,
-            ...warnings,
+            ...output,
           });
         }
         if (Result.isFailure(imported)) {
@@ -174,18 +173,21 @@ export const evaluateCandidate = Effect.fn("Discovery.evaluateCandidate")(
           return CandidateResultSchema.make({
             module: undefined,
             failure: yield* importFailure(imported.failure.cause, candidate.file, request),
-            stdout: report.stdout,
-            stderr: report.stderr,
-            ...warnings,
+            ...output,
           });
         }
         succeeded?.push(normalized.success);
+        // An import that cannot be made fails its module as a throw from the module would.
+        const snapshot = yield* snapshotModuleEffect(imported.success, candidate, request).pipe(
+          Effect.result,
+        );
+        const failed = Result.isFailure(snapshot);
         return CandidateResultSchema.make({
-          module: yield* snapshotModuleEffect(imported.success, candidate, request),
-          failure: undefined,
-          stdout: report.stdout,
-          stderr: report.stderr,
-          ...warnings,
+          module: failed ? undefined : snapshot.success,
+          failure: failed
+            ? yield* importFailure(snapshot.failure.cause, candidate.file, request)
+            : undefined,
+          ...output,
         });
       }),
     );

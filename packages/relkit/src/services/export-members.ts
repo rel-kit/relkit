@@ -2,7 +2,8 @@
  * The members a built export carries (design D8, Labs). The library build makes each built `export.ts`
  * import the modules of its service's members and attach them here with their names, so an importing
  * application reaches every member from the export it imports, without reading the package's files.
- * The store is shared across package copies.
+ * The store is shared across package copies. The built `export.ts` also gives its own URL, so the
+ * check can tell whether the package resolves the application's `relkit` (design D20).
  */
 import { sharedAcrossCopies } from "../invocation/package-identity.js";
 import type { ExportedServiceAny } from "./export-service.types.js";
@@ -33,15 +34,12 @@ export interface ExportMember {
   readonly descriptor: object;
 }
 
-/** This copy of `relkit`: a package that installs its own copy attaches its members with another. */
-const THIS_COPY = Object.freeze({});
-
 const members = sharedAcrossCopies(
-  "exported-service-members@2",
+  "exported-service-members@3",
   () =>
     new WeakMap<
       ExportedServiceAny,
-      { readonly entries: readonly ExportMemberEntry[]; readonly copy: object }
+      { readonly entries: readonly ExportMemberEntry[]; readonly url: string | undefined }
     >(),
 );
 
@@ -49,6 +47,7 @@ const members = sharedAcrossCopies(
  * Records the members of a built export; the built `export.ts` calls it.
  * @param exported - The export.
  * @param entries - Each member's name, kind and module.
+ * @param url - The URL of the built `export.ts`, `import.meta.url`.
  * @returns The export.
  * @example attachExportMembers(exported, [{ name: "moyasar.charge", kind: "function", module }]);
  * @experimental
@@ -56,8 +55,9 @@ const members = sharedAcrossCopies(
 export function attachExportMembers<Exported extends ExportedServiceAny>(
   exported: Exported,
   entries: readonly ExportMemberEntry[],
+  url?: string,
 ): Exported {
-  members.set(exported, { entries: Object.freeze([...entries]), copy: THIS_COPY });
+  members.set(exported, { entries: Object.freeze([...entries]), url });
   return exported;
 }
 
@@ -78,15 +78,13 @@ export function exportMembersOf(exported: ExportedServiceAny): readonly ExportMe
 }
 
 /**
- * Whether a built export's members were attached by another copy of `relkit`: the package installs
- * its own copy instead of sharing the application's.
+ * Where a built export lives.
  * @param exported - The export.
- * @returns True when another copy attached them; false for this copy or an unbuilt export.
+ * @returns The URL of its built `export.ts`; undefined for an unbuilt export or an older build.
  * @experimental
  */
-export function isFromOtherRuntimeCopy(exported: ExportedServiceAny): boolean {
-  const attached = members.get(exported);
-  return attached !== undefined && attached.copy !== THIS_COPY;
+export function exportLocationOf(exported: ExportedServiceAny): string | undefined {
+  return members.get(exported)?.url;
 }
 
 /** The descriptor of the entry's kind in its module: the export named by its word, else the only one. */

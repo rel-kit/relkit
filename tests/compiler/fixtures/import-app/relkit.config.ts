@@ -1,4 +1,8 @@
 import { redis } from "@relkit/redis";
-import { defineApp, defineEnv } from "relkit/config";
+import { defineApp, defineEnv, envVar } from "relkit/config";
 
-export default defineApp({ id: "import-app", env: defineEnv({}), cache: { default: redis() } });
+export default defineApp({
+  id: "import-app",
+  env: defineEnv({ SHOP_NAME: envVar.string().default("Acme") }),
+  cache: { default: redis() },
+});

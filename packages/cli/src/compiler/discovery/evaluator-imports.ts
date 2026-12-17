@@ -1,68 +1,181 @@
 /**
- * The members of an imported service as the evaluator snapshots them (design D8, Labs). A
+ * The members of an imported service as the evaluator snapshots them (design D8 and D20, Labs). A
  * `service.ts` export made by `importService` holds no member of its own; its members are instances
  * of the export's, made here under the folder's service name. Each is snapshotted as an entry of the
  * import's export, `module.<export>["<kind>:<word>"]`, which is how the generated manifest reaches and
- * binds it.
+ * binds it, with the package, version, export and package name in its metadata. A package that
+ * resolves its own `relkit` is refused here, where the check runs, and not at startup, where a
+ * bundled server may load the package beside its own copy.
  */
+import { existsSync, realpathSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { camelCaseSegment } from "relkit/contracts";
-import { importedListsOf, importedMembersOf, isImportedService } from "relkit/services";
-import { Effect } from "effect";
+import {
+  exportContractOf,
+  exportLocationOf,
+  importedListsOf,
+  importedMembersOf,
+  connectionKeyOf,
+  importStateOf,
+  isImportedService,
+  ImportRuntimeCopyError,
+} from "relkit/services";
+import { Data, Effect } from "effect";
 import {
   EvaluatorExportSnapshot,
   EvaluatorManifestReference as ReferenceSchema,
 } from "./evaluator-protocol-schema.js";
 import type {
   EvaluatorCandidate,
+  EvaluatorExportSnapshot as ExportSnapshot,
   EvaluatorManifestReference,
-  EvaluatorModuleResult,
   EvaluatorRequest,
 } from "./evaluator-protocol.types.js";
 import { snapshotDescriptorEffect } from "./evaluator-snapshot.js";
 import type { SnapshotDescriptorLike } from "./evaluator-snapshot.types.js";
 
 /**
+ * An import in `service.ts` could not be made: its error becomes the module's failure, as when the
+ * module itself throws.
+ */
+export class ImportedMembersError extends Data.TaggedError("ImportedMembersError")<{
+  /** The error `importService` or the check raised. */
+  readonly cause: unknown;
+}> {}
+
+/** What the evaluator records about an import. */
+interface Provenance {
+  readonly package: string;
+  readonly version: string;
+  readonly export: string;
+}
+
+/**
  * Snapshots the members of every import a module exports.
  * @param module - The module's namespace.
  * @param candidate - The module's source file, `src/services/<folder>/service.ts`.
  * @param request - The evaluation's generation.
- * @returns The members as container entries, their manifest references, and the member lists of
- *   each import by its export name, which its own snapshot lacks.
+ * @returns The members as container entries, their manifest references, and, by export name, the
+ *   member lists and provenance each import's own snapshot lacks; it fails with
+ *   `ImportedMembersError` when an import cannot be made.
  */
 export const importedExportsEffect = Effect.fn("Discovery.importedExports")(function* (
   module: Readonly<Record<string, unknown>>,
   candidate: EvaluatorCandidate,
   request: EvaluatorRequest,
 ) {
-  const exports: EvaluatorModuleResult["exports"][number][] = [];
-  const references: EvaluatorManifestReference[] = [];
-  const lists = new Map<string, Readonly<Record<string, readonly string[]>>>();
   const segments = candidate.file.replaceAll("\\", "/").split("/");
   const service = camelCaseSegment(segments.at(-2) ?? "");
-  for (const container of Object.keys(module).sort()) {
-    const value = module[container];
-    if (!isImportedService(value)) continue;
-    const members = yield* Effect.try({
-      try: () => importedMembersOf(value, service),
-      catch: (cause) => cause,
-    }).pipe(Effect.orDie);
-    lists.set(container, importedListsOf(value, service));
-    for (const member of members) {
-      const descriptor = yield* snapshotDescriptorEffect(
-        member.descriptor as SnapshotDescriptorLike,
-      );
-      exports.push(EvaluatorExportSnapshot.make({ exportName: member.key, descriptor, container }));
-      references.push(
-        ReferenceSchema.make({
-          generationId: request.generationId,
-          descriptorId: descriptor.id,
-          kind: descriptor.kind,
-          module: candidate.file,
-          exportName: member.key,
-          container,
-        }),
-      );
-    }
-  }
+  const containers = Object.keys(module)
+    .sort()
+    .filter((container) => isImportedService(module[container]));
+  if (containers.length > 1)
+    return yield* new ImportedMembersError({
+      cause: new TypeError(
+        `${candidate.file} exports ${containers.length} imports (${containers.join(", ")}). Give each import a service folder of its own.`,
+      ),
+    });
+
+  const exports: ExportSnapshot[] = [];
+  const references: EvaluatorManifestReference[] = [];
+  const lists = new Map<string, Readonly<Record<string, unknown>>>();
+  yield* Effect.forEach(
+    containers,
+    (container) =>
+      Effect.gen(function* () {
+        const value = module[container] as object;
+        const provenance = yield* provenanceEffect(value, request.projectRoot);
+        const members = yield* Effect.try({
+          try: () => importedMembersOf(value, service),
+          catch: (cause) => new ImportedMembersError({ cause }),
+        });
+        const own = members[0]?.packageName ?? "";
+        lists.set(container, {
+          ...importedListsOf(value, service),
+          import: {
+            ...provenance,
+            packageName: own.slice(0, own.indexOf(".")),
+            ...needsOf(value),
+          },
+        });
+        yield* Effect.forEach(
+          members,
+          (member) =>
+            Effect.gen(function* () {
+              const snapshot = yield* snapshotDescriptorEffect(
+                member.descriptor as SnapshotDescriptorLike,
+              );
+              const descriptor = {
+                ...snapshot,
+                metadata: {
+                  ...(snapshot as { readonly metadata?: object }).metadata,
+                  import: { ...provenance, packageName: member.packageName },
+                },
+              };
+              exports.push(
+                EvaluatorExportSnapshot.make({ exportName: member.key, descriptor, container }),
+              );
+              references.push(
+                ReferenceSchema.make({
+                  generationId: request.generationId,
+                  descriptorId: snapshot.id,
+                  kind: snapshot.kind,
+                  module: candidate.file,
+                  exportName: member.key,
+                  container,
+                }),
+              );
+            }),
+          { discard: true },
+        );
+      }),
+    { discard: true },
+  );
+
   return { exports, references, lists };
 });
+
+/** The import's package, version and export; it fails when the package has its own `relkit`. */
+const provenanceEffect = Effect.fn("Discovery.importProvenance")(function* (
+  value: object,
+  projectRoot: string,
+) {
+  const state = importStateOf(value);
+  const contract = state === undefined ? undefined : exportContractOf(state.exported);
+  const provenance: Provenance = {
+    package: contract?.package.name ?? state?.packageName ?? "",
+    version: contract?.package.version ?? "",
+    export: contract?.service ?? "",
+  };
+  const location = state === undefined ? undefined : exportLocationOf(state.exported);
+  if (location === undefined || !location.startsWith("file:")) return provenance;
+  const own = relkitFrom(dirname(fileURLToPath(location)));
+  const application = relkitFrom(projectRoot);
+  if (own !== undefined && application !== undefined && own !== application)
+    return yield* new ImportedMembersError({
+      cause: new ImportRuntimeCopyError({ packageName: provenance.package, copy: dirname(own) }),
+    });
+  return provenance;
+});
+
+/** What the check compares to the application's entries: the contract's needs and the named entries. */
+function needsOf(value: object): Readonly<Record<string, unknown>> {
+  const state = importStateOf(value);
+  if (state === undefined) return {};
+  const requirements = exportContractOf(state.exported)?.requirements ?? [];
+  const keys = new Set(requirements.map((requirement) => connectionKeyOf(requirement.kind)));
+  const entries = Object.fromEntries(
+    Object.entries(state.options).filter(([key]) => keys.has(key)),
+  );
+  return { requirements, entries };
+}
+
+/** The real path of the `relkit/package.json` a directory resolves, looking up through parents. */
+function relkitFrom(directory: string): string | undefined {
+  for (let current = directory; ; current = dirname(current)) {
+    const candidate = join(current, "node_modules", "relkit", "package.json");
+    if (existsSync(candidate)) return realpathSync(candidate);
+    if (dirname(current) === current) return undefined;
+  }
+}

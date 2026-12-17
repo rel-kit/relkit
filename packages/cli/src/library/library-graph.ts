@@ -86,24 +86,42 @@ export function membersOf(
  * kind and source file, so an importing application reaches the member from the export.
  * @param graph - The checked graph.
  * @param service - Stored ID of the service.
- * @returns Each member defined in a file of its own, sorted by name.
+ * @returns Each member with its file, sorted by kind and name, and the names of members without one,
+ *   which the build refuses because an importer could not reach them.
  */
 export function memberModulesOf(
   graph: LibraryGraph,
   service: string,
-): readonly { readonly name: string; readonly kind: string; readonly file: string }[] {
-  return graph.nodes
-    .filter(
-      (node) =>
-        (MEMBER_KINDS as readonly string[]).includes(node.kind) && serviceOf(node) === service,
-    )
+): {
+  readonly modules: readonly {
+    readonly name: string;
+    readonly kind: string;
+    readonly file: string;
+  }[];
+  readonly unplaced: readonly string[];
+} {
+  const members = graph.nodes.filter(
+    (node) =>
+      (MEMBER_KINDS as readonly string[]).includes(node.kind) && serviceOf(node) === service,
+  );
+  const fileOf = (node: LibraryGraph["nodes"][number]) =>
+    (node["source"] as { readonly file?: unknown } | undefined)?.file;
+  const modules = members
     .flatMap((node) => {
-      const file = (node["source"] as { readonly file?: unknown } | undefined)?.file;
+      const file = fileOf(node);
       return typeof file === "string" ? [{ name: memberName(node), kind: node.kind, file }] : [];
     })
-    .sort((left, right) =>
-      `${left.kind}:${left.name}`.localeCompare(`${right.kind}:${right.name}`),
-    );
+    .sort((left, right) => byCodeUnit(`${left.kind}:${left.name}`, `${right.kind}:${right.name}`));
+  const unplaced = members
+    .filter((node) => typeof fileOf(node) !== "string")
+    .map((node) => memberName(node));
+  return { modules, unplaced };
+}
+
+/** Orders two strings by code unit, the same in every locale. */
+function byCodeUnit(a: string, b: string): number {
+  if (a === b) return 0;
+  return a < b ? -1 : 1;
 }
 
 /**

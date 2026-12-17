@@ -31,7 +31,11 @@ test("an import runs under its folder's names", async () => {
     root,
     "relkit.config.ts",
   );
-  const app = await createTestApplication(config.default, { projectRoot: root, fakes: "all" });
+  const app = await createTestApplication(config.default, {
+    projectRoot: root,
+    fakes: "all",
+    env: { MOYASAR_SECRET_KEY: "sk_test_4242" },
+  });
   try {
     const { checkout } = await load<Record<string, Target>>(
       root,

@@ -16,22 +16,45 @@ export type {
   ExportedService,
   RequirementsOf,
 } from "./export-contract.types.js";
-export { attachExportMembers, exportMembersOf, isFromOtherRuntimeCopy } from "./export-members.js";
+export { attachExportMembers, exportLocationOf, exportMembersOf } from "./export-members.js";
 export type { ExportMember, ExportMemberEntry } from "./export-members.js";
 export {
   importService,
   importedListsOf,
   importedMembersOf,
+  importStateOf,
   isImportedService,
 } from "./import-service.js";
 export type { ImportedService } from "./import-service.js";
+export {
+  ImportConflictError,
+  ImportContractVersionError,
+  ImportHookMissingError,
+  ImportOptionInvalidError,
+  ImportPropsAsyncError,
+  ImportPropsInvalidError,
+  ImportRuntimeCopyError,
+} from "./import-errors.js";
+export type { ImportError } from "./import-errors.js";
+export { importsAmong, withImportedEnv } from "./import-env.js";
+export {
+  boundImportIssues,
+  connectionKeyOf,
+  importRequirementIssues,
+} from "./import-requirements.js";
+export type { ImportRequirementInput, ImportRequirementIssue } from "./import-requirements.js";
 export type {
   ImportHookImplementation,
   ImportHookNext,
   ImportOptions,
   ImportOptionsAny,
 } from "./import-options.types.js";
-export type { ImportedMember } from "./import-service.js";
+export type {
+  ImportedMember,
+  ImportNameMap,
+  ImportState,
+  ImportVariable,
+} from "./import-state.types.js";
 export * from "./guards.js";
 export * from "./service-context.js";
 export * from "./service-error.js";

@@ -4,6 +4,7 @@
  * their existing ordering; typed adapter failures remain owned by checkProject.
  */
 import { isImportedMember } from "../compiler/imported-members.js";
+import { importRequirementDiagnostics } from "../compiler/import-requirements-check.js";
 import {
   checkConventions,
   extractDescriptors,
@@ -146,6 +147,11 @@ export const finishCheckEvaluation = Effect.fn("Project.finishCheck")(function* 
     ),
     ...nameDiagnostics(extracted, identities),
     ...(yield* identityMoveDiagnosticsEffect(projectRoot, extracted, identities)),
+    ...importRequirementDiagnostics(
+      extracted,
+      normalization.descriptors.find((entry) => entry.kind === "app")?.value,
+      identities,
+    ),
     ...taskOptionDiagnostics(normalization.outputs.graph),
     ...jobRoutingDiagnostics(normalization.outputs.graph),
     ...emailOutboxDiagnostics(normalization.outputs.graph, options.mode),

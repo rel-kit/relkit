@@ -16,8 +16,6 @@ import { sharedAcrossCopies } from "../invocation/package-identity.js";
 import { SchemaValidatorLive, validateEffect } from "../schema/standard-schema-effect.js";
 import type { StandardSchemaV1 } from "../schema/standard-schema.types.js";
 import { resolveExportPropsEffect } from "./export-props.js";
-import { importRecordOf } from "./import-records.js";
-import { importHookClient, importProps } from "./import-runtime.js";
 import type { ExportedServiceAny, ExportHookAny } from "./export-service.types.js";
 
 /**
@@ -119,12 +117,6 @@ export function withExportProps<Context extends object>(
   context: Context,
   ownerId: string,
 ): Context {
-  const imported = importRecordOf(nameOfStoredId(ownerId));
-  if (imported !== undefined)
-    return Object.defineProperty(context, "props", {
-      enumerable: true,
-      get: () => importProps(imported),
-    });
   const exported = exportedServiceOf(nameOfStoredId(ownerId));
   if (exported !== undefined)
     Object.defineProperty(context, "props", {
@@ -147,8 +139,6 @@ export function exportHookClient(
   replacement: unknown,
 ): (input: unknown) => Promise<unknown> {
   const [service = "", word = ""] = name.split(".");
-  const imported = importRecordOf(service);
-  if (imported !== undefined) return importHookClient(imported, word, replacement);
   return async (input) => {
     const exported = exportedServiceOf(service);
     const hook = exported?.hooks[word] as ExportHookAny | undefined;

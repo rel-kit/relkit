@@ -111,7 +111,6 @@ export const snapshotModuleEffect = Effect.fn("Discovery.snapshotEvaluatorModule
             metadata: {
               ...(entry.descriptor as { readonly metadata?: object }).metadata,
               ...lists,
-              imported: true,
             },
           },
         });

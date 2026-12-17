@@ -1,4 +1,5 @@
 import { resolveEnv, type EnvShape } from "relkit/config";
+import { withImportedEnv } from "relkit/services";
 import type { TestRuntimeOptions } from "./runtime.js";
 
 /**
@@ -16,7 +17,9 @@ export function resolveRuntimeEnv<S extends EnvShape>(
   for (const [name, value] of Object.entries(options.env ?? {})) {
     source[name] = toEnvSource(value);
   }
-  return resolveEnv(options.app.env, {
+  // The variables of imports join the application's declaration (design D12).
+  const targets = Object.values(options.registry?.targets ?? {});
+  return resolveEnv(withImportedEnv(options.app.env, targets), {
     environment: options.environment ?? "test",
     source,
   });

@@ -1,48 +1,127 @@
 /**
- * The checks an import passes when its `service.ts` loads (design D6, D7 and D20, Labs): its props
- * match the export's schema and every hook without a default has an implementation. `relkit check`
- * evaluates `service.ts` and the server loads it at startup, so both stop at the same coded error,
- * before any handler runs.
+ * The checks an import passes when its `service.ts` loads (design D6, D7, D12 and D19, Labs). `relkit
+ * check` evaluates `service.ts` and the server loads it at startup, so both stop at the same coded
+ * error before any handler runs. The checks resolve what the import keeps: its props with defaults
+ * applied, its variables with their sources, and its access rules.
  */
-import { Cause, Effect, Exit } from "effect";
-import { SchemaValidatorLive } from "../schema/standard-schema-effect.js";
+import { Effect } from "effect";
+import type { AccessRule } from "../contracts/access.types.js";
+import { isBindingValueRef } from "../provider/binding-values.js";
+import { SchemaValidatorLive, validateSyncEffect } from "../schema/standard-schema-effect.js";
+import type { StandardFailure } from "../schema/standard-schema.types.js";
 import { exportContractOf } from "./export-contract.js";
-import { resolveExportPropsEffect } from "./export-props.js";
 import type { ExportedServiceAny, ExportHookAny } from "./export-service.types.js";
-import { ImportValueError } from "./import-runtime.js";
+import {
+  ImportHookMissingError,
+  ImportOptionInvalidError,
+  ImportPropsAsyncError,
+  ImportPropsInvalidError,
+} from "./import-errors.js";
+import type { ImportState, ImportVariable } from "./import-state.types.js";
+
+/** What the checks resolve for an import. */
+type Checked = Pick<ImportState, "packageName" | "props" | "variables" | "access">;
 
 /**
- * Checks an import's options against its export.
+ * Checks an import's options against its export and resolves what the import keeps.
  * @param exported - The export.
  * @param options - The options given to `importService`.
- * @throws ImportValueError with `RELKIT_SERVICE_IMPORT_PROPS_INVALID` for props the schema rejects,
- *   or `RELKIT_SERVICE_IMPORT_HOOK_MISSING` for a required hook without an implementation.
+ * @returns An Effect of the resolved props, variables and access rules. It fails with
+ *   `ImportPropsInvalidError` or `ImportPropsAsyncError` for props, `ImportHookMissingError` for a
+ *   required hook, and `ImportOptionInvalidError` for an option that names something the export lacks;
+ *   a broken props validator keeps its own schema error.
  * @experimental
  */
-export function checkImportOptions(
+export const checkImportEffect = Effect.fn("Services.checkImport")(function* (
   exported: ExportedServiceAny,
   options: Readonly<Record<string, unknown>>,
-): void {
-  const name = exportContractOf(exported)?.package.name ?? exported.service.id;
-  const given = options["props"] as Readonly<Record<string, unknown>> | undefined;
-  const exit = Effect.runSyncExit(
-    resolveExportPropsEffect(exported, given).pipe(Effect.provide(SchemaValidatorLive)),
-  );
-  if (Exit.isFailure(exit)) {
-    const cause = Cause.squash(exit.cause);
-    const where = cause instanceof Error ? cause.message.replace(/^.* are invalid at /u, "") : "";
-    throw new ImportValueError({
-      code: "RELKIT_SERVICE_IMPORT_PROPS_INVALID",
-      detail: `The props given to ${name} are invalid at ${where} Fix props in its importService call.`,
+) {
+  const contract = exportContractOf(exported);
+  const packageName = contract?.package.name ?? exported.service.id;
+  const invalid = (option: string, detail: string) =>
+    new ImportOptionInvalidError({ packageName, option, detail });
+
+  const props = yield* propsEffect(exported, options["props"], packageName);
+
+  const hooks = recordOption(options["hooks"]);
+  const declared = exported.hooks as Readonly<Record<string, ExportHookAny>>;
+  for (const [word, given] of Object.entries(hooks)) {
+    if (!Object.hasOwn(declared, word))
+      return yield* invalid(`hooks.${word}`, "names no hook of the export");
+    if (typeof (given as { readonly handler?: unknown } | undefined)?.handler !== "function")
+      return yield* invalid(`hooks.${word}`, "needs a handler function");
+  }
+  for (const [word, hook] of Object.entries(declared))
+    if (hook.default === undefined && !Object.hasOwn(hooks, word))
+      return yield* new ImportHookMissingError({ packageName, hook: word });
+
+  const renames = recordOption(options["env"]);
+  const variables: ImportVariable[] = [];
+  for (const variable of contract?.env ?? []) {
+    const rename = renames[variable.name];
+    if (rename !== undefined && !isBindingValueRef(rename))
+      return yield* invalid(`env.${variable.name}`, `needs envVar.<kind>("<NAME>")`);
+    variables.push({
+      name: variable.name,
+      source: rename?.name ?? variable.name,
+      required: variable.required,
     });
   }
-  const hooks = (options["hooks"] ?? {}) as Readonly<Record<string, unknown>>;
-  for (const [word, hook] of Object.entries(
-    exported.hooks as Readonly<Record<string, ExportHookAny>>,
-  ))
-    if (hook.default === undefined && hooks[word] === undefined)
-      throw new ImportValueError({
-        code: "RELKIT_SERVICE_IMPORT_HOOK_MISSING",
-        detail: `${name} requires the hook ${word}, which has no default. Add hooks.${word} to its importService call.`,
-      });
+  const unknownVariable = Object.keys(renames).find(
+    (name) => !variables.some((variable) => variable.name === name),
+  );
+  if (unknownVariable !== undefined)
+    return yield* invalid(`env.${unknownVariable}`, "names no variable of the export");
+
+  const access = recordOption(options["access"]) as Readonly<
+    Record<string, AccessRule<never, unknown>>
+  >;
+  const words = publicWords(exported);
+  const unknownWord = Object.keys(access).find((word) => !words.has(word));
+  if (unknownWord !== undefined)
+    return yield* invalid(`access.${unknownWord}`, "names no public function of the export");
+
+  return { packageName, props, variables, access } satisfies Checked;
+});
+
+/** Validates props synchronously; a rejected value names each prop's path. */
+function propsEffect(exported: ExportedServiceAny, given: unknown, packageName: string) {
+  const schema = exported.props;
+  if (schema === undefined)
+    return Effect.succeed(Object.freeze({}) as Readonly<Record<string, unknown>>);
+  return validateSyncEffect(schema, given ?? {}).pipe(
+    Effect.map((value) => Object.freeze(value as Readonly<Record<string, unknown>>)),
+    Effect.catchTags({
+      SchemaIssuesError: (error) =>
+        Effect.fail(new ImportPropsInvalidError({ packageName, paths: pathsOf(error.issues) })),
+      SchemaAsyncError: () => Effect.fail(new ImportPropsAsyncError({ packageName })),
+    }),
+    Effect.provide(SchemaValidatorLive),
+  );
+}
+
+/** The dotted path of each issue; the whole value as `(props)`. */
+function pathsOf(issues: StandardFailure["issues"]): readonly string[] {
+  return issues.map((issue) =>
+    issue.path === undefined || issue.path.length === 0
+      ? "(props)"
+      : issue.path.map((part) => String(typeof part === "object" ? part.key : part)).join("."),
+  );
+}
+
+/** An option that is a record; absent reads as empty. */
+function recordOption(value: unknown): Readonly<Record<string, unknown>> {
+  return value !== null && typeof value === "object" && !Array.isArray(value)
+    ? (value as Readonly<Record<string, unknown>>)
+    : {};
+}
+
+/** The words of the export's public functions. */
+function publicWords(exported: ExportedServiceAny): ReadonlySet<string> {
+  const functions = (exported.service as unknown as { readonly functions?: unknown }).functions;
+  return new Set(
+    Array.isArray(functions)
+      ? functions.map((name) => String(name).slice(String(name).indexOf(".") + 1))
+      : [],
+  );
 }

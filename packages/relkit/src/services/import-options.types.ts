@@ -6,7 +6,7 @@
  * the compiler error shows what to add.
  */
 import type { AccessRule } from "../contracts/access.types.js";
-import type { EnvBuilderBase } from "../config/env.types.js";
+import type { BindingValueRef } from "../provider/protocol.types.js";
 import type {
   FunctionContext,
   FunctionDependencyMap,
@@ -37,6 +37,15 @@ type EntryNames<Kind extends string, Connections> = Connections extends {
   ? Name
   : never;
 
+/** The option key and connection kind of a requirement kind: `storage` is served by `bucket` entries. */
+type ConnectionKey<Kind extends string> = Kind extends "storage"
+  ? "bucket"
+  : Kind extends "jobs"
+    ? "job"
+    : Kind extends "events"
+      ? "event"
+      : Kind;
+
 /** Database entries whose driver the export supports; an entry of unknown driver is kept. */
 type Supported<Name extends string, Drivers, Allowed> = Name extends keyof Drivers
   ? Drivers[Name] extends Allowed
@@ -52,7 +61,7 @@ type Serving<
   Drivers,
 > = Kind extends "database"
   ? Supported<EntryNames<Kind, Connections>, Drivers, Contract["drivers"][number]>
-  : EntryNames<Kind, Connections>;
+  : EntryNames<ConnectionKey<Kind>, Connections>;
 
 /** The message the contract gives for a kind, or a generic one. */
 type MessageOf<
@@ -94,7 +103,7 @@ type KindKeys<Contract extends ExportContract, Connections, Drivers> = {
       Serving<Contract, Kind, Connections, Drivers>,
       MessageOf<Contract, Kind>
     >["required"] extends true
-      ? Kind
+      ? ConnectionKey<Kind>
       : never
   ]: KindValue<
     Requirements<Contract>[Kind] & string,
@@ -107,7 +116,7 @@ type KindKeys<Contract extends ExportContract, Connections, Drivers> = {
       MessageOf<Contract, Kind>
     >["required"] extends true
       ? never
-      : Kind
+      : ConnectionKey<Kind>
   ]?: KindValue<
     Requirements<Contract>[Kind] & string,
     Fit<Serving<Contract, Kind, Connections, Drivers>, MessageOf<Contract, Kind>>["value"]
@@ -210,7 +219,7 @@ export type ImportOptions<
           : {}
       > & {
         /** Variables the package reads under another name in this application, with their kind. */
-        readonly env?: { readonly [Name in EnvNames<ContractOf<Exported>>]?: EnvBuilderBase };
+        readonly env?: { readonly [Name in EnvNames<ContractOf<Exported>>]?: BindingValueRef };
         /** Who may call each of the export's functions, by its word. */
         readonly access?: { readonly [Word in FunctionWords<ContractOf<Exported>>]?: AccessRule };
       };
@@ -224,7 +233,7 @@ export interface ImportOptionsAny {
   readonly hooks?: Readonly<
     Record<string, ImportHookImplementation<ExportHookAny, FunctionDependencyMap>>
   >;
-  readonly env?: Readonly<Record<string, EnvBuilderBase>>;
+  readonly env?: Readonly<Record<string, BindingValueRef>>;
   readonly access?: Readonly<Record<string, AccessRule>>;
   readonly [kind: string]: unknown;
 }

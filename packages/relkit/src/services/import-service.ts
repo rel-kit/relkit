@@ -1,11 +1,13 @@
 /**
- * `importService` (design D8 and D9, Labs): an application's `src/services/<folder>/service.ts`
+ * `importService` (design D7, D8, D9 and D20, Labs): an application's `src/services/<folder>/service.ts`
  * mounts a built export with `export const <folder> = importService(exported, options)`. The result
- * is a service descriptor whose members are instances of the export's members, made when the service
- * is named: by the generated manifest's binding at run time, by the check through `importedMembersOf`.
- * Each instance is reached as a property of the descriptor, `"<kind>:<word>"`, which the compiler
- * records and the manifest binds. The export's own descriptors are never bound.
+ * is a service descriptor whose members are instances of the export's members, plus one private
+ * function per hook, made when the service is named: by the generated manifest's binding at run time,
+ * by the check through `importedMembersOf`. Each instance is reached as a property of the descriptor,
+ * `"<kind>:<word>"` or `"hook:<word>"`, which the compiler records and the manifest binds. Everything
+ * an import needs is kept on its own descriptor, so two applications in one process never share one.
  */
+import { Cause, Effect, Exit } from "effect";
 import { createDescriptorBase } from "../contracts/index.js";
 import { nameOfStoredId } from "../contracts/names.js";
 import {
@@ -15,43 +17,21 @@ import {
 } from "../invocation/identity-resolve.js";
 import { sharedAcrossCopies } from "../invocation/package-identity.js";
 import { exportContractOf } from "./export-contract.js";
-import { checkImportOptions } from "./import-checks.js";
-import { exportMembersOf, isFromOtherRuntimeCopy, type ExportMember } from "./export-members.js";
+import { exportMembersOf, type ExportMember } from "./export-members.js";
 import { isExportedService } from "./export-service.js";
 import type { ExportedServiceAny } from "./export-service.types.js";
+import { checkImportEffect } from "./import-checks.js";
 import { packageContext } from "./import-context.js";
-import { instantiateMember, renamed, type ImportNameMap } from "./import-instance.js";
-import { SERVICE_LIST_KEYS } from "./service-lists.js";
-import { recordImport } from "./import-records.js";
+import { ImportConflictError, ImportContractVersionError } from "./import-errors.js";
+import { recordImportMember } from "./import-env.js";
+import { hookMembers } from "./import-hooks.js";
+import { byCodeUnit, instantiateMember, renamed } from "./import-instance.js";
 import type { ImportOptions } from "./import-options.types.js";
-import { ImportValueError } from "./import-runtime.js";
+import type { ImportedMember, ImportNameMap, ImportState } from "./import-state.types.js";
+import { SERVICE_LIST_KEYS } from "./service-lists.js";
 
 /** The contract format this copy of relkit reads; `relkit build` writes the same. */
 const CONTRACT_FORMAT = 1;
-
-/**
- * One member of an import as the compiler and the manifest read it.
- * @experimental
- */
-export interface ImportedMember {
-  /** The property of the import's descriptor that holds it, `"<kind>:<word>"`. */
-  readonly key: string;
-  /** Its kind, such as `function`. */
-  readonly kind: string;
-  /** Its name in the package, such as `moyasar.charge`. */
-  readonly packageName: string;
-  /** Its name in the application, such as `payments.charge`. */
-  readonly name: string;
-  /** The instance. */
-  readonly descriptor: object;
-}
-
-interface ImportState {
-  readonly exported: ExportedServiceAny;
-  readonly options: Readonly<Record<string, unknown>>;
-  readonly members: readonly ExportMember[];
-  made?: { readonly name: string; readonly members: ReadonlyMap<string, ImportedMember> };
-}
 
 /**
  * What `importService` returns: a service of this application holding the export's members.
@@ -65,7 +45,7 @@ export interface ImportedService<Exported extends ExportedServiceAny = ExportedS
 }
 
 const states = sharedAcrossCopies(
-  "imported-service-states@1",
+  "imported-service-states@2",
   () => new WeakMap<object, ImportState>(),
 );
 
@@ -74,12 +54,13 @@ const states = sharedAcrossCopies(
  * @param exported - The default export of a package's `export.ts`, as built by `relkit build`.
  * @param options - Props, hooks, entries, variables and access rules for this import.
  * @returns A service descriptor holding an instance of every member.
- * @throws TypeError when the value is not an export, or the export was not built.
+ * @throws TypeError when the value is not a built export; one of the coded import errors when the
+ *   options do not match the export.
  * @example
  * ```ts
- * import { moyasar } from "relkit-moyasar";
+ * import moyasar from "@acme/moyasar";
  * import { importService } from "relkit/services";
- * export const payments = importService(moyasar, { props: { currency: "SAR" } });
+ * export const payments = importService(moyasar, { props: { callbackUrl: "https://shop.example.com/paid" } });
  * ```
  * @experimental
  */
@@ -96,21 +77,17 @@ export function importService(exported: unknown, options: unknown = {}): object 
     throw new TypeError("importService options must be an object.");
   const version = exportContractOf(exported)?.formatVersion;
   if (version !== undefined && version !== CONTRACT_FORMAT)
-    throw new ImportValueError({
-      code: "RELKIT_SERVICE_IMPORT_CONTRACT_VERSION",
-      detail: `The export's contract has format ${version}; this relkit reads format ${CONTRACT_FORMAT}. Upgrade relkit, or install a version of the package built for this one.`,
-    });
-  if (isFromOtherRuntimeCopy(exported))
-    throw new ImportValueError({
-      code: "RELKIT_SERVICE_IMPORT_RUNTIME_COPY",
-      detail: `The package installs its own relkit instead of the application's. Declare relkit as a peer dependency of the package and install it once.`,
-    });
+    throw new ImportContractVersionError({ found: version, expected: CONTRACT_FORMAT });
   const members = exportMembersOf(exported);
   if (members === undefined)
     throw new TypeError(
       "This export has no members to import: import the package's built dist/, which relkit build writes.",
     );
-  checkImportOptions(exported, options as Readonly<Record<string, unknown>>);
+  const given = options as Readonly<Record<string, unknown>>;
+  const exit = Effect.runSyncExit(checkImportEffect(exported, given));
+  if (Exit.isFailure(exit)) throw Cause.squash(exit.cause);
+  const checked = exit.value;
+
   const descriptor: Record<string, unknown> = {
     ...createDescriptorBase("service", createUnboundIdentity(), {}),
   };
@@ -119,23 +96,16 @@ export function importService(exported: unknown, options: unknown = {}): object 
       enumerable: false,
       get: () => {
         const id = getDescriptorIdentity(descriptor);
-        return isUnboundIdentityValue(id)
-          ? []
-          : importedListsOf(descriptor, nameOfStoredId(id))[list];
+        if (isUnboundIdentityValue(id)) return [];
+        return importedListsOf(descriptor, nameOfStoredId(id))[list];
       },
     });
-  for (const member of members) {
-    const key = memberKey(member);
+  for (const key of [...members.map(memberKey), ...Object.keys(exported.hooks).map(hookKey)])
     Object.defineProperty(descriptor, key, {
       enumerable: false,
       get: () => instanceOf(descriptor, key),
     });
-  }
-  states.set(descriptor, {
-    exported,
-    options: options as Readonly<Record<string, unknown>>,
-    members,
-  });
+  states.set(descriptor, { exported, options: given, members, ...checked });
   return Object.freeze(descriptor);
 }
 
@@ -150,11 +120,22 @@ export function isImportedService(value: unknown): value is object {
 }
 
 /**
+ * What an import was given and resolved when its `service.ts` loaded.
+ * @param descriptor - What `importService` returned.
+ * @returns The import; undefined for any other value.
+ * @experimental
+ */
+export function importStateOf(descriptor: object): Readonly<ImportState> | undefined {
+  return states.get(descriptor);
+}
+
+/**
  * The members of an import made under a service name; the same objects on every call.
  * @param descriptor - What `importService` returned.
  * @param name - The application's service name, `<folder>` in camelCase.
- * @returns Each member, sorted by key.
- * @throws TypeError when the value is not an import, or was made under another name.
+ * @returns Each member and hook function, sorted by key.
+ * @throws TypeError when the value is not an import, or was made under another name;
+ *   `ImportConflictError` when a hook has the word of a member.
  * @experimental
  */
 export function importedMembersOf(descriptor: object, name: string): readonly ImportedMember[] {
@@ -165,18 +146,43 @@ export function importedMembersOf(descriptor: object, name: string): readonly Im
       throw new TypeError(`This import is ${state.made.name}; it cannot also be ${name}.`);
     return [...state.made.members.values()];
   }
-  const packageName = state.members[0]?.name.split(".")[0] ?? name;
-  const map: ImportNameMap = new Map([[packageName, name]]);
-  recordImport({ name, packageName, exported: state.exported, options: state.options, map });
+  const packageService = packageServiceOf(state, name);
+  const map: ImportNameMap = new Map([[packageService, name]]);
+  const plan = {
+    map,
+    names: new Map(state.members.map((member) => [member.descriptor, member.name])),
+    wrap: (context: unknown) =>
+      packageContext(context, {
+        map,
+        service: name,
+        packageService,
+        props: state.props,
+        variables: state.variables,
+        hooks: Object.keys(state.exported.hooks),
+      }),
+    access: state.access,
+    options: state.options,
+  };
   const made = new Map<string, ImportedMember>();
-  for (const member of [...state.members].sort((a, b) => memberKey(a).localeCompare(memberKey(b))))
+  for (const member of [...state.members].sort((a, b) => byCodeUnit(memberKey(a), memberKey(b))))
     made.set(memberKey(member), {
       key: memberKey(member),
       kind: member.kind,
       packageName: member.name,
-      name: `${name}${member.name.slice(member.name.indexOf("."))}`,
-      descriptor: instantiateMember(member, map, (context) => packageContext(context, map)),
+      name: String(renamed(member.name, map)),
+      descriptor: instantiateMember(member, plan),
     });
+  for (const hook of hookMembers(state, name, packageService)) {
+    const taken = [...made.values()].find((member) => member.name === hook.name);
+    if (taken !== undefined)
+      throw new ImportConflictError({
+        name: hook.name,
+        owners: [`the ${taken.kind} ${taken.packageName}`, `the hook ${hook.packageName}`],
+        fix: `Ask the author of ${state.packageName} to rename one of them.`,
+      });
+    made.set(hook.key, hook);
+  }
+  for (const member of made.values()) recordImportMember(member.descriptor, name, state);
   state.made = { name, members: made };
   return [...made.values()];
 }
@@ -196,15 +202,14 @@ export function importedListsOf(
   const state = states.get(descriptor);
   if (state === undefined) throw new TypeError("The value is not an imported service.");
   const service = state.exported.service as unknown as Readonly<Record<string, unknown>>;
-  const packageName = state.members[0]?.name.split(".")[0] ?? name;
-  const map: ImportNameMap = new Map([[packageName, name]]);
-  const lists: Partial<Record<(typeof SERVICE_LIST_KEYS)[number], readonly string[]>> = {};
-  for (const list of SERVICE_LIST_KEYS)
-    if (Array.isArray(service[list]))
-      lists[list] = Object.freeze(
-        (service[list] as readonly unknown[]).map((entry) => String(renamed(entry, map))),
-      );
-  return Object.freeze(lists);
+  const map: ImportNameMap = new Map([[packageServiceOf(state, name), name]]);
+  const lists = SERVICE_LIST_KEYS.filter((list) => Array.isArray(service[list])).map((list) => [
+    list,
+    Object.freeze(
+      (service[list] as readonly unknown[]).map((entry) => String(renamed(entry, map))),
+    ),
+  ]);
+  return Object.freeze(Object.fromEntries(lists));
 }
 
 /** The instance behind a key, made under the name the descriptor is bound to. */
@@ -219,7 +224,18 @@ function instanceOf(descriptor: object, key: string): object {
   return member.descriptor;
 }
 
+/** The package's service name: the service part of its members' names. */
+function packageServiceOf(state: ImportState, fallback: string): string {
+  const first: ExportMember | undefined = state.members[0];
+  return first === undefined ? fallback : first.name.slice(0, first.name.indexOf("."));
+}
+
 /** The property that holds a member: its kind and its word. */
 function memberKey(member: ExportMember): string {
   return `${member.kind}:${member.name.slice(member.name.indexOf(".") + 1)}`;
+}
+
+/** The property that holds a hook's function. */
+function hookKey(word: string): string {
+  return `hook:${word}`;
 }

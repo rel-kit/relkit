@@ -39,7 +39,24 @@ export interface GraphNodeBase<Kind extends GraphNodeKind = GraphNodeKind> {
   readonly id: string;
   readonly source: SourceLocation;
   readonly domainId?: string;
+  /** Set on a node an import made: where it comes from. Labs. */
+  readonly import?: GraphImportProvenance;
 }
+/**
+ * Where a node of an imported service comes from (Labs).
+ * @example function inspect(value: GraphImportProvenance): void { console.log(value.package); }
+ * @experimental
+ */
+export type GraphImportProvenance = {
+  /** The npm package, such as `@acme/moyasar`. */
+  readonly package: string;
+  /** Its version. */
+  readonly version: string;
+  /** The exported service, such as `moyasar`. */
+  readonly export: string;
+  /** The node's name in the package, such as `moyasar.charge`. */
+  readonly packageName: string;
+};
 export type { DomainExposure, ErrorNode, FunctionNode } from "./domain-nodes.types.js";
 export type { AppNode, EnvironmentVariableNode } from "./foundation-nodes.types.js";
 /** Published event contract and exposure metadata.

@@ -1,7 +1,7 @@
 /**
  * The imported services of the generated registry (design D10 and D18, Labs): each folder whose
  * `service.ts` calls `importService`, with the type of the export it imports. The evaluator marks an
- * import's own snapshot with `metadata.imported`; an application without an import adds nothing.
+ * import's own snapshot with `metadata.import`; an application without an import adds nothing.
  */
 import type { ExtractedDescriptor } from "./discovery/extract.js";
 import { storedIdOf } from "./context-registry-identities.js";
@@ -26,7 +26,7 @@ export function importRegistry(
   const imports = descriptors.filter((entry) => {
     const metadata: unknown =
       entry.descriptor.kind === "service" ? entry.descriptor.metadata : undefined;
-    return isRecord(metadata) && metadata["imported"] === true;
+    return isRecord(metadata) && isRecord(metadata["import"]);
   });
   if (imports.length === 0) return [];
   return [

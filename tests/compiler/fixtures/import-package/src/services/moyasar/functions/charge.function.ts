@@ -9,6 +9,7 @@ export const charge = defineFunction({
     amount: s.string(),
     reference: s.string(),
     line: s.string(),
+    key: s.string(),
   }),
   dependencies: {
     cache: ["moyasar.idempotency"],
@@ -22,6 +23,13 @@ export const charge = defineFunction({
     const { reference } = await context.functions.moyasar.lookup({ orderId });
     const customer = await context.hooks.moyasar.getCustomer({ orderId });
     const line = await context.hooks.moyasar.describe({ orderId, locale });
-    return { email: customer.email, amount: `${amount} ${context.props.currency}`, reference, line };
+    const key = context.env.MOYASAR_SECRET_KEY.slice(-4);
+    return {
+      email: customer.email,
+      amount: `${amount} ${context.props.currency}`,
+      reference,
+      line,
+      key,
+    };
   },
 });

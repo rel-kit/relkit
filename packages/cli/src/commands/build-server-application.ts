@@ -33,8 +33,12 @@ const executableManifest = {
 };
 const application = runtimeManifest.application;
 if (application === undefined) throw new Error("Runtime application metadata is unavailable.");
-const environmentResolution = resolveRuntimeEnvironment(application.env, environment, sourceValues);
+// The variables of imports join the application's declaration; a shared one stops startup.
+const environmentResolution = resolveRuntimeEnvironment(withImportedEnv(application.env, Object.values(executableManifest.targets)), environment, sourceValues);
 const values = environmentResolution.values;
+// An import whose requirements the application's entries do not meet stops startup (design D10).
+const importIssues = boundImportIssues(Object.values(executableManifest.targets), (capability) => graph.nodes.filter((node) => node.kind === "provider" && node.capability === capability).map((node) => node.profile));
+if (importIssues.length > 0) throw new Error(importIssues.map((issue) => issue.code + ": " + issue.message).join("\\n"));
 // Development and production read the same store variables; an empty value counts as unset, and a
 // missing one stops the providers and database services before they open anything.
 const storeValues = Object.fromEntries(Object.entries(sourceValues).filter((entry) => typeof entry[1] === "string" && entry[1].trim() !== ""));

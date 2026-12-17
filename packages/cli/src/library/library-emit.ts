@@ -126,7 +126,7 @@ export const embedContractEffect = Effect.fn("Library.embed")(function* (options
     `${stripped.text.replace(/^export default /mu, "const __relkit_export = ").trimEnd()}
 import { attachExportContract as __relkit_attach, attachExportMembers as __relkit_members } from "relkit/services";
 ${memberImports(exportFile, members)}__relkit_attach(__relkit_export, ${contract});
-__relkit_members(__relkit_export, [${members.map((member, index) => `{ name: ${JSON.stringify(member.name)}, kind: ${JSON.stringify(member.kind)}, module: __relkit_member_${index} }`).join(", ")}]);
+__relkit_members(__relkit_export, [${members.map((member, index) => `{ name: ${JSON.stringify(member.name)}, kind: ${JSON.stringify(member.kind)}, module: __relkit_member_${index} }`).join(", ")}], import.meta.url);
 export default __relkit_export;
 `,
   );

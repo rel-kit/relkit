@@ -1,14 +1,15 @@
 /**
- * Instances of an export's members (design D8 and D9, Labs). An instance is the member defined again
- * by its own factory, with the options the factory kept: its `id` is the import's name for it, every
- * name the options store is rewritten through the import's name map, and its handler is wrapped so the
- * context it receives shows the package's service names. The package's own descriptor is never bound.
+ * Instances of an export's members (design D7, D8, D9 and D19, Labs). An instance is the member
+ * defined again by its own factory, with the options the factory kept: its `id` is the import's name
+ * for it, every name the options store is rewritten through the import's name map (a descriptor
+ * written in place of a name too), and every function that receives a context gets the package's
+ * view of it. The hooks a member depends on become dependencies on the import's hook functions, and
+ * the importer's access rule joins the member's own. The package's own descriptor is never bound.
  */
+import type { AccessRule } from "../contracts/access.types.js";
 import { keptDefinitionOf } from "../invocation/kept-definition.js";
 import type { ExportMember } from "./export-members.js";
-
-/** Service names: the package's own on the left, the application's on the right. */
-export type ImportNameMap = ReadonlyMap<string, string>;
+import type { ImportNameMap } from "./import-state.types.js";
 
 /** The option keys that store names of other descriptors, rewritten through the name map. */
 const NAMED_KEYS = new Set([
@@ -21,57 +22,174 @@ const NAMED_KEYS = new Set([
   "events",
 ]);
 
+/** The options that are functions taking a context as their second argument. */
+const CONTEXT_KEYS = new Set([
+  "handler",
+  "onBefore",
+  "onAfter",
+  "onStart",
+  "onSuccess",
+  "onFailure",
+  "authorize",
+]);
+
+/** The option key that names the entry of a member kind (design D11). */
+const ENTRY_KEYS: Readonly<Record<string, string>> = {
+  cache: "cache",
+  bucket: "bucket",
+  channel: "realtime",
+  job: "job",
+  task: "job",
+  email: "email",
+};
+
+/**
+ * How an import makes its instances.
+ * @experimental
+ */
+export interface InstancePlan {
+  /** The import's name map. */
+  readonly map: ImportNameMap;
+  /** Each member descriptor of the export, by its name in the package. */
+  readonly names: ReadonlyMap<object, string>;
+  /** Gives a function the context it reads: the package's names inside. */
+  readonly wrap: (context: unknown) => unknown;
+  /** The importer's access rule for each public function word. */
+  readonly access: Readonly<Record<string, AccessRule<never, unknown>>>;
+  /** The options given to `importService`, which name entries by kind and label. */
+  readonly options: Readonly<Record<string, unknown>>;
+}
+
 /**
  * Defines an instance of a member for an import.
  * @param member - The package's member.
- * @param map - The import's name map.
- * @param wrapContext - Gives a handler the context it reads: the package's names inside.
+ * @param plan - How the import makes its instances.
  * @returns The instance, named `<service>.<word>` with the import's service.
  * @throws TypeError when the member was not made by a factory that keeps its definition.
+ * @experimental
  */
-export function instantiateMember(
-  member: ExportMember,
-  map: ImportNameMap,
-  wrapContext: (context: unknown) => unknown,
-): object {
+export function instantiateMember(member: ExportMember, plan: InstancePlan): object {
   const kept = keptDefinitionOf(member.descriptor);
   if (kept === undefined)
     throw new TypeError(
       `${member.name} cannot be imported: its ${member.kind} was not made by a RelKit define function.`,
     );
-  const options: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(kept.options))
-    options[key] = NAMED_KEYS.has(key) ? renamed(value, map) : value;
-  options["id"] = renamed(member.name, map);
-  const handler = kept.options["handler"];
-  if (typeof handler === "function")
-    options["handler"] = function importedHandler(this: unknown, ...args: unknown[]) {
-      return (handler as (...values: unknown[]) => unknown).apply(
-        this,
-        args.map((value, index) => (index === 1 ? wrapContext(value) : value)),
-      );
-    };
+  const options = Object.fromEntries(
+    Object.entries(kept.options).map(([key, value]) => [key, instanceOption(key, value, plan)]),
+  );
+  const name = String(renamed(member.name, plan.map, plan.names));
+
+  options["id"] = name;
+  const entry = entryOf(member.kind, kept.options["connection"], plan.options);
+  if (entry !== undefined) options["connection"] = entry;
+  if (isRecord(options["dependencies"]))
+    options["dependencies"] = withHookFunctions(options["dependencies"]);
+  const rule = plan.access[name.slice(name.indexOf(".") + 1)];
+  if (member.kind === "function" && rule !== undefined)
+    options["access"] = joinedAccess(kept.options["access"], rule);
   return kept.define(options as never);
 }
 
+/** The entry the import names for a member: one for its kind, or one for its label (design D11). */
+function entryOf(
+  kind: string,
+  connection: unknown,
+  options: Readonly<Record<string, unknown>>,
+): string | undefined {
+  const key = ENTRY_KEYS[kind];
+  const given = key === undefined ? undefined : options[key];
+  if (typeof given === "string") return given;
+  if (!isRecord(given)) return undefined;
+  const entry = given[typeof connection === "string" ? connection : "default"];
+  return typeof entry === "string" ? entry : undefined;
+}
+
+/** One option of an instance: names rewritten, a context function wrapped. */
+function instanceOption(key: string, value: unknown, plan: InstancePlan): unknown {
+  if (NAMED_KEYS.has(key)) return renamed(value, plan.map, plan.names);
+  if (CONTEXT_KEYS.has(key) && typeof value === "function") return withView(value, plan.wrap);
+  if (key === "presence" && isRecord(value) && typeof value["resolve"] === "function")
+    return { ...value, resolve: withView(value["resolve"], plan.wrap) };
+  return value;
+}
+
+/** A function whose second argument, the context, is wrapped. */
+function withView(
+  fn: unknown,
+  wrap: (context: unknown) => unknown,
+): (...args: unknown[]) => unknown {
+  const call = fn as (...values: unknown[]) => unknown;
+  return function imported(this: unknown, ...args: unknown[]) {
+    return call.apply(
+      this,
+      args.map((value, index) => (index === 1 ? wrap(value) : value)),
+    );
+  };
+}
+
+/** The hooks a member uses become functions it depends on; their clients become `context.hooks`. */
+function withHookFunctions(
+  dependencies: Readonly<Record<string, unknown>>,
+): Readonly<Record<string, unknown>> {
+  const { hooks, ...rest } = dependencies;
+  if (!Array.isArray(hooks) || hooks.length === 0) return rest;
+  const functions = Array.isArray(rest["functions"]) ? (rest["functions"] as unknown[]) : [];
+  return { ...rest, functions: [...functions, ...hooks] };
+}
+
+/** The importer's rule, with the package's own `allow` kept: both must pass. */
+function joinedAccess(own: unknown, rule: AccessRule<never, unknown>): AccessRule<never, unknown> {
+  type Allow = NonNullable<AccessRule<never, unknown>["allow"]>;
+  const ownAllow =
+    isRecord(own) && typeof own["allow"] === "function" ? (own["allow"] as Allow) : undefined;
+  if (ownAllow === undefined) return rule;
+  const importerAllow = rule.allow;
+  if (importerAllow === undefined) return { ...rule, allow: ownAllow };
+  const allow: Allow = async (request) =>
+    (await ownAllow(request)) === true && (await importerAllow(request)) === true;
+  return { ...rule, allow };
+}
+
 /**
- * Rewrites the names a value stores: a string that is a mapped service or one of its names, in plain
- * lists and records; descriptors, schemas and functions are kept as they are.
+ * Rewrites the names a value stores: a string that is a mapped service or one of its names, a member
+ * descriptor of the export written in place of its name, in plain lists and records; other
+ * descriptors, schemas and functions are kept as they are.
  * @param value - An option value.
  * @param map - The import's name map.
+ * @param names - Each member descriptor of the export, by its name in the package.
  * @returns The value with each name of the package's services under the application's.
+ * @experimental
  */
-export function renamed(value: unknown, map: ImportNameMap): unknown {
-  if (typeof value === "string") {
-    const dot = value.indexOf(".");
-    const service = map.get(dot === -1 ? value : value.slice(0, dot));
-    return service === undefined ? value : `${service}${dot === -1 ? "" : value.slice(dot)}`;
-  }
-  if (Array.isArray(value)) return value.map((entry) => renamed(entry, map));
+export function renamed(
+  value: unknown,
+  map: ImportNameMap,
+  names: ReadonlyMap<object, string> = new Map(),
+): unknown {
+  if (typeof value === "string") return renamedName(value, map);
+  if (Array.isArray(value)) return value.map((entry) => renamed(entry, map, names));
+  if (
+    (typeof value === "object" || typeof value === "function") &&
+    value !== null &&
+    names.has(value)
+  )
+    return renamedName(names.get(value) ?? "", map);
   if (!isPlainRecord(value)) return value;
   return Object.fromEntries(
-    Object.entries(value).map(([key, entry]) => [key, renamed(entry, map)]),
+    Object.entries(value).map(([key, entry]) => [key, renamed(entry, map, names)]),
   );
+}
+
+/** A name with its service mapped; others are kept. */
+function renamedName(value: string, map: ImportNameMap): string {
+  const dot = value.indexOf(".");
+  if (dot === -1) return map.get(value) ?? value;
+  const service = map.get(value.slice(0, dot));
+  return service === undefined ? value : `${service}${value.slice(dot)}`;
+}
+
+/** A record of any kind. */
+function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
 /** A record written as an object literal, not a descriptor or a schema. */
@@ -81,4 +199,16 @@ function isPlainRecord(value: unknown): value is Readonly<Record<string, unknown
   if (prototype !== Object.prototype && prototype !== null) return false;
   const record = value as Readonly<Record<string, unknown>>;
   return typeof record["kind"] !== "string" && record["~standard"] === undefined;
+}
+
+/**
+ * Orders two strings by code unit, the same in every locale.
+ * @param a - One string.
+ * @param b - The other.
+ * @returns Negative, zero or positive.
+ * @experimental
+ */
+export function byCodeUnit(a: string, b: string): number {
+  if (a === b) return 0;
+  return a < b ? -1 : 1;
 }
