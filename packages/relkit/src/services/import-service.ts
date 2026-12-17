@@ -23,6 +23,7 @@ import { packageContext } from "./import-context.js";
 import { instantiateMember, renamed, type ImportNameMap } from "./import-instance.js";
 import { SERVICE_LIST_KEYS } from "./service-lists.js";
 import { recordImport } from "./import-records.js";
+import type { ImportOptions } from "./import-options.types.js";
 import { ImportValueError } from "./import-runtime.js";
 
 /** The contract format this copy of relkit reads; `relkit build` writes the same. */
@@ -52,6 +53,17 @@ interface ImportState {
   made?: { readonly name: string; readonly members: ReadonlyMap<string, ImportedMember> };
 }
 
+/**
+ * What `importService` returns: a service of this application holding the export's members.
+ * @typeParam Exported - The imported export.
+ * @experimental
+ */
+export interface ImportedService<Exported extends ExportedServiceAny = ExportedServiceAny> {
+  readonly kind: "service";
+  /** Type only: the export, for the generated registry. */
+  readonly "~imported"?: Exported;
+}
+
 const states = sharedAcrossCopies(
   "imported-service-states@1",
   () => new WeakMap<object, ImportState>(),
@@ -71,6 +83,12 @@ const states = sharedAcrossCopies(
  * ```
  * @experimental
  */
+export function importService<const Exported extends ExportedServiceAny>(
+  exported: Exported,
+  ...options: {} extends ImportOptions<Exported>
+    ? [options?: ImportOptions<Exported>]
+    : [options: ImportOptions<Exported>]
+): ImportedService<Exported>;
 export function importService(exported: unknown, options: unknown = {}): object {
   if (!isExportedService(exported))
     throw new TypeError("importService takes the default export of a package's export.ts.");

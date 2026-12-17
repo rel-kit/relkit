@@ -169,7 +169,11 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
   labs(
     "Exported services",
     [],
-    ["/docs/build/services/export", "/docs/build/services/export-build"],
+    [
+      "/docs/build/services/export",
+      "/docs/build/services/export-build",
+      "/docs/build/services/import",
+    ],
   ),
   labs(
     "Resend email adapter",

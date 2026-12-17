@@ -24,6 +24,13 @@ export {
   importedMembersOf,
   isImportedService,
 } from "./import-service.js";
+export type { ImportedService } from "./import-service.js";
+export type {
+  ImportHookImplementation,
+  ImportHookNext,
+  ImportOptions,
+  ImportOptionsAny,
+} from "./import-options.types.js";
 export type { ImportedMember } from "./import-service.js";
 export * from "./guards.js";
 export * from "./service-context.js";

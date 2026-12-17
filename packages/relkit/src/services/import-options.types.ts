@@ -1,0 +1,230 @@
+/**
+ * The options of `importService` (design D10, Labs), read from the type of a built export: one key
+ * per requirement kind, typed by the entries the application declares for that kind; the props the
+ * export's schema takes; an implementation of each hook; renames of its environment variables; and
+ * access rules for its functions. A kind no entry can serve is typed as the contract's message, so
+ * the compiler error shows what to add.
+ */
+import type { AccessRule } from "../contracts/access.types.js";
+import type { EnvBuilderBase } from "../config/env.types.js";
+import type {
+  FunctionContext,
+  FunctionDependencyMap,
+} from "../functions/function-context.types.js";
+import type { InferInput, InferOutput, StandardSchemaV1 } from "../schema/standard-schema.types.js";
+import type { ExportContract, ExportedService } from "./export-contract.types.js";
+import type {
+  ExportHookAny,
+  ExportPropsInput,
+  ExportedServiceAny,
+} from "./export-service.types.js";
+
+/** The contract of a built export, or `never` for an export without one in its type. */
+type ContractOf<Exported> =
+  Exported extends ExportedService<infer Contract, ExportedServiceAny> ? Contract : never;
+
+/** Whether a string type is a union of more than one name. */
+type IsUnion<Name, All = Name> = Name extends unknown
+  ? [All] extends [Name]
+    ? false
+    : true
+  : never;
+
+/** The entry names the application declares for a kind, from the generated registry. */
+type EntryNames<Kind extends string, Connections> = Connections extends {
+  readonly [Key in Kind]: infer Name extends string;
+}
+  ? Name
+  : never;
+
+/** Database entries whose driver the export supports; an entry of unknown driver is kept. */
+type Supported<Name extends string, Drivers, Allowed> = Name extends keyof Drivers
+  ? Drivers[Name] extends Allowed
+    ? Name
+    : never
+  : Name;
+
+/** The entries that can serve a kind: for `database`, only those on a driver the export runs on. */
+type Serving<
+  Contract extends ExportContract,
+  Kind extends string,
+  Connections,
+  Drivers,
+> = Kind extends "database"
+  ? Supported<EntryNames<Kind, Connections>, Drivers, Contract["drivers"][number]>
+  : EntryNames<Kind, Connections>;
+
+/** The message the contract gives for a kind, or a generic one. */
+type MessageOf<
+  Contract extends ExportContract,
+  Kind extends string,
+> = Contract["messages"] extends {
+  readonly [Key in Kind]: infer Message extends string;
+}
+  ? Message
+  : `${Contract["service"]} needs a ${Kind} provider. Add one to relkit.config.ts.`;
+
+/** The rule of design D10 for one key: required with the message, optional, or required. */
+type Fit<Name extends string, Message extends string> = [Name] extends [never]
+  ? { readonly required: true; readonly value: Message }
+  : true extends IsUnion<Name>
+    ? "default" extends Name
+      ? { readonly required: false; readonly value: Name }
+      : { readonly required: true; readonly value: Name }
+    : { readonly required: false; readonly value: Name };
+
+/** The requirements of a contract by kind, each with its labels. */
+type Requirements<Contract extends ExportContract> = {
+  readonly [
+    Requirement in Contract["requirements"][number] as Requirement["kind"]
+  ]: Requirement["labels"][number];
+};
+
+/** The value of one kind's key: one entry for every label, or an entry per label. */
+type KindValue<Label extends string, Name extends string> = [Exclude<Label, "default">] extends [
+  never,
+]
+  ? Name
+  : Name | { readonly [Key in Label]: Name };
+
+/** The keys a kind gives: its entry, required or optional by the rule of D10. */
+type KindKeys<Contract extends ExportContract, Connections, Drivers> = {
+  readonly [
+    Kind in keyof Requirements<Contract> & string as Fit<
+      Serving<Contract, Kind, Connections, Drivers>,
+      MessageOf<Contract, Kind>
+    >["required"] extends true
+      ? Kind
+      : never
+  ]: KindValue<
+    Requirements<Contract>[Kind] & string,
+    Fit<Serving<Contract, Kind, Connections, Drivers>, MessageOf<Contract, Kind>>["value"]
+  >;
+} & {
+  readonly [
+    Kind in keyof Requirements<Contract> & string as Fit<
+      Serving<Contract, Kind, Connections, Drivers>,
+      MessageOf<Contract, Kind>
+    >["required"] extends true
+      ? never
+      : Kind
+  ]?: KindValue<
+    Requirements<Contract>[Kind] & string,
+    Fit<Serving<Contract, Kind, Connections, Drivers>, MessageOf<Contract, Kind>>["value"]
+  >;
+};
+
+/**
+ * Runs a hook's default with a value of its input schema and returns its validated output; only a
+ * hook with a default gives it.
+ * @typeParam Hook - The declared hook.
+ * @experimental
+ */
+export type ImportHookNext<Hook extends ExportHookAny> = (
+  input: InferInput<Hook["input"]>,
+) => Promise<InferOutput<Hook["output"]>>;
+
+/**
+ * The application's implementation of a hook: the clients it lists, and a handler of the hook's
+ * validated input that returns its output. The handler of a hook with a default receives `next`.
+ * @typeParam Hook - The declared hook.
+ * @typeParam Dependencies - What the handler uses of the application.
+ * @experimental
+ */
+export interface ImportHookImplementation<
+  Hook extends ExportHookAny,
+  Dependencies extends FunctionDependencyMap = {},
+> {
+  /** The application's members the handler uses, as a function lists them. */
+  readonly dependencies?: Dependencies;
+  /** Returns the hook's output for its input. */
+  readonly handler: undefined extends Hook["default"]
+    ? (
+        input: InferOutput<Hook["input"]>,
+        relkit: FunctionContext<Dependencies>,
+      ) => InferInput<Hook["output"]> | Promise<InferInput<Hook["output"]>>
+    : (
+        input: InferOutput<Hook["input"]>,
+        relkit: FunctionContext<Dependencies>,
+        next: ImportHookNext<Hook>,
+      ) => InferInput<Hook["output"]> | Promise<InferInput<Hook["output"]>>;
+}
+
+/** The hooks key: required with every hook that has no default, optional otherwise. */
+type HookKeys<Hooks extends Readonly<Record<string, ExportHookAny>>> = keyof {
+  readonly [Word in keyof Hooks as undefined extends Hooks[Word]["default"] ? Word : never]: true;
+} extends never
+  ? { readonly hooks?: HookMap<Hooks> }
+  : { readonly hooks: HookMap<Hooks> };
+
+/** One implementation per hook; required for a hook without a default. */
+type HookMap<Hooks extends Readonly<Record<string, ExportHookAny>>> = {
+  readonly [
+    Word in keyof Hooks as undefined extends Hooks[Word]["default"] ? Word : never
+  ]: ImportHookImplementation<Hooks[Word], FunctionDependencyMap>;
+} & {
+  readonly [
+    Word in keyof Hooks as undefined extends Hooks[Word]["default"] ? never : Word
+  ]?: ImportHookImplementation<Hooks[Word], FunctionDependencyMap>;
+};
+
+/** The props key: required when the schema requires a value, optional otherwise. */
+type PropsKey<Props> = Props extends StandardSchemaV1
+  ? {} extends ExportPropsInput<Props>
+    ? { readonly props?: ExportPropsInput<Props> }
+    : { readonly props: ExportPropsInput<Props> }
+  : { readonly props?: Readonly<Record<string, never>> };
+
+/** The words of the export's functions. */
+type FunctionWords<Contract extends ExportContract> = Contract["members"] extends {
+  readonly function: readonly { readonly name: infer Name extends string }[];
+}
+  ? Name extends `${string}.${infer Word}`
+    ? Word
+    : never
+  : never;
+
+/** The variables of the export, by the name the package reads. */
+type EnvNames<Contract extends ExportContract> = Contract["env"][number]["name"];
+
+/**
+ * What `importService` takes for a built export.
+ * @typeParam Exported - `typeof` the export.
+ * @typeParam Connections - The entry names per kind; the generated registry's by default.
+ * @typeParam Drivers - The driver of each database entry; the generated registry's by default.
+ * @experimental
+ */
+export type ImportOptions<
+  Exported,
+  Connections = Relkit.ApplicationConnections,
+  Drivers = Relkit.DatabaseDrivers,
+> = [ContractOf<Exported>] extends [never]
+  ? ImportOptionsAny
+  : KindKeys<ContractOf<Exported>, Connections, Drivers> &
+      PropsKey<Exported extends { readonly props: infer Props } ? Props : undefined> &
+      HookKeys<
+        Exported extends {
+          readonly hooks: infer Hooks extends Readonly<Record<string, ExportHookAny>>;
+        }
+          ? Hooks
+          : {}
+      > & {
+        /** Variables the package reads under another name in this application, with their kind. */
+        readonly env?: { readonly [Name in EnvNames<ContractOf<Exported>>]?: EnvBuilderBase };
+        /** Who may call each of the export's functions, by its word. */
+        readonly access?: { readonly [Word in FunctionWords<ContractOf<Exported>>]?: AccessRule };
+      };
+
+/**
+ * The options of an export whose type carries no contract: every key, loosely typed.
+ * @experimental
+ */
+export interface ImportOptionsAny {
+  readonly props?: Readonly<Record<string, unknown>>;
+  readonly hooks?: Readonly<
+    Record<string, ImportHookImplementation<ExportHookAny, FunctionDependencyMap>>
+  >;
+  readonly env?: Readonly<Record<string, EnvBuilderBase>>;
+  readonly access?: Readonly<Record<string, AccessRule>>;
+  readonly [kind: string]: unknown;
+}

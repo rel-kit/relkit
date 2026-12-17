@@ -1,4 +1,5 @@
 import { Effect } from "effect";
+import { importRegistry } from "./context-registry-imports.js";
 import { runCompilerSync } from "./compatibility.js";
 import { observeCompiler } from "./observability.js";
 import { resolve } from "node:path";
@@ -77,6 +78,7 @@ export const generateContextRegistryEffect = Effect.fn("Compiler.generateContext
             `type RelkitApplicationEnv = import("relkit/config").ResolvedEnv<${importType(application, output, root)}["env"]["shape"]>;`,
             // The entry names per kind of feature, so `connection` accepts only those.
             `type RelkitApplicationConnections = import("relkit/config").ApplicationConnectionsOf<${importType(application, output, root)}>;`,
+            `type RelkitDatabaseDrivers = import("relkit/config").DatabaseDriversOf<${importType(application, output, root)}>;`,
             // What each email entry's adapter declares it can do, read from its `behavior` value.
             ...(email
               ? [
@@ -98,6 +100,7 @@ export const generateContextRegistryEffect = Effect.fn("Compiler.generateContext
         : [
             "    interface ApplicationEnv extends RelkitApplicationEnv {}",
             "    interface ApplicationConnections extends RelkitApplicationConnections {}",
+            "    interface DatabaseDrivers extends RelkitDatabaseDrivers {}",
             ...(email ? ["    interface EmailEntries extends RelkitEmailEntries {}"] : []),
           ]),
       "    interface ApplicationContextRegistry {",
@@ -119,6 +122,7 @@ export const generateContextRegistryEffect = Effect.fn("Compiler.generateContext
         options.publicFunctions,
       ),
       ...exported.hooks,
+      ...importRegistry(descriptors, output, root, options.identities),
       ...(templates.length === 0
         ? []
         : [

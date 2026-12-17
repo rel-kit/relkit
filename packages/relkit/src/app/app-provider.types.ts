@@ -183,6 +183,25 @@ export type ApplicationConnectionsOf<Application> = Application extends {
   ? NonNullable<Names>
   : {};
 
+/** The driver of each database entry of an application, from the type of its descriptor: the
+ * adapter's ID, such as `postgres` or `mongo`. The generated registry uses it to leave a database on
+ * a driver an imported service does not run on out of its option type (Labs).
+ * @example interface DatabaseDrivers extends DatabaseDriversOf<typeof app> {}
+ */
+export type DatabaseDriversOf<Application> = Application extends {
+  readonly "~entries"?: infer Entries;
+}
+  ? NonNullable<Entries> extends { readonly database?: infer Databases }
+    ? {
+        readonly [Name in keyof NonNullable<Databases>]: NonNullable<Databases>[Name] extends {
+          readonly adapterId: infer Id extends string;
+        }
+          ? Id
+          : string;
+      }
+    : {}
+  : {};
+
 /** Normalized provider profiles by capability, with each entry key as a profile name. */
 export type NormalizedProviders = {
   readonly [Capability in AppProviderCapability]?: NormalizedProviderProfiles;

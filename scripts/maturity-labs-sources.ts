@@ -38,6 +38,8 @@ export const LABS_SOURCES_BY_FEATURE: Readonly<Record<string, readonly string[]>
     "packages/relkit/src/services/import-records.ts",
     "packages/relkit/src/services/import-runtime.ts",
     "packages/relkit/src/services/import-service.ts",
+    "packages/relkit/src/services/import-options.types.ts",
+    "packages/cli/src/compiler/context-registry-imports.ts",
   ],
   PDFs: [
     "packages/relkit/src/graph/template-nodes.types.ts",
