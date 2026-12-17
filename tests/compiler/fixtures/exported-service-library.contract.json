@@ -1,0 +1,133 @@
+{
+  "moyasar": {
+    "description": "Takes card payments.",
+    "drivers": ["sqlite", "postgres", "mysql", "mongo"],
+    "entities": [],
+    "env": [
+      {
+        "name": "MOYASAR_SECRET_KEY",
+        "required": false,
+        "sensitive": true,
+        "type": "secret-string"
+      }
+    ],
+    "formatVersion": 1,
+    "hooks": {
+      "findRefund": {
+        "description": "Returns the refund reason for an order.",
+        "input": {
+          "properties": {
+            "orderId": {
+              "type": "string"
+            }
+          },
+          "required": ["orderId"],
+          "type": "object"
+        },
+        "output": {
+          "type": "string"
+        },
+        "required": true
+      },
+      "getCustomer": {
+        "description": "Returns the customer to charge for an order.",
+        "input": {
+          "properties": {
+            "orderId": {
+              "type": "string"
+            }
+          },
+          "required": ["orderId"],
+          "type": "object"
+        },
+        "output": {
+          "properties": {
+            "email": {
+              "type": "string"
+            }
+          },
+          "required": ["email"],
+          "type": "object"
+        },
+        "required": true
+      },
+      "receiptNote": {
+        "description": "Returns the note printed on a receipt.",
+        "input": {
+          "properties": {
+            "orderId": {
+              "type": "string"
+            }
+          },
+          "required": ["orderId"],
+          "type": "object"
+        },
+        "output": {
+          "type": "string"
+        },
+        "required": false
+      }
+    },
+    "members": {
+      "cache": [
+        {
+          "name": "moyasar.rates"
+        }
+      ],
+      "function": [
+        {
+          "exposure": "public",
+          "name": "moyasar.createPayment"
+        },
+        {
+          "exposure": "public",
+          "name": "moyasar.refund"
+        }
+      ]
+    },
+    "messages": {
+      "cache": "moyasar needs a cache provider. Add one to relkit.config.ts."
+    },
+    "middleware": ["moyasar.track"],
+    "mounts": [
+      {
+        "kind": "middleware",
+        "path": "*",
+        "target": "moyasar.track"
+      },
+      {
+        "kind": "route",
+        "method": "POST",
+        "options": {},
+        "path": "/",
+        "target": "moyasar.createPayment"
+      }
+    ],
+    "package": {
+      "name": "@acme/moyasar",
+      "version": "1.2.0"
+    },
+    "props": {
+      "properties": {
+        "currency": {
+          "default": "SAR",
+          "type": "string"
+        },
+        "sandbox": {
+          "type": "boolean"
+        }
+      },
+      "required": ["sandbox"],
+      "type": "object"
+    },
+    "relkit": "RELKIT_VERSION",
+    "requirements": [
+      {
+        "kind": "cache",
+        "labels": ["default"]
+      }
+    ],
+    "service": "moyasar",
+    "siblings": []
+  }
+}

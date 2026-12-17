@@ -1,6 +1,6 @@
 /**
  * `RELKIT_HANDLE_UNDECLARED` (`check.handleOutsideStartup`, off by default; design D9): a `getRelkit()`
- * call in a middleware handler or a raw route handler, read from syntax. Those may declare
+ * call in a middleware handler, owned middleware's included, or a raw route handler, read from syntax. Those may declare
  * `dependencies` instead, which puts the calls in the graph. `server.onStart`, scripts and helpers
  * called from a handler are never read. Each finding is a warning here; the rule's level decides how
  * it is reported.
@@ -69,7 +69,9 @@ function outsideHandlers(
 ): readonly OutsideHandler[] {
   const factory = calledFactory(call.expression, authored, sources);
   if (factory === "defineMiddleware") {
-    const argument = call.arguments[1] && unwrap(call.arguments[1]);
+    // Owned middleware, `defineMiddleware({ handler })`, has no path: its options come first.
+    const written = call.arguments.length === 1 ? call.arguments[0] : call.arguments[1];
+    const argument = written && unwrap(written);
     if (argument === undefined) return [];
     if (ts.isArrowFunction(argument) || ts.isFunctionExpression(argument))
       return [{ handler: argument, what: "middleware" }];

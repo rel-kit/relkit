@@ -12,6 +12,7 @@ import type { BuildRecord, BuildRecordTarget } from "../cache/build-record.types
 import type { DeferredTypecheck } from "./check-deferred.types.js";
 import { defaultBuildRuntime } from "../runtime/index.js";
 import { errorMessage } from "./build-support.js";
+import { libraryBuildOf } from "../library/library-build-of.js";
 import type { BuildOptions, BuildResult } from "./build.types.js";
 export type { BuildOptions, BuildResult } from "./build.types.js";
 
@@ -48,6 +49,8 @@ export const buildProjectEffect = Effect.fn("Project.build")(
     const graphHash = checked.graphHash;
     if (!checked.ok || graphHash === undefined)
       return buildFailure(projectRoot, buildDirectory, checked.diagnostics);
+    const library = yield* libraryBuildOf({ projectRoot, checked, typecheck });
+    if (Option.isSome(library)) return library.value;
     const publication = {
       projectRoot,
       buildDirectory,

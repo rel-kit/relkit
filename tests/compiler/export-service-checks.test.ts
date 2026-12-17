@@ -45,10 +45,10 @@ function check(files: Readonly<Record<string, string | undefined>>) {
     packageScope({
       "src/lib/money.ts": "export const round = (n: number) => n;",
       "src/services/reports/service.ts": SERVICE.replace("moyasar", "reports"),
-      "src/services/subscriptions/service.ts": SERVICE.replace("moyasar", "subscriptions"),
-      "src/services/subscriptions/export.ts": `import { exportService } from "relkit/services";
-import { subscriptions } from "./service.js";
-export default exportService(subscriptions);`,
+      "src/services/invoices/service.ts": SERVICE.replace("moyasar", "invoices"),
+      "src/services/invoices/export.ts": `import { exportService } from "relkit/services";
+import { invoices } from "./service.js";
+export default exportService(invoices);`,
       ...Object.fromEntries(
         Object.entries(base)
           .filter((entry): entry is [string, string] => entry[1] !== undefined)
@@ -195,7 +195,7 @@ describe("what an exported service may reach", () => {
   test("a dependency on an exported sibling passes", () => {
     expect(
       codes({
-        "functions/charge.function.ts": CHARGE.replace('"moyasar.refund"', '"subscriptions.renew"'),
+        "functions/charge.function.ts": CHARGE.replace('"moyasar.refund"', '"invoices.renew"'),
       }),
     ).toEqual([]);
   });

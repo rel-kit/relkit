@@ -48,6 +48,8 @@ export interface ExportRequirements {
   /** The drivers every entity feature allows; all four when the service uses no database. */
   readonly drivers: readonly ExportDriver[];
   readonly features: readonly DriverFeature[];
+  /** The database service nodes the service uses. */
+  readonly services: readonly Readonly<Record<string, unknown>>[];
 }
 
 /** The requirement each descriptor kind brings. */
@@ -109,7 +111,7 @@ export function inferExportRequirements(
     const named = labels.get(kind);
     return named === undefined ? [] : [{ kind, labels: [...named].sort() }];
   });
-  return { requirements, drivers, features };
+  return { requirements, drivers, features, services };
 }
 
 /** The database service nodes the service is, or lists under `databases`. */
