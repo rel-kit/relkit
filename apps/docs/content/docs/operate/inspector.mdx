@@ -78,6 +78,24 @@ sessions with `--connection-file`.
 **Runtime > Emails** and **Runtime > PDFs** render each one from its examples.
 [Preview emails](/docs/build/emails/preview), [preview PDFs](/docs/build/pdfs/preview).
 
+### Imported services [#imported-services]
+
+Labs. **Domains** marks a service from [`importService`](/docs/build/services/import) with an
+`Imported` badge. Its page shows:
+
+| Field      | Shows                                                                                      |
+| ---------- | ------------------------------------------------------------------------------------------ |
+| Package    | Name and version: `@acme/moyasar@1.2.0`.                                                   |
+| Export     | The export it mounts: `moyasar`.                                                           |
+| Bound to   | The entry each requirement uses: `cache → requests`.                                       |
+| Variables  | Names only. Never values.                                                                  |
+| Hooks      | Each hook word with `app` (your code) or `default`.                                        |
+| Props      | Your props, with the export's defaults.                                                    |
+| Middleware | On every service: each middleware it owns, with the paths that mount it, or `not mounted`. |
+
+**Database** marks each imported entity `Read-only · from payments (@acme/moyasar)`. In a trace, a
+hook call is a child span named for the hook, such as `payments.getCustomer`.
+
 ### Inspect jobs [#inspect-jobs]
 
 | View        | Shows                                                                       |

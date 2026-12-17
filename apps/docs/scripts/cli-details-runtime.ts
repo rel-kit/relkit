@@ -138,6 +138,25 @@ export const cliDetailsRuntime: Readonly<Record<string, CliDetails>> = {
       "RELKIT_DOCKER_FILE_CONFLICT",
     ],
   },
+  // cli/src/commands/service.ts, imports/contract-diff.ts, imports/registry-client.ts.
+  service: {
+    exits: [
+      ["0", "`diff` exits 0 whatever it finds."],
+      [
+        "1",
+        "The registry could not be reached, has no such package or version, or the version has no contract; or the name is not found.",
+      ],
+      ["2", "`RELKIT_SERVICE_USAGE`: a missing name, package or `--to`."],
+    ],
+    json: `\`\`\`ts\n// service diff\n{\n  ok: true;\n  service: string;\n  package: string;\n  from: string;\n  to: string;\n  actOn: { kind: string; name: string; note?: string; usedBy?: string[] }[];\n  removed: { kind: string; name: string; note?: string }[];\n  added: { kind: string; name: string; note?: string }[];\n}\n\n// service info\n{\n  ok: true;\n  package: string;\n  version: string;\n  source: "installed" | "registry";\n  contracts: Record<string, ExportContract>;\n  import?: string;\n  bindings?: { kind: string; label: string; entry: string }[];\n}\n\`\`\``,
+    errors: [
+      "RELKIT_SERVICE_USAGE",
+      "RELKIT_SERVICE_UNKNOWN",
+      "RELKIT_SERVICE_REGISTRY_UNREACHABLE",
+      "RELKIT_SERVICE_REGISTRY_NOT_FOUND",
+      "RELKIT_SERVICE_REGISTRY_CONTRACT",
+    ],
+  },
   // cli/src/commands/client.ts, client.types.ts, client-check.ts.
   client: {
     exits: [["2", "`RELKIT_CLIENT_USAGE`: a missing subcommand, base URL or `--out`."]],

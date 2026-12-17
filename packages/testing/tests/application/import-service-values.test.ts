@@ -83,21 +83,25 @@ test("the import's props and hook implementation apply when the test gives nothi
 
 test("props replace the import's props with invokeFunction", async () => {
   expect(
+    // #region props
     await invokeFunction(
       paymentsCharge,
       { orderId: "o1" },
       { props: { payments: { sandbox: false, currency: "USD" } } },
     ),
+    // #endregion props
   ).toBe("USD:app:o1");
 });
 
 test("clients.hooks replaces the import's hook with invokeFunction", async () => {
   expect(
+    // #region hooks
     await invokeFunction(
       paymentsCharge,
       { orderId: "o1" },
       { clients: { hooks: { payments: { getCustomer: fromTest } } } },
     ),
+    // #endregion hooks
   ).toBe("SAR:test:o1");
 });
 
@@ -113,8 +117,10 @@ test("an invalid prop fails with its coded error", async () => {
 
 test("createTestApplication takes props and hooks by the import's service name", async () => {
   application = await testApplication({
+    // #region application
     props: { payments: { sandbox: true, currency: "EUR" } },
     hooks: { payments: { getCustomer: fromTest } },
+    // #endregion application
   });
   expect(await application.runtime.invoke(paymentsCharge, { orderId: "o1" })).toBe("EUR:test:o1");
 });

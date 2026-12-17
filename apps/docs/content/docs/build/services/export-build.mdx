@@ -66,7 +66,8 @@ A project with `src/services/<name>/export.ts` builds a library. In order:
 
 1. The check, then the type-check.
 2. `src` compiled to `dist/` with declarations, by the project's own TypeScript.
-3. The contract, in each built `export.js` and in `.relkit/generated/contract.json`.
+3. The contract, in each built `export.js`, in `dist/contract.json` and in
+   `.relkit/generated/contract.json`.
 4. The summary.
 
 ```txt title="Terminal"
@@ -233,8 +234,8 @@ Publish these as a new major version:
 
 Safe in a minor version: add a function, a prop with a default, a hook with a default, a driver.
 
-RelKit does not check this for you yet. Compare `.relkit/generated/contract.json` between
-releases.
+RelKit does not flag these yet. `relkit service diff` lists each change against a published
+version: [Compare with a published version](/docs/build/services/export#diff).
 
 ## Good to know
 

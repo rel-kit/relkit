@@ -200,6 +200,8 @@ export const moyasar = defineService({
 
 It runs only where a middleware file mounts it. Left unmounted, it never runs and `relkit check`
 says nothing. Importers mount it by name: [Mount its middleware](/docs/build/services/import#middleware).
+In the package's own project, `relkit add middleware moyasar.verifySignature --path "*"` writes the
+mount file.
 A mount in your package's own `src/routes/middleware/` is a
 [suggested mount](/docs/build/services/export-build#mounts).
 
@@ -272,6 +274,23 @@ sibling, by the package's own names:
 `relkit build` records it in the contract: `siblings: ["moyasar"]` for `plans`.
 
 The importing app must import the sibling too: [Imports that call each other](/docs/build/services/import#siblings).
+
+## Compare with a published version [#diff]
+
+Before you publish, see what the next version changes for importers:
+
+```sh title="Terminal — relkit-moyasar"
+bun run relkit build
+bun run relkit service diff moyasar --to 1.2.0
+```
+
+Compares the last `relkit build` of `moyasar` with version `1.2.0` from the registry. Same groups
+as for an importer: [Upgrade the package](/docs/build/services/import#update). It flags nothing as
+breaking: check `Act on` and `Removed` against
+[Changes that break importers](/docs/build/services/export-build#breaking).
+
+No build yet: [`RELKIT_SERVICE_UNKNOWN`](/docs/errors/relkit-service-unknown). Print a published
+contract: `relkit service info @acme/moyasar@1.2.0`.
 
 ## Good to know
 

@@ -24,7 +24,7 @@ export function ImportedSection({ imported }: { readonly imported: ImportedServi
         items={[
           { label: "Package", value: imported.source, mono: true, copy: imported.source },
           { label: "Export", value: imported.export, mono: true },
-          { label: "Bindings", value: lines(imported.bindings, none), mono: true },
+          { label: "Bound to", value: lines(imported.bindings, none), mono: true },
           { label: "Variables", value: lines(imported.variables, none), mono: true },
           {
             label: "Hooks",
