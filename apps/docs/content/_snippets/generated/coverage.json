@@ -487,6 +487,11 @@
       ]
     },
     {
+      "path": "docs/build/services/export-build",
+      "api": ["services"],
+      "examples": ["tests/compiler/library-build.test.ts"]
+    },
+    {
       "path": "docs/build/services/naming-and-discovery",
       "api": ["services"],
       "examples": ["apps/docs/examples/events/order-confirmation.service.ts"]

@@ -13,6 +13,7 @@ export const serviceGuideGroup = {
     "effect",
     "naming-and-discovery",
     "export",
+    "export-build",
   ],
 } as const;
 
@@ -55,6 +56,11 @@ export const serviceGuideRelations = [
       "apps/docs/examples/moyasar/src/services/moyasar/export.ts",
       "apps/docs/examples/moyasar/src/services/moyasar/functions/create-payment.function.ts",
     ],
+  },
+  {
+    path: "docs/build/services/export-build",
+    api: ["services"],
+    examples: ["tests/compiler/library-build.test.ts"],
   },
   {
     path: "docs/build/services/naming-and-discovery",

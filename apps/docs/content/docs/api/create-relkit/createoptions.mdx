@@ -17,7 +17,8 @@ Import from `@relkit/cli/scaffolding`, `create-relkit`. The [subpath index](/doc
 ```ts
 export interface CreateOptions {
   readonly name: string;
-  readonly template: CreateTemplate;
+  /** `--template`, or `package` with `--export`. */
+  readonly template: CreateProjectTemplate;
   readonly install: boolean;
   readonly git: boolean;
   readonly examples: boolean;
@@ -36,7 +37,7 @@ export interface CreateOptions {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/options.ts#L21)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/options.ts#L25)
 
 ## Example
 

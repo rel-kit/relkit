@@ -16,7 +16,7 @@ Import from `@relkit/cli/scaffolding`, `create-relkit`. The [subpath index](/doc
 
 ```ts
 type AddRequest =
-  | NamedRequest<"service", { full: boolean; include: readonly ServiceInclude[] }>
+  | NamedRequest<"service", { full: boolean; include: readonly ServiceInclude[]; export?: true }>
   | NamedRequest<"function", { internal: boolean }>
   | NamedRequest<"error">
   | NamedRequest<"event", { internal: boolean; profile?: string }>

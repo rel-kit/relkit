@@ -22,6 +22,7 @@
   "/docs/build/pdfs/fonts-and-images",
   "/docs/build/pdfs/preview",
   "/docs/build/services/export",
+  "/docs/build/services/export-build",
   "/docs/integrations/author-an-email-adapter",
   "/docs/integrations/inngest",
   "/docs/integrations/otlp",
