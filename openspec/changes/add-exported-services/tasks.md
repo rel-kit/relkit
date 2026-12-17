@@ -46,13 +46,13 @@
 
 - [x] 1.1 Add `exportService` and `exportService.hook` to `packages/relkit/src/services` with their types (`props`, `hooks`, `dev`, `database.drivers`, metadata), exported from `relkit/services` with `@experimental`. Verify with unit tests in `packages/relkit/tests` (frozen result, invalid options rejected) and type tests in `tests/types` for the `props` and hook types.
 - [x] 1.2 Add the dependency kind `hooks` to the dependency maps and name lists (`functions/function-context.types.ts`, `functions/dependency-names.types.ts`) and to routes' declared clients, and `context.hooks.<service>.<name>` to the handler context. Verify with type tests: a listed hook is typed from its schemas, an unlisted one is not on the context.
-- [ ] 1.3 Add `context.props` for functions, tasks, jobs, event functions and middleware of a service that has an `export.ts`, typed from the schema with defaults applied; no `props` elsewhere. Verify with type tests and a runtime test that defaults are applied. _Left: `context.props` is typed (functions, tasks, jobs, event functions, middleware) and `resolveExportPropsEffect` validates with defaults, but no rule reports a `props` read outside an exported service, so every handler of a project with an `export.ts` sees the field; the engine passes no value yet (1.4)._
-- [ ] 1.4 Let the engine run a service in its own project with the `dev` props and hook implementations of design D6, and report `RELKIT_SERVICE_EXPORT_DEV_VALUE` when a missing one is used. Verify with an integration test of a package fixture under `relkit dev --prepare` and one invocation. _Left: the engine does not yet read `export.ts`, so `context.hooks` and `context.props` have no runtime values and `RELKIT_SERVICE_EXPORT_DEV_VALUE` is reported only by the check; `resolveExportPropsEffect` (validated props with defaults) is ready for it. Needs the manifest to carry the export (phase 2/3 territory); not done in the phase 1 timebox._
+- [x] 1.3 Add `context.props` for functions, tasks, jobs, event functions and middleware of a service that has an `export.ts`, typed from the schema with defaults applied; no `props` elsewhere. Verify with type tests and a runtime test that defaults are applied.
+- [x] 1.4 Let the engine run a service in its own project with the `dev` props and hook implementations of design D6, and report `RELKIT_SERVICE_EXPORT_DEV_VALUE` when a missing one is used. Verify with an integration test of a package fixture under `relkit dev --prepare` and one invocation.
 - [x] 1.5 Teach discovery about the new factories (`compiler/discovery/ast-prefilter-scan.ts`, `source-facts-factory.ts`) and validate `export.ts`: one per service, a default export and no other (`RELKIT_EXPORT_DEFAULT` does not apply to it; anything else is `RELKIT_SERVICE_EXPORT_FILE`), the service it wraps is the folder's own. Verify with compiler fixtures in `tests/compiler` for each failure and the passing case.
-- [ ] 1.6 Infer the requirements of design D4 from the exported service's graph (caches, buckets, entities and `databases`, channels, jobs and tasks, durable event functions, emails, agents), the logical labels their `connection` fields use (design D11), and the supported drivers from entity features; report `RELKIT_SERVICE_EXPORT_DRIVER_WIDENED`. Verify with a fixture per kind whose expected requirement list is compared exactly, and one with two labelled caches. _Left: requirement inference from the graph was not started in the phase 1 timebox; phase 2's contract needs it first._
+- [x] 1.6 Infer the requirements of design D4 from the exported service's graph (caches, buckets, entities and `databases`, channels, jobs and tasks, durable event functions, emails, agents), the logical labels their `connection` fields use (design D11), and the supported drivers from entity features; report `RELKIT_SERVICE_EXPORT_DRIVER_WIDENED`. Verify with a fixture per kind whose expected requirement list is compared exactly, and one with two labelled caches.
 - [x] 1.7 Add the environment pass of design D5 with `RELKIT_SERVICE_EXPORT_ENV_DYNAMIC`, `RELKIT_SERVICE_EXPORT_PROCESS_ENV` and `RELKIT_SERVICE_EXPORT_ENV_UNDEFINED`, taking each variable's kind from the package's `defineEnv`. Verify with fixtures for a named read, a destructured read, a computed read, `env` passed whole, `process.env` and an undeclared variable.
-- [ ] 1.8 Add middleware a service owns (design D16) in `packages/relkit/src/routes/define-middleware.ts` and discovery (`compiler/discovery/source-id-helpers.ts`): the form without a path in `src/services/<name>/middleware/`, named `<service>.<word>`; the `middleware` list of `defineService`; and the by-name form `defineMiddleware(path, name)`, typed from the registry, with `http.from` reading the named middleware's data. Route files stay out of every service. Verify with type tests, compiler fixtures for the scenarios of both new `public-authoring` requirements, and an HTTP test of a mounted and an unmounted middleware. _Left: service-owned middleware and mounting by name were not started in the phase 1 timebox; `relkit.props` is typed on middleware already._
-- [ ] 1.9 Add the check rules of the `exported-services` spec as modules under `compiler/check-probes`, listed in `probe-plan.ts`: `…_HOOK_UNDECLARED`, `…_HOOK_UNUSED` (warning), `…_CROSS_SERVICE`, `…_OUTSIDE_IMPORT`, `…_RAW_SQL`, `…_DEV_VALUE` (warning). Verify with one failing and one passing fixture per rule. _Left: five of six rules done (`HOOK_UNDECLARED`, `HOOK_UNUSED`, `CROSS_SERVICE`, `OUTSIDE_IMPORT`, `RAW_SQL`); `DEV_VALUE` covers hooks only, because a required prop needs the evaluated schema. `RELKIT_DEPENDENCY_PRIVATE` for a hook of another service is not reported yet._
+- [x] 1.8 Add middleware a service owns (design D16) in `packages/relkit/src/routes/define-middleware.ts` and discovery (`compiler/discovery/source-id-helpers.ts`): the form without a path in `src/services/<name>/middleware/`, named `<service>.<word>`; the `middleware` list of `defineService`; and the by-name form `defineMiddleware(path, name)`, typed from the registry, with `http.from` reading the named middleware's data. Route files stay out of every service. Verify with type tests, compiler fixtures for the scenarios of both new `public-authoring` requirements, and an HTTP test of a mounted and an unmounted middleware.
+- [x] 1.9 Add the check rules of the `exported-services` spec as modules under `compiler/check-probes`, listed in `probe-plan.ts`: `…_HOOK_UNDECLARED`, `…_HOOK_UNUSED` (warning), `…_CROSS_SERVICE`, `…_OUTSIDE_IMPORT`, `…_RAW_SQL`, `…_DEV_VALUE` (warning). Verify with one failing and one passing fixture per rule.
 - [x] 1.10 Add every code of this phase to `packages/relkit/src/diagnostics/codes` with title, what happened and fix, written with the `docs-writer` agent. Verify the diagnostics catalog test and `bun run test:docs`.
 - [x] 1.11 Write the first half of the guide "Export a service" in `apps/docs` (layout, `exportService`, props, hooks, development values, the rules) with the `docs-writer` agent, and add the Labs row to `scripts/maturity-features.ts`. Verify `bun run test:docs` and `bun scripts/maturity.ts`.
 - [x] 1.12 Add changesets for `relkit` and `@relkit/cli`. Verify the changelog check of `bun run check`.
@@ -189,7 +189,7 @@
     `document-databases` delta says so.
 - **Phase 1 (2026-12-17).** Differences from the design, decided by the phase session:
   - `props` and each hook live in modules of their own: `src/services/<name>/props.ts` (`export const
-    props`) and `src/services/<name>/hooks/<word>.hook.ts` (`export const <word>`), which do not import
+props`) and `src/services/<name>/hooks/<word>.hook.ts` (`export const <word>`), which do not import
     the service; `export.ts` imports them. The registry types `context.props` and `Relkit.Names.Hooks`
     from those modules, because a type read through `export.ts` reads the service, whose handlers read
     that context: a cycle TypeScript reports as an implicit `any`. Writing either inline in `export.ts`
@@ -220,10 +220,56 @@
     imports; the compiler rules keep the loops and `.length` tests of the code around them; the
     `exportService` example in TSDoc writes props and a hook inline, since docgen type-checks it as
     one file (an `export.ts` imports them, as `RELKIT_SERVICE_EXPORT_FILE` requires).
-  - Left from the review for phase 2: `helper(context)` (the context passed whole) is not reported as
-    a dynamic env read; `callFindings` and `hookFindings` are over 50 lines; the list-only kinds, the
-    driver and option lists and `EXPORT_CODES` each restate another list; the registry fixture is
-    hand-written, so the generated `A & B` props of several exports is not type-checked; hook lists
-    bind to nothing at run time (`engine/list-dependencies.ts` skips `hooks`, see 1.4).
-  - The AGENTS.md rule for the fast-start cache was written but not applied: the phase session's edit
-    of `AGENTS.md` was blocked by the permission classifier; the text is in the phase report.
+  - The review's leftovers were closed in the second pass: `helper(context)` is a dynamic read;
+    `callFindings` and `hookFindings` are split; a test checks every code of `EXPORT_CODES` against the
+    catalog; hooks bind at run time (1.4). Two restatements stay: the driver list (`relkit` validation,
+    the CLI's syntax rule and requirement inference each name the four drivers) and the hand-written
+    registry fixture, because the CLI reads no internal list of `relkit` and the generated registry text
+    is covered by the context-registry tests; phase 2's contract may share one list.
+  - The lead committed the `AGENTS.md` fast-start rule as `9ff96ccf0`.
+- **Phase 1, second pass (2026-12-17).** 1.3, 1.4, 1.6, 1.8 and 1.9, decided by the phase session:
+  - Run time: `exportService` records each export, shared across package copies, and the manifest
+    imports every `export.ts` (found beside the service's `service.ts`, in either layout) with a bare
+    `import "…"`, because a TypeScript transpiler drops a namespace import nothing reads. The name is
+    bound after `export.ts` evaluates, so an export waits until a lookup finds its service bound, and
+    is then kept by the service's name (camelCase, as hooks and handlers name it), replacing an
+    earlier export of that name. An export whose `export.ts` was deleted stays until the process
+    restarts. Tasks read props through their list owner, not their `task.` graph ID. Owned middleware
+    gets `props`; middleware and raw routes that list hooks get `hooks`; hook values are validated
+    through the injectable `SchemaValidator`. `context.props` is a
+    getter, so a bad `dev.props` fails only a handler that reads it; the validated props are kept per
+    export. A hook call takes, in order, a test's `clients.hooks` replacement, `dev.hooks`, then the
+    hook's `default`, and validates its input and output. A missing value is a defect that keeps the
+    code `RELKIT_SERVICE_EXPORT_DEV_VALUE`, because a handler cannot declare it. The test harness's
+    generated-module loader now rewrites bare imports too. `relkit build` of a package is phase 2's.
+  - `props` elsewhere: a handler's type cannot know its service (see phase 1), so the rule is the
+    syntax rule `RELKIT_SERVICE_EXPORT_PROPS_OUTSIDE` (a new code) over every authored file under
+    `src/` outside an exported service, reading `context.props`, `context["props"]` and a destructured
+    `{ props }`. `DEV_VALUE` for props reads `props.ts` syntactically: a key of `s.object({ … })` without
+    `.default(…)` or `.optional()` is required; a `dev.props` that is not a literal is not checked.
+  - A hook of another exported service listed in `dependencies.hooks` is `RELKIT_DEPENDENCY_PRIVATE`,
+    the existing code for a private member.
+  - Requirements are inferred in `packages/cli/src/compiler/export-requirements.ts`
+    (`inferExportRequirements`) from graph nodes and descriptors whose stored ID starts with the
+    service: cache, bucket (storage), channel (realtime), job and task (jobs), a durable event
+    function (events), email, agent (model), and each database service the service is or lists
+    (`database` is the default one). Labels come from `connection`, else `default`. Drivers follow the
+    runtime refusals: a vector field needs Postgres or MongoDB, a view excludes MongoDB, a materialized
+    view needs Postgres. `RELKIT_SERVICE_EXPORT_DRIVER_WIDENED` reads a literal `database.drivers` in
+    normalization after the graph pass, so a check cache hit skips it.
+  - Owned middleware (1.8): `middleware` is a list-only key of `defineService` (a map is rejected with
+    its own message), so a service that maps its members cannot own middleware; `middleware` is not a
+    reserved member name, so a 1.0 member keeps the name and nothing breaks in Core. An owned
+    middleware has no path in the graph and runs only where a mount names it. Its codes,
+    `RELKIT_MIDDLEWARE_PATH_REQUIRED` and `RELKIT_MIDDLEWARE_NOT_LISTED`, live in
+    `diagnostics/codes/middleware.ts`, because `compiler.ts` may only shrink. `handle-outside-checks.ts`
+    reads only the second argument of `defineMiddleware`, so an owned middleware's handler is not yet
+    checked for `getRelkit()` calls; left for phase 4's guides pass.
+  - The second-pass review (effect-reviewer) found the task owner ID, two-word service names, middleware
+    hooks and props, the growing export set, the props error's lost cause, an unchecked non-literal
+    `exportService` options and a file over 250 lines; all are fixed, with `export-runtime.test.ts`
+    and the owned-middleware HTTP test covering them. The middleware hook path is covered by the shared
+    `nestHooks`, not by its own HTTP test.
+  - New tests that cannot run without their new modules (`export-requirements`, `export-project-checks`,
+    `exported-service-dev`, `export-runtime`) fail at import without the change; the `export-env` change was shown failing
+    with the committed rule.
