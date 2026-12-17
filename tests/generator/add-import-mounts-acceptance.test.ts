@@ -41,10 +41,10 @@ test("a suggested middleware accepted at its default path is mounted by name", a
 
 test("suggested routes under another prefix name the import's function", async () => {
   const root = await importApp({ moyasar: contract() }, ENTRIES);
-  // middleware: no; routes: yes, under /pay
-  const result = await run(root, FROM, [false, true, "/pay"]);
+  // routes: yes, under /pay; middleware: no
+  const result = await run(root, FROM, [true, "/pay", false]);
   expect(result.code, result.output).toBe(0);
-  expect(result.asked.at(-1)).toEqual({ kind: "text", message: "Prefix of the routes" });
+  expect(result.asked[1]).toEqual({ kind: "text", message: "Prefix of the routes" });
   expect(await readFile(join(root, "src/routes/pay/webhook/route.ts"), "utf8")).toContain(
     'POST: "payments.handleWebhook",',
   );
@@ -152,5 +152,49 @@ test("a mount that would overwrite asks for another prefix at a terminal", async
   expect(await readdir(join(root, "src/routes/billing/webhook"))).toEqual(["route.ts"]);
   expect(await readFile(join(root, "src/routes/payments/webhook/route.ts"), "utf8")).toBe(
     'export const routes = "mine";\n',
+  );
+});
+
+test("a suggested middleware under the package's own route path moves with the route prefix", async () => {
+  const mounts = [
+    { kind: "middleware" as const, target: "moyasar.verifySignature", path: "/moyasar/webhook" },
+    {
+      kind: "route" as const,
+      target: "moyasar.handleWebhook",
+      method: "POST",
+      path: "/webhook",
+      options: {},
+    },
+  ];
+  const yes = await importApp({ moyasar: contract("moyasar", { mounts }) }, ENTRIES);
+  expect((await run(yes, [...FROM, "--yes"])).code).toBe(0);
+  expect(await readFile(join(yes, MIDDLEWARE), "utf8")).toContain(
+    'defineMiddleware("/payments/webhook", "payments.verifySignature")',
+  );
+  const prefixed = await importApp({ moyasar: contract("moyasar", { mounts }) }, ENTRIES);
+  expect((await run(prefixed, [...FROM, "--yes", "--routes", "/pay"])).code).toBe(0);
+  expect(await readFile(join(prefixed, MIDDLEWARE), "utf8")).toContain(
+    'defineMiddleware("/pay/webhook", "payments.verifySignature")',
+  );
+  expect(existsSync(join(prefixed, "src/routes/pay/webhook/route.ts"))).toBe(true);
+});
+
+test("at a terminal, a suggested middleware follows the prefix the routes were given", async () => {
+  const mounts = [
+    { kind: "middleware" as const, target: "moyasar.verifySignature", path: "/moyasar/webhook" },
+    {
+      kind: "route" as const,
+      target: "moyasar.handleWebhook",
+      method: "POST",
+      path: "/webhook",
+      options: {},
+    },
+  ];
+  const root = await importApp({ moyasar: contract("moyasar", { mounts }) }, ENTRIES);
+  // routes: yes, under /pay; middleware: yes, at the path offered
+  const result = await run(root, FROM, [true, "/pay", true, ""]);
+  expect(result.code, result.output).toBe(0);
+  expect(await readFile(join(root, MIDDLEWARE), "utf8")).toContain(
+    'defineMiddleware("/pay/webhook", "payments.verifySignature")',
   );
 });

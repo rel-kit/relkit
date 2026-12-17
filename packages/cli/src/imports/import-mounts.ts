@@ -6,21 +6,18 @@
  * for another prefix, or fails headless with `RELKIT_SERVICE_IMPORT_MOUNT_CONFLICT` before anything
  * is written. A route whose method and path a file under `src/routes` already serves, under any
  * parameter name, counts as a file that exists. `--update` passes the targets application files already name, so only new
- * suggestions are offered.
+ * suggestions are offered. The routes are decided first, and a suggested middleware path under the
+ * package's own `/<service>` moves to the prefix they are written under (`--routes`, the answer at
+ * the terminal, or `/<folder>`), so a middleware stays with the routes it guards.
  */
 import { Effect } from "effect";
 import { camelCaseSegment } from "relkit/contracts";
 import type { ExportContract } from "relkit/services";
 import { IMPORT_COMMAND_CODES, importFailure } from "./import-codes.js";
-import {
-  isMiddlewarePath,
-  middlewareMountFile,
-  routeMountFilesEffect,
-  type MountFile,
-  type RouteMount,
-} from "./import-mount-files.js";
+import { isMiddlewarePath, middlewareMountFile, type MountFile } from "./import-mount-files.js";
 import type { ImportAsker } from "./import-prompts.js";
 import type { ImportRequest } from "./import-request.js";
+import { chooseRoutesEffect, type MountScope } from "./import-route-choice.js";
 
 /**
  * What the mount step decided.
@@ -56,10 +53,7 @@ export const chooseMountsEffect = Effect.fn("Imports.chooseMounts")(function* (
   exists: (path: string) => Effect.Effect<boolean>,
   asker: ImportAsker | undefined,
 ) {
-  const service = camelCaseSegment(folder);
-  const owned = contract.middleware.map((name) => name.slice(name.indexOf(".") + 1));
-  const files: MountFile[] = [];
-  const skipped: string[] = [];
+  const owned = contract.middleware.map(wordOf);
   for (const choice of request.middleware)
     if (!owned.includes(choice.word))
       return yield* Effect.fail(
@@ -68,9 +62,35 @@ export const chooseMountsEffect = Effect.fn("Imports.chooseMounts")(function* (
           `--middleware ${choice.word}: ${contract.service} owns no such middleware. It owns: ${owned.join(", ") || "none"}.`,
         ),
       );
-  const suggested = contract.mounts.flatMap((mount) =>
-    mount.kind === "middleware" ? [{ word: wordOf(mount.target), path: mount.path }] : [],
-  );
+  const scope = { folder, contract, request, mounted, exists, asker };
+  // The routes come first, so a middleware that guards them follows the prefix they end up under.
+  const routes = yield* chooseRoutesEffect(scope, served);
+  const middleware = yield* chooseMiddlewareEffect(scope, routes.prefix);
+  return {
+    files: [...middleware.files, ...routes.files],
+    skipped: [...middleware.skipped, ...routes.skipped],
+  } satisfies MountPlan;
+});
+
+/**
+ * Decides the suggested middleware and any `--middleware` choice.
+ * @param scope - The import, its flags and the project.
+ * @param prefixOfRoutes - The routes' prefix, which a path under the package's own `/<service>` moves to.
+ * @returns The middleware files and the skipped lines.
+ */
+const chooseMiddlewareEffect = Effect.fn("Imports.chooseMiddleware")(function* (
+  { folder, contract, request, mounted, exists, asker }: MountScope,
+  prefixOfRoutes: string,
+) {
+  const service = camelCaseSegment(folder);
+  const files: MountFile[] = [];
+  const skipped: string[] = [];
+  const suggested = contract.mounts
+    .filter((mount) => mount.kind === "middleware")
+    .map((mount) => ({
+      word: wordOf(mount.target),
+      path: rebased(mount.path, `/${contract.service}`, prefixOfRoutes),
+    }));
   const words = [
     ...new Set([
       ...suggested.map((item) => item.word),
@@ -116,98 +136,19 @@ export const chooseMountsEffect = Effect.fn("Imports.chooseMounts")(function* (
     }
     files.push(file);
   }
-  const routes = routesOf(contract, service).filter((route) => !mounted.has(route.target));
-  if (routes.length > 0) {
-    const listed = routes
-      .map((route) => `${route.method} ${route.path} -> ${route.target}`)
-      .join(", ");
-    let prefix =
-      request.routes === "" || (request.routes === undefined && request.yes)
-        ? `/${folder}`
-        : request.routes;
-    if (request.routes === undefined && !request.yes && !request.noRoutes && asker !== undefined)
-      prefix = (yield* asker.confirm(`Write the suggested routes (${listed})?`, true))
-        ? yield* asker.text("Prefix of the routes", `/${folder}`)
-        : undefined;
-    if (prefix === undefined)
-      skipped.push(`Not served: ${listed}. Write them with --routes [/<prefix>].`);
-    else files.push(...(yield* freeRouteFiles(prefix, routes, served, exists, asker)));
-  }
-
-  return { files, skipped } satisfies MountPlan;
+  return { files, skipped };
 });
 
 /**
- * The route files under a prefix, asking for another prefix while one of them exists or serves
- * a method and path that is already served.
- * @param start - The first prefix.
- * @param routes - The routes.
- * @param served - The keys of the methods and paths already served.
- * @param exists - Whether a file exists.
- * @param asker - The terminal's questions; undefined headless.
- * @returns Files that do not exist. Fails headless with `RELKIT_SERVICE_IMPORT_MOUNT_CONFLICT`.
+ * A path under `from` moved under `to`; any other path unchanged.
+ * @param path - The suggested path, such as `/moyasar/webhook`.
+ * @param from - The package's own prefix, such as `/moyasar`.
+ * @param to - The import's prefix, such as `/payments`.
+ * @returns The path under `to`, such as `/payments/webhook`.
  */
-const freeRouteFiles = Effect.fn("Imports.freeRouteFiles")(function* (
-  start: string,
-  routes: readonly RouteMount[],
-  served: ReadonlySet<string>,
-  exists: (path: string) => Effect.Effect<boolean>,
-  asker: ImportAsker | undefined,
-) {
-  for (let prefix = start; ;) {
-    if (!prefix.startsWith("/"))
-      return yield* Effect.fail(
-        importFailure(IMPORT_COMMAND_CODES.usage, `A route prefix starts with /; got ${prefix}.`),
-      );
-    const files = yield* routeMountFilesEffect(prefix, routes);
-    const taken = yield* Effect.filter(files, (file) => exists(file.path));
-    const clashes = files.flatMap((file) =>
-      file.serves.filter((route) => served.has(route.key)).map((route) => route.label),
-    );
-    if (taken.length === 0 && clashes.length === 0) return files;
-    if (taken.length === 0) {
-      const routesTaken = clashes.join(", ");
-      if (asker === undefined)
-        return yield* Effect.fail(
-          importFailure(
-            IMPORT_COMMAND_CODES.mountConflict,
-            `${routesTaken} is already served, so the routes under ${prefix} would collide with it. Pass --routes /<prefix> with another prefix, or --no-routes.`,
-          ),
-        );
-      prefix = yield* asker.text(
-        `${routesTaken} is already served. Another prefix for the routes`,
-        `${prefix}-2`,
-      );
-      continue;
-    }
-    const paths = taken.map((file) => file.path).join(", ");
-    if (asker === undefined)
-      return yield* Effect.fail(
-        importFailure(
-          IMPORT_COMMAND_CODES.mountConflict,
-          `${paths} already exists, so the routes under ${prefix} would replace what it serves. Pass --routes /<prefix> with another prefix, or --no-routes.`,
-        ),
-      );
-    prefix = yield* asker.text(`${paths} exists. Another prefix for the routes`, `${prefix}-2`);
-  }
-});
-
-/** The suggested routes with their targets renamed to the import's service name. */
-function routesOf(contract: ExportContract, service: string): readonly RouteMount[] {
-  return contract.mounts.flatMap((mount) =>
-    mount.kind === "route"
-      ? [
-          {
-            method: mount.method,
-            path: mount.path,
-            target: mount.target.startsWith(`${contract.service}.`)
-              ? `${service}.${wordOf(mount.target)}`
-              : mount.target,
-            options: mount.options,
-          },
-        ]
-      : [],
-  );
+function rebased(path: string, from: string, to: string): string {
+  if (path === from) return to;
+  return path.startsWith(`${from}/`) ? `${to.replace(/\/$/, "")}${path.slice(from.length)}` : path;
 }
 
 /** The word of a `<service>.<word>` name. */

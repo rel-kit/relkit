@@ -68,6 +68,7 @@ function artifactFor(context: FactoryContext): DiscoveredArtifact {
           factory.factory,
           "id",
           factory.factory === "definePrompt" || factory.factory === "defineConstants" ? 1 : 0,
+          factory.binding,
         )
       : undefined;
   return {

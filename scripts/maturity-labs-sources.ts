@@ -27,6 +27,7 @@ export const LABS_SOURCES_BY_FEATURE: Readonly<Record<string, readonly string[]>
     "packages/cli/src/imports/import-source-edit.ts",
     "packages/cli/src/imports/import-mount-files.ts",
     "packages/cli/src/imports/import-mounts.ts",
+    "packages/cli/src/imports/import-route-choice.ts",
     "packages/cli/src/imports/import-project.ts",
     "packages/cli/src/imports/import-apply.ts",
     "packages/cli/src/imports/import-targets.ts",

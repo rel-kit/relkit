@@ -131,3 +131,29 @@ it.effect("keeps unexpected source-transform exceptions as defects", () =>
       ).toBe(true);
   }),
 );
+
+it.effect("reads each agent's id when one file declares two agents", () =>
+  Effect.gen(function* () {
+    const agents = root + "/src/orders/agents/order-deep.agent.ts";
+    const fixture = yield* memoryFileSystem({
+      ...files,
+      [root + "/src/orders/service.ts"]:
+        'import { defineService } from "relkit/services"; export const orders = defineService({});',
+      [agents]: [
+        'import { defineAgent } from "relkit/agents";',
+        'const specialist = defineAgent({ id: "inventory-specialist", tools: [] });',
+        'export const orderDeep = defineAgent({ id: "orders.order-deep", tools: [] });',
+      ].join("\n"),
+    });
+    const discovery = yield* discoverProjectEffect(root).pipe(
+      Effect.provide(projectDiscoveryLive),
+      Effect.provide(fixture.layer),
+      Effect.provide(Logger.layer([])),
+    );
+    const ids = discovery.artifacts.filter((artifact) => agents.endsWith(artifact.path));
+    expect(ids.map((artifact) => artifact.id).sort()).toEqual([
+      "inventory-specialist",
+      "orders.order-deep",
+    ]);
+  }),
+);
