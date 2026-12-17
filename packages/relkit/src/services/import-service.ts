@@ -58,9 +58,14 @@ const states = sharedAcrossCopies(
  *   options do not match the export.
  * @example
  * ```ts
- * import moyasar from "@acme/moyasar";
- * import { importService } from "relkit/services";
- * export const payments = importService(moyasar, { props: { callbackUrl: "https://shop.example.com/paid" } });
+ * import { importService, type ExportedServiceAny } from "relkit/services";
+ * // In service.ts: export const payments = importService(moyasar, { ... }),
+ * // with moyasar from the package: import { moyasar } from "@acme/moyasar";
+ * export const mountPayments = (moyasar: ExportedServiceAny) =>
+ *   importService(moyasar, {
+ *     props: { callbackUrl: "https://shop.example.com/paid" },
+ *     hooks: {},
+ *   });
  * ```
  * @experimental
  */

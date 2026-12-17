@@ -492,6 +492,14 @@
       "examples": ["tests/compiler/library-build.test.ts"]
     },
     {
+      "path": "docs/build/services/import",
+      "api": ["services"],
+      "examples": [
+        "tests/compiler/fixtures/import-app/src/services/payments/service.ts",
+        "tests/compiler/fixtures/import-app/src/services/shop/functions/checkout.function.ts"
+      ]
+    },
+    {
       "path": "docs/build/services/naming-and-discovery",
       "api": ["services"],
       "examples": ["apps/docs/examples/events/order-confirmation.service.ts"]

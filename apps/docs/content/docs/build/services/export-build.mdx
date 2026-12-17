@@ -162,7 +162,7 @@ The full file:
 | `members`       | Members by kind. Functions carry `exposure`.                                 |
 | `requirements`  | `{ kind, labels }`. Labels from `connection`, else `"default"`.              |
 | `drivers`       | Database drivers the service runs on.                                        |
-| `env`           | `{ name, type, sensitive, required }` per variable it reads.                 |
+| `env`           | `{ name, type, sensitive, required }` per variable it reads. See below.      |
 | `props`         | JSON Schema of the props.                                                    |
 | `hooks`         | `{ description, required, input, output }` per hook. `required`: no default. |
 | `entities`      | Its entities.                                                                |
@@ -170,6 +170,15 @@ The full file:
 | `mounts`        | Suggested mounts. [Below](#mounts).                                          |
 | `siblings`      | Other exported services of the package it uses.                              |
 | `messages`      | Per requirement kind, the text an importer sees when it is missing.          |
+
+An `env` entry may also carry:
+
+| Field     | Holds                                                      |
+| --------- | ---------------------------------------------------------- |
+| `default` | The package's default. Only for a variable with no secret. |
+| `values`  | The values a `literal` variable allows.                    |
+
+`required` is `true` with no default, or for any secret: a secret's default stays in the package.
 
 In code, `exportContractOf(exported)` from `relkit/services` returns the contract of a built export.
 
@@ -218,7 +227,7 @@ Publish these as a new major version:
 | Change a hook's `input` or `output` so old hook code fails. |
 | Add a requirement kind or label.                            |
 | Remove a driver.                                            |
-| Read a new env var with no default.                         |
+| Read a new env var with no default, or a new secret.        |
 | Remove owned middleware or a suggested mount.               |
 | Remove an exported service or change its name.              |
 

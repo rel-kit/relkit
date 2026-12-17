@@ -1,4 +1,8 @@
-/** Codes `relkit check` and `relkit build` report for a service a package exports with `exportService` (Labs). */
+/**
+ * Codes `relkit check` and `relkit build` report for a service a package exports with
+ * `exportService`, and codes `relkit check` and server startup report for an application that
+ * mounts one with `importService` (Labs).
+ */
 import type { DiagnosticCodeEntry } from "./codes.types.js";
 
 export const exportedServiceCodes = [
@@ -92,5 +96,61 @@ export const exportedServiceCodes = [
     happened:
       "`relkit build` found an `export.ts`, so it builds a library, but `package.json` has no `relkit` under `peerDependencies`. The application that imports the package brings RelKit. A second copy installed with the package would run beside it and break its checks.",
     fix: "Move `relkit` to `peerDependencies` in `package.json`, and keep it in `devDependencies` so the package's own `relkit dev` runs.",
+  },
+  {
+    code: "RELKIT_SERVICE_EXPORT_MEMBER_UNPLACED",
+    title: "An exported service lists a member with no source file",
+    happened:
+      "`relkit build` of a service package found a member the export lists that has no module under the service's folder. An application that imports the service reads each member from its own file, so it could not reach this one. The build stops. The message names each member.",
+    fix: "Define each member in a file of its own under `src/services/<name>/`, named by the naming convention, such as `functions/charge.function.ts` for `charge`.",
+  },
+  {
+    code: "RELKIT_SERVICE_IMPORT_OPTION_INVALID",
+    title: "An importService option names something the export does not have",
+    happened:
+      'An option given to `importService` does not match the package\'s export: a hook word the export does not declare, a hook without a `handler` function, an `env` key the contract does not list, an `env` value that is not an `envVar` builder such as `envVar.secret("NAME")`, or an `access` key that is not a public function of the export. `relkit check` and server startup load `service.ts`, so both stop. The message names the package and the option.',
+    fix: "Fix the option the message names: use a word, variable or function the export has, give each hook a `handler` function, and give each `env` key an `envVar` builder.",
+  },
+  {
+    code: "RELKIT_SERVICE_IMPORT_CONFLICT",
+    title: "An imported service shares a name with another owner",
+    happened:
+      "A name belongs to both an import and another owner. Either a file in the import's folder defines a member the import also has, such as `src/services/payments/functions/charge.function.ts` beside an import that has `payments.charge`, or the import reads an env variable under the same name as the application's `defineEnv` or another import. Nothing is overridden. `relkit check` and server startup report it with both owners.",
+    fix: 'For a member, rename the file or move it to a service folder of its own. For a variable, read it under another name in the `importService` call, such as `env: { MOYASAR_SECRET_KEY: envVar.secret("PAYMENTS_MOYASAR_SECRET_KEY") }`.',
+  },
+  {
+    code: "RELKIT_SERVICE_IMPORT_REQUIREMENT",
+    title: "An imported service needs an entry the application does not declare",
+    happened:
+      "The contract of an imported package needs an entry of a kind, such as cache, storage, realtime, jobs, events, email or model, and `defineApp` declares no entry that can serve it. `relkit check` and server startup both stop. The message names the import, the package and the kind.",
+    fix: "Add an entry of that kind to `relkit.config.ts`.",
+  },
+  {
+    code: "RELKIT_SERVICE_IMPORT_PROPS_INVALID",
+    title: "An imported service's props do not match its schema",
+    happened:
+      "The `props` given to `importService` in an application's `src/services/<folder>/service.ts` fail the props schema of the package's export: a prop without a default is missing, or a value has the wrong type. `relkit check` and server startup load `service.ts`, so both stop. The message names the package and the path of the prop.",
+    fix: "Fix `props` in the `importService` call to match the export's props schema.",
+  },
+  {
+    code: "RELKIT_SERVICE_IMPORT_HOOK_MISSING",
+    title: "An imported service has no implementation for a required hook",
+    happened:
+      "The package's export declares a hook without a default, and the `hooks` given to `importService` have no entry for it. `relkit check` and server startup load `service.ts`, so both stop. The message names the package and the hook.",
+    fix: "Add `hooks.<word>: { handler }` to the `importService` call.",
+  },
+  {
+    code: "RELKIT_SERVICE_IMPORT_CONTRACT_VERSION",
+    title: "An imported package was built with a contract format this relkit does not read",
+    happened:
+      "`importService` read the contract `relkit build` wrote into the package, and its format is newer than the one this copy of relkit reads. The message names both formats.",
+    fix: "Upgrade `relkit` in the application, or install a version of the package built for this one.",
+  },
+  {
+    code: "RELKIT_SERVICE_IMPORT_RUNTIME_COPY",
+    title: "An imported package installs its own copy of relkit",
+    happened:
+      "The package passed to `importService` loads its own copy of `relkit` instead of the application's. A second copy runs beside the application's and breaks its checks.",
+    fix: "Declare `relkit` under `peerDependencies` in the package, so the application installs one copy.",
   },
 ] as const satisfies readonly DiagnosticCodeEntry[];

@@ -1,0 +1,171 @@
+---
+title: Import a service
+description: Mount a service another package exports with importService, and give it the props and hooks it asks for.
+type: how-to
+labs: true
+related:
+  - /docs/api/services
+  - /docs/build/services/export-build
+sidebar:
+  label: Import
+  icon: package
+---
+
+Mount a service from an npm package in your app.
+
+Needs: a package built with `relkit build` ([Build a service package](/docs/build/services/export-build)).
+
+Labs: `importService` can change in any release.
+
+## 1. Install the package [#install]
+
+```sh
+bun add @acme/moyasar
+```
+
+The package lists `relkit` as a peer dependency. Your app's copy runs it.
+
+## 2. Mount it [#import-service]
+
+<include
+  source="tests/compiler/fixtures/import-app/src/services/payments/service.ts#import"
+  lang="ts"
+  meta='title="src/services/payments/service.ts"'
+>
+  /_snippets/source/tests/compiler/fixtures/import-app/src/services/payments/service--import.ts
+</include>
+
+| Option   | Does                                                                              |
+| -------- | --------------------------------------------------------------------------------- |
+| `props`  | Values for the export's props. Checked against its schema. Schema defaults apply. |
+| `hooks`  | Code for the export's hooks, by word. See [Hooks](#hooks).                        |
+| `env`    | Read an import variable under another name. See [Variables](#env).                |
+| `access` | Add a rule to a public function. See [Access](#access).                           |
+| `cache`… | Entry per kind the package needs. See [Entries](#entries).                        |
+
+Keys and types come from the package's contract. Your editor lists them.
+
+The package reads your props as `context.props`.
+
+## 3. Call it by the folder's name [#names]
+
+The folder is the service name. Every member of the package moves under it: `payments.charge`,
+`payments.idempotency`, error `payments.declined`.
+
+<include
+  source="tests/compiler/fixtures/import-app/src/services/shop/functions/checkout.function.ts#call"
+  lang="ts"
+  meta='title="src/services/shop/functions/checkout.function.ts"'
+>
+  /_snippets/source/tests/compiler/fixtures/import-app/src/services/shop/functions/checkout.function--call.ts
+</include>
+
+The package's own code keeps its own names. RelKit maps them. A package error reaches callers as
+`payments.declined`.
+
+## Entries [#entries]
+
+One key per kind the package needs: `cache`, `bucket`, `job`, `event`, `email`, `model`,
+`realtime`, `database`. Typed by the entries in your `relkit.config.ts`.
+
+```ts illustrative="true" title="src/services/payments/service.ts"
+export const payments = importService(moyasar, {
+  // …props and hooks
+  cache: "secondary",
+  bucket: { receipts: "us" },
+});
+```
+
+A name serves every cache of the import. A map picks an entry per label.
+
+| Your entries for the kind | You                                                         |
+| ------------------------- | ----------------------------------------------------------- |
+| One                       | Nothing.                                                    |
+| Several, one is `default` | Nothing. `default` serves it.                               |
+| Several, no `default`     | Name one. Else `RELKIT_CONNECTION_REQUIRED`.                |
+| None                      | Type error shows the package's message. Add an entry first. |
+
+## Hooks [#hooks]
+
+The include above has two. Each hook is an object:
+
+| Field                          | Does                                                                 |
+| ------------------------------ | -------------------------------------------------------------------- |
+| `dependencies`                 | Optional. Your app's members the handler calls, as a function lists. |
+| `handler(input, relkit, next)` | Gets the hook's checked input. Returns its output.                   |
+
+| Hook              | You                                 |
+| ----------------- | ----------------------------------- |
+| Without a default | Must give it.                       |
+| With a default    | May leave it out. The default runs. |
+
+- Runs as a private function of the import: `<folder>.<hook word>`, such as `payments.getCustomer`.
+- `relkit` holds your app's clients for its `dependencies`.
+- Its span is a child of the package function that calls it.
+- `next` exists only for a hook with a default. It runs the default and returns its checked
+  output.
+
+## Variables [#env]
+
+The import's variables join your app's env. Startup checks them with the rest. Inside the import,
+`context.env` holds only its own.
+
+Read one under another name:
+
+```ts illustrative="true" title="src/services/payments/service.ts"
+import { envVar } from "relkit/config";
+
+export const payments = importService(moyasar, {
+  // …props and hooks
+  env: { MOYASAR_SECRET_KEY: envVar.secret("MOYASAR_LIVE_KEY") },
+});
+```
+
+Set `MOYASAR_LIVE_KEY`. The package still reads `context.env.MOYASAR_SECRET_KEY`.
+
+A variable you leave unset gets the package's default, if it has one. A package secret has no
+default here: always set it.
+
+A missing variable stops startup. The message names the variable and the import.
+
+## Access [#access]
+
+`access: { refund: { roles: ["admin"] } }` in the include adds a rule to `payments.refund`. The
+package's own `allow` still runs: both must pass. Enforced for HTTP, tool calls and the runtime
+handle.
+
+## Name conflicts [#conflicts]
+
+`RELKIT_SERVICE_IMPORT_CONFLICT`: the import shares a name with another owner. Nothing is
+overridden. `relkit check` and startup name both owners.
+
+| Shared   | Such as                                                                                    | Fix                                                                         |
+| -------- | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| Member   | `src/services/payments/functions/charge.function.ts` beside the import's `payments.charge` | Rename the file, or move it to a service folder of its own.                 |
+| Variable | `MOYASAR_SECRET_KEY` in your `defineEnv` or another import                                 | `env: { MOYASAR_SECRET_KEY: envVar.secret("PAYMENTS_MOYASAR_SECRET_KEY") }` |
+
+## Pass the checks [#checks]
+
+`relkit check` and server startup load `service.ts`. A problem stops both.
+
+| Code                                                                                            | When                                                                                     |
+| ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| [`RELKIT_SERVICE_IMPORT_PROPS_INVALID`](/docs/errors/relkit-service-import-props-invalid)       | `props` fail the export's schema. Names the prop path and the package.                   |
+| [`RELKIT_SERVICE_IMPORT_HOOK_MISSING`](/docs/errors/relkit-service-import-hook-missing)         | A hook without a default has no `handler`.                                               |
+| [`RELKIT_SERVICE_IMPORT_OPTION_INVALID`](/docs/errors/relkit-service-import-option-invalid)     | An option names a hook, variable or function the export lacks, or has the wrong shape.   |
+| [`RELKIT_SERVICE_IMPORT_CONFLICT`](/docs/errors/relkit-service-import-conflict)                 | A member or variable has two owners. See [Name conflicts](#conflicts).                   |
+| [`RELKIT_SERVICE_IMPORT_REQUIREMENT`](/docs/errors/relkit-service-import-requirement)           | The package needs a kind of entry your app lacks. Add one to `relkit.config.ts`.         |
+| [`RELKIT_CONNECTION_REQUIRED`](/docs/errors/relkit-connection-required)                         | Several entries can serve a kind and none is named. See [Entries](#entries).             |
+| [`RELKIT_SERVICE_IMPORT_CONTRACT_VERSION`](/docs/errors/relkit-service-import-contract-version) | The package was built for a newer relkit. Upgrade relkit, or install a matching version. |
+| [`RELKIT_SERVICE_IMPORT_RUNTIME_COPY`](/docs/errors/relkit-service-import-runtime-copy)         | The package installs its own relkit. It must list `relkit` as a peer dependency.         |
+
+Result: `relkit check` passes, and `checkout` charges through `payments.charge`.
+
+## Good to know
+
+- An imported package runs as trusted code in your app's process. The check rules guard honest
+  packages only.
+- Other services call only the functions the package's service lists.
+- Upgrade the package and `relkit check` runs again, even with no change to your files.
+
+<include>/_snippets/generated/related/docs-build-services-import.mdx</include>
