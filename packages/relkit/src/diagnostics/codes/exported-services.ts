@@ -76,7 +76,14 @@ export const exportedServiceCodes = [
     code: "RELKIT_SERVICE_EXPORT_DEV_VALUE",
     title: "A required prop or hook has no development value",
     happened:
-      "A prop without a default, or a hook without a default, has no value under `dev` in `exportService`. The service needs it to run in its own project. `relkit check` reports this as a warning; the package's own server fails with this code when the missing value is used.",
-    fix: "Add the value under `dev.props` or the implementation under `dev.hooks` in `export.ts`.",
+      "A prop without a default, or a hook without a default, has no value under `dev` in `exportService`. The service needs it to run in its own project. `relkit check` reports this as a warning. The package's own server fails with this code when a handler reads `context.props` and `dev.props` fails the props schema, or calls a hook that has no default and no implementation in `dev.hooks`.",
+    fix: "Add the value under `dev.props` or the implementation under `dev.hooks` in `export.ts`, or give the prop a default in `props.ts`.",
+  },
+  {
+    code: "RELKIT_SERVICE_EXPORT_PROPS_OUTSIDE",
+    title: "A handler outside an exported service reads props",
+    happened:
+      "A handler outside every service with an `export.ts` reads `context.props`, as a property, by bracket or as a destructured `{ props }`. Only the handlers of an exported service receive props. The message names the file and the line.",
+    fix: "Move the handler into the exported service, or pass the value another way, such as an env var read from `context.env` or a constant.",
   },
 ] as const satisfies readonly DiagnosticCodeEntry[];

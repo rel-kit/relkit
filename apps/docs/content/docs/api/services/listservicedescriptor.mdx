@@ -27,6 +27,8 @@ type ListServiceDescriptor<
   readonly events?: Events;
   readonly tasks?: Tasks;
   readonly jobs?: Jobs;
+  /** The middleware the service owns, by name (Labs). */
+  readonly middleware?: readonly string[];
   readonly [serviceTypes]: {
     readonly functions: Listed<Functions, Relkit.Names.Functions, FunctionRefAny>;
     readonly events: Listed<Events, Relkit.Names.Events, EventDescriptorAny>;
@@ -36,7 +38,7 @@ type ListServiceDescriptor<
 };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/services/define-service.types.ts#L160)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/services/define-service.types.ts#L166)
 
 ## Example
 

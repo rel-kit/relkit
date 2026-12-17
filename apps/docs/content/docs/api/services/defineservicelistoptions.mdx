@@ -32,10 +32,15 @@ export interface DefineServiceListOptions<
   readonly tasks?: Tasks;
   /** The jobs the service makes public, by name. */
   readonly jobs?: Jobs;
+  /** The middleware the service owns in its `middleware/` folder, by name (design D16). Each runs
+   * only where a file in `src/routes/middleware/` mounts it by name.
+   * @experimental
+   */
+  readonly middleware?: readonly OwnedMiddlewareName[];
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/services/define-service.types.ts#L137)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/services/define-service.types.ts#L138)
 
 ## Example
 

@@ -13,13 +13,13 @@ sidebar:
 
 ## What happened
 
-A prop without a default, or a hook without a default, has no value under `dev` in `exportService`. The service needs it to run in its own project. `relkit check` reports this as a warning; the package's own server fails with this code when the missing value is used.
+A prop without a default, or a hook without a default, has no value under `dev` in `exportService`. The service needs it to run in its own project. `relkit check` reports this as a warning. The package's own server fails with this code when a handler reads `context.props` and `dev.props` fails the props schema, or calls a hook that has no default and no implementation in `dev.hooks`.
 
 ## What to do
 
-Add the value under `dev.props` or the implementation under `dev.hooks` in `export.ts`.
+Add the value under `dev.props` or the implementation under `dev.hooks` in `export.ts`, or give the prop a default in `props.ts`.
 
-Reported by `@relkit/cli`, `relkit/diagnostics`.
+Reported by `@relkit/cli`, `relkit/diagnostics`, `relkit/services`.
 
 ## See also
 

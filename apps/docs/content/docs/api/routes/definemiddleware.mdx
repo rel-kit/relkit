@@ -17,6 +17,10 @@ Import from `relkit`, `relkit/routes`. The [subpath index](/docs/api/routes) lis
 ```ts
 declare const defineMiddleware: {
   (path: string, handler: MiddlewareHandler): MiddlewareDescriptor<string>;
+  <const Name extends OwnedMiddlewareName>(
+    path: string,
+    name: Name,
+  ): MountedMiddlewareDescriptor<Name, ProvidedByMiddlewareName<Name>>;
   <const Schema extends StandardSchemaV1>(
     path: string,
     options: TypedMiddlewareOptions<Schema>,
@@ -26,13 +30,28 @@ declare const defineMiddleware: {
     const Schema extends StandardSchemaV1 | undefined = undefined,
   >(
     path: string,
+    options:
+      | (MiddlewareOptions<Schema, Dependencies> & DependencyNameValidation<NoInfer<Dependencies>>)
+      | OwnedMiddlewareName,
+  ): MiddlewareDescriptor<string, Schema extends StandardSchemaV1 ? ProvidedData<Schema> : never>;
+  <const Schema extends StandardSchemaV1>(
+    options: TypedMiddlewareOptions<Schema>,
+  ): OwnedMiddlewareDescriptor<string, ProvidedData<Schema>>;
+  <
+    const Dependencies extends DeclaredClientList,
+    const Schema extends StandardSchemaV1 | undefined = undefined,
+  >(
     options: MiddlewareOptions<Schema, Dependencies> &
       DependencyNameValidation<NoInfer<Dependencies>>,
-  ): MiddlewareDescriptor<string, Schema extends StandardSchemaV1 ? ProvidedData<Schema> : never>;
+  ): OwnedMiddlewareDescriptor<
+    string,
+    Schema extends StandardSchemaV1 ? ProvidedData<Schema> : never
+  >;
+  (options: { readonly handler: MiddlewareHandler }): OwnedMiddlewareDescriptor<string>;
 };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/routes/define-middleware.ts#L130)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/routes/define-middleware.ts#L208)
 
 ## Throws
 

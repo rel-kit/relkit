@@ -20,6 +20,7 @@ import { inspectorCodes } from "./inspector.js";
 import { jobsCodes } from "./jobs.js";
 import { launcherCodes } from "./launcher.js";
 import { mcpCodes } from "./mcp.js";
+import { middlewareCodes } from "./middleware.js";
 import { migrateCodes } from "./migrate.js";
 import { renameCodes } from "./rename.js";
 import { runtimeCodes } from "./runtime.js";
@@ -38,6 +39,7 @@ export const DIAGNOSTIC_CODES: readonly DiagnosticCodeEntry[] = Object.freeze(
     ...cliInvocationCodes,
     ...launcherCodes,
     ...compilerCodes,
+    ...middlewareCodes,
     ...appConfigCodes,
     ...checkRuleCodes,
     ...dependencyCodes,
