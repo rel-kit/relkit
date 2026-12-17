@@ -6,7 +6,6 @@
  */
 import { describe, expect, it } from "vitest";
 import { defineEnv, envVar } from "../../src/config/index.js";
-import { DependencyAccessError } from "../../src/engine/dependency-errors.js";
 import { defineError, defineFunction } from "../../src/functions/index.js";
 import { s } from "../../src/schema/index.js";
 import { attachExportContract } from "../../src/services/export-contract.js";
@@ -157,7 +156,7 @@ describe("importService options", () => {
           {
             get: (target, key) => {
               if (typeof key === "string" && !Object.hasOwn(target, key))
-                throw new DependencyAccessError("cache", key);
+                throw new RangeError(`cache ${key} is not declared`);
               return Reflect.get(target, key);
             },
           },
@@ -171,7 +170,7 @@ describe("importService options", () => {
       readonly props: Record<string, unknown>;
     };
     expect(context.cache["moyasar"]).toBe("client");
-    expect(() => context.cache["orders"]).toThrow(DependencyAccessError);
+    expect(() => context.cache["orders"]).toThrow("cache orders is not declared");
     expect(context.env).toEqual({ MOYASAR_SECRET_KEY: "sk_live" });
     expect(context.env["SHOP_NAME"]).toBeUndefined();
     expect(context.props).toEqual({ payments: "kept" });

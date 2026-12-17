@@ -2,13 +2,14 @@
  * An imported service at run time (design D8, D9; tasks 3.4 and 3.5): after `relkit dev --prepare`,
  * an application function calls the import's function by the folder's name, the import's nested call
  * and cache resolve under that name while the package's code reads its own, and the package's error
- * reaches the caller as `payments.declined`.
+ * reaches the caller as `payments.declined`. Every node of the import records its package, and a
+ * package installed but not imported adds nothing (tasks 3.3).
  */
 import { expect, test } from "bun:test";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createTestApplication, type TestApplication } from "../../packages/testing/src/index.ts";
-import { registerCommandCleanup } from "../fixtures/cli/commands-core-fixture.ts";
+import { copyProject, registerCommandCleanup } from "../fixtures/cli/commands-core-fixture.ts";
 import { builtPackage, cli, importingApp, load } from "./imported-service-fixture.ts";
 
 registerCommandCleanup();
@@ -27,6 +28,34 @@ test("an import runs under its folder's names", async () => {
   );
   // The package's own names add nothing to the application.
   expect(graph.nodes.filter((node) => node.id.includes("moyasar"))).toEqual([]);
+  // Each node of the import records where it comes from.
+  // Each node keeps the name it has in the package.
+  const provenance = (packageName: string) => ({
+    package: "@acme/moyasar",
+    version: "1.2.0",
+    export: "moyasar",
+    packageName,
+  });
+  expect(graph.nodes.filter((node) => node.id.startsWith("payments."))).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        id: "payments.charge",
+        kind: "function",
+        import: provenance("moyasar.charge"),
+      }),
+      expect.objectContaining({
+        id: "payments.idempotency",
+        kind: "cache",
+        import: provenance("moyasar.idempotency"),
+      }),
+      expect.objectContaining({
+        id: "payments.getCustomer",
+        kind: "function",
+        import: provenance("moyasar.getCustomer"),
+      }),
+    ]),
+  );
+  expect(graph.nodes.filter((node) => node.id.startsWith("shop.") && "import" in node)).toEqual([]);
   const config = await load<{ default: Parameters<typeof createTestApplication>[0] }>(
     root,
     "relkit.config.ts",
@@ -65,4 +94,16 @@ test("an import runs under its folder's names", async () => {
   } finally {
     await app.close();
   }
+}, 180_000);
+
+test("a package installed and not imported adds nothing", async () => {
+  const packageRoot = await builtPackage();
+  const graphOf = async (root: string) => {
+    const prepared = await cli(root, "dev", "--prepare");
+    expect(prepared.code, prepared.output).toBe(0);
+    return readFile(join(root, ".relkit/generated/application.graph.json"), "utf8");
+  };
+  const plain = await graphOf(await copyProject("tests/compiler/fixtures/import-none"));
+  const installed = await graphOf(await importingApp(packageRoot, "import-none"));
+  expect(installed).toBe(plain);
 }, 180_000);

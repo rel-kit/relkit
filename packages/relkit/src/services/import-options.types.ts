@@ -38,13 +38,16 @@ type EntryNames<Kind extends string, Connections> = Connections extends {
   : never;
 
 /** The option key and connection kind of a requirement kind: `storage` is served by `bucket` entries. */
-type ConnectionKey<Kind extends string> = Kind extends "storage"
-  ? "bucket"
-  : Kind extends "jobs"
-    ? "job"
-    : Kind extends "events"
-      ? "event"
-      : Kind;
+type ConnectionKey<Kind extends string> = Kind extends keyof ConnectionKeys
+  ? ConnectionKeys[Kind]
+  : Kind;
+
+/** The requirement kinds whose option key differs from the kind. */
+interface ConnectionKeys {
+  readonly storage: "bucket";
+  readonly jobs: "job";
+  readonly events: "event";
+}
 
 /** Database entries whose driver the export supports; an entry of unknown driver is kept. */
 type Supported<Name extends string, Drivers, Allowed> = Name extends keyof Drivers

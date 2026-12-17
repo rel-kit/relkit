@@ -6,9 +6,6 @@
  * functions, `props` holds the importer's props and `env` only the import's variables. Every other
  * field, getters included, is kept.
  */
-import { DEPENDENCY_CATEGORIES } from "../engine/dependencies.js";
-import type { DependencyCategory } from "../engine/dependencies.types.js";
-import { guardedMap } from "../engine/dependency-clients-guard.js";
 import { renamed } from "./import-instance.js";
 import type { ImportNameMap, ImportVariable } from "./import-state.types.js";
 
@@ -30,8 +27,6 @@ export interface PackageView {
   /** The words of the export's hooks. */
   readonly hooks: readonly string[];
 }
-
-const CATEGORIES: ReadonlySet<string> = new Set(DEPENDENCY_CATEGORIES);
 
 /**
  * The package's view of a context.
@@ -65,12 +60,26 @@ function packageValue(key: string, value: unknown, view: PackageView): unknown {
     const fail = value as (name: string, data?: unknown) => never;
     return (name: string, data?: unknown) => fail(String(renamed(name, view.map)), data);
   }
-  if (!CATEGORIES.has(key) || value === null || typeof value !== "object") return value;
-  const clients = value as Readonly<Record<string, unknown>>;
-  if (!Object.hasOwn(clients, view.service)) return value;
-  return guardedMap(key as DependencyCategory, {
-    ...clients,
-    [view.packageService]: clients[view.service],
+  // A client map is any record holding the import's service; the others are kept as they are.
+  if (value === null || typeof value !== "object" || !Object.hasOwn(value, view.service))
+    return value;
+  return aliased(value, view.packageService, view.service);
+}
+
+/**
+ * The map read through another name for one key. Every other read goes to the map itself, so the
+ * engine's guard still refuses a client the member does not declare.
+ */
+function aliased(map: object, alias: string, key: string): object {
+  const read = (name: string | symbol) => Reflect.get(map, name === alias ? key : name);
+  return new Proxy(Object.create(null) as object, {
+    get: (_target, name) => read(name),
+    has: (_target, name) => name === alias || Reflect.has(map, name),
+    ownKeys: () => [...new Set([...Reflect.ownKeys(map), alias])],
+    getOwnPropertyDescriptor: (_target, name) =>
+      name === alias || Reflect.getOwnPropertyDescriptor(map, name) !== undefined
+        ? { value: read(name), enumerable: true, configurable: true, writable: false }
+        : undefined,
   });
 }
 
@@ -91,5 +100,5 @@ function hookClients(functions: unknown, view: PackageView): Readonly<Record<str
   const clients = Object.fromEntries(
     view.hooks.filter((word) => Object.hasOwn(own, word)).map((word) => [word, own[word]]),
   );
-  return guardedMap("functions", { [view.packageService]: guardedMap("functions", clients) });
+  return Object.freeze({ [view.packageService]: Object.freeze(clients) });
 }

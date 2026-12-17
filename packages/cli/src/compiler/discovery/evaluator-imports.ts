@@ -168,7 +168,11 @@ function needsOf(value: object): Readonly<Record<string, unknown>> {
   const entries = Object.fromEntries(
     Object.entries(state.options).filter(([key]) => keys.has(key)),
   );
-  return { requirements, entries };
+  return {
+    requirements,
+    entries,
+    variables: state.variables.map(({ name, source }) => ({ name, source })),
+  };
 }
 
 /** The real path of the `relkit/package.json` a directory resolves, looking up through parents. */

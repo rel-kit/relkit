@@ -4,13 +4,17 @@
  * the package's manifest (name and version) and each `export.js` it builds (the export's contract)
  * join the check's inputs, so an upgraded package evaluates the check again even when it is linked or
  * the lockfile does not change. A project without an import reads nothing more: only modules whose
- * text, already read by the walk, names `importService` are looked at.
+ * text, already read by the walk, names `importService` are looked at, with the local modules they
+ * import, so an export re-exported through a file of the application is found too.
  */
 import { existsSync, readdirSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 
 /** Bare module specifiers of static imports and re-exports. */
 const BARE = /from\s*["']([^"'./#][^"'\n]*)["']/gu;
+
+/** Relative module specifiers of static imports and re-exports. */
+const RELATIVE = /from\s*["'](\.{1,2}\/[^"'\n]*)["']/gu;
 
 /**
  * Lists the input files of every package that a module imports a service from.
@@ -23,9 +27,19 @@ export function importedPackageFiles(
   text: (file: string) => string,
 ): readonly string[] {
   const files = new Set<string>();
-  for (const file of modules) {
+  const reached = new Set(modules);
+  const pending = [...reached].filter((file) => text(file).includes("importService"));
+  const seen = new Set(pending);
+  for (let file = pending.pop(); file !== undefined; file = pending.pop()) {
     const source = text(file);
-    if (!source.includes("importService")) continue;
+    // A local module the import reads, such as a file that re-exports the package, is read too.
+    for (const match of source.matchAll(RELATIVE)) {
+      const local = localModule(reached, dirname(file), match[1] ?? "");
+      if (local !== undefined && !seen.has(local)) {
+        seen.add(local);
+        pending.push(local);
+      }
+    }
     for (const match of source.matchAll(BARE)) {
       const name = packageName(match[1] ?? "");
       if (name === "relkit" || name.startsWith("@relkit/")) continue;
@@ -36,6 +50,19 @@ export function importedPackageFiles(
     }
   }
   return [...files];
+}
+
+/** The module of the walk a relative specifier names, trying the extensions TypeScript allows. */
+function localModule(
+  reached: ReadonlySet<string>,
+  from: string,
+  specifier: string,
+): string | undefined {
+  const base = resolve(from, specifier);
+  const stem = base.replace(/\.[cm]?js$/u, "");
+  return [base, `${stem}.ts`, `${stem}.tsx`, `${stem}.mts`, join(base, "index.ts")].find((file) =>
+    reached.has(file),
+  );
 }
 
 /** The package a specifier names: `@scope/name` or `name`, without a subpath. */

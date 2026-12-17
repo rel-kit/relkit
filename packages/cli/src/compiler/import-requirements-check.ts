@@ -30,20 +30,80 @@ export function importRequirementDiagnostics(
   });
   if (imports.length === 0) return [];
   const entriesOf = (capability: string) => entryNames(application, capability);
-  return imports.flatMap(({ entry, input }) =>
-    importRequirementIssues([input], entriesOf).map((issue) =>
-      createDiagnostic({
-        code: issue.code,
-        severity: "error",
-        message: issue.message,
-        location: {
-          file: entry.source.file,
-          line: entry.source.line,
-          column: entry.source.column,
-        },
-      }),
+  return [
+    ...variableConflicts(imports, application),
+    ...imports.flatMap(({ entry, input }) =>
+      importRequirementIssues([input], entriesOf).map((issue) =>
+        createDiagnostic({
+          code: issue.code,
+          severity: "error",
+          message: issue.message,
+          location: {
+            file: entry.source.file,
+            line: entry.source.line,
+            column: entry.source.column,
+          },
+        }),
+      ),
     ),
+  ];
+}
+
+/** `RELKIT_SERVICE_IMPORT_CONFLICT` for a variable an import shares with the application or another import. */
+function variableConflicts(
+  imports: readonly {
+    readonly entry: ExtractedDescriptor;
+    readonly input: ImportRequirementInput;
+  }[],
+  application: unknown,
+): readonly Diagnostic[] {
+  const value = isRecord(application) ? application : {};
+  const declared =
+    isRecord(value["env"]) && isRecord(value["env"]["metadata"]) ? value["env"]["metadata"] : {};
+  const owners = new Map<string, string>(
+    Object.keys(declared).map((name) => [name, "relkit.config.ts"]),
   );
+  return imports.flatMap(({ entry, input }) =>
+    variablesOf(entry).flatMap(({ name: own, source: name }) => {
+      const holder = owners.get(name);
+      const self = `the import ${input.service} (${input.packageName})`;
+      if (holder === undefined) {
+        owners.set(name, self);
+        return [];
+      }
+      return [
+        createDiagnostic({
+          code: "RELKIT_SERVICE_IMPORT_CONFLICT",
+          severity: "error",
+          message: `${name} belongs to both ${holder} and ${self}.`,
+          suggestion: `Rename the import's variable with env: { ${own}: envVar.secret("${input.service.toUpperCase()}_${own}") } in importService.`,
+          location: {
+            file: entry.source.file,
+            line: entry.source.line,
+            column: entry.source.column,
+          },
+        }),
+      ];
+    }),
+  );
+}
+
+/** An import's variables: the contract's name and the name the application reads it under. */
+function variablesOf(
+  entry: ExtractedDescriptor,
+): readonly { readonly name: string; readonly source: string }[] {
+  const metadata: unknown = entry.descriptor.metadata;
+  const record = isRecord(metadata) && isRecord(metadata["import"]) ? metadata["import"] : {};
+  const variables = record["variables"];
+  return Array.isArray(variables)
+    ? variables.flatMap((variable: unknown) =>
+        isRecord(variable) &&
+        typeof variable["name"] === "string" &&
+        typeof variable["source"] === "string"
+          ? [{ name: variable["name"], source: variable["source"] }]
+          : [],
+      )
+    : [];
 }
 
 /** The rule's input from an import's service snapshot, or nothing for any other descriptor. */

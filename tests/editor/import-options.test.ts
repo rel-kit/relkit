@@ -23,7 +23,7 @@ type Contract = {
   formatVersion: 1; package: { name: "@acme/moyasar"; version: "1.2.0" }; relkit: "1.4.1"; service: "moyasar";
   description: null; members: { function: [{ name: "moyasar.charge"; exposure: "public" }] };
   requirements: [{ kind: "cache"; labels: ["default"] }, { kind: "bucket"; labels: ["receipts", "exports"] }, { kind: "database"; labels: ["default"] }];
-  drivers: ["postgres", "sqlite"]; env: []; props: null; hooks: {}; entities: []; middleware: []; mounts: []; siblings: [];
+  drivers: ["postgres", "sqlite"]; env: [{ name: "MOYASAR_SECRET_KEY"; type: "secret-string"; sensitive: true; required: true }]; props: null; hooks: {}; entities: []; middleware: []; mounts: []; siblings: [];
   messages: { cache: "moyasar needs a cache provider. Add one to relkit.config.ts."; database: "moyasar needs a database with one of these drivers: postgres, sqlite." };
 };
 type Hooks = { readonly getCustomer: ExportHook<Customer, Email, false>; readonly describe: ExportHook<Customer, StringSchema, true> };
@@ -32,6 +32,7 @@ declare function mount<Connections, Drivers = {}>(): (options: ImportOptions<Moy
 const props = { callbackUrl: "https://x" };
 const hooks = { getCustomer: { handler: async ({ orderId }: { orderId: string }) => ({ email: orderId }) } };
 type One = { cache: "requests"; bucket: "files"; database: "main" };
+declare const secret: import("relkit/config").BindingValueRef;
 type Three = { cache: "requests" | "timeline" | "sessions"; bucket: "files" | "archive"; database: "main" };
 ${body}
 `;
@@ -94,6 +95,26 @@ const CASES: readonly {
     messages: ["not assignable"],
   },
   {
+    name: "access names the fixture registry's roles for the export's functions",
+    body: `mount<One>()({ props, hooks, access: { charge: { roles: ["owner"], permissions: ["member:create"] } } });`,
+    messages: [],
+  },
+  {
+    name: "access refuses an unknown role",
+    body: `mount<One>()({ props, hooks, access: { charge: { roles: ["admin"] } } });`,
+    messages: ['"admin"'],
+  },
+  {
+    name: "env renames the contract's variables with a builder",
+    body: `mount<One>()({ props, hooks, env: { MOYASAR_SECRET_KEY: secret } });`,
+    messages: [],
+  },
+  {
+    name: "env refuses a variable the contract does not list",
+    body: `mount<One>()({ props, hooks, env: { OTHER_KEY: secret } });`,
+    messages: ["OTHER_KEY"],
+  },
+  {
     name: "a hook with a default receives next",
     body: `mount<One>()({ props, hooks: { ...hooks, describe: { handler: async (input, _relkit, next) => \`\${await next(input)} (paid)\` } } });`,
     messages: [],
@@ -111,10 +132,14 @@ for (const [name, start] of Object.entries(EDITORS))
     });
 
     for (const testCase of CASES)
-      test(testCase.name, async () => {
-        const found = await driver.diagnostics(file, source(testCase.body));
-        const text = found.map((diagnostic: EditorDiagnostic) => diagnostic.message).join("\n");
-        if (testCase.messages.length === 0) expect(text).toBe("");
-        else for (const message of testCase.messages) expect(text).toContain(message);
-      }, 60_000);
+      test(
+        testCase.name,
+        async () => {
+          const found = await driver.diagnostics(file, source(testCase.body));
+          const text = found.map((diagnostic: EditorDiagnostic) => diagnostic.message).join("\n");
+          if (testCase.messages.length === 0) expect(text).toBe("");
+          else for (const message of testCase.messages) expect(text).toContain(message);
+        },
+        60_000,
+      );
   });
