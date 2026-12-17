@@ -13,6 +13,7 @@ import { testProviderPlan, warnEarlierTestOptions } from "./application-test-pro
 import { TestApplicationHarness, TestApplicationPlatform } from "./application-platform.js";
 import { cleanup } from "./application-cleanup.js";
 import type { TestApplicationOptions } from "./application.types.js";
+import { patchServiceTestValues } from "./service-test-values.js";
 
 /** Validates configuration before loading application artifacts or acquiring resources. */
 function validate(app: { readonly env: object }, options: TestRuntimeOptions): void {
@@ -40,6 +41,8 @@ const load = Effect.fn("Testing.application.load")(function* (
     services,
     fakes,
     replace,
+    props,
+    hooks,
     ...runtimeOptions
   } = options;
   yield* Effect.try({
@@ -67,6 +70,10 @@ const load = Effect.fn("Testing.application.load")(function* (
     replace,
     services,
     runtimeOptions,
+    serviceValues: {
+      ...(props === undefined ? {} : { props }),
+      ...(hooks === undefined ? {} : { hooks }),
+    },
   };
 });
 
@@ -121,10 +128,15 @@ const acquireRuntime = Effect.fn("Testing.application.runtime")(function* (
 export const acquireApplication = Effect.fn("Testing.application.acquire")(
   function* (app: { readonly env: object }, options: TestApplicationOptions) {
     const loaded = yield* load(app, options);
-    const context: Record<string, unknown> = {};
+    const context: Record<PropertyKey, unknown> = {};
+    // A test's props and hooks reach every invocation's context; a package's own hooks also read
+    // them from the clients, as `invokeFunction` takes them (design D21, Labs).
+    patchServiceTestValues(context, loaded.serviceValues);
     const cleanupFailures: unknown[] = [];
     const acquired = yield* acquireRuntime(app, loaded, context, cleanupFailures);
     const runtime = acquired.runtime;
+    if (loaded.serviceValues.hooks !== undefined)
+      (runtime.fakes.clients as Record<string, unknown>)["hooks"] = loaded.serviceValues.hooks;
     const services = yield* Effect.acquireRelease(
       Effect.tryPromise({
         try: () =>

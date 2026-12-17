@@ -32,6 +32,7 @@ import { siblingsOf } from "./import-siblings.js";
 import type { ImportedMember, ImportNameMap, ImportState } from "./import-state.types.js";
 import { importStateOf, keepImportState, ownImportStateOf } from "./import-states.js";
 import { SERVICE_LIST_KEYS } from "./service-lists.js";
+import { validatedTestProps } from "./service-test-values.js";
 
 /** The contract format this copy of relkit reads; `relkit build` writes the same. */
 const CONTRACT_FORMAT = 1;
@@ -141,6 +142,7 @@ export function importedMembersOf(descriptor: object, name: string): readonly Im
         service: name,
         packageService,
         props: state.props,
+        testProps: (given) => validatedTestProps(state.exported, given, state.packageName),
         variables: state.variables,
         hooks: Object.keys(state.exported.hooks),
         entities: () => boundEntitiesOf(state),

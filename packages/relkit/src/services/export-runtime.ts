@@ -17,6 +17,7 @@ import { SchemaValidatorLive, validateEffect } from "../schema/standard-schema-e
 import type { StandardSchemaV1 } from "../schema/standard-schema.types.js";
 import { resolveExportPropsEffect } from "./export-props.js";
 import type { ExportedServiceAny, ExportHookAny } from "./export-service.types.js";
+import { testPropsOf, validatedTestProps } from "./service-test-values.js";
 
 /**
  * A required prop or hook of an exported service has no value in its own project.
@@ -107,7 +108,8 @@ export function exportDevProps(exported: ExportedServiceAny): Readonly<Record<st
 
 /**
  * Adds `props` to the context of a handler whose service has an export in this process (design D6):
- * read on use, so a missing development value fails only the handler that reads it.
+ * read on use, so a missing development value fails only the handler that reads it. A test's props
+ * on the context (design D21) take the place of the `dev` props.
  * @param context - The context, not yet frozen.
  * @param ownerId - Stored ID of the handler's descriptor.
  * @returns The same object.
@@ -117,12 +119,17 @@ export function withExportProps<Context extends object>(
   context: Context,
   ownerId: string,
 ): Context {
-  const exported = exportedServiceOf(nameOfStoredId(ownerId));
-  if (exported !== undefined)
-    Object.defineProperty(context, "props", {
-      enumerable: true,
-      get: () => exportDevProps(exported),
-    });
+  const name = nameOfStoredId(ownerId);
+  const exported = exportedServiceOf(name);
+  if (exported === undefined) return context;
+  const service = name.split(".")[0] ?? "";
+  // A test's props (design D21) take the place of the `dev` props.
+  const given = testPropsOf(context, service);
+  Object.defineProperty(context, "props", {
+    enumerable: true,
+    get: () =>
+      given === undefined ? exportDevProps(exported) : validatedTestProps(exported, given, service),
+  });
   return context;
 }
 

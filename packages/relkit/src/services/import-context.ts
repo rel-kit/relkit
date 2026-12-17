@@ -3,12 +3,14 @@
  * the application's names (`context.cache.payments`); the package's code reads its own
  * (`context.cache.moyasar`). Each client map gains the package's service name beside the
  * application's and stays guarded, `fail` maps an error name, `hooks` calls the import's hook
- * functions, `props` holds the importer's props and `env` only the import's variables. Every other
- * field, getters included, is kept.
+ * functions, `props` holds the importer's props and `env` only the import's variables; a test's props
+ * and hook replacements (design D21) take the place of the importer's. Every other field, getters
+ * included, is kept.
  */
 import { importedRepositoriesOf } from "../database/imported-entities.js";
 import { renamed } from "./import-names.js";
 import type { ImportNameMap, ImportVariable } from "./import-state.types.js";
+import { testHookOf, testPropsOf } from "./service-test-values.js";
 
 /**
  * What the package's view of a context needs from its import.
@@ -23,6 +25,10 @@ export interface PackageView {
   readonly packageService: string;
   /** The importer's props. */
   readonly props: Readonly<Record<string, unknown>>;
+  /** Validates the props a test gives in place of the importer's (design D21). */
+  readonly testProps?: (
+    given: Readonly<Record<string, unknown>>,
+  ) => Readonly<Record<string, unknown>>;
   /** The import's variables. */
   readonly variables: readonly ImportVariable[];
   /** The words of the export's hooks. */
@@ -50,7 +56,12 @@ export function packageContext(context: unknown, view: PackageView): unknown {
     }
   }
 
-  properties["props"] = { value: view.props, enumerable: true };
+  // A test's props and hook replacements (design D21) take the place of the importer's.
+  const given = view.testProps === undefined ? undefined : testPropsOf(source, view.service);
+  properties["props"] =
+    given === undefined
+      ? { value: view.props, enumerable: true }
+      : { get: () => view.testProps!(given), enumerable: true };
   properties["env"] = { get: () => importEnv(source["env"], view), enumerable: true };
   const entities = view.entities?.() ?? [];
   if (entities.length > 0) {
@@ -65,7 +76,7 @@ export function packageContext(context: unknown, view: PackageView): unknown {
     };
   }
   if (view.hooks.length > 0)
-    properties["hooks"] = { get: () => hookClients(source["functions"], view), enumerable: true };
+    properties["hooks"] = { get: () => hookClients(source, view), enumerable: true };
   return Object.freeze(Object.defineProperties({}, properties));
 }
 
@@ -108,14 +119,22 @@ function importEnv(env: unknown, view: PackageView): Readonly<Record<string, unk
   );
 }
 
-/** `hooks.<package service>.<word>`: each calls the import's hook function of that word. */
-function hookClients(functions: unknown, view: PackageView): Readonly<Record<string, unknown>> {
-  const all = (functions ?? {}) as Readonly<Record<string, unknown>>;
+/**
+ * `hooks.<package service>.<word>`: each calls the import's hook function of that word, or the
+ * test's replacement of that hook.
+ */
+function hookClients(
+  source: Readonly<Record<string, unknown>>,
+  view: PackageView,
+): Readonly<Record<string, unknown>> {
+  const all = (source["functions"] ?? {}) as Readonly<Record<string, unknown>>;
   const own = (Object.hasOwn(all, view.service) ? all[view.service] : {}) as Readonly<
     Record<string, unknown>
   >;
   const clients = Object.fromEntries(
-    view.hooks.filter((word) => Object.hasOwn(own, word)).map((word) => [word, own[word]]),
+    view.hooks
+      .filter((word) => Object.hasOwn(own, word))
+      .map((word) => [word, testHookOf(source, view.service, word) ?? own[word]]),
   );
   return Object.freeze({ [view.packageService]: refusingUndeclared(clients) });
 }

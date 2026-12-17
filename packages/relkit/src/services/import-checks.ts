@@ -42,7 +42,7 @@ export const checkImportEffect = Effect.fn("Services.checkImport")(function* (
   const invalid = (option: string, detail: string) =>
     new ImportOptionInvalidError({ packageName, option, detail });
 
-  const props = yield* propsEffect(exported, options["props"], packageName);
+  const props = yield* importPropsEffect(exported, options["props"], packageName);
 
   const hooks = recordOption(options["hooks"]);
   const declared = exported.hooks as Readonly<Record<string, ExportHookAny>>;
@@ -93,8 +93,20 @@ export const checkImportEffect = Effect.fn("Services.checkImport")(function* (
   return { packageName, props, variables, access } satisfies Checked;
 });
 
-/** Validates props synchronously; a rejected value names each prop's path. */
-function propsEffect(exported: ExportedServiceAny, given: unknown, packageName: string) {
+/**
+ * Validates an importer's props synchronously, with the export's defaults applied.
+ * @param exported - The export.
+ * @param given - The props as given; absent reads as `{}`.
+ * @param packageName - The name the error shows.
+ * @returns An Effect of the frozen props; it fails with `ImportPropsInvalidError`, naming each
+ *   rejected prop's path, or `ImportPropsAsyncError` for an asynchronous schema.
+ * @experimental
+ */
+export function importPropsEffect(
+  exported: ExportedServiceAny,
+  given: unknown,
+  packageName: string,
+) {
   const schema = exported.props;
   if (schema === undefined)
     return Effect.succeed(Object.freeze({}) as Readonly<Record<string, unknown>>);
