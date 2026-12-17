@@ -154,3 +154,21 @@
 - Archive the change after the merge and verify the archived specs.
 
 ## Decided
+
+- **Run rules (owner, 2026-12-17).** The owner is away; the lead runs one session per phase, named
+  `add-exported-services-<phase>`, in order, on this branch in the main checkout. Each phase commits locally;
+  nothing is pushed before 9.3.
+- **Phase 0 no-go (owner, 2026-12-17).** A no-go item does not stop the change: the phase session changes
+  the design, records the change here and in "Spike result", and carries on. Only a result that makes the
+  feature impossible stops it.
+- **Archive (owner, 2026-12-17).** Specs are synced and the change archived as the last commit on the pull
+  request branch, before the merge, and CI is green on that commit. This replaces the workflow follow-up
+  line "archive after the merge".
+- **Logistics (owner, 2026-12-17).** Task 8.3 may edit the owner's logistics application; the edits stay
+  uncommitted there for the owner.
+- **Benchmark (owner, 2026-12-17).** Task 3.15 measures locally and records the numbers; the GitHub
+  performance run on the pull request judges the budgets.
+- **Fast start (owner, 2026-12-17).** No task may add work before the check cache lookup of
+  `fast-start-and-build` or leave a new input out of its key; `start-unchanged` and `build-unchanged` keep
+  their one-second budget. `AGENTS.md` gains this rule in phase 1.
+- **Example package.** `examples/relkit-moyasar` is `private: true`; publishing is the owner's.
