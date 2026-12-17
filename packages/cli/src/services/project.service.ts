@@ -2,11 +2,13 @@
 import { Context, Effect, Layer } from "effect";
 import { buildProjectEffect } from "../commands/build.js";
 import { createDevChecker } from "../commands/dev-check.js";
+import { cachedDevelopmentCheckEffect } from "../commands/dev-check-cached.js";
 import { CliCompiler } from "./compiler.service.js";
 import { CliFileSystem } from "./filesystem.service.js";
 import { CliModules } from "./modules.service.js";
 import { CliProcess } from "./process.service.js";
 import { CliCleanup } from "./cleanup.service.js";
+import { CliCache } from "../cache/cache.service.js";
 import { buildCapabilitiesLayer } from "./project-capabilities.js";
 import type { ProjectCapabilities } from "./project.types.js";
 import { checkProjectEffect } from "../commands/check.js";
@@ -44,11 +46,13 @@ export const projectLayer = Layer.effect(
     const cleanup = yield* CliCleanup;
     const dependencies = yield* SelectedDependencies;
     const dependencySource = yield* DependencySource;
+    const cache = yield* CliCache;
     // One warm checker per invocation: every development check of a session reuses it.
     const devChecker = yield* Effect.acquireRelease(
       Effect.sync(createDevChecker),
       (checker) => checker.close,
     );
+
     return CliProject.of({
       check: (options) =>
         checkProjectEffect(options).pipe(
@@ -56,8 +60,15 @@ export const projectLayer = Layer.effect(
           Effect.provideService(CliCompiler, compiler),
           Effect.provideService(CliFileSystem, files),
           Effect.provideService(CliModules, modules),
+          Effect.provideService(CliCache, cache),
         ),
-      checkDevelopment: (request) => devChecker.check(request),
+      checkDevelopment: (request) =>
+        cachedDevelopmentCheckEffect(devChecker, request).pipe(
+          Effect.provideService(CliCompiler, compiler),
+          Effect.provideService(CliFileSystem, files),
+          Effect.provideService(CliCache, cache),
+        ),
+      warmDevelopment: (projectRoot) => devChecker.warm(projectRoot),
       build: (options) =>
         buildProjectEffect(options).pipe(
           Effect.provideService(DependencySource, dependencySource),
@@ -65,6 +76,7 @@ export const projectLayer = Layer.effect(
           Effect.provideService(CliCompiler, compiler),
           Effect.provideService(CliFileSystem, files),
           Effect.provideService(CliModules, modules),
+          Effect.provideService(CliCache, cache),
           Effect.provideService(CliProcess, processes),
           Effect.provideService(CliCleanup, cleanup),
         ),

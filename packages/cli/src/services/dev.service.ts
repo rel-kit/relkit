@@ -18,6 +18,7 @@ import { localCapabilitiesLayer } from "./local-capabilities.js";
 import { devSessionCapabilitiesLayer } from "../commands/dev-session-engine.js";
 import type { DevOperations } from "./dev.types.js";
 import { CliInspectorSupport } from "../commands/dev-inspector-support.service.js";
+import { CliDevEnvironment, devEnvironmentLayer } from "./dev-environment.service.js";
 
 /** Development domain capturing authority without importing configuration during acquisition. */
 export class CliDev extends Context.Service<CliDev, DevOperations>()("relkit/cli/Dev", {
@@ -32,6 +33,8 @@ export class CliDev extends Context.Service<CliDev, DevOperations>()("relkit/cli
     const ports = yield* CliPortProbe;
     const telemetry = yield* CliDevCapture;
     const inspector = yield* CliInspectorSupport;
+    const environment = yield* CliDevEnvironment;
+
     return {
       run: (args, context) =>
         devCommandOperationEffect(args, context).pipe(
@@ -45,6 +48,7 @@ export class CliDev extends Context.Service<CliDev, DevOperations>()("relkit/cli
           Effect.provideService(CliPortProbe, ports),
           Effect.provideService(CliDevCapture, telemetry),
           Effect.provideService(CliInspectorSupport, inspector),
+          Effect.provideService(CliDevEnvironment, environment),
         ),
     } satisfies DevOperations;
   }),
@@ -69,7 +73,13 @@ export const devLayer = Layer.effect(CliDev, CliDev.make);
 export function devLiveLayer() {
   return devLayer.pipe(
     Layer.provide(
-      Layer.mergeAll(localCapabilitiesLayer, devSessionCapabilitiesLayer, devCaptureLayer),
+      // The environment resolver is the one the supervisor uses: a layer is built once.
+      Layer.mergeAll(
+        localCapabilitiesLayer,
+        devSessionCapabilitiesLayer,
+        devCaptureLayer,
+        devEnvironmentLayer,
+      ),
     ),
   );
 }

@@ -41,6 +41,22 @@ test("verifies v1 API, generation, graph/manifest identity, and readiness", asyn
   expect(disposed).toBe(0);
 });
 
+test("lists the provider readiness a development server reports, and none for production", async () => {
+  const providerReadiness = [{ entry: "cache.default", durationMs: 12 }];
+  const development = await verifyCandidate({
+    candidate: candidateFor(token),
+    activationFingerprint,
+    fetch: responseFor({ graphHash, manifestGraphHash: graphHash, providerReadiness }),
+  });
+  expect(development.providerReadiness).toEqual(providerReadiness);
+  const production = await verifyCandidate({
+    candidate: candidateFor(token),
+    activationFingerprint,
+    fetch: responseFor({ graphHash, manifestGraphHash: graphHash }),
+  });
+  expect("providerReadiness" in production).toBe(false);
+});
+
 test("verification failure disposes only the candidate and preserves active state", async () => {
   let disposed = 0;
   const machine = createSupervisorStateMachine({
@@ -226,6 +242,9 @@ function responseFor(
             environmentReady:
               typeof graph.environmentReady === "boolean" ? graph.environmentReady : true,
             providerReady: typeof graph.providerReady === "boolean" ? graph.providerReady : true,
+            ...(graph.providerReadiness === undefined
+              ? {}
+              : { providerReadiness: graph.providerReadiness }),
             ...identity,
           };
     return new Response(

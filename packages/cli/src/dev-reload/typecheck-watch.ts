@@ -7,7 +7,9 @@
  * project compiler as `relkit check` (`tsgo` when installed, else the `typescript` package's
  * `tsc`, 5.9 or 7), and reports
  * `dev.typecheck.unavailable` when neither or no `tsconfig.json` is present. It runs at a
- * lower scheduling priority than the reload path. The Scope that acquired it stops the process
+ * lower scheduling priority than the reload path, and it is paused from the moment a save is
+ * admitted until that save's reload is served or has failed (`typecheck-gate.ts`), so its check
+ * of the save starts after the reload. The Scope that acquired it stops the process
  * and everything it started (the project's native compiler runs behind a JavaScript launcher
  * that does not forward signals), and releases the output reader; see `watch-process.ts`.
  * A file saved while the checker's first pass runs may never be checked, so that pass is not
@@ -25,8 +27,15 @@ import { parseTypecheckLine } from "./typecheck-output.js";
 import type { DevLog } from "../commands/dev.types.js";
 import type { TypecheckDiagnostic } from "./typecheck-output.types.js";
 import { projectCompilerCommand } from "../compiler/typescript-compiler.js";
+import { incrementalTypecheckArguments } from "../compiler/typescript-incremental.js";
 import { filesSavedSince, savedOnlyBefore } from "./typecheck-stale.js";
-import { spawnWatchProcess, stopWatchProcess } from "./watch-process.js";
+import {
+  pauseWatchProcess,
+  spawnWatchProcess,
+  stopWatchProcess,
+  watchRunning as running,
+} from "./watch-process.js";
+import type { TypecheckWatchOptions } from "./typecheck-gate.types.js";
 
 /** Diagnostics included in one log record; the count is always complete. */
 const REPORTED_DIAGNOSTICS = 20;
@@ -39,19 +48,23 @@ const STALE_RECHECK_QUIET_MS = 2_000;
  * Starts the watch process in the caller's Scope.
  * @param projectRoot - Application root containing `tsconfig.json`.
  * @param log - Session log, shared with the terminal and the Inspector.
+ * @param options - The gate that holds the checker while a save is reloaded (without one it
+ *   always runs), and a call made once when the first pass ended or no checker can run.
  * @returns Acquisition; Scope release stops the process.
  */
 export const acquireTypecheckWatch = Effect.fn("Dev.typecheckWatch")(function* (
   projectRoot: string,
   log: DevLog,
+  options: TypecheckWatchOptions = {},
 ) {
   const command = typecheckCommand(projectRoot);
   if (command === undefined) {
     log({ level: "warn", event: "dev.typecheck.unavailable", fields: { projectRoot } });
+    options.onFirstPass?.();
     return;
   }
   yield* Effect.acquireRelease(
-    cliTry("dev.typecheck.spawn", () => startWatch(projectRoot, command, log)),
+    cliTry("dev.typecheck.spawn", () => startWatch(projectRoot, command, log, options)),
     (watch) =>
       cleanupEffect(
         "dev.typecheck.stop",
@@ -65,7 +78,7 @@ export const acquireTypecheckWatch = Effect.fn("Dev.typecheckWatch")(function* (
  * @param projectRoot - Application root.
  * @returns Command line, or undefined when no checker or config exists.
  */
-function typecheckCommand(projectRoot: string): readonly string[] | undefined {
+export function typecheckCommand(projectRoot: string): readonly string[] | undefined {
   const config = join(projectRoot, "tsconfig.json");
   if (!existsSync(config)) return undefined;
   const compiler = projectCompilerCommand(projectRoot);
@@ -74,6 +87,8 @@ function typecheckCommand(projectRoot: string): readonly string[] | undefined {
     ...compiler,
     "--watch",
     "--noEmit",
+    // A restart starts from the last session's state instead of a cold pass (design D10).
+    ...incrementalTypecheckArguments({ projectRoot, configPath: config, name: "dev" }),
     "--pretty",
     "false",
     "--preserveWatchOutput",
@@ -87,11 +102,23 @@ function typecheckCommand(projectRoot: string): readonly string[] | undefined {
  * @param projectRoot - Working directory.
  * @param command - Checker command line.
  * @param log - Session log.
+ * @param options - Gate and first-pass call.
  * @returns A stop for the checker that is running when it is called.
  */
-function startWatch(projectRoot: string, command: readonly string[], log: DevLog) {
+function startWatch(
+  projectRoot: string,
+  command: readonly string[],
+  log: DevLog,
+  { gate, onFirstPass }: TypecheckWatchOptions,
+) {
   let restarts = 0;
+  let firstPass = onFirstPass;
   let stopped = false;
+  // Called once: at the first finished pass, or when a checker ends before one.
+  const settle = () => {
+    firstPass?.();
+    firstPass = undefined;
+  };
   let recheck: ReturnType<typeof setTimeout> | undefined;
   const run = () => {
     const startedAt = Date.now();
@@ -102,6 +129,11 @@ function startWatch(projectRoot: string, command: readonly string[], log: DevLog
       env: { ...process.env, NO_COLOR: "1" },
     });
     yieldToReloads(watch.child.pid);
+    // A checker that exited, or was replaced or stopped, is no longer signalled.
+    const detach = gate?.attach((paused) => {
+      if (running(watch)) pauseWatchProcess(watch, paused);
+    });
+    void watch.child.exited.then(detach, detach).finally(settle);
     let first = true;
     let pass: TypecheckDiagnostic[] = [];
     let buffer = "";
@@ -143,6 +175,7 @@ function startWatch(projectRoot: string, command: readonly string[], log: DevLog
           const saved =
             first && restarts < STALE_RESTARTS ? filesSavedSince(projectRoot, startedAt) : [];
           first = false;
+          settle();
           if (saved.length > 0) {
             stale = saved;
             watchedAt = Date.now();
@@ -152,14 +185,22 @@ function startWatch(projectRoot: string, command: readonly string[], log: DevLog
           pass = [];
         }
       }
-    })().catch(() => undefined);
+    })()
+      .catch(() => undefined)
+      .finally(settle);
     return watch;
   };
   let current = run();
+  // A CLI that exits without releasing its Scope must not leave a paused checker behind.
+  const resume = () => {
+    if (running(current)) pauseWatchProcess(current, false);
+  };
+  process.once("exit", resume);
   return {
     stop: async (): Promise<void> => {
       stopped = true;
       clearTimeout(recheck);
+      process.removeListener("exit", resume);
       await stopWatchProcess(current);
     },
   };

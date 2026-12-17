@@ -16,12 +16,31 @@ export const BLOCKING_FUNCTIONS = 100;
 /**
  * Save-to-serving p95 below 300 ms, 1 s and 2 s, and the memory `relkit check` may add to the
  * project's own `tsc`. The figures come from the container measurement recorded in the
- * meet-1-0-criteria change.
+ * meet-1-0-criteria change. A start and a build with nothing changed stay under 1 s at every
+ * size (fast-start-and-build); the other start and build cases are published without a budget.
  */
 export const DEV_LOOP_BUDGETS: readonly SizeBudget[] = Object.freeze([
-  { functions: 10, reloadP95Ms: 300, memoryAddedMib: 260 },
-  { functions: 100, reloadP95Ms: 1_000, memoryAddedMib: 260 },
-  { functions: 500, reloadP95Ms: 2_000, memoryAddedMib: 150 },
+  {
+    functions: 10,
+    reloadP95Ms: 300,
+    memoryAddedMib: 260,
+    startUnchangedMs: 1_000,
+    buildUnchangedMs: 1_000,
+  },
+  {
+    functions: 100,
+    reloadP95Ms: 1_000,
+    memoryAddedMib: 260,
+    startUnchangedMs: 1_000,
+    buildUnchangedMs: 1_000,
+  },
+  {
+    functions: 500,
+    reloadP95Ms: 2_000,
+    memoryAddedMib: 150,
+    startUnchangedMs: 1_000,
+    buildUnchangedMs: 1_000,
+  },
 ]);
 
 /**
@@ -81,8 +100,53 @@ export function budgetViolations(
         blocking,
         message: `${budget.functions} functions: relkit check ran another of its processes beside tsc in ${overlap} of ${size.check.compilerSamples} samples on ${where}.`,
       });
+    violations.push(...startBuildViolations({ size, budget, where }));
     return violations;
   });
+}
+
+/**
+ * Judges the unchanged start and build of one size. A previous release measured without start
+ * and build times is not judged on them; a checkout without them is refused before it is judged
+ * (`startBuildProblems`).
+ * @param judged - Measurement of one size, its limits, and the host for the message.
+ * @returns A violation per unchanged case at or above its limit.
+ */
+function startBuildViolations(judged: {
+  readonly size: SizeMeasurement;
+  readonly budget: SizeBudget;
+  readonly where: string;
+}): BudgetViolation[] {
+  const { size, budget, where } = judged;
+  if (size.startBuild === undefined) return [];
+  const cases = [
+    ["start-unchanged", "start", size.startBuild.cases.startUnchanged, budget.startUnchangedMs],
+    ["build-unchanged", "build", size.startBuild.cases.buildUnchanged, budget.buildUnchangedMs],
+  ] as const;
+  return cases
+    .filter(([, , measured, limit]) => !(measured.wallMs < limit))
+    .map(([metric, command, measured, limit]) => ({
+      functions: budget.functions,
+      metric,
+      measured: measured.wallMs,
+      limit,
+      blocking: budget.functions === BLOCKING_FUNCTIONS,
+      message: `${budget.functions} functions: relkit ${command} with nothing changed took ${measured.wallMs.toFixed(0)} ms, not below ${limit} ms on ${where}.`,
+    }));
+}
+
+/**
+ * Picks the violations that fail `benchmark-dev-loop.ts --enforce`: the blocking ones whose
+ * metric is not listed as advisory.
+ * @param violations - Every missed budget.
+ * @param advisory - Metrics reported without failing, such as `start-unchanged`.
+ * @returns The violations that fail the run.
+ */
+export function enforcedViolations(
+  violations: readonly BudgetViolation[],
+  advisory: readonly string[],
+): BudgetViolation[] {
+  return violations.filter(({ blocking, metric }) => blocking && !advisory.includes(metric));
 }
 
 /**

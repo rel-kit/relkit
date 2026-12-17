@@ -2,8 +2,9 @@
  * The development-loop budget gate. Reads a measurement from the reference container
  * (`benchmark-dev-loop.ts --container`) and judges it from its raw runs, not from the
  * verdicts stored in the file: it refuses a report that was not measured in the container,
- * that has fewer than three runs, or in which a run's limits were not enforced or the host
- * was busy; otherwise it judges the median of the runs against the current budgets, and
+ * that has fewer than three runs, in which a run's limits were not enforced or the host was
+ * busy, or in which a size has no start and build times or an unchanged start, build or check
+ * missed the cache; otherwise it judges the median of the runs against the current budgets, and
  * prints every run. `scripts/tests/fixtures/dev-loop-injected-delay.json` is a measurement
  * whose 100-function reload was slowed on purpose and must fail it.
  *
@@ -11,20 +12,23 @@
  * are reported as GitHub warning annotations. `--advisory` with a list of metrics makes those
  * metrics warnings at 100 functions too, and without a list it does so for every metric: release
  * readiness passes `--advisory reload-p95` while the CI runner does not meet that budget
- * (development-loop specification, "Budgets become blocking"). A refused report always fails,
+ * (development-loop specification, "Budgets become blocking"), and `start-unchanged` and
+ * `build-unchanged`, whose misses are published and never block a release ("Start and build
+ * budgets are judged like the reload budgets"). A refused report always fails,
  * because nothing was measured that could be judged.
  *
  * With `--previous` it also compares the measurement with the previous release's, measured
- * in the same job, and fails when the 100-function reload or memory rose more than 15
- * percent, in advisory mode too.
+ * in the same job, and fails when the 100-function reload, memory, unchanged start or unchanged
+ * build rose more than 15 percent, in advisory mode too.
  *
  * Usage: bun scripts/check-dev-loop-budgets.ts --report <report.json>
- *   [--advisory [reload-p95,check-memory,check-processes]] [--previous <previous-release.json>]
+ *   [--advisory [reload-p95,check-memory,check-processes,start-unchanged,build-unchanged]] [--previous <previous-release.json>]
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { addedBytes, budgetViolations, mebibytes } from "./dev-loop-benchmark/budgets.js";
 import { measurementProblems, medianSizes } from "./dev-loop-benchmark/measurement.js";
+import { startBuildLine } from "./dev-loop-benchmark/start-build-cases.js";
 import { compareWithRelease } from "./dev-loop-benchmark/release-comparison.js";
 import type { BudgetViolation, SizeMeasurement } from "./dev-loop-benchmark/benchmark.types.js";
 import type { ContainerReport } from "./dev-loop-benchmark/container.types.js";
@@ -32,14 +36,16 @@ import type { ContainerReport } from "./dev-loop-benchmark/container.types.js";
 /**
  * Lists why a report cannot be judged.
  * @param report - Parsed report of any version.
+ * @param checkout - The report measured the checkout, which must have cached start and build
+ *   times; a previous release is judged without them.
  * @returns Reasons to refuse it; empty when it is a valid container measurement.
  */
-export function refusals(report: ContainerReport): string[] {
+export function refusals(report: ContainerReport, checkout = false): string[] {
   if (report.version !== 2 || !Array.isArray(report.runs) || report.container === undefined)
     return [
       "The report was not measured in the reference container (benchmark-dev-loop.ts --container); the budgets are judged only on such measurements.",
     ];
-  return measurementProblems(report.runs);
+  return measurementProblems(report.runs, checkout);
 }
 
 /**
@@ -48,7 +54,8 @@ export function refusals(report: ContainerReport): string[] {
  * @returns One line.
  */
 function sizeLine(size: SizeMeasurement): string {
-  return `${size.functions} functions: reload p95 ${size.reload.p95Ms.toFixed(1)} ms; check ${mebibytes(size.check.peakBytes)} vs tsc ${mebibytes(size.tsc.peakBytes)} (adds ${mebibytes(addedBytes(size))}, ${size.memoryRatio.toFixed(2)}×)`;
+  const startBuild = size.startBuild === undefined ? "" : `; ${startBuildLine(size.startBuild)}`;
+  return `${size.functions} functions: reload p95 ${size.reload.p95Ms.toFixed(1)} ms; check ${mebibytes(size.check.peakBytes)} vs tsc ${mebibytes(size.tsc.peakBytes)} (adds ${mebibytes(addedBytes(size))}, ${size.memoryRatio.toFixed(2)}×)${startBuild}`;
 }
 
 /**
@@ -98,7 +105,7 @@ export function checkDevLoopBudgets(
 ): number {
   const report = readReport(path);
   printMeasurement(report);
-  const refused = refusals(report);
+  const refused = refusals(report, true);
   if (refused.length > 0) {
     for (const reason of refused) console.error(`Refused: ${reason}`);
     console.error("The budgets were not judged: this measurement is not valid.");

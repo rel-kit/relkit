@@ -1,0 +1,106 @@
+/**
+ * Selects the lazy domains of the project tools: `mcp`, `migrate`, `rename`, `db` and `auth`.
+ * Split from `command-dispatch.ts`, which hands every command it does not select to this one.
+ */
+import { Effect, Layer } from "effect";
+import { loadCommand } from "./command-load.js";
+import { fail, type CliCommandContext } from "./main-support.js";
+import type { CliInvocation } from "./cli-effect-runtime.js";
+
+/**
+ * Selects one lazy tool domain, retaining each branch's concrete typed failures and services.
+ * @param invocation - Parsed command and original arguments.
+ * @param context - Existing presentation and cancellation policy.
+ * @returns The selected branch, or a failure for a command no domain implements.
+ */
+export function selectToolCommandEffect(invocation: CliInvocation, context: CliCommandContext) {
+  const args = invocation.args;
+  switch (invocation.command) {
+    case "mcp":
+      // Loaded on demand: the MCP server SDK is an optional peer that only `relkit mcp` needs.
+      return Effect.tryPromise({
+        try: () => import("./commands/mcp.js"),
+        catch: () =>
+          fail(
+            "RELKIT_MCP_SERVER_MISSING",
+            "relkit mcp needs the @modelcontextprotocol/server package, which is not installed.",
+          ),
+      }).pipe(
+        Effect.flatMap(({ mcpLiveLayer, runMcpEffect }) =>
+          runMcpEffect(args, context).pipe(Effect.provide(mcpLiveLayer)),
+        ),
+      );
+    case "migrate":
+      return loadCommand(
+        () =>
+          Promise.all([
+            import("./commands/migrate.js"),
+            import("./migration/layout-migration.service.js"),
+            import("./migration/code-migration.service.js"),
+          ]),
+        ([migrate, layout, code]) =>
+          migrate
+            .runMigrateEffect(args, context)
+            .pipe(
+              Effect.provide(Layer.merge(layout.layoutMigrationLayer, code.codeMigrationLayer)),
+            ),
+      );
+    case "rename":
+      return loadCommand(
+        () =>
+          Promise.all([
+            import("./commands/rename.js"),
+            import("./migration/layout-files.service.js"),
+            import("./services/filesystem.service.js"),
+            import("./services/process.service.js"),
+          ]),
+        ([rename, layout, files, processes]) =>
+          rename
+            .runRenameEffect(args, context)
+            .pipe(
+              Effect.provide(
+                Layer.mergeAll(
+                  layout.layoutFilesLayer,
+                  files.fileSystemLayer,
+                  processes.processLayer,
+                ),
+              ),
+            ),
+      );
+    case "db":
+      return loadCommand(
+        () =>
+          Promise.all([
+            import("./commands/db.js"),
+            import("./services/process.service.js"),
+            import("./services/filesystem.service.js"),
+          ]),
+        ([db, processes, files]) =>
+          db
+            .runDbEffect(args, context)
+            .pipe(Effect.provide(Layer.merge(processes.processLayer, files.fileSystemLayer))),
+      );
+    case "auth":
+    case "remove":
+      return loadCommand(
+        () =>
+          Promise.all([
+            import("./commands/auth.js"),
+            import("./services/process.service.js"),
+            import("./services/filesystem.service.js"),
+          ]),
+        ([auth, processes, files]) =>
+          auth
+            // `remove auth <plugin>`: the only kind `remove` has.
+            .runAuthEffect(
+              invocation.command === "remove" ? ["remove", ...args.slice(1)] : args,
+              context,
+            )
+            .pipe(Effect.provide(Layer.merge(processes.processLayer, files.fileSystemLayer))),
+      );
+    default:
+      return Effect.fail(
+        fail("RELKIT_COMMAND_UNAVAILABLE", `Command is not implemented: ${invocation.command}`),
+      );
+  }
+}

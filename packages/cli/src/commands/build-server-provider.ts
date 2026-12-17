@@ -40,6 +40,7 @@ const providerStartup = runtimeOwner.resource("provider", (signal) => environmen
   // A missing or other version of the PDF engine fails startup, not the first render.
   await ensurePdfs();
   resolveEmailEntries(value);
+  providerReadiness = value.readiness ?? [];
   if ((plan.channels ?? []).length > 0) setActiveRealtimeDispatcher(createProviderRealtimeDispatcher({ applicationId: graph.appId, environment, generationId, publicFingerprint, provider: (profile) => provider(value, "realtime", profile) }));
   // An embedded handle starts no event consumers or job workers.
   if (relkitMode.embedded !== true) await materializeEvents({ plan, providerRegistry: value, engine: { invoke: invokeHttp } });

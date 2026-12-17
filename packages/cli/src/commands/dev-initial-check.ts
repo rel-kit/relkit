@@ -9,14 +9,16 @@ import { CliProject } from "../services/project.service.js";
 import { CliSourceWatch } from "../services/source-watch.service.js";
 import { CliCleanup, cleanupEffect } from "../services/cleanup.service.js";
 import { watchProjectTreeEffect } from "./dev-watch-tree.js";
+import type { CheckCachePolicy } from "../cache/check-cache.types.js";
 
 /**
  * Watches before checking so edits during validation or support acquisition invalidate reuse.
  * @param projectRoot - Authored project whose initial check owns its compiler process group.
+ * @param cache - How the check uses `.relkit/cache`: `refresh` for `--no-cache`.
  * @returns The initial diagnostics and a single-use, edit-fenced compilation result.
  */
 export const checkInitialDevProjectEffect = Effect.fn("Dev.initialCheck")(
-  function* (projectRoot: string) {
+  function* (projectRoot: string, cache: CheckCachePolicy = "reuse") {
     const project = yield* CliProject;
     const watches = yield* CliSourceWatch;
     const cleanup = yield* CliCleanup;
@@ -40,6 +42,7 @@ export const checkInitialDevProjectEffect = Effect.fn("Dev.initialCheck")(
     const checked = yield* project.checkDevelopment({
       projectRoot,
       generationId: `dev-initial-${crypto.randomUUID()}`,
+      cache,
     });
     return {
       checked,
@@ -47,9 +50,11 @@ export const checkInitialDevProjectEffect = Effect.fn("Dev.initialCheck")(
       take: Effect.fn("Dev.takeInitialCheck")(function* () {
         if (!(yield* Ref.getAndSet(available, false))) return undefined;
         yield* Scope.close(watchScope, Exit.void);
+
         return changed ? undefined : checked;
       })().pipe(Effect.provideService(CliCleanup, cleanup)),
     };
   },
-  (effect) => observeCli("dev.initial.check", effect),
+  (effect, _projectRoot: string, _cache?: CheckCachePolicy) =>
+    observeCli("dev.initial.check", effect),
 );

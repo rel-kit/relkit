@@ -80,18 +80,48 @@ export function previousRelease(root: string): string {
   return tags[0];
 }
 
+/** Untracked files that hold secrets: environment files, keys and credentials. */
+const SECRET_FILE =
+  /(^|\/)(\.env[^/]*|\.npmrc|\.netrc|id_[a-z0-9]+|[^/]*credentials[^/]*\.json|[^/]*\.(pem|key|p12|pfx|jks|keystore))$/iu;
+
 /**
- * Writes a tar of the checkout's tracked files as they are on disk; untracked files are left out.
+ * Tells whether an untracked file may be copied into the container: not one that holds secrets.
+ * Tracked files are copied as they are, since Git already holds them.
+ * @param file - Path relative to the repository root.
+ * @returns False for an environment file, a key or a credentials file.
+ */
+export function copiesUntracked(file: string): boolean {
+  return !SECRET_FILE.test(file);
+}
+
+/**
+ * Lists files with Git, without empty entries or deleted files.
+ * @param root - Repository root.
+ * @param selection - `--cached` for tracked files, `--others` for untracked ones Git does not ignore.
+ * @param paths - Limit to these paths.
+ * @returns Paths relative to the root.
+ */
+function listFiles(root: string, selection: string[], paths: readonly string[]): string[] {
+  return run(["git", "ls-files", "-z", ...selection, "--", ...paths], { cwd: root })
+    .split("\0")
+    .filter((file) => file !== "" && existsSync(join(root, file)));
+}
+
+/**
+ * Writes a tar of the checkout's files as they are on disk: the tracked files and the untracked
+ * ones Git does not ignore, so a change that is not committed yet is measured whole. Untracked
+ * environment files, keys and credentials stay out.
  * @param root - Repository root.
  * @param scratch - Directory for the file list.
  * @param paths - Limit to these paths.
  * @returns Shell command printing the tar.
  */
 function checkoutTar(root: string, scratch: string, paths: readonly string[] = []): string {
-  const listed = run(["git", "ls-files", "-z", "--cached", "--", ...paths], { cwd: root });
-  const files = [...new Set(listed.split("\0"))].filter(
-    (file) => file !== "" && existsSync(join(root, file)),
+  const tracked = listFiles(root, ["--cached"], paths);
+  const untracked = listFiles(root, ["--others", "--exclude-standard"], paths).filter(
+    copiesUntracked,
   );
+  const files = [...new Set([...tracked, ...untracked])];
   const list = join(scratch, `files-${paths.length}.txt`);
   writeFileSync(list, files.join("\0"));
   return `COPYFILE_DISABLE=1 tar --no-xattrs --null -T '${list}' -cf -`;
@@ -113,8 +143,7 @@ export async function runContainerMode(
   const image = buildImage(root);
   const tag = image.split(" ")[0]!;
   const head = run(["git", "rev-parse", "HEAD"], { cwd: root }).trim();
-  const dirty =
-    run(["git", "status", "--porcelain", "--untracked-files=no"], { cwd: root }).trim() !== "";
+  const dirty = run(["git", "status", "--porcelain"], { cwd: root }).trim() !== "";
   const suffix = `${process.pid}-${Date.now().toString(36)}`;
   const subjects: Subject[] = [
     {
@@ -178,12 +207,10 @@ export async function runContainerMode(
           readback: inner.readback,
           containerHost: inner.host,
           sizes: inner.sizes,
-          problems: runProblems({
-            readback: inner.readback,
-            loadBefore,
-            activity,
-            sizes: inner.sizes,
-          }),
+          problems: runProblems(
+            { readback: inner.readback, loadBefore, activity, sizes: inner.sizes },
+            subject === subjects[0],
+          ),
         });
       }
     const host = benchmarkHost();
@@ -192,6 +219,7 @@ export async function runContainerMode(
         createdAt: new Date().toISOString(),
         commit: subject.commit,
         subject: subject.name,
+        checkout: subject === subjects[0],
         host,
         container,
         runs: subject.runs,

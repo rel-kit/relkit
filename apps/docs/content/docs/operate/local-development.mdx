@@ -41,15 +41,62 @@ curl -i http://localhost:3000/_relkit/v1/health/ready
 
 HTTP `200`. Still on the old version? Run `bun run check` and fix its first diagnostic.
 
+## Start from the cache [#cached-start]
+
+`bun run dev` stores its check and its generated server in `.relkit/cache`. A second start with no
+file changed reuses both: no module is evaluated before `Ready`. The check worker starts after
+`Ready`. A save made before it is up waits for it, then reloads as usual.
+
+| Since the last start          | Start                                     |
+| ----------------------------- | ----------------------------------------- |
+| Nothing changed               | Reuses the check and the generated server |
+| A file of `src` or the config | Checks again, as the first start did      |
+| A file in `.relkit/cache`     | Writes it again                           |
+
 ## Prepare without serving [#prepare-without-serving]
 
 `bunx --no-install relkit dev --prepare` checks the project like `bun run dev`, then exits. For CI.
+It stores the check in `.relkit/cache`, so the next `bun run dev` can reuse it:
+[Reuse the last check](/docs/operate/cli#cache).
+
+## Time a slow start [#timings]
+
+```sh title="Terminal — my-app"
+bun run dev --timings
+```
+
+The first time the server is ready, a `timings` table goes to standard error: one line per stage,
+in milliseconds. Reloads print none. `check` and `build` take the same option:
+[Time a command](/docs/operate/cli#timings).
+
+| Dev stage                            | Time spent                                 |
+| ------------------------------------ | ------------------------------------------ |
+| `load the CLI`                       | Loading `relkit` itself.                   |
+| `load the command`                   | Loading the code of `relkit dev`.          |
+| `cache: hit` or `cache: miss`        | Whether the last check was reused.         |
+| `start the check worker`             | Starting the process that checks your app. |
+| `load the check worker`              | Loading it.                                |
+| `check in the worker`                | Checking your app.                         |
+| `start the server process`           | Starting your backend.                     |
+| `wait for the warm server process`   | Until the early backend loads your code.   |
+| `wait for readiness`                 | Until the backend is ready.                |
+| `provider ready (<category>.<name>)` | One provider entry, until it is ready.     |
+
+After `Ready`, the check worker checks once and the type-check runs its first pass. Then one more
+line prints. Saves from then on take the warm path; an earlier save waits for the worker.
+
+```txt title="stderr"
+settled  1531 ms after Ready (check worker 1048 ms, type-check 1531 ms)
+```
+
+With `--timings=json`: `{"settled":{"afterReady","worker","typecheck"}}`. The Inspector gets it as
+`dev.session.settled` at debug level.
 
 ## Good to know
 
 - Type errors never block a reload. They show in the terminal and as `dev.typecheck.failed` in the
-  Inspector. The watcher is `tsc --watch` (`tsgo` if installed). `RELKIT_DEV_TYPECHECK=0` turns it
-  off.
+  Inspector. The watcher is `tsc --watch` (`tsgo` if installed). A save pauses it until that reload
+  is served or fails. `RELKIT_DEV_TYPECHECK=0` turns it off.
 - `inspector.enabled` starts only a private, authenticated bridge on `127.0.0.1:0`. No UI. The
   [Inspector](/docs/operate/inspector) tool owns port 3210 and history. Stop it: the backend keeps
   serving.

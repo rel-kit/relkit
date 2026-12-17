@@ -80,6 +80,6 @@ test("the API index lists every reference page, nested, with Markdown links", ()
       apiLinks.some((link) => link.endsWith(`${route}.md`)),
       route,
     ).toBe(true);
-  expect(apiLinks.filter((link) => link.includes("/docs/api/cli/"))).toHaveLength(19);
+  expect(apiLinks.filter((link) => link.includes("/docs/api/cli/"))).toHaveLength(20);
   expect(apiIndex).toMatch(/^## Jobs API$/mu);
 });

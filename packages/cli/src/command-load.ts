@@ -1,0 +1,24 @@
+/**
+ * Loads a command's modules when the command runs (task 4.10 of `fast-start-and-build`). The CLI
+ * entry imports only the parser and the dispatch table; each command's domain is imported here,
+ * under the `cli.loadCommand` stage, so `--timings` shows what the running command loaded.
+ */
+import { Effect } from "effect";
+import { observeCli } from "./cli-runtime.js";
+
+/**
+ * Imports a command's modules, then runs the command built from them.
+ * @typeParam M - The imported modules.
+ * @typeParam A - The command's result.
+ * @typeParam E - The command's typed failure.
+ * @typeParam R - The command's services.
+ * @param load - Dynamic imports of the command's modules; a failed import is a defect.
+ * @param run - Builds the command from the imported modules.
+ * @returns The command, after its modules are loaded.
+ */
+export function loadCommand<M, A, E, R>(
+  load: () => Promise<M>,
+  run: (modules: M) => Effect.Effect<A, E, R>,
+): Effect.Effect<A, E, R> {
+  return observeCli("cli.loadCommand", Effect.promise(load)).pipe(Effect.flatMap(run));
+}

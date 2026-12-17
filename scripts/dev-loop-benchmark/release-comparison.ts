@@ -3,11 +3,13 @@
  * runner gets slower"). The previous release is measured in the same job, on the same
  * runner and in the same container as the checkout, because the runner label lands on CPU
  * models that differ by a factor of 1.7 (evidence/report.md, 1.1). The check fails when the
- * checkout's 100-function reload p95 or `relkit check` peak memory, each the median of three
- * runs, is more than 15 percent above the release's.
+ * checkout's 100-function reload p95, `relkit check` peak memory, unchanged start or unchanged
+ * build, each the median of three runs, is more than 15 percent above the release's. A value
+ * the release's measurement does not have is not compared.
  */
 import { mebibytes } from "./budgets.js";
 import { medianSizes } from "./measurement.js";
+import type { SizeMeasurement } from "./benchmark.types.js";
 import type { ContainerReport } from "./container.types.js";
 
 /** Largest allowed rise over the previous release, as a fraction. */
@@ -58,12 +60,27 @@ export function compareWithRelease(
       lines: [],
       failures: [`Both measurements need ${COMPARED_FUNCTIONS} functions to be compared.`],
     };
+  const milliseconds = (value: number) => `${value.toFixed(1)} ms`;
+  const startBuild = (
+    name: string,
+    pick: (cases: NonNullable<SizeMeasurement["startBuild"]>["cases"]) => number,
+  ) =>
+    now.startBuild === undefined || before.startBuild === undefined
+      ? []
+      : [
+          {
+            name,
+            now: pick(now.startBuild.cases),
+            before: pick(before.startBuild.cases),
+            format: milliseconds,
+          },
+        ];
   const values = [
     {
       name: "reload p95",
       now: now.reload.p95Ms,
       before: before.reload.p95Ms,
-      format: (value: number) => `${value.toFixed(1)} ms`,
+      format: milliseconds,
     },
     {
       name: "relkit check peak memory",
@@ -71,6 +88,8 @@ export function compareWithRelease(
       before: before.check.peakBytes,
       format: mebibytes,
     },
+    ...startBuild("start with nothing changed", (cases) => cases.startUnchanged.wallMs),
+    ...startBuild("build with nothing changed", (cases) => cases.buildUnchanged.wallMs),
   ];
   const lines: string[] = [];
   const failures: string[] = [];

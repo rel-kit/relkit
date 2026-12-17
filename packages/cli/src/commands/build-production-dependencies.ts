@@ -3,7 +3,7 @@ import { Effect, Schema } from "effect";
 import { IntegrationDependencyRequirements } from "relkit/contracts";
 import { DependencySource, SelectedDependencies } from "relkit/provider/dependencies";
 import { cliAdapterError } from "../cli-errors.js";
-import { HTTP_TRANSPORT_REQUIREMENTS } from "relkit/runtime-hono/prepared";
+import { HTTP_TRANSPORT_REQUIREMENTS } from "relkit/runtime-hono/transports";
 import { PDF_ENGINE_REQUIREMENTS } from "relkit/pdfs/runtime";
 import type { ApplicationGraph } from "relkit/graph";
 import type {
@@ -71,6 +71,7 @@ export const captureProductionDependencies = Effect.fn("Project.productionDepend
   const dependencies = new Map<string, string>();
   for (const entry of selected)
     yield* captureSelectedPackage(packages, checker, dependencies, root, entry);
+
   return Object.fromEntries([...dependencies].sort(([left], [right]) => left.localeCompare(right)));
 });
 

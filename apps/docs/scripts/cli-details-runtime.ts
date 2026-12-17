@@ -105,6 +105,12 @@ export const cliDetailsRuntime: Readonly<Record<string, CliDetails>> = {
       "RELKIT_JOB_SUBMISSION_UNKNOWN",
     ],
   },
+  // cli/src/commands/cache.ts, cache/cache-paths.ts.
+  cache: {
+    exits: [["2", "`RELKIT_CACHE_USAGE`: a subcommand other than `clear`."]],
+    json: `\`\`\`ts\n// cache clear\n{ ok: true; removed: ".relkit/cache" }\n\`\`\``,
+    errors: ["RELKIT_CACHE_USAGE"],
+  },
   // cli/src/commands/doctor.ts, doctor.schemas.ts.
   doctor: {
     exits: [

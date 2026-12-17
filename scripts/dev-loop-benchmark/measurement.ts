@@ -8,7 +8,13 @@ import { addedBytes, budgetViolations, DEV_LOOP_BUDGETS } from "./budgets.js";
 import { limitProblems, REFERENCE_LIMITS } from "./container-limits.js";
 import { loadProblems, MAX_LOAD_PER_CPU } from "./host-load.js";
 import { activityProblems } from "./host-activity.js";
-import type { BenchmarkHost, SizeMeasurement } from "./benchmark.types.js";
+import { START_BUILD_CASES, startBuildProblems } from "./start-build-cases.js";
+import type {
+  BenchmarkHost,
+  SizeMeasurement,
+  StartBuildMeasurement,
+  TimedCommand,
+} from "./benchmark.types.js";
 import type { ContainerReport, ContainerRun, ContainerSetup } from "./container.types.js";
 
 /** Runs in one measurement. */
@@ -66,6 +72,9 @@ function medianSize(measured: readonly SizeMeasurement[]): SizeMeasurement {
       p95Ms: of((size) => size.reload.p95Ms),
       maximumMs: of((size) => size.reload.maximumMs),
       firstStartMs: of((size) => size.reload.firstStartMs),
+      ...(measured.every((size) => size.reload.settledAfterReadyMs !== undefined)
+        ? { settledAfterReadyMs: of((size) => size.reload.settledAfterReadyMs ?? 0) }
+        : {}),
     },
     check: {
       peakBytes: of((size) => size.check.peakBytes),
@@ -82,7 +91,49 @@ function medianSize(measured: readonly SizeMeasurement[]): SizeMeasurement {
     },
     memoryRatio: of((size) => size.memoryRatio),
     addedBytes: of(addedBytes),
+    ...sizeStartBuild(measured),
   };
+}
+
+/**
+ * Combines start and build measurements across runs.
+ * @param all - One measurement per run.
+ * @returns The median wall time and total of each case, without stages.
+ */
+export function medianStartBuild(all: readonly StartBuildMeasurement[]): StartBuildMeasurement {
+  const medianCase = (commands: readonly TimedCommand[]): TimedCommand => {
+    const totals = commands
+      .map((command) => command.totalMs)
+      .filter((total): total is number => total !== undefined);
+    return {
+      wallMs: median(commands.map((command) => command.wallMs)),
+      ...(totals.length === commands.length ? { totalMs: median(totals) } : {}),
+    };
+  };
+  const cases = Object.fromEntries(
+    START_BUILD_CASES.map((name) => [name, medianCase(all.map((one) => one.cases[name]))]),
+  ) as StartBuildMeasurement["cases"];
+  return {
+    cases,
+    startReused: all.every((one) => one.startReused),
+    buildReused: all.every((one) => one.buildReused),
+    checkReused: all.every((one) => one.checkReused),
+  };
+}
+
+/**
+ * Combines the start and build times of one size across runs.
+ * @param measured - The size's measurement from each run.
+ * @returns The medians; nothing when a run has no start and build times.
+ */
+function sizeStartBuild(measured: readonly SizeMeasurement[]): {
+  readonly startBuild?: StartBuildMeasurement;
+} {
+  const all = measured
+    .map((size) => size.startBuild)
+    .filter((times): times is StartBuildMeasurement => times !== undefined);
+  if (all.length === 0 || all.length !== measured.length) return {};
+  return { startBuild: medianStartBuild(all) };
 }
 
 /**
@@ -103,10 +154,12 @@ export function medianSizes(runs: readonly ContainerRun[]): SizeMeasurement[] {
  * Judges one run against the approved limits and the load rules, from its raw readback,
  * load and host activity, so a stored verdict is never trusted.
  * @param run - Run with its readback, its load before and the host's activity during it.
+ * @param checkout - The run measured the checkout, which must have cached start and build times.
  * @returns Why the run is invalid; empty when it is valid.
  */
 export function runProblems(
   run: Pick<ContainerRun, "readback" | "loadBefore" | "activity" | "sizes">,
+  checkout = false,
 ): string[] {
   if (run.readback === undefined)
     return ["The run recorded no limits read back from its container."];
@@ -117,17 +170,19 @@ export function runProblems(
       ? ["The run recorded no host activity during the run."]
       : activityProblems(run.activity)),
     ...samplingProblems(run.sizes),
+    ...(checkout ? startBuildProblems(run.sizes) : []),
   ];
 }
 
 /**
  * Judges a measurement: every run valid, and at least the runs a measurement needs.
  * @param runs - Runs of the measurement.
+ * @param checkout - The runs measured the checkout rather than a previous release.
  * @returns Why the measurement is invalid, each run's problems prefixed with its number.
  */
-export function measurementProblems(runs: readonly ContainerRun[]): string[] {
+export function measurementProblems(runs: readonly ContainerRun[], checkout = false): string[] {
   const problems = runs.flatMap((run) =>
-    runProblems(run).map((problem) => `Run ${run.run}: ${problem}`),
+    runProblems(run, checkout).map((problem) => `Run ${run.run}: ${problem}`),
   );
   if (runs.length < MEASUREMENT_RUNS)
     problems.unshift(`A measurement is ${MEASUREMENT_RUNS} runs; this one has ${runs.length}.`);
@@ -142,6 +197,8 @@ export interface MeasurementInput {
   readonly host: BenchmarkHost;
   readonly container: ContainerSetup;
   readonly runs: readonly ContainerRun[];
+  /** The checkout rather than a previous release: its start and build times are required. */
+  readonly checkout: boolean;
 }
 
 /**
@@ -150,7 +207,7 @@ export interface MeasurementInput {
  * @returns The report, invalid when a run is invalid or runs are missing.
  */
 export function measurementReport(input: MeasurementInput): ContainerReport {
-  const problems = measurementProblems(input.runs);
+  const problems = measurementProblems(input.runs, input.checkout);
   const sizes = medianSizes(input.runs);
   const violations = budgetViolations(sizes, input.host);
   return {

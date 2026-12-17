@@ -25,6 +25,14 @@ export interface ProjectCapabilities {
   ) => Effect.Effect<CheckResult, CliAdapterError>;
 
   /**
+   * Starts the development check worker in the background after "Ready", seeded from a cached
+   * start (design D6), so the first save does not wait for its start or a full check.
+   * @param projectRoot - Project root.
+   * @returns Completion once the worker is up.
+   */
+  readonly warmDevelopment: (projectRoot: string) => Effect.Effect<void, CliAdapterError>;
+
+  /**
    * Builds and atomically activates one complete cohort.
    * @param options - Build roots and optional foreign check compatibility adapter.
    * @returns Lazy build diagnostics or an expected foreign adapter failure.

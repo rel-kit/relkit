@@ -5,6 +5,7 @@
  * itself again on Bun and exits with Bun's status.
  */
 import { spawn } from "node:child_process";
+import { timingsOriginEnvironment } from "../timings/timings-process.js";
 import { constants } from "node:os";
 
 /**
@@ -32,7 +33,7 @@ export function handOffToBun(entry: string, args: readonly string[]): Promise<nu
   return new Promise((resolve) => {
     const child = spawn("bun", [entry, ...args], {
       stdio: "inherit",
-      env: { ...process.env, RELKIT_BUN_HANDOFF: "0" },
+      env: { ...process.env, ...timingsOriginEnvironment(), RELKIT_BUN_HANDOFF: "0" },
     });
     const interrupt = () => child.kill("SIGINT");
     const terminate = () => child.kill("SIGTERM");

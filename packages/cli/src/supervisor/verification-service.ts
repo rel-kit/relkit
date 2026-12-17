@@ -2,6 +2,7 @@ import { API_VERSION, isRuntimeActivationFingerprint } from "relkit/contracts";
 import { observeExecution } from "relkit/contracts/operation";
 import { Clock, Context, Effect, Exit, Layer } from "effect";
 import { verifyActivationFingerprint } from "./verification-fingerprint.js";
+import { providerReadinessOf } from "./verification-metadata.js";
 import { validateVerification, rejectVerification } from "./verification-errors.js";
 import {
   pollHealth,
@@ -115,6 +116,7 @@ export function createVerificationLayer(options: CandidateVerificationOptions) {
                       "Candidate health responses did not identify their generation.",
                     ),
                   );
+
                 return Object.freeze({
                   token: options.candidate.token,
                   ...graphValues,
@@ -122,6 +124,10 @@ export function createVerificationLayer(options: CandidateVerificationOptions) {
                   apiVersion: API_VERSION,
                   environmentReady: true as const,
                   providerReady: true as const,
+                  // Development servers list it; a production server's response has no such field.
+                  ...("providerReadiness" in ready.payload
+                    ? { providerReadiness: providerReadinessOf(ready.payload) }
+                    : {}),
                 });
               });
               return yield* workflow.pipe(

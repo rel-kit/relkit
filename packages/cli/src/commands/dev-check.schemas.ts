@@ -1,12 +1,55 @@
 import { Schema } from "effect";
 import { LoadedToolingConfigSchema } from "../compiler/index.js";
+import { EvaluatorModuleResult } from "../compiler/discovery/evaluator-protocol-schema.js";
 
 /** Data-only request admitted by the isolated compiler process. */
 export const devCheckRequestSchema = Schema.Struct({
   id: Schema.Number,
   projectRoot: Schema.String,
   generationId: Schema.String,
+  /** Set when the invocation asked for `--timings`: the reply carries the worker's spans. */
+  timings: Schema.optionalKey(Schema.Boolean),
+  /** How the worker's check uses the project cache; absent reads and stores nothing. */
+  cache: Schema.optionalKey(Schema.Literals(["reuse", "refresh", "off"])),
 });
+
+/**
+ * What the evaluator produced for each module of a development check, and the watch index of
+ * its descriptors. A cached `relkit dev` start seeds its check worker with it, so the worker
+ * evaluates nothing until a file changes (design D6). It lives under the whole result's key.
+ */
+export const cachedSeedSchema = Schema.Struct({
+  modules: Schema.Array(EvaluatorModuleResult),
+  watch: Schema.Array(
+    Schema.Struct({
+      id: Schema.String,
+      sourceFile: Schema.String,
+      dependencies: Schema.Array(Schema.String),
+    }),
+  ),
+});
+
+/** The message that seeds the worker from a cached check (design D6). */
+export const devCheckSeedMessageSchema = Schema.Struct({
+  id: Schema.Number,
+  seed: Schema.Struct({
+    projectRoot: Schema.String,
+    modules: cachedSeedSchema.fields.modules,
+    watch: cachedSeedSchema.fields.watch,
+    hashes: Schema.Array(Schema.String),
+  }),
+});
+
+/** One span the worker recorded, measured from the invocation's shared origin. */
+const timingSpan = Schema.Struct({
+  id: Schema.Number,
+  name: Schema.String,
+  start: Schema.Number,
+  duration: Schema.Number,
+  parent: Schema.optionalKey(Schema.Number),
+  detail: Schema.optionalKey(Schema.String),
+});
+
 const location = Schema.Struct({
   file: Schema.String,
   line: Schema.Number,
@@ -14,7 +57,9 @@ const location = Schema.Struct({
   message: Schema.optionalKey(Schema.String),
   descriptorId: Schema.optionalKey(Schema.String),
 });
-const diagnostic = Schema.Struct({
+
+/** One diagnostic as a check result carries it. */
+export const diagnosticSchema = Schema.Struct({
   code: Schema.String,
   severity: Schema.Literals(["info", "warning", "error"]),
   message: Schema.String,
@@ -26,7 +71,9 @@ const diagnostic = Schema.Struct({
   suggestion: Schema.optionalKey(Schema.String),
   documentationPath: Schema.optionalKey(Schema.String),
 });
-const outputs = Schema.Struct({
+
+/** The generated files of a check, by artifact. */
+export const generatedOutputsSchema = Schema.Struct({
   graph: Schema.String,
   manifest: Schema.String,
   runtimeActivation: Schema.String,
@@ -41,20 +88,22 @@ const outputs = Schema.Struct({
   clientRegistry: Schema.String,
   clientManifest: Schema.String,
 });
+
 /** Complete response record accepted at the private IPC boundary. */
 export const devCheckResponseSchema = Schema.Union([
   Schema.Struct({ id: Schema.Number, error: Schema.String }),
   Schema.Struct({
     id: Schema.Number,
     reimported: Schema.optionalKey(Schema.Array(Schema.String)),
+    timings: Schema.optionalKey(Schema.Array(timingSpan)),
     result: Schema.Struct({
       ok: Schema.Boolean,
       activatable: Schema.Boolean,
       projectRoot: Schema.String,
       generatedDirectory: Schema.String,
       graphHash: Schema.optionalKey(Schema.String),
-      diagnostics: Schema.Array(diagnostic),
-      outputs,
+      diagnostics: Schema.Array(diagnosticSchema),
+      outputs: generatedOutputsSchema,
       config: Schema.optionalKey(LoadedToolingConfigSchema),
     }),
   }),

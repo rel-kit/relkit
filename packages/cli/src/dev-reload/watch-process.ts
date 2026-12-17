@@ -63,15 +63,47 @@ export function spawnWatchProcess(
  */
 export async function stopWatchProcess(watch: WatchProcess): Promise<void> {
   const { child, reader } = watch;
+  await stopProcessTree(child);
+  await within(
+    reader.cancel().catch(() => undefined),
+    CANCEL_MS,
+  );
+}
+
+/**
+ * Stops a process group leader and everything it started: `SIGTERM`, then `SIGKILL` after a
+ * short grace, waiting until the group is empty.
+ * @param child - Leader of its own process group, started with `processGroup: true`.
+ * @returns Completion within about two seconds at most; never rejects.
+ */
+export async function stopProcessTree(child: RuntimeSubprocess): Promise<void> {
+  // A paused tree handles no `SIGTERM` until it runs again.
+  signalTree(child, "SIGCONT");
   signalTree(child, "SIGTERM");
   if (!(await treeGone(child, GRACE_MS))) {
     signalTree(child, "SIGKILL");
     await treeGone(child, KILL_WAIT_MS);
   }
-  await within(
-    reader.cancel().catch(() => undefined),
-    CANCEL_MS,
-  );
+}
+
+/**
+ * Pauses or resumes the child and everything it started, where the platform can: a paused tree
+ * keeps its state and gets no CPU. Windows has no stop signal; there the call does nothing.
+ * @param watch - Process from {@link spawnWatchProcess}.
+ * @param paused - True to pause (`SIGSTOP`), false to resume (`SIGCONT`).
+ */
+export function pauseWatchProcess(watch: WatchProcess, paused: boolean): void {
+  if (process.platform === "win32") return;
+  signalTree(watch.child, paused ? "SIGSTOP" : "SIGCONT");
+}
+
+/**
+ * Tells whether a watch process is still running.
+ * @param watch - Process from {@link spawnWatchProcess}.
+ * @returns False once it exited or was killed.
+ */
+export function watchRunning(watch: WatchProcess): boolean {
+  return watch.child.exitCode === null && watch.child.signalCode === null;
 }
 
 /**

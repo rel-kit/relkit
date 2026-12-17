@@ -435,9 +435,10 @@ When a selected scaffold needs a compatibility repair, generation and add SHALL 
 ### Requirement: Post-install development preparation
 
 `relkit dev --prepare` SHALL check the project without opening a development listener or the
-Inspector and SHALL NOT publish a snapshot. `--no-install` next steps SHALL list the install, check
-and dev commands for the project's package manager in order, with local executable resolution and no
-implicit package download.
+Inspector, SHALL store the check's result in the project's cache and SHALL NOT publish a server
+generation or a relocatable snapshot. `--no-install` next steps SHALL list the install, check and dev
+commands for the project's package manager in order, with local executable resolution and no implicit
+package download.
 
 #### Scenario: Installation was skipped
 
@@ -450,6 +451,16 @@ implicit package download.
 - **WHEN** a project's source is invalid when `relkit dev --prepare` runs
 - **THEN** preparation reports the errors with source locations and exits non-zero without starting a
   server
+
+#### Scenario: A created project starts from its cache
+
+- **WHEN** `create-relkit` has created and installed a project and the developer runs the dev command
+- **THEN** the first start evaluates no application module
+
+#### Scenario: The project is moved
+
+- **WHEN** a prepared project's directory is moved or copied to another path and the dev command runs
+- **THEN** the start succeeds, whether or not it can use the cache
 
 ### Requirement: Add commands preserve the selected application layout
 

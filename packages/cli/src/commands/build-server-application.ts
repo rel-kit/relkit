@@ -74,7 +74,8 @@ const contextResolver = createApplicationContextResolver({
 });
 ${agentSource.startup}
 // The handler table lets \`relkit dev\` swap handlers in place; production never installs the hook.
-const handlerTable = createHandlerTable(createFunctionRegistry(graph, executableManifest), executableManifest);
+// The plan checked this graph against its hash above, so the registry does not validate it again.
+const handlerTable = createHandlerTable(createFunctionRegistry({ graph, manifest: executableManifest, plan }), executableManifest);
 const registry = handlerTable.registry;
 if (environment !== "production" && process.env.RELKIT_DEV_RELOAD === "1") installDevelopmentReload({
   projectRoot: process.cwd(),

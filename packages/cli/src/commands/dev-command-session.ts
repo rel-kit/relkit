@@ -1,14 +1,25 @@
 /** Owns the ordinary dev session, generated staging directory and native hangup listener after initial validation. */
-import { Effect } from "effect";
+import { Deferred, Effect } from "effect";
 import { join } from "node:path";
 import { cliTry } from "../cli-errors.js";
 import { cleanupEffect } from "../services/cleanup.service.js";
 import { CliFileSystem } from "../services/filesystem.service.js";
+import { CliProject } from "../services/project.service.js";
 import { acquireDevSessionEffect } from "./dev.js";
 import { acquireDevCommandSupport } from "./dev-command-support.js";
 import { acquireTypecheckWatch } from "../dev-reload/typecheck-watch.js";
+import { typecheckGate, type TypecheckGate } from "../dev-reload/typecheck-gate.js";
 import type { DevSession } from "./dev-session.js";
+import { settleSessionEffect } from "./dev-session-settle.js";
+import { presentTimingsEffect, writeStandardError } from "../timings/timings-present.js";
 import type { DevCommandSessionState, DevCommandSupport } from "./dev-command-session.types.js";
+
+/** Fixed supervisor settings of `relkit dev`. */
+export const DEV_SESSION_OPTIONS = {
+  candidateStopTimeoutMs: 30_000,
+  // Liveness and readiness are polled together: a start waits for the later one only.
+  candidateVerificationConcurrentHealth: true,
+} as const;
 
 /**
  * Runs support and session work within the command's session lifetime.
@@ -20,11 +31,32 @@ export const runDevCommandSession = Effect.fn("Dev.runCommandSession")(
     Effect.scoped(
       Effect.gen(function* () {
         const support = yield* acquireDevCommandSupport(state);
-        const session = yield* acquireCommandSession(state, support);
+        // Holds the type-check from a save's admission until its reload settles.
+        const gate = typecheckGate();
+        const session = yield* acquireCommandSession(state, support, gate);
+        // The session is ready: `--timings` reports the start here, before the watchers begin.
+        const write = state.context.io?.stderr ?? writeStandardError;
+        yield* presentTimingsEffect(write);
         yield* installCommandHangup(session);
+        // The check worker starts now, in the background, and checks once so the first save
+        // takes the warm path: a cached start ran none before "Ready", and a save that arrives
+        // first waits for it (design D6). A worker that fails to start is started again by that
+        // save, which reports the failure.
+        const project = yield* CliProject;
+        const firstPass = yield* Deferred.make<void>();
+        yield* Effect.forkScoped(
+          settleSessionEffect({
+            worker: project.warmDevelopment(state.projectRoot),
+            typecheck: Deferred.await(firstPass),
+            log: session.log,
+            write,
+          }),
+        );
+        const onFirstPass = () => Deferred.doneUnsafe(firstPass, Effect.void);
         // Types are reported by a parallel watch process; reloads never wait for it.
         if (process.env.RELKIT_DEV_TYPECHECK !== "0")
-          yield* acquireTypecheckWatch(state.projectRoot, session.log);
+          yield* acquireTypecheckWatch(state.projectRoot, session.log, { gate, onFirstPass });
+        else onFirstPass();
         yield* session.nativeEngine.watch;
         yield* session.nativeEngine.wait;
       }),
@@ -35,11 +67,13 @@ export const runDevCommandSession = Effect.fn("Dev.runCommandSession")(
  * Stages the generated directory and installs the established supervisor callbacks.
  * @param state - Command ports, cancellation and terminal policy.
  * @param support - Compiler and telemetry already acquired in the same Scope.
+ * @param gate - The type-check's gate, held while a save is reloaded.
  * @returns Session whose native engine retains last-known-good traffic on rebuild failure.
  */
 const acquireCommandSession = Effect.fn("Dev.acquireCommandSession")(function* (
   state: DevCommandSessionState,
   support: DevCommandSupport,
+  gate: TypecheckGate,
 ) {
   const { projectRoot, context, ports, terminal } = state;
   const { compiler, logger, telemetry, inspection } = support;
@@ -60,8 +94,9 @@ const acquireCommandSession = Effect.fn("Dev.acquireCommandSession")(function* (
     compile: compiler.compile,
     reload: compiler.reloadEffect,
     compilerCloseEffect: compiler.closeEffect,
-    sourceChangedEffect: () => compiler.invalidateEffect,
-    candidateStopTimeoutMs: 30_000,
+    sourceChangedEffect: () => compiler.invalidateEffect.pipe(Effect.tap(Effect.sync(gate.hold))),
+    sourceSettledEffect: () => Effect.sync(gate.release),
+    ...DEV_SESSION_OPTIONS,
     logger,
     terminal,
     environment: {

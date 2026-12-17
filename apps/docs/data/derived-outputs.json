@@ -26,7 +26,12 @@
       "pages": [
         {
           "route": "/docs/operate/cli",
-          "sections": ["Follow the application lifecycle", "Commands by artifact type"]
+          "sections": [
+            "Follow the application lifecycle",
+            "Time a command",
+            "Reuse the last check",
+            "Commands by artifact type"
+          ]
         },
         {
           "route": "/docs/operate/cli/add",

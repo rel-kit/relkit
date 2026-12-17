@@ -51,6 +51,7 @@ my-app/
 | `.relkit/generated`                      | Graph and manifest outputs. Do not edit. [What is in it](/docs/concepts/generated-files).                 |
 | `.relkit/build`                          | The server build from `bun run build`. `bun run start` runs it.                                           |
 | `.relkit/state`, `.relkit/observability` | Local runtime data, such as SQLite files. Git ignores them.                                               |
+| `.relkit/cache`                          | The last passing check. `bun run relkit cache clear` deletes it. [Details](/docs/operate/cli#cache).      |
 
 ## Good to know [#good-to-know]
 

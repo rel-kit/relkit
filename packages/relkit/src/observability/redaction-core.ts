@@ -163,24 +163,36 @@ function plainCopy(value: JsonValue): JsonValue {
 function sensitiveKey(key: string, fullPath: string, configured: readonly string[]): boolean {
   const keys = configuredKeys(configured);
   const compact = normalizeKey(key);
-  return (
-    keys.has(compact) ||
-    keys.has(fullPath) ||
-    /(?:authorization|cookie|password|passwd|secret|token|apikey|accesskey|privatekey|credential|clientsecret|session)/.test(
-      compact,
-    )
-  );
+  return keys.has(compact) || keys.has(fullPath) || builtInSensitive(compact);
+}
+/** Whether a normalized key names a credential by the built-in pattern, once per spelling. */
+function builtInSensitive(compact: string): boolean {
+  let known = sensitiveKeys.get(compact);
+  if (known === undefined) {
+    known =
+      /(?:authorization|cookie|password|passwd|secret|token|apikey|accesskey|privatekey|credential|clientsecret|session)/.test(
+        compact,
+      );
+    if (sensitiveKeys.size < KEY_CACHE_LIMIT) sensitiveKeys.set(compact, known);
+  }
+  return known;
 }
 /** Normalized configured keys by configuration; policies are rebuilt per record from the same lists. */
 function configuredKeys(configured: readonly string[]): ReadonlySet<string> {
+  // A walk asks once per key with the same frozen list: look it up by identity before by content.
+  const same = configuredKeyLists.get(configured);
+  if (same !== undefined) return same;
   const id = configured.join("\0");
   let keys = configuredKeySets.get(id);
   if (keys === undefined) {
     keys = new Set(configured.map(normalizeKey));
     if (configuredKeySets.size < 100) configuredKeySets.set(id, keys);
   }
+  configuredKeyLists.set(configured, keys);
   return keys;
 }
+const configuredKeyLists = new WeakMap<readonly string[], ReadonlySet<string>>();
+const sensitiveKeys = new Map<string, boolean>();
 const configuredKeySets = new Map<string, ReadonlySet<string>>();
 function contentKey(key: string): boolean {
   let known = contentKeys.get(key);

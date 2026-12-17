@@ -58,8 +58,10 @@ test("snapshots simple, custom, and full service plans", async () => {
       warnings: plan.warnings,
       nextSteps: plan.nextSteps,
     };
+    // The release version can be a prefix of another version, such as 1.3.1 of Bun's 1.3.10.
+    const release = new RegExp(`${releaseVersion.replaceAll(".", "\\.")}(?![0-9])`, "gu");
     expect(
-      JSON.parse(JSON.stringify(snapshot).replaceAll(releaseVersion, "<release-version>")),
+      JSON.parse(JSON.stringify(snapshot).replaceAll(release, "<release-version>")),
     ).toMatchSnapshot();
   }
 });

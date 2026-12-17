@@ -18,11 +18,13 @@ const devLoop: DevLoopReports = {
   runner: read("complete/dev-loop-benchmark.json"),
   runnerSource: "committed",
 };
+
 const none: DevLoopReports = {
   reference: undefined,
   runner: undefined,
   runnerSource: "committed",
 };
+
 const coverage = {
   problems: [],
   totals: {
@@ -31,6 +33,7 @@ const coverage = {
     notOffered: { bun: 1, node22: 0, node24: 0 },
   },
 };
+
 const metrics = (inputs: string) =>
   buildMetricsReport(join(fixtures, inputs), "2026-11-05T12:00:00.000Z", undefined);
 
@@ -108,6 +111,52 @@ test("the benchmarks page shows the limits and every run of both hosts", () => {
   expect(reference).toContain("| 100 | 610 ms | under 1000 ms: met |");
   expect(runner).toContain("| 100 | 1310 ms | under 1000 ms: not met |");
   expect(runner).toContain("at most 260 MiB: not met");
+});
+
+test("the benchmarks page shows each size's start and build times with the two budgets", () => {
+  const timed = (wallMs: number) => ({ wallMs });
+  const startBuild = (startMs: number) => ({
+    cases: {
+      startUnchanged: timed(startMs),
+      startChanged: timed(4_000),
+      startEmpty: timed(5_000),
+      buildUnchanged: timed(300),
+      buildChanged: timed(3_000),
+      buildEmpty: timed(3_500),
+      checkUnchanged: timed(350),
+    },
+    startReused: true,
+    buildReused: true,
+    checkReused: true,
+  });
+  const reference = devLoop.reference!;
+  const runs = reference.runs.map((run) => ({
+    ...run,
+    sizes: run.sizes.map((size) => ({
+      ...size,
+      startBuild: startBuild(size.functions === 500 ? 1_200 : 800),
+    })),
+  }));
+  const commerce = {
+    protocol: "relkit.dev-loop-commerce" as const,
+    version: 1 as const,
+    createdAt: "2026-12-15T00:00:00.000Z",
+    commit: "2222222222222222222222222222222222222222",
+    host: reference.host,
+    runs: [],
+    median: startBuild(1_500),
+  };
+  const page = devLoopBenchmarksFor({ ...devLoop, reference: { ...reference, runs }, commerce });
+  const [, host, , example] = page.split(/^## /mu);
+  expect(host).toContain(
+    "| 100 | 800 ms | under 1000 ms: met | 4000 ms | 5000 ms | 300 ms | under 1000 ms: met | 3000 ms | 3500 ms | 350 ms |",
+  );
+  expect(host).toContain("| 500 | 1200 ms | under 1000 ms: not met | 4000 ms |");
+  expect(host).toContain("| 800 ms | 300 ms |");
+  expect(example).toContain(
+    "| commerce | 1500 ms | 4000 ms | 5000 ms | 300 ms | 3000 ms | 3500 ms | 350 ms |",
+  );
+  expect(example).toContain("at commit `222222222222`");
 });
 
 test("a report that is not a container measurement is not rendered", () => {

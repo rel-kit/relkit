@@ -12,6 +12,7 @@ import type { CheckOptions, CheckSource } from "./check.types.js";
 
 import { projectPackageSchema } from "./check.schemas.js";
 import { preflightSourceImports } from "./check-dependencies.js";
+import { recordEnvironmentReads } from "../cache/check-environment.js";
 
 /**
  * Loads only a project-contained configuration, with one generation-owned import identity.
@@ -44,9 +45,13 @@ export const readConfigEffect = Effect.fn("Project.readConfig")(
       ],
       options.configPath,
     );
-    const loaded = yield* modules.load(
-      `${pathToFileURL(configPath).href}?relkit_check=${encodeURIComponent(generationId)}`,
+    // The configuration reads the environment as it loads; the cache records which names.
+    const loaded = yield* recordEnvironmentReads(
+      modules.load(
+        `${pathToFileURL(configPath).href}?relkit_check=${encodeURIComponent(generationId)}`,
+      ),
     );
+
     return loaded.default ?? loaded;
   },
   (effect, _projectRoot: string, _options: CheckOptions, _generationId: string) =>
@@ -89,6 +94,7 @@ export const discoverySourcesEffect = Effect.fn("Project.discoverySources")(
     const configPath = resolve(projectRoot, options.configPath ?? "relkit.config.ts");
     const fileName = relative(projectRoot, configPath).replaceAll("\\", "/");
     const text = yield* files.readText(configPath);
+
     return [...sources.filter((source) => source.fileName !== fileName), { fileName, text }];
   },
   (effect, _projectRoot: string, _options: CheckOptions, _sources: readonly CheckSource[]) =>

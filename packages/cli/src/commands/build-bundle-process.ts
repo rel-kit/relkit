@@ -8,7 +8,7 @@ import { cliPromise, cliTry } from "../cli-errors.js";
 import { runtime as cliRuntime } from "../runtime/index.js";
 import { bundleWithEsbuild } from "./build-bundle-esbuild.js";
 import type { ProcessCapabilities } from "../services/process.types.js";
-import { HTTP_TRANSPORT_REQUIREMENTS } from "relkit/runtime-hono/prepared";
+import { HTTP_TRANSPORT_REQUIREMENTS } from "relkit/runtime-hono/transports";
 import type { RuntimeAdapterName } from "relkit/runtime";
 
 /** Bundlers `relkit build` can run. */

@@ -1,7 +1,8 @@
 /**
  * Builds the packaged CLI executable and checks its emitted imports: the executable loads
- * the CLI parser lazily and reaches no other module except, on Node, the TypeScript hooks, so a
- * start never parses the compiler before the selected command needs it.
+ * the CLI parser lazily and reaches no other module except, for `relkit dev`, the warm server
+ * process starter and, on Node, the TypeScript hooks, so a start never parses the compiler before
+ * the selected command needs it.
  */
 import { expect, test } from "bun:test";
 import { readFile } from "node:fs/promises";
@@ -27,6 +28,8 @@ test("the packaged executable reaches the CLI only through dynamic imports", asy
     .imports.filter((entry) => entry.path.startsWith("."));
   expect(imports).toEqual([
     { kind: "dynamic-import", path: "./main.js" },
+    // `relkit dev` only: starts the warm server process before the CLI loads (design D9).
+    { kind: "dynamic-import", path: "./supervisor/candidate-prewarm.js" },
     // Node only: registers the TypeScript hooks before the CLI loads `relkit.config.ts`.
     { kind: "dynamic-import", path: "./runtime/node/typescript-register.js" },
   ]);

@@ -14,7 +14,8 @@ import { parseJobsManifest } from "./build-jobs.js";
 import { rebaseManifest } from "./build-support.js";
 import { preparedRuntimeManifest } from "./build-prepared-manifest.js";
 import { captureProductionDependencies } from "./build-production-dependencies.js";
-import { selectedHttpCapabilities } from "relkit/runtime-hono/prepared";
+import { keepsGeneration, keptServerDirectory } from "./build-stage-reuse.js";
+import { selectedHttpCapabilities } from "relkit/runtime-hono/transports";
 import type { BuildStageCohort, BuildStageInputs } from "./build.types.js";
 
 /**
@@ -27,14 +28,28 @@ export const loadBuildStageCohort = Effect.fn("Project.buildCohort")(function* (
   input: BuildStageInputs,
 ) {
   const { projectRoot, stage, checked } = input;
-  const graph = yield* parseBuildGraph(checked.outputs.graph, projectRoot);
+  // A development stage takes the graph its check just validated; the hash below still proves it
+  // is that graph. A build validates it again (design D9).
+  const graph =
+    input.options.mode === "development"
+      ? yield* cliTry(
+          "build.graph.json",
+          () => JSON.parse(checked.outputs.graph) as ApplicationGraph,
+        )
+      : yield* parseBuildGraph(checked.outputs.graph, projectRoot);
   const graphHash = hashGraph(graph);
   if (graphHash !== checked.graphHash)
     return yield* cliAdapterError("build.graphHash", new Error("Graph changed before build."));
   const jobsManifest = yield* cliTry("build.jobsManifest", () =>
     parseJobsManifest(checked.outputs.jobsManifest),
   );
-  const manifestSource = yield* loadManifestSource(input, graph);
+  const manifestSource = yield* loadManifestSource(
+    input,
+    graph,
+    keepsGeneration(input, { graph, jobsManifest })
+      ? keptServerDirectory(projectRoot)
+      : join(input.buildDirectory, "server"),
+  );
   yield* cliTry("build.integrationPlan", () =>
     assertRuntimeIntegrationPlan(graphHash, checked.outputs.runtimeIntegrations),
   );
@@ -56,6 +71,7 @@ export const loadBuildStageCohort = Effect.fn("Project.buildCohort")(function* (
     graph,
     httpCapabilities,
   );
+
   return {
     productionDependencies,
     graph,
@@ -68,10 +84,18 @@ export const loadBuildStageCohort = Effect.fn("Project.buildCohort")(function* (
   } satisfies BuildStageCohort;
 });
 
-/** Rebases the checked executable source while retaining the selected preparation partition. */
+/**
+ * Rebases the checked executable source while retaining the selected preparation partition.
+ * @param input - Accepted check and build options.
+ * @param graph - Validated graph.
+ * @param serverDirectory - Directory the manifest runs from: the published `server/`, or a kept
+ *   generation's.
+ * @returns The rebased source.
+ */
 const loadManifestSource = Effect.fn("Project.buildManifestSource")(function* (
   input: BuildStageInputs,
   graph: ApplicationGraph,
+  serverDirectory: string,
 ) {
   const files = yield* CliFileSystem;
   const path = join(input.checked.generatedDirectory, "runtime.manifest.ts");
@@ -80,12 +104,7 @@ const loadManifestSource = Effect.fn("Project.buildManifestSource")(function* (
     input.options.bundleInputInventory === undefined
       ? text
       : preparedRuntimeManifest(text, graph, input.projectRoot, dirname(path));
-  return rebaseManifest(
-    source,
-    input.projectRoot,
-    dirname(path),
-    join(input.buildDirectory, "server"),
-  );
+  return rebaseManifest(source, input.projectRoot, dirname(path), serverDirectory);
 });
 
 /**

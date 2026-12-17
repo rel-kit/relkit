@@ -8,7 +8,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { REFERENCE_LIMITS } from "../dev-loop-benchmark/container-limits.js";
 import { measurementReport } from "../dev-loop-benchmark/measurement.js";
-import type { BenchmarkHost, SizeMeasurement } from "../dev-loop-benchmark/benchmark.types.js";
+import type {
+  BenchmarkHost,
+  SizeMeasurement,
+  StartBuildMeasurement,
+} from "../dev-loop-benchmark/benchmark.types.js";
 import type {
   ContainerReport,
   ContainerRun,
@@ -110,9 +114,57 @@ function withCheckGap(measured: SizeMeasurement, gapMs: number | undefined): Siz
     : { ...measured, check: { ...measured.check, longestGapMs: gapMs } };
 }
 
+/**
+ * Builds start and build times: the unchanged cases as given, the others slower.
+ * @param startMs - Start with nothing changed.
+ * @param buildMs - Build with nothing changed.
+ * @returns The measurement, with the unchanged start, build and check reused.
+ */
+export function startBuild(startMs: number, buildMs: number): StartBuildMeasurement {
+  return {
+    cases: {
+      startUnchanged: { wallMs: startMs, totalMs: startMs - 100 },
+      startChanged: { wallMs: startMs * 4 },
+      startEmpty: { wallMs: startMs * 5 },
+      buildUnchanged: { wallMs: buildMs, totalMs: buildMs - 10 },
+      buildChanged: { wallMs: buildMs * 8 },
+      buildEmpty: { wallMs: buildMs * 9 },
+      checkUnchanged: { wallMs: buildMs + 50 },
+    },
+    startReused: true,
+    buildReused: true,
+    checkReused: true,
+  };
+}
+
+/**
+ * Adds start and build times to a size: 400 ms and 300 ms unless the run sets them at 100
+ * functions, none for a report from before they existed.
+ * @param measured - Size measurement.
+ * @param variation - The run's start and build variations.
+ * @returns The measurement with those times.
+ */
+function withStartBuild(measured: SizeMeasurement, variation: RunVariation): SizeMeasurement {
+  if (variation.withoutStartBuild === true) return measured;
+  const at100 = measured.functions === 100;
+  const times = (at100 ? variation.startBuildAt100 : undefined) ?? { startMs: 400, buildMs: 300 };
+  const timed = startBuild(times.startMs, times.buildMs);
+  const missed = at100 ? variation.cacheMissAt100 : undefined;
+  return {
+    ...measured,
+    startBuild: missed === undefined ? timed : { ...timed, [`${missed}Reused` as const]: false },
+  };
+}
+
 /** What a fixture run varies. */
 export interface RunVariation {
   readonly p95At100: number;
+  /** Start and build with nothing changed at 100 functions; 400 ms and 300 ms when absent. */
+  readonly startBuildAt100?: { readonly startMs: number; readonly buildMs: number };
+  /** No start and build times at any size, as in a report from before they existed. */
+  readonly withoutStartBuild?: boolean;
+  /** The unchanged case of this command missed the cache at 100 functions. */
+  readonly cacheMissAt100?: "start" | "build" | "check";
   readonly checkMibAt100?: number;
   readonly readback?: Partial<LimitReadback>;
   readonly load?: HostLoad;
@@ -144,7 +196,7 @@ export function measurement(
       size(10, 250, 300),
       size(100, variation.p95At100, variation.checkMibAt100 ?? 300),
       withCheckGap(size(500, 1_800, 450), variation.checkGapAt500Ms),
-    ],
+    ].map((measured) => withStartBuild(measured, variation)),
     problems: [],
   }));
   return measurementReport({
@@ -154,6 +206,7 @@ export function measurement(
         ? "0000000000000000000000000000000000000000"
         : "1111111111111111111111111111111111111111",
     subject,
+    checkout: subject === "checkout",
     host,
     container: {
       definition: "scripts/dev-loop-benchmark/Dockerfile",

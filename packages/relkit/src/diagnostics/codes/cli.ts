@@ -77,6 +77,12 @@ export const cliCodes = [
     fix: "Run `relkit build --help` to see the accepted options, then run the command again.",
   },
   {
+    code: "RELKIT_CACHE_USAGE",
+    title: "Invalid relkit cache arguments",
+    happened: "`relkit cache` received a subcommand other than `clear`.",
+    fix: "Run `relkit cache clear` to delete `.relkit/cache`, or `relkit cache --help` for the options.",
+  },
+  {
     code: "RELKIT_CANDIDATE_ACTIVATION_MISMATCH",
     title: "Reloaded app does not match the build",
     happened:

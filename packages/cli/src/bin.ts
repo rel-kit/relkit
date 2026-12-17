@@ -6,10 +6,14 @@
  */
 import { realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { CHECK_STAGE_VARIABLE } from "./check-stages.types.js";
+import { checkStageVariable } from "./check-stage-variable.js";
 import { abortInvocation, installInvocationSignals } from "./invocation-signals.js";
-import { runStagedCheck, shouldStageCheck } from "./check-stages.js";
+import { runCheck, shouldStageCheck } from "./check-stages.js";
+import { CHECK_STAGE_VARIABLE } from "./check-stages.types.js";
 import { handOffToBun, shouldHandOffToBun } from "./runtime/bun-handoff.js";
+import { takeTimingsOrigin } from "./timings/timings-process.js";
+import { projectRootOf } from "./project-root-option.js";
+import { startsDevServer } from "./cli-command-word.js";
 
 /**
  * Runs one executable invocation and removes its temporary native signal handlers.
@@ -38,8 +42,8 @@ export async function run(args: readonly string[] = process.argv.slice(2)): Prom
 
 /** Reports a check that was interrupted while its compiler ran, as any interrupted command is. */
 function stopInterruptedStage(controller: AbortController): void {
-  const signal = /^stopped-(SIG[A-Z]+):/u.exec(process.env[CHECK_STAGE_VARIABLE] ?? "")?.[1];
-  if (signal !== undefined) abortInvocation(controller, signal);
+  const stage = checkStageVariable()?.name ?? "";
+  if (stage.startsWith("stopped-SIG")) abortInvocation(controller, stage.slice("stopped-".length));
 }
 
 /**
@@ -53,22 +57,59 @@ async function selectedCommand(args: readonly string[], signal: AbortSignal): Pr
   return runCli(args, { signal, installSignalHandlers: false });
 }
 
+/**
+ * Starts the server process of `relkit dev` before the CLI itself loads (design D9); the command
+ * starts it too when the CLI runs another way, and the first start wins. The module is loaded
+ * before the CLI: it waits for the runtime adapter, and an import of a module still waiting can
+ * see it half-initialized from the command's own import.
+ * @param args - Literal CLI arguments.
+ * @returns Completion once the process is spawned or skipped.
+ */
+async function startDevServerEarly(args: readonly string[]): Promise<void> {
+  if (!startsDevServer(args)) return;
+  try {
+    const prewarm = await import("./supervisor/candidate-prewarm.js");
+    prewarm.startServerPrewarm(projectRootOf(args, process.cwd()));
+  } catch {
+    // The command starts it, or starts its server the ordinary way.
+  }
+}
+
 // Node 22 has no `import.meta.main`; compare the entry script with this module instead.
 const main =
   import.meta.main ??
   (process.argv[1] !== undefined &&
     realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url)));
 if (main) {
+  // With --timings, the processes this one starts for the command measure from its start.
+  takeTimingsOrigin(process.argv.slice(2));
   const handedOff = shouldHandOffToBun()
     ? await handOffToBun(fileURLToPath(import.meta.url), process.argv.slice(2))
     : undefined;
   if (handedOff !== undefined) process.exitCode = handedOff;
   else if (shouldStageCheck(process.argv.slice(2)))
-    process.exitCode = await runStagedCheck(fileURLToPath(import.meta.url), process.argv.slice(2));
+    process.exitCode = await runCheck({
+      entry: fileURLToPath(import.meta.url),
+      args: process.argv.slice(2),
+      here: async (stage) => {
+        // The check's stages read their place from this variable, as a stage process does.
+        process.env[CHECK_STAGE_VARIABLE] = stage;
+        return runHere();
+      },
+    });
   else {
-    // On Node the CLI imports `relkit.config.ts` itself, so it registers the TypeScript hooks.
-    if (typeof process.versions.bun !== "string")
-      await import("./runtime/node/typescript-register.js");
-    process.exitCode = await run();
+    await startDevServerEarly(process.argv.slice(2));
+    process.exitCode = await runHere();
   }
+}
+
+/**
+ * Runs the CLI in this process.
+ * @returns Exit status of the invocation.
+ */
+async function runHere(): Promise<number> {
+  // On Node the CLI imports `relkit.config.ts` itself, so it registers the TypeScript hooks.
+  if (typeof process.versions.bun !== "string")
+    await import("./runtime/node/typescript-register.js");
+  return run();
 }

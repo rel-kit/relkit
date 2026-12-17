@@ -22,12 +22,13 @@ RelKit reads your descriptors and writes plain files under `.relkit`. You can op
 
 ## What is in each folder [#folders]
 
-| Folder                  | Holds                                                                           | Git                         |
-| ----------------------- | ------------------------------------------------------------------------------- | --------------------------- |
-| `.relkit/generated`     | The graph, the runtime manifest, OpenAPI, the typed client and type registries. | Ignored, except three files |
-| `.relkit/build`         | The server `relkit start` runs: `server/index.js`, `manifest.json`, the graph.  | Ignored                     |
-| `.relkit/state`         | Local store data: SQLite, cache, buckets, jobs, events. Dev and start write it. | Ignored                     |
-| `.relkit/observability` | Inspector history, `observability.duckdb`.                                      | Ignored                     |
+| Folder                  | Holds                                                                                  | Git                         |
+| ----------------------- | -------------------------------------------------------------------------------------- | --------------------------- |
+| `.relkit/generated`     | The graph, the runtime manifest, OpenAPI, the typed client and type registries.        | Ignored, except three files |
+| `.relkit/build`         | The server `relkit start` runs: `server/index.js`, `manifest.json`, the graph.         | Ignored                     |
+| `.relkit/state`         | Local store data: SQLite, cache, buckets, jobs, events. Dev and start write it.        | Ignored                     |
+| `.relkit/observability` | Inspector history, `observability.duckdb`.                                             | Ignored                     |
+| `.relkit/cache`         | The last passing check, reused when nothing changed. [Reuse](/docs/operate/cli#cache). | Ignored                     |
 
 The generated `.gitignore` keeps `route-module-checks.ts`, `context-registry.d.ts` and
 `event-registry.d.ts` from `.relkit/generated`. `tsc` reads them; commit them. Route files

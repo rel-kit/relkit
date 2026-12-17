@@ -1,7 +1,11 @@
 /** IPC messages and the client contract of the warm development evaluator. */
 import type { Effect } from "effect";
 import type { EvaluatorOptions } from "./evaluator-request.types.js";
-import type { EvaluatorRequest, EvaluatorResponse } from "./evaluator-protocol.types.js";
+import type {
+  EvaluatorModuleResult,
+  EvaluatorRequest,
+  EvaluatorResponse,
+} from "./evaluator-protocol.types.js";
 
 /** One evaluation request sent to the warm child. */
 export interface WarmEvaluatorRequest {
@@ -11,6 +15,11 @@ export interface WarmEvaluatorRequest {
   readonly invalidate: readonly string[];
   /** Drops every cached snapshot first. */
   readonly full: boolean;
+  /**
+   * Snapshots a new child starts with, from a cached check: each stands for its module until
+   * the module is invalidated, and none is imported (task 4.2 of `fast-start-and-build`).
+   */
+  readonly seed?: readonly EvaluatorModuleResult[];
 }
 
 /** The warm child's answer. */
@@ -20,6 +29,10 @@ export type WarmEvaluatorReply =
       readonly response: EvaluatorResponse;
       /** Candidates imported again for this request, project-relative. */
       readonly reimported: readonly string[];
+      /** Milliseconds the child spent on this request. */
+      readonly durationMs?: number;
+      /** Milliseconds from the child's start to its first request; on the first reply only. */
+      readonly loadMs?: number;
     }
   | { readonly id: number; readonly error: string };
 
@@ -40,6 +53,7 @@ export interface WarmEvaluator {
   readonly evaluate: (
     options: EvaluatorOptions,
     invalidate: readonly string[],
+    seed?: readonly EvaluatorModuleResult[],
   ) => Effect.Effect<WarmEvaluation>;
   /** Stops the child; the next evaluation starts a new one. */
   readonly close: () => void;

@@ -6,8 +6,10 @@
  */
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { Effect } from "effect";
+import { Effect, Exit } from "effect";
+import type { RuntimeSubprocess } from "relkit/runtime";
 import { runtime } from "../runtime/index.js";
+import { stopProcessTree } from "../dev-reload/watch-process.js";
 import { parseCompilerOutput } from "./typescript-compiler-output.js";
 import type { CompilerRun } from "./typescript-compiler.types.js";
 export type { CompilerOutputDiagnostic, CompilerRun } from "./typescript-compiler.types.js";
@@ -78,42 +80,84 @@ function packageExecutable(projectRoot: string, name: string, bin: string): stri
  * Type-checks one configuration with the project's compiler and parses its diagnostics.
  * @param projectRoot - Working directory; reported paths are relative to it.
  * @param configPath - `tsconfig.json` (or a generated wrapper) passed with `-p`.
+ * @param incremental - Flags that keep the compiler's state between runs, or none.
  * @returns The compiler's diagnostics, or why it could not run.
  */
 export const runProjectCompilerEffect = Effect.fn("Compiler.runProjectCompiler")(function* (
   projectRoot: string,
   configPath: string,
+  incremental: readonly string[] = [],
 ) {
   const command = projectCompilerCommand(projectRoot);
   if (command === undefined) return { kind: "unavailable" } satisfies CompilerRun;
-  return yield* Effect.promise(async (): Promise<CompilerRun> => {
-    try {
-      const child = runtime.processes.spawn([...command, ...compilerArguments(configPath)], {
-        cwd: projectRoot,
-        stdin: "ignore",
-        stdout: "pipe",
-        stderr: "pipe",
-        env: { ...process.env, NO_COLOR: "1" },
-      });
-      const [stdout, stderr, exitCode] = await Promise.all([
-        new Response(child.stdout).text(),
-        new Response(child.stderr).text(),
-        child.exited,
-      ]);
-      return compilerRun(stdout, stderr, exitCode);
-    } catch (cause) {
-      return { kind: "failed", exitCode: -1, output: String(cause) };
-    }
-  });
+  // An interrupted run, such as a build whose bundler failed beside it, stops the compiler and
+  // what it started: `typescript` 7's `tsc` is a launcher of a native compiler that would
+  // otherwise go on and write its state file.
+  return yield* Effect.acquireUseRelease(
+    Effect.sync(() =>
+      spawnCompiler(projectRoot, [...command, ...compilerArguments(configPath, incremental)]),
+    ),
+    (child) =>
+      typeof child === "string"
+        ? Effect.succeed<CompilerRun>({ kind: "failed", exitCode: -1, output: child })
+        : Effect.promise(() => compilerOutcome(child)),
+    (child, exit) =>
+      typeof child !== "string" && Exit.isFailure(exit)
+        ? Effect.promise(() => stopProcessTree(child))
+        : Effect.void,
+  );
 });
+
+/**
+ * Starts the compiler as the leader of its own process group.
+ * @param projectRoot - Working directory.
+ * @param args - Command line.
+ * @returns The running compiler, or why it could not start.
+ */
+function spawnCompiler(projectRoot: string, args: readonly string[]): RuntimeSubprocess | string {
+  try {
+    return runtime.processes.spawn(args, {
+      cwd: projectRoot,
+      stdin: "ignore",
+      stdout: "pipe",
+      stderr: "pipe",
+      env: { ...process.env, NO_COLOR: "1" },
+      processGroup: true,
+    });
+  } catch (cause) {
+    return String(cause);
+  }
+}
+
+/**
+ * Reads a compiler process to its end.
+ * @param child - Running compiler.
+ * @returns The compiler's diagnostics, or why it could not run.
+ */
+async function compilerOutcome(child: RuntimeSubprocess): Promise<CompilerRun> {
+  try {
+    const [stdout, stderr, exitCode] = await Promise.all([
+      new Response(child.stdout).text(),
+      new Response(child.stderr).text(),
+      child.exited,
+    ]);
+    return compilerRun(stdout, stderr, exitCode);
+  } catch (cause) {
+    return { kind: "failed", exitCode: -1, output: String(cause) };
+  }
+}
 
 /**
  * Arguments that type-check one configuration and print one line per diagnostic.
  * @param configPath - Configuration passed with `-p`.
+ * @param incremental - Flags that keep the compiler's state between runs (design D10), or none.
  * @returns Compiler arguments.
  */
-export function compilerArguments(configPath: string): readonly string[] {
-  return ["-p", configPath, "--noEmit", "--pretty", "false"];
+export function compilerArguments(
+  configPath: string,
+  incremental: readonly string[] = [],
+): readonly string[] {
+  return ["-p", configPath, "--noEmit", ...incremental, "--pretty", "false"];
 }
 
 /**

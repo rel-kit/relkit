@@ -36,6 +36,98 @@ The first lists commands. The second shows a command's flags and writes nothing.
 Change code: run `check`, `typecheck` and `test`. Stop `dev` before starting another server on its
 port.
 
+### Time a command
+
+Find where a slow `check`, `build` or `dev` start spends its time.
+
+```sh title="Terminal — application root"
+bun run build --timings
+```
+
+```txt title="Standard error"
+timings
+  load the CLI                     416 ms
+  parse arguments                   11 ms
+  check                           2034 ms
+    load relkit.config.ts           41 ms
+    read sources                    12 ms
+    evaluate modules (212 files)   807 ms
+    build the graph                561 ms
+    type-check                     345 ms
+    write generated files            2 ms
+  generate the server              165 ms
+    bundle the server              109 ms
+    activate the output              2 ms
+  outside stages                    12 ms
+  total                           2638 ms
+```
+
+| Value            | Prints                                                                                            |
+| ---------------- | ------------------------------------------------------------------------------------------------- |
+| `--timings`      | The table, after the command ends.                                                                |
+| `--timings=json` | One line: `{"timings":{"total","outside","stages":[{name,label,start,duration,depth,detail?}]}}`. |
+
+Top-level lines plus `outside stages` add up to `total`. An indented line is part of the stage
+above it. Standard output stays the same. Filing a bug about speed? Attach the JSON.
+
+`relkit check` on a changed project runs its stages in separate processes. They print as
+`check: discover, evaluate, build the graph` and `check: type-check`. Nothing changed? It checks in
+one process and prints no `check:` line: [Reuse the last check](https://relkit.dev/docs/operate/cli#cache). `relkit dev` prints once
+the server is ready: [Time a slow start](https://relkit.dev/docs/operate/local-development#timings). Other commands, such
+as `start`, reject the option.
+
+`relkit build` adds `compare with the last build` and `record the build`:
+[Skip an unchanged build](https://relkit.dev/docs/operate/cli#up-to-date-build).
+
+### Reuse the last check
+
+`check`, `build` and `dev` keep the last passing check in `.relkit/cache`. Nothing changed? The next
+run reuses it.
+
+```sh title="Terminal — application root"
+bun run check
+bun run check
+```
+
+```txt title="Second run"
+cache  hit, 212 files unchanged
+```
+
+On a hit: no module runs, and a generated file that differs or is gone is written back. The
+type-check has its own record: [Reuse the type-check](https://relkit.dev/docs/operate/cli#typecheck-cache).
+
+| Use                          | Does                                                                |
+| ---------------------------- | ------------------------------------------------------------------- |
+| `--no-cache`                 | On `check`, `build`, `dev`. Ignores the stored result; stores anew. |
+| `bun run relkit cache clear` | Deletes `.relkit/cache`. Passes when there is none.                 |
+
+The next run checks from the start when one of these changes:
+
+| Input       | What counts                                                                                                                           |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Source      | Every file under `src/`, `relkit.config.ts`, and any file outside `src` they import: relative, `paths` alias or `#imports`.           |
+| Project     | `package.json`, the `tsconfig.json` `extends` chain, `jsconfig.json`, `bunfig.toml`, the nearest lockfile.                            |
+| State       | `.relkit/state/identities.json`.                                                                                                      |
+| RelKit      | `@relkit/cli` and `relkit`: version and build. The runtime and its version. The check mode.                                           |
+| Linked deps | A package linked from outside the package store, such as `link:` or a workspace link: its file names, sizes and modified times.       |
+| Environment | The value of a variable read while `relkit.config.ts` loads, or named in `environmentAllowlist`. Every variable if it uses `Bun.env`. |
+
+- No secret goes in the cache: only variable names and one SHA-256 digest of their values.
+- Files are compared by hash. Touching a file keeps the hit. A moved or renamed project keeps it
+  too: paths are stored relative to the root.
+- A check that ends with an error stores nothing. A damaged entry is a miss and is removed. The
+  cache never makes a command fail.
+- `--json` output is the same. In `dev`, the hit is an `info` log line, scope `cache`.
+- Not seen: a variable read through a `process.env` object a module kept from before the load.
+  Changed one and got a stale hit? Run with `--no-cache`.
+- Not seen: a file a module reads as it loads, such as a `readFile`, a `Bun.file` or a glob, unless
+  it is an input above. Changed one and got a stale hit? Run with `--no-cache`.
+- `--timings` adds `look up the cache`, `cache: hit` or `cache: miss`,
+  `store the result in the cache` and `linked packages: N, stamped`.
+- `check` on a hit with a passing type-check starts no other process. It guesses "nothing changed"
+  from file sizes and modified times in `.relkit/cache/check-stamps.json`, then looks up by hash.
+  The guess was wrong? `--timings` shows `check: look up the cache`, then the usual stages.
+
 ### Commands by artifact type
 
 | Command                            | Guide                                                                                            |

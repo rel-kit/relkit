@@ -3,21 +3,18 @@
  * services and publishes one diagnostic/artifact cohort. Registry writes retain
  * their existing ordering; typed adapter failures remain owned by checkProject.
  */
-import { canonicalJson } from "relkit/contracts";
 import {
   checkConventions,
   extractDescriptors,
-  finishCheckPlanEffect,
   normalizeCompilation,
-  planTypecheck,
   publicFunctionKeys,
   resolvedIdentities,
   storedIdOf,
 } from "../compiler/index.js";
-import { sortDiagnostics, type Diagnostic } from "relkit/diagnostics";
 import { resolve } from "node:path";
 import { Effect } from "effect";
 import { cliTry } from "../cli-errors.js";
+import { observeCli } from "../cli-runtime.js";
 import { CliCompiler } from "../services/compiler.service.js";
 import {
   checkSelectedRequirements,
@@ -29,8 +26,8 @@ import { checkSelectedServiceRequirements } from "./check-service-dependencies.j
 import { writeContextRegistryEffect } from "./check-context-registry.js";
 import { writeEventRegistryEffect } from "./check-event-registry.js";
 import { packageApplicationIdEffect } from "./check-input.js";
-import { emitCheckResultEffect } from "./check-result.js";
-import { applyCheckLevels, checkBooleanDiagnostics } from "../compiler/check-levels.js";
+import { completeCheck } from "./check-completion.js";
+import { checkBooleanDiagnostics } from "../compiler/check-levels.js";
 import { nameDiagnostics } from "../compiler/name-checks.js";
 import { identityMoveDiagnosticsEffect } from "./check-identity-moves.js";
 import { conventionDescriptor, evaluatorWarningDiagnostics } from "./check-support.js";
@@ -40,11 +37,9 @@ import { emailOutboxDiagnostics } from "./email-outbox-note.js";
 import { emailEngineDiagnostics } from "./check-email-engine.js";
 import { pdfEngineDiagnostics } from "./check-pdf-engine.js";
 import { templateDiagnostics, withTemplateSources } from "./check-templates.js";
-import { templateTypeDiagnostics, writeTemplateChecksEffect } from "./check-template-checks.js";
+import { writeTemplateChecksEffect } from "./check-template-checks.js";
 import type { evaluateCheckSources } from "./check-evaluation.js";
-import type { CheckOptions, PendingCheck } from "./check.types.js";
-import type { CompilerRun } from "../compiler/typescript-compiler.js";
-import type { CheckResult } from "./check-result.types.js";
+import type { CheckOptions, PreparedCheck } from "./check.types.js";
 
 /**
  * Produces normalized graph outputs and publishes the declaration registries they name.
@@ -132,7 +127,8 @@ export const finishCheckEvaluation = Effect.fn("Project.finishCheck")(function* 
   input: Effect.Success<ReturnType<typeof evaluateCheckSources>>,
   options: CheckOptions,
 ) {
-  const { normalization, extracted } = yield* normalizeCheckEvaluation(projectRoot, input, options);
+  const normalized = normalizeCheckEvaluation(projectRoot, input, options);
+  const { normalization, extracted } = yield* observeCli("project.normalize", normalized);
   const identities = resolvedIdentities(normalization.descriptors);
   const untested = yield* checkSelectedRequirements(
     projectRoot,
@@ -167,7 +163,7 @@ export const finishCheckEvaluation = Effect.fn("Project.finishCheck")(function* 
     ),
   ];
   yield* checkSelectedServiceRequirements(projectRoot, normalization.outputs.graph);
-  const prepared = {
+  const prepared: PreparedCheck = {
     projectRoot,
     outputDirectory: input.outputDirectory,
     diagnostics,
@@ -178,71 +174,6 @@ export const finishCheckEvaluation = Effect.fn("Project.finishCheck")(function* 
     ...(normalization.graphHash === undefined ? {} : { graphHash: normalization.graphHash }),
     config: input.config,
   };
-  const { generatedDirectory, check: rules } = input.config;
-  const { stage } = options;
-  if (options.typecheck === false) return yield* publishCheck(prepared, []);
-  if (stage?.kind === "prepare") {
-    const planned = yield* cliTry("project.typecheckPlan", () =>
-      planTypecheck(projectRoot, generatedDirectory, rules),
-    );
-    if (planned !== undefined) {
-      stage.pending({ ...prepared, plan: planned.plan }, planned.compilerArgs);
-      // The last stage publishes the check; nothing reads this result.
-      return unpublished(prepared);
-    }
-  }
-  const compiler = yield* CliCompiler;
-  return yield* publishCheck(
-    prepared,
-    yield* compiler.typecheck(projectRoot, generatedDirectory, rules),
-  );
+  options.onPrepared?.(prepared);
+  return yield* completeCheck(prepared, options);
 });
-
-/**
- * Finishes a prepared check with the outcome of its compiler.
- * @param check - Check another process prepared.
- * @param run - Outcome of the compiler.
- * @returns Content-aware generated artifact results and sorted diagnostics.
- */
-export const finishPendingCheck = Effect.fn("Project.finishPendingCheck")(function* (
-  check: PendingCheck,
-  run: CompilerRun,
-) {
-  return yield* publishCheck(
-    check,
-    yield* finishCheckPlanEffect(check.projectRoot, check.plan, run),
-  );
-});
-
-/** Publishes the diagnostics and artifacts of a check whose type diagnostics are known. */
-const publishCheck = Effect.fn("Project.publishCheck")(function* (
-  check: Omit<PendingCheck, "plan">,
-  typeDiagnostics: readonly Diagnostic[],
-) {
-  const diagnostics = sortDiagnostics(
-    applyCheckLevels(
-      [...templateTypeDiagnostics(typeDiagnostics, check.projectRoot), ...check.diagnostics],
-      check.config.check,
-    ),
-  );
-  return yield* emitCheckResultEffect(
-    check.projectRoot,
-    check.outputDirectory,
-    diagnostics,
-    { ...check.outputs, diagnostics: `${canonicalJson(diagnostics)}\n` },
-    check.graphHash,
-    check.config,
-  );
-});
-
-/** The result of a stage that leaves publication to the last one. */
-function unpublished(check: Omit<PendingCheck, "plan">): CheckResult {
-  return {
-    ok: true,
-    activatable: false,
-    projectRoot: check.projectRoot,
-    generatedDirectory: check.outputDirectory,
-    diagnostics: [],
-    outputs: check.outputs,
-  };
-}

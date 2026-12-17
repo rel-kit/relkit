@@ -11,6 +11,7 @@ import { CliModules, moduleLayer } from "../services/modules.service.js";
 import { cliTry } from "../cli-errors.js";
 import { observeCli, runCliEffect } from "../cli-runtime.js";
 import type { DevelopmentPorts } from "./dev-inspector.types.js";
+import type { LoadedToolingConfig } from "../compiler/config-loader-types.types.js";
 import { resolveApplicationPort } from "./ports.js";
 
 /**
@@ -28,26 +29,14 @@ export const developmentPortsEffect = Effect.fn("Dev.ports")(
     inspectorPort?: number,
     source: Readonly<Record<string, string | undefined>> = process.env,
   ) {
+    yield* cliTry("dev.ports.resolve", () => rejectInspectorPort(inspectorPort));
     const compiler = yield* CliCompiler;
     const modules = yield* CliModules;
     const loaded = yield* modules.load(
       `${pathToFileURL(join(projectRoot, "relkit.config.ts")).href}?relkit_dev=${crypto.randomUUID()}`,
     );
     const config = yield* compiler.loadConfig(loaded.default ?? loaded, projectRoot);
-    return yield* cliTry("dev.ports.resolve", (): DevelopmentPorts => {
-      if (inspectorPort !== undefined)
-        throw new TypeError(
-          "--inspector-port moved to the standalone inspector; run relkit inspector --port, and configure inspector.connection.port for the bridge.",
-        );
-      return {
-        backend: resolveApplicationPort({
-          ...(backendPort === undefined ? {} : { flag: backendPort }),
-          source,
-          configured: config.server.port,
-        }),
-        inspector: config.inspector.enabled ? config.inspector.connection : false,
-      };
-    });
+    return yield* configuredPortsEffect({ config, backendPort, source });
   },
   (
     effect,
@@ -57,6 +46,41 @@ export const developmentPortsEffect = Effect.fn("Dev.ports")(
     _source: Readonly<Record<string, string | undefined>> = process.env,
   ) => observeCli("dev.ports", effect),
 );
+
+/**
+ * Rejects the retired `--inspector-port` flag before any work.
+ * @param inspectorPort - The flag's value, when given.
+ * @throws TypeError with the standalone-tool guidance.
+ */
+export function rejectInspectorPort(inspectorPort: number | undefined): void {
+  if (inspectorPort !== undefined)
+    throw new TypeError(
+      "--inspector-port moved to the standalone inspector; run relkit inspector --port, and configure inspector.connection.port for the bridge.",
+    );
+}
+
+/**
+ * Resolves the backend port and the Inspector bridge from a loaded configuration, such as the
+ * one a check (cached or fresh) already holds, so the CLI need not import `relkit.config.ts`.
+ * @param request - Loaded tooling configuration, the optional command override of the backend
+ *   port and the captured invocation environment.
+ * @returns Validated ports and inspector launch policy.
+ */
+export const configuredPortsEffect = Effect.fn("Dev.configuredPorts")(function* (request: {
+  readonly config: Pick<LoadedToolingConfig, "server" | "inspector">;
+  readonly backendPort: number | undefined;
+  readonly source: Readonly<Record<string, string | undefined>>;
+}) {
+  const { config, backendPort, source } = request;
+  return yield* cliTry("dev.ports.resolve", (): DevelopmentPorts => ({
+    backend: resolveApplicationPort({
+      ...(backendPort === undefined ? {} : { flag: backendPort }),
+      source,
+      configured: config.server.port,
+    }),
+    inspector: config.inspector.enabled ? config.inspector.connection : false,
+  }));
+});
 
 /** Resolves the explicitly selected application bridge without looking up UI assets.
  * @param projectRoot - Authored root.
@@ -71,6 +95,7 @@ export async function configuredInspectorOptions(
 ): Promise<DevelopmentPorts["inspector"]> {
   return (await developmentPorts(projectRoot, undefined, inspectorPort, source)).inspector;
 }
+
 /** Restores validated backend and inspector ports at the public Promise boundary.
  * @param projectRoot - Authored root.
  * @param backendPort - Optional override.

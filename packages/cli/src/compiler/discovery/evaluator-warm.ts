@@ -14,12 +14,15 @@ import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Effect } from "effect";
 import { observeCompiler } from "../observability.js";
+import { recordSequenceEndingNow } from "../../timings/timings.service.js";
+import type { StageDuration } from "../../timings/timings.types.js";
 import { failedResponseEffect } from "./evaluator-response.js";
 import { allowlistedEnvironment, createEvaluatorRequestEffect } from "./evaluator-request.js";
 import { evaluateCandidatesEffect } from "./evaluator.js";
 import { runtime, scriptCommand } from "../../runtime/index.js";
 import type { RuntimeSubprocess } from "relkit/runtime";
 import type { EvaluatorOptions } from "./evaluator-request.types.js";
+import type { EvaluatorModuleResult } from "./evaluator-protocol.types.js";
 import type {
   WarmEvaluation,
   WarmEvaluator,
@@ -48,7 +51,11 @@ export function createWarmEvaluator(): WarmEvaluator {
     child = undefined;
   };
   const evaluate = Effect.fn("Discovery.evaluateWarmCandidates")(
-    function* (options: EvaluatorOptions, invalidate: readonly string[]) {
+    function* (
+      options: EvaluatorOptions,
+      invalidate: readonly string[],
+      seed?: readonly EvaluatorModuleResult[],
+    ) {
       const request = yield* createEvaluatorRequestEffect(options).pipe(Effect.orDie);
       const key = `${request.projectRoot}\0${request.environmentAllowlist.join(",")}\0${resolutionStamp(request.projectRoot)}`;
       const full = child === undefined || child.key !== key || child.process.exitCode !== null;
@@ -58,7 +65,14 @@ export function createWarmEvaluator(): WarmEvaluator {
       }
       const owner = child!;
       nextId += 1;
-      const message: WarmEvaluatorRequest = { id: nextId, request, invalidate, full };
+      // A seed only fills a new child; a running one already holds its modules.
+      const message: WarmEvaluatorRequest = {
+        id: nextId,
+        request,
+        invalidate,
+        full,
+        ...(full && seed !== undefined ? { seed } : {}),
+      };
       const reply = yield* Effect.callback<WarmEvaluatorReply | undefined>((resume) => {
         owner.pending.set(message.id, (value) => resume(Effect.succeed(value)));
         owner.process.send(message);
@@ -75,6 +89,8 @@ export function createWarmEvaluator(): WarmEvaluator {
         });
         return { response, reimported: [] } satisfies WarmEvaluation;
       }
+      yield* recordSequenceEndingNow(childSpans(value));
+
       return { response: value.response, reimported: value.reimported };
     },
     (effect, options) =>
@@ -83,6 +99,28 @@ export function createWarmEvaluator(): WarmEvaluator {
       })),
   );
   return { evaluate, close };
+}
+
+/**
+ * Turns the durations a warm child reported into `--timings` spans.
+ * @param reply - Successful child reply.
+ * @returns The child's start, when reported, then its evaluation, in the order they ran.
+ */
+function childSpans(reply: {
+  readonly durationMs?: number;
+  readonly loadMs?: number;
+  readonly reimported: readonly string[];
+}): readonly StageDuration[] {
+  if (reply.durationMs === undefined) return [];
+
+  const evaluation = {
+    name: "evaluator.child",
+    duration: reply.durationMs,
+    detail: `${reply.reimported.length} files imported`,
+  };
+  return reply.loadMs === undefined
+    ? [evaluation]
+    : [{ name: "evaluator.load", duration: reply.loadMs }, evaluation];
 }
 
 /** The root files a Bun process reads once to resolve imports. */

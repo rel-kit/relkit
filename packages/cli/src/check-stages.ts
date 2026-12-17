@@ -1,27 +1,23 @@
 /**
- * Runs `relkit check` as three processes, so their memory does not add up: the CLI discovers,
- * evaluates and normalizes the project and exits; then the project's own compiler runs; then the
- * CLI reports both. This process only starts them and loads none of the CLI.
+ * Runs `relkit check` so its memory does not add up (design D14). When the stamps of the last
+ * successful check still hold (`check-stamps.ts`), this process loads the CLI and checks in place:
+ * an unchanged project is a cache hit with a stored type-check verdict, and no other process
+ * starts. Otherwise, or when that lookup misses and hands the check back, the check runs in
+ * stages: a CLI process discovers, evaluates and normalizes the project and exits; then the
+ * project's own compiler runs beside nothing but this process; then this process loads the CLI and
+ * reports both. Until then this process loads none of the CLI.
  */
-import { spawn, type ChildProcess } from "node:child_process";
-import {
-  closeSync,
-  existsSync,
-  mkdtempSync,
-  openSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
-import { constants, tmpdir } from "node:os";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { checkStampsHold, currentCheckStamps, keepCheckStamps } from "./check-stamps.js";
+import { stageChildren, type StageContext } from "./check-stage-children.js";
+import { projectRootOf } from "./project-root-option.js";
 import {
-  CHECK_STAGE_FILES,
   CHECK_STAGE_VARIABLE,
+  type CheckRun,
   type CheckStageCompiler,
 } from "./check-stages.types.js";
-
-const STOP_SIGNALS = ["SIGINT", "SIGTERM", "SIGHUP"] as const;
 
 /**
  * Tells whether an invocation is a plain `relkit check`.
@@ -37,67 +33,98 @@ export function shouldStageCheck(
 }
 
 /**
- * Runs the stages of one check.
- * @param entry - Absolute CLI entry point.
- * @param args - Literal CLI arguments.
- * @returns Exit status of the stage that ended the check.
+ * Runs one check, in this process when its stamps hold, and keeps the stamps of a success.
+ * @param run - Entry, arguments and how to run the CLI here.
+ * @returns Exit status of the check.
  */
-export async function runStagedCheck(entry: string, args: readonly string[]): Promise<number> {
+export async function runCheck(run: CheckRun): Promise<number> {
+  const { entry, args } = run;
+  const target = { projectRoot: projectRootOf(args, process.cwd()), args, entry };
+  const stamps = args.includes("--no-cache") ? undefined : currentCheckStamps(target);
+  const unchanged = checkStampsHold(target.projectRoot, stamps);
+
+  const { status, handedBack } = await runStagedCheck({ ...run, lookFirst: unchanged });
+
+  // A check that held its stamps and ended here leaves them as they are.
+  const { projectRoot } = target;
+  if (status !== 0) keepCheckStamps(projectRoot, undefined);
+  else if (!unchanged || handedBack) keepCheckStamps(projectRoot, currentCheckStamps(target));
+  return status;
+}
+
+/** How a check ended. */
+interface CheckEnd {
+  /** Exit status of the stage that ended the check. */
+  readonly status: number;
+  /** Whether a lookup in this process handed the check back to the stages. */
+  readonly handedBack: boolean;
+}
+
+/**
+ * Runs the stages of one check, after a lookup in this process when its stamps hold.
+ * @param check - Entry, arguments, how to run the CLI here, and whether this process looks the
+ *   check up before any stage starts.
+ * @returns How the check ended.
+ */
+async function runStagedCheck(
+  check: CheckRun & { readonly lookFirst: boolean },
+): Promise<CheckEnd> {
+  const { lookFirst, ...run } = check;
   const directory = mkdtempSync(join(tmpdir(), "relkit-check-"));
-  const file = (name: keyof typeof CHECK_STAGE_FILES) => join(directory, CHECK_STAGE_FILES[name]);
-  let child: ChildProcess | undefined;
-  let stopped: NodeJS.Signals | undefined;
-  const handlers = STOP_SIGNALS.map((signal) => {
-    const handler = () => {
-      stopped ??= signal;
-      child?.kill(signal);
-    };
-    process.on(signal, handler);
-    return () => process.off(signal, handler);
-  });
-  const run = (
-    processArgs: readonly string[],
-    cwd: string | undefined,
-    stdio: "inherit" | readonly ["ignore", number, number],
-    environment: Readonly<Record<string, string>>,
-  ) =>
-    new Promise<number>((resolve, reject) => {
-      child = spawn(process.execPath, processArgs, {
-        stdio: stdio === "inherit" ? stdio : [...stdio],
-        env: { ...process.env, ...environment },
-        ...(cwd === undefined ? {} : { cwd }),
-      });
-      child.once("error", reject);
-      child.once("close", (status, signal) =>
-        resolve(status ?? (signal === null ? 1 : 128 + constants.signals[signal])),
-      );
-    });
-  const stage = (name: string) =>
-    run([...process.execArgv, entry, ...args], undefined, "inherit", {
-      [CHECK_STAGE_VARIABLE]: `${name}:${directory}`,
-    });
+  const children = stageChildren(run, directory);
   try {
-    const prepared = await stage("prepare");
-    if (!existsSync(file("compiler"))) return prepared;
-    const compiler = JSON.parse(readFileSync(file("compiler"), "utf8")) as CheckStageCompiler;
-    try {
-      if (stopped === undefined) {
-        const outputs = [openSync(file("stdout"), "w"), openSync(file("stderr"), "w")] as const;
-        const exitCode = await run(compiler.args, compiler.cwd, ["ignore", ...outputs], {
-          NO_COLOR: "1",
-        }).catch((error: Error) => {
-          writeFileSync(file("stderr"), error.message);
-          return -1;
-        });
-        for (const output of outputs) closeSync(output);
-        writeFileSync(file("exit"), JSON.stringify(exitCode));
-      }
-      return await stage(stopped === undefined ? "finish" : `stopped-${stopped}`);
-    } finally {
-      if (compiler.probes !== undefined) rmSync(compiler.probes, { recursive: true, force: true });
+    if (lookFirst) {
+      const looked = await lookHere(children.context);
+      if (looked !== undefined) return looked;
     }
+    return await runStages({ context: children.context, handedBack: lookFirst });
   } finally {
-    for (const remove of handlers) remove();
+    children.close();
     rmSync(directory, { recursive: true, force: true });
+  }
+}
+
+/**
+ * Looks the check up in this process. A stop that comes once the lookup handed the check back
+ * ends the check as stopped, in this process, as an interrupted stage would.
+ * @param context - The check's stage context.
+ * @returns How the check ended, or undefined when the stages run next.
+ */
+async function lookHere(context: StageContext): Promise<CheckEnd | undefined> {
+  const status = await context.timed("check.stage.lookup", () => context.here("lookup"));
+  if (!existsSync(context.file("handback"))) return { status, handedBack: false };
+  const stopped = context.stopped();
+  if (stopped === undefined) return undefined;
+  // A lookup the stop interrupted reported it already.
+  if (status !== 0) return { status, handedBack: true };
+  return { status: await context.here(`stopped-${stopped}`), handedBack: true };
+}
+
+/**
+ * Prepares the check in a child process, runs the compiler, then finishes the check here, after
+ * the compiler has exited, holding only the prepared check.
+ * @param staged - The check's stage context, and whether a lookup here handed the check over.
+ * @returns How the check ended.
+ */
+async function runStages(staged: {
+  readonly context: StageContext;
+  readonly handedBack: boolean;
+}): Promise<CheckEnd> {
+  const { context, handedBack } = staged;
+  const { file, timed } = context;
+  const prepared = await timed("check.stage.prepare", () => context.stage("prepare"));
+  if (!existsSync(file("compiler"))) return { status: prepared, handedBack };
+  const compiler = JSON.parse(readFileSync(file("compiler"), "utf8")) as CheckStageCompiler;
+  try {
+    if (context.stopped() === undefined)
+      writeFileSync(
+        file("exit"),
+        JSON.stringify(await timed("check.stage.compiler", () => context.compile(compiler))),
+      );
+    const stopped = context.stopped();
+    const name = stopped === undefined ? "finish" : `stopped-${stopped}`;
+    return { status: await context.here(name), handedBack };
+  } finally {
+    if (compiler.probes !== undefined) rmSync(compiler.probes, { recursive: true, force: true });
   }
 }

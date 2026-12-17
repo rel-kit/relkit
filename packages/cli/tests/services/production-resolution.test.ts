@@ -8,6 +8,7 @@ import { CliProcess } from "../../src/services/process.service.js";
 import { CliFileSystem } from "../../src/services/filesystem.service.js";
 import { linkRuntimeModules } from "../../src/services/runtime-module-links.js";
 import { filesystemTestLayer } from "./test-layers.js";
+import { cliAdapterError } from "../../src/cli-errors.js";
 
 it.effect("ordinary and prepared builds resolve modules from the consuming project", () =>
   Effect.gen(function* () {
@@ -38,6 +39,13 @@ it.effect("ordinary and prepared builds resolve modules from the consuming proje
                 Effect.sync(() => {
                   links.push([target, path]);
                 }),
+              // A link is made beside its path and renamed over it.
+              rename: (from, to) =>
+                Effect.sync(() => {
+                  for (const link of links) if (link[1] === from) link[1] = to;
+                }),
+              stat: (path) =>
+                Effect.fail(cliAdapterError("test.stat", new Error(`${path} is missing.`))),
               remove: () => Effect.void,
             }),
             Layer.succeed(

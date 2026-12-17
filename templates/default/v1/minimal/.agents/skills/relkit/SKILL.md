@@ -217,6 +217,10 @@ bun run test
 bun run build
 ```
 
+- `check`, `build` and `dev` keep the last passing check in `.relkit/cache` and reuse it when no
+  input changed; `build` stops with "Build is up to date". The folder holds only reusable results
+  and is safe to delete. A result looks stale? Run the command again with `--no-cache` first, then
+  `bun run relkit cache clear`. `--timings` shows where a slow command spends its time.
 - Exercise a changed endpoint against `bun run dev` and check the real status and body. Test
   success, invalid input and denied access. A direct function test does not cover request mapping.
 - Replay the original bug through the boundary that failed.

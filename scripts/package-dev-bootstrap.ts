@@ -70,6 +70,8 @@ const main = Effect.gen(function* () {
     "./main.js",
     // Registers the Node TypeScript hooks relative to its own module, so it stays a file.
     "./runtime/node/typescript-register.js",
+    // Shared with the command code, which takes the process this one starts.
+    "./supervisor/candidate-prewarm.js",
   ]);
 });
 

@@ -43,6 +43,7 @@ export const createBuildSupportFixture = Effect.fn("BuildSupportTest.create")(fu
   const server = join(root, "server");
   yield* copyHelperFiles(root);
   yield* seedRuntime(modules, server);
+
   return {
     root,
     modules,
@@ -92,6 +93,9 @@ function copyHelperFiles(root: string) {
       "cli-runtime.types.ts",
       "cli-cleanup-evidence.ts",
       "cli-cleanup-presentation.ts",
+      "timings/timings.service.ts",
+      "timings/timings.types.ts",
+      "timings/timings-stages.ts",
       "services/filesystem.service.ts",
       "services/filesystem.types.ts",
       "services/filesystem-exclusive.ts",

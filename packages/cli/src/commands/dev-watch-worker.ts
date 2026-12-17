@@ -37,7 +37,8 @@ const consumeWatchBatch = Effect.fn("Dev.consumeWatchBatch")(function* (
   if (changed.length === 0) return;
   yield* syncWatchConfigurations(session.projectRoot, native, owner);
   if (session.options.sourceChangedEffect) yield* session.options.sourceChangedEffect(changed);
-  yield* session.nativeEngine.activate(undefined, changed);
+  const settled = session.options.sourceSettledEffect?.() ?? Effect.void;
+  yield* session.nativeEngine.activate(undefined, changed).pipe(Effect.ensuring(settled));
 });
 
 /**

@@ -31,6 +31,14 @@ const evaluate = Effect.fn("Discovery.evaluateWarm")(function* (message: WarmEva
   const request = yield* decodeEvaluatorRequest(message.request);
   const root = resolve(request.projectRoot);
   if (message.full) results.clear();
+  // Snapshots from a cached check stand for modules this child has not imported.
+  for (const module of message.seed ?? [])
+    results.set(resolve(root, module.file), {
+      module,
+      failure: undefined,
+      stdout: "",
+      stderr: "",
+    });
   // Stamps from before evaluation: a save landing while candidates load is reported next time.
   const before = reloader.stamps();
   const changed = [...reloader.changed(), ...message.invalidate.map((file) => resolve(root, file))];
@@ -60,6 +68,7 @@ const evaluate = Effect.fn("Discovery.evaluateWarm")(function* (message: WarmEva
   }
   const warnings = outcomes.flatMap((outcome) => outcome.warnings ?? []);
   const response = yield* evaluatorResponse(request, modules, failures, "", "", warnings);
+
   return { id: message.id, response, reimported } satisfies WarmEvaluatorReply;
 });
 
@@ -85,9 +94,14 @@ function withGeneration(result: CandidateResult, generationId: string): Candidat
   };
 }
 
+let first = true;
 process.on("message", (message: WarmEvaluatorRequest) => {
+  // Durations for `--timings`: this child's own clock starts at its process start.
+  const received = performance.now();
+  const loadMs = first ? { loadMs: received } : {};
+  first = false;
   void Effect.runPromise(evaluate(message)).then(
-    (reply) => process.send?.(reply),
+    (reply) => process.send?.({ ...reply, ...loadMs, durationMs: performance.now() - received }),
     (error) =>
       process.send?.({ id: message.id, error: String(error) } satisfies WarmEvaluatorReply),
   );

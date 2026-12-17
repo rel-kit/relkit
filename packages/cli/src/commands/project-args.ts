@@ -4,6 +4,8 @@ import type { MinimumLogLevel } from "relkit/runtime-effect";
 import { Schema } from "effect";
 import { minimumLogLevelSchema } from "./project-args.schemas.js";
 import type { ProjectArgs } from "./project-args.types.js";
+import { TIMED_COMMANDS } from "../timings/timings-stages.js";
+import { timingsOptionFormat } from "../timings/timings-process.js";
 export type { ProjectArgs } from "./project-args.types.js";
 
 /**
@@ -22,6 +24,8 @@ export function parseProjectArgs(args: readonly string[], command: string): Proj
   let prepare = false;
   let sendEmails = false;
   let includeOutputs = false;
+  let timings = false;
+  let noCache = false;
   let runtime: "bun" | "node" | undefined;
   for (let index = 0; index < args.length; index += 1) {
     const argument = args[index]!;
@@ -35,6 +39,9 @@ export function parseProjectArgs(args: readonly string[], command: string): Proj
     else if (argument === "--prepare" && command === "dev") prepare = true;
     else if (argument === "--send-emails" && command === "dev") sendEmails = true;
     else if (argument === "--include-outputs" && command === "check") includeOutputs = true;
+    else if (timingsOptionFormat(argument) !== undefined && TIMED_COMMANDS.has(command))
+      timings = true;
+    else if (argument === "--no-cache" && TIMED_COMMANDS.has(command)) noCache = true;
     else if (argument === "--runtime" && command === "build") {
       const selected = value(args, ++index, argument, command);
       if (selected !== "bun" && selected !== "node")
@@ -62,6 +69,8 @@ export function parseProjectArgs(args: readonly string[], command: string): Proj
     ...(prepare ? { prepare } : {}),
     ...(sendEmails ? { sendEmails } : {}),
     ...(includeOutputs ? { includeOutputs } : {}),
+    ...(timings ? { timings } : {}),
+    ...(noCache ? { noCache } : {}),
     ...(runtime === undefined ? {} : { runtime }),
   };
 }

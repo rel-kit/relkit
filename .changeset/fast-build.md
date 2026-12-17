@@ -1,0 +1,6 @@
+---
+"@relkit/cli": minor
+"relkit": minor
+---
+
+`relkit build` records each good build in `.relkit/cache/build.json`; the next build with nothing changed prints `Build is up to date` and stops, with no check, type-check or bundle, and leaves `.relkit/build` as it was. A change to a check or type-check input, the runtime, the build directory or a file in `.relkit/build`, or `--no-cache`, makes it run again. A build that runs type-checks and bundles at the same time, and a type error keeps the last build in `.relkit/build`. The build's check never reuses a `dev` or development `check` result. `relkit check` and `relkit build` remember a passing type-check and skip the compiler when nothing it reads changed, and give `tsc` or `tsgo` `--incremental` with its state in `.relkit/cache/typecheck` unless `tsconfig.json` sets `incremental` or `composite`. In `relkit dev`, the check worker started after `Ready` checks once at once, so the first save takes the warm path, and a save pauses the type-check watcher until that reload is served or fails; `--timings` prints a `settled` line once both are up, which the development-loop benchmark waits for. A changed file under `public/` makes `relkit build` run. `--timings` adds the `compare with the last build` and `record the build` stages. [Skip an unchanged build](https://relkit.dev/docs/operate/cli#up-to-date-build)

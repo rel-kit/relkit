@@ -3,7 +3,8 @@ import { Effect } from "effect";
 import { formatDiagnosticsEffect } from "relkit/diagnostics";
 import { currentCheckStage } from "./commands/check-stage.js";
 import type { CheckStage } from "./commands/check.types.js";
-import { parseProjectArgs } from "./commands/project-args.js";
+import { parseProjectArgs, type ProjectArgs } from "./commands/project-args.js";
+import type { CheckCachePolicy } from "./cache/check-cache.types.js";
 import { CliProject } from "./services/project.service.js";
 import { cliValidation } from "./cli-errors.js";
 import { CLI_EXIT_CODES, type CliCommandContext } from "./main-support.js";
@@ -27,8 +28,11 @@ export const executeProjectEffect = Effect.fn("Cli.project-command")(function* (
   const project = yield* CliProject;
   if (invocation.command === "check") {
     const stage = currentCheckStage();
-    // Once, before the compiler: generated auth entities that no longer match the config.
-    if (stage?.kind !== "finish") {
+    // Once, before the compiler: generated auth entities that no longer match the config. The
+    // starter's lookup ran it already when it handed the check over.
+    const gatedEarlier =
+      stage?.kind === "finish" || (stage?.kind === "prepare" && stage.handedOver !== undefined);
+    if (!gatedEarlier) {
       const stale = yield* authStaleGate(
         projectRootOf(invocation.args, context.cwd ?? process.cwd()),
       );
@@ -41,9 +45,10 @@ export const executeProjectEffect = Effect.fn("Cli.project-command")(function* (
     const result = yield* project.check({
       ...optionalProjectRoot(options.projectRoot),
       signal: context.signal,
+      cache: cachePolicy(options),
       ...(stage === undefined ? {} : { stage: observed(stage, () => (pending = true)) }),
     });
-    // The compiler and the last stage follow in other processes.
+    // Later stages publish the check: the compiler and the last stage, or all of them.
     if (pending) return CLI_EXIT_CODES.success;
     let human: string | undefined;
     if (!context.json) human = yield* formatCheckResult(result);
@@ -57,6 +62,7 @@ export const executeProjectEffect = Effect.fn("Cli.project-command")(function* (
     ...optionalProjectRoot(options.projectRoot),
     ...(options.runtime === undefined ? {} : { runtime: options.runtime }),
     signal: context.signal,
+    cache: cachePolicy(options),
   });
   let human: string | undefined;
   if (!context.json) human = yield* formatBuildResult(result);
@@ -64,11 +70,28 @@ export const executeProjectEffect = Effect.fn("Cli.project-command")(function* (
   return result.ok ? CLI_EXIT_CODES.success : CLI_EXIT_CODES.failure;
 });
 
-/** Notes that a stage handed its check on. */
+/**
+ * Chooses how a command's check uses the cache.
+ * @param options - Parsed flags.
+ * @returns `refresh` with `--no-cache`, which stores without reading; `reuse` otherwise.
+ */
+function cachePolicy(options: ProjectArgs): CheckCachePolicy {
+  return options.noCache === true ? "refresh" : "reuse";
+}
+
+/** Notes that a stage handed its check on, or back to the stages. */
 function observed(stage: CheckStage, handedOn: () => void): CheckStage {
   if (stage.kind === "finish") return stage;
+  if (stage.kind === "lookup")
+    return {
+      kind: "lookup",
+      handBack: (damaged) => {
+        stage.handBack(damaged);
+        handedOn();
+      },
+    };
   return {
-    kind: "prepare",
+    ...stage,
     pending: (check, args) => {
       stage.pending(check, args);
       handedOn();
@@ -84,7 +107,12 @@ function observed(stage: CheckStage, handedOn: () => void): CheckStage {
  *   above the line that names the checked project.
  */
 function formatCheckResult(result: CheckResult) {
-  if (result.ok) return withWarnings(result, `Checked ${result.projectRoot}`, true);
+  if (result.ok)
+    return withWarnings(result, `Checked ${result.projectRoot}`, true).pipe(
+      Effect.map((text) =>
+        result.cache?.kind === "hit" ? `${cacheLine(result.cache)}\n${text}` : text,
+      ),
+    );
   return formatDiagnosticsEffect(result.diagnostics, { projectRoot: result.projectRoot }).pipe(
     Effect.map((text) => text || "Application check failed."),
   );
@@ -94,9 +122,11 @@ function formatCheckResult(result: CheckResult) {
  * Formats stable build diagnostics.
  * @param result - Complete build result.
  * @returns Lazy human output with the build's checked project source authority; a build that
- *   succeeded prints its warnings above the line that names the build directory.
+ *   succeeded prints its warnings above the line that names the build directory, or says that
+ *   the build is up to date when nothing changed since the last one.
  */
 function formatBuildResult(result: BuildResult) {
+  if (result.ok && result.upToDate === true) return withWarnings(result, "Build is up to date");
   if (result.ok) return withWarnings(result, `Built ${result.buildDirectory}`);
   return formatDiagnosticsEffect(result.diagnostics, { projectRoot: result.projectRoot }).pipe(
     Effect.map((text) => text || "Application build failed."),
@@ -118,4 +148,13 @@ function withWarnings(result: CheckResult | BuildResult, last: string, informati
   return formatDiagnosticsEffect(warnings, { projectRoot: result.projectRoot }).pipe(
     Effect.map((text) => (text ? `${text}\n${last}` : last)),
   );
+}
+
+/**
+ * Writes the one line the cache adds to the human output of a check.
+ * @param outcome - A hit.
+ * @returns `cache  hit, N files unchanged`.
+ */
+function cacheLine(outcome: { readonly files: number }): string {
+  return `cache  hit, ${outcome.files} files unchanged`;
 }
