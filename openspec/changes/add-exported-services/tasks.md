@@ -60,15 +60,15 @@
 
 ## 2. Library build
 
-- [ ] 2.1 Make `relkit build` choose a library build when the project has an exported service (`commands/build.ts`), and say which it built. Verify with CLI tests of both project kinds.
-- [ ] 2.2 Compile `src` to `dist/` with declarations using the project's compiler, leaving out `relkit.config.ts`, the development database service and tests. Verify on a package fixture that `dist/index.js` imports in a clean Node and Bun process and exposes each export.
-- [ ] 2.3 Embed the contract (design D3), with the suggested mounts of design D16, in the built `export.ts` in `dist/` and write the same data to `.relkit/generated/contract.json`, with a schema, a `formatVersion`, sorted keys and no value of any variable or `dev` value. Verify with a snapshot test, a test that two builds write the same bytes, and a test that a fixture's secret values appear nowhere in `dist/` or the snapshot, and fixtures for the three scenarios of the suggested-mounts requirement of `exported-services`.
-- [ ] 2.4 Rewrite the emitted declaration of each `export.ts` so the export's type is `ExportedService<Contract>`, and add `RequirementsOf`. Verify with a type test that imports the built fixture and reads its requirements, props and hooks from the type.
-- [ ] 2.5 Fail the build with `RELKIT_SERVICE_EXPORT_PEER` when `relkit` is not a peer dependency, and print the summary of the plan's section 5.7. Verify with CLI tests and a snapshot of the output.
-- [ ] 2.6 Add `--export` to `create-relkit` (`packages/create-relkit/src/options.ts`, a package template under `templates/default/v1`) and to `relkit add service` (`cli-help-add.ts`, `cli-command-add.ts`, scaffolding). Verify `bun run test:generator`: a created package passes `relkit check` and `relkit build` as written, and a second exported service is re-exported from the entry module.
-- [ ] 2.7 Document the build, the contract, the two commands and the plan's table of contract changes that break importers (design D22) in "Export a service" with the `docs-writer` agent, regenerate the CLI reference and add the codes of this phase to the catalog. Verify `bun apps/docs/scripts/generate.ts --cli-only --check` and `bun run test:docs`.
-- [ ] 2.8 Add changesets for `@relkit/cli` and `create-relkit`. Verify the changelog check of `bun run check`.
-- [ ] 2.9 The `effect-reviewer` agent passed the diff of this phase; its findings are fixed and it has read the new diff.
+- [x] 2.1 Make `relkit build` choose a library build when the project has an exported service (`commands/build.ts`), and say which it built. Verify with CLI tests of both project kinds.
+- [x] 2.2 Compile `src` to `dist/` with declarations using the project's compiler, leaving out `relkit.config.ts`, the development database service and tests. Verify on a package fixture that `dist/index.js` imports in a clean Node and Bun process and exposes each export.
+- [x] 2.3 Embed the contract (design D3), with the suggested mounts of design D16, in the built `export.ts` in `dist/` and write the same data to `.relkit/generated/contract.json`, with a schema, a `formatVersion`, sorted keys and no value of any variable or `dev` value. Verify with a snapshot test, a test that two builds write the same bytes, and a test that a fixture's secret values appear nowhere in `dist/` or the snapshot, and fixtures for the three scenarios of the suggested-mounts requirement of `exported-services`.
+- [x] 2.4 Rewrite the emitted declaration of each `export.ts` so the export's type is `ExportedService<Contract>`, and add `RequirementsOf`. Verify with a type test that imports the built fixture and reads its requirements, props and hooks from the type.
+- [x] 2.5 Fail the build with `RELKIT_SERVICE_EXPORT_PEER` when `relkit` is not a peer dependency, and print the summary of the plan's section 5.7. Verify with CLI tests and a snapshot of the output.
+- [x] 2.6 Add `--export` to `create-relkit` (`packages/create-relkit/src/options.ts`, a package template under `templates/default/v1`) and to `relkit add service` (`cli-help-add.ts`, `cli-command-add.ts`, scaffolding). Verify `bun run test:generator`: a created package passes `relkit check` and `relkit build` as written, and a second exported service is re-exported from the entry module.
+- [x] 2.7 Document the build, the contract, the two commands and the plan's table of contract changes that break importers (design D22) in "Export a service" with the `docs-writer` agent, regenerate the CLI reference and add the codes of this phase to the catalog. Verify `bun apps/docs/scripts/generate.ts --cli-only --check` and `bun run test:docs`.
+- [x] 2.8 Add changesets for `@relkit/cli` and `create-relkit`. Verify the changelog check of `bun run check`.
+- [x] 2.9 The `effect-reviewer` agent passed the diff of this phase; its findings are fixed and it has read the new diff.
 
 ## 3. Import
 
@@ -273,3 +273,92 @@ props`) and `src/services/<name>/hooks/<word>.hook.ts` (`export const <word>`), 
   - New tests that cannot run without their new modules (`export-requirements`, `export-project-checks`,
     `exported-service-dev`, `export-runtime`) fail at import without the change; the `export-env` change was shown failing
     with the committed rule.
+- Phase 2:
+  - The library build is chosen after the check, never before the cache lookup: `libraryBuildOf` in
+    `packages/cli/src/library/library-build.ts` globs `src/services/*/export.ts` once the check has
+    passed, and an application with none goes on to the unchanged server build. "Build is up to date"
+    still returns before the check. A library build writes no build record, so every library build runs
+    the (cached) check, the type-check and the compiler. `bun scripts/benchmark-dev-loop.ts --sizes 10
+--saves 3` on 2026-12-17, after the change: `build-unchanged` 265 ms at size 10, `start-unchanged`
+    503 ms (budget 1 s each).
+  - The library's type-check is the check's deferred type-check, run before the compile, so type errors
+    print as diagnostics; the compile then type-checks again through the generated
+    `.relkit/generated/tsconfig.library.json`. A library build pays two compiler runs; accepted for now.
+  - What is left out of `dist/`: `relkit.config.ts` (outside `src`), `src/routes`, `src/platform`
+    (exported services cannot import it, `RELKIT_SERVICE_EXPORT_OUTSIDE_IMPORT`), every service folder
+    without an `export.ts` (the development database service is one), `*.test.ts`/`*.spec.ts`, and the
+    `dev` entry of `exportService`, cut from the compiled `export.js` (`library-strip.ts`). The generated
+    context registry names every service and pulls in `relkit.config.ts`, so the compiler writes into
+    the staging folder `.relkit/library` (compiling in place wrote `relkit.config.js` into the package
+    root) and the excluded folders are removed there.
+  - Without `src/index.ts` the build writes `dist/index.js` and `dist/index.d.ts`, one named re-export
+    per service (`export { default as moyasar } …`). With one, the package's own entry is compiled.
+  - The contract's schema is the `ExportContract` type exported from `relkit/services`, versioned by
+    `formatVersion: 1`; no separate JSON Schema file is written. `contract.json` is keyed by service
+    name. The built `export.js` calls `attachExportContract`, and `exportContractOf(exported)` reads it
+    back, so an importer needs no file read.
+  - The evaluated facts (description, props JSON Schema, each hook's schemas and whether it is required)
+    come from importing each built `export.js` in a child process of the same runtime
+    (`library-probe.ts`); the graph supplies members, requirements, drivers, entities, middleware,
+    mounts and siblings; variables come from the same `context.env.<NAME>` reads the check uses.
+    `required` of a variable means the package's own `defineEnv` gives it no default.
+  - Suggested route mounts keep only the route options an importer writes again (`auth`, `rateLimit`,
+    `maxBodyBytes`, `timeoutMs`, `stream`); the graph's response schemas, resolved paths and mounted
+    middleware are derived and left out. A route file is considered only under `src/routes/<service>/`.
+  - The summary format ("plan's section 5.7" is not in the repository) was decided from the spec's
+    list: one `Exported <name>: <description>` line, then rows for public functions, requirements,
+    drivers (when any), env, props, hooks, entities, middleware and mounts, then one `Not suggested:`
+    line per route file left out, then `Built <dist>`. "Public" lists members with `exposure: "public"`.
+  - Requirement messages (D10) are one per kind, `<service> needs a <kind> provider. Add one to
+relkit.config.ts.`; with drivers, the database message names them. The type test asserts that text.
+  - Declaration emit of any package using `s.object` named `ObjectInput`/`ObjectOutput` from a private
+    path (TS2883), so `relkit/schema` now exports both types (an additive Core type export).
+  - The pre-phase-2 server build of a project with an `export.ts` fails to bundle the manifest's bare
+    import of `export.ts`; with this phase such a project always takes the library path.
+  - `handle-outside-checks.ts` now reads owned middleware (`defineMiddleware({ handler })`), and
+    `owned-middleware-hooks.test.ts` covers an owned middleware calling a hook over HTTP, with the dev
+    implementation and with an application replacement (phase-1 leftovers, both shown failing first).
+  - Three phase-1 boundary violations (`@effect/vitest` in two `relkit/services` tests, a forbidden
+    navigation name in a compiler test) are fixed.
+  - The lead approved (under the owner's delegation) the docs-writer's rewrites of the package
+    template's README and `templates/default/README.md`, on condition that they stay accurate and
+    `test:generator` and `test:docs` pass.
+  - The package template keeps a dev route, as the lead decided, but off the root: it is
+    `src/routes/hello/greet/route.ts` (`GET /hello/greet`), so the build suggests `GET /greet ->
+hello.greet` relative to `/hello` and an import is never offered `/`. `createTestApplication`
+    needs a route, and `invokeFunction` does not bind export props, so the template's test goes over
+    HTTP. `relkit add service --export` writes no route.
+  - `--export` selects the `package` template (exclusive with `--template`), and creation prints
+    `RELKIT_CREATE_UNTESTED` for it until capability evidence exists. `--export` is a boolean in the
+    add parser; phase 3's `--from <pkg> --export <service>` must make it take a value.
+  - Effect review fixes (2.9), each shown failing first where a build test covers it:
+    - All work happens in `.relkit/library`; `dist/` is replaced only after the compile, the import
+      check, the probe, the strip and every embed have passed, and staging is removed either way
+      (`Effect.ensuring`). A failed build keeps the last `dist/`.
+    - The `dev` strip finds `exportService` under any local name or namespace import, and the build
+      stops when the options or `dev` are not written inline or an import is used only by `dev`
+      (its module would ship the values).
+    - Every emitted import must be relative with an extension, a `node:` module or an installed
+      package, so a `paths` alias or an extensionless import fails the build instead of the importer.
+    - A missing service node or probe entry fails the build instead of skipping the export.
+    - The probe writes its result to a file, exits explicitly and has a 60-second limit. Output at
+      import time is already refused by the check (`RELKIT_EVALUATOR_SIDE_EFFECT`).
+    - The generated tsconfig overrides `declarationDir`, `emitDeclarationOnly`, `composite`,
+      `incremental`, `allowImportingTsExtensions`, `newLine`, `sourceMap` and `declarationMap`.
+    - `relkit add service --export` refuses a flat-layout project; the check and the build read only
+      `src/services/<name>/export.ts`.
+    - Variables read only in tests no longer enter the contract's `env`.
+    - The entry binding and the contract keys use the camelCase service name. A kebab-case service
+      folder does not reach the build today: the check refuses its members with `RELKIT_ID_INVALID`
+      (a compiler limit outside this change).
+    - Not changed: a passed `--build-directory` is ignored by the library build, which always writes
+      `dist/` (the `exports` of `package.json` name it); `add service --export` in an application turns
+      its build into a library build, which stops with `RELKIT_SERVICE_EXPORT_PEER` and says why.
+  - The reviewer's second read found five more, all fixed: a top-level constant or declaration used
+    only by `dev` stops the build (names are counted where they are referenced, not as property
+    keys); a bare import must name a package in `dependencies` or `peerDependencies`, not merely an
+    installed one; the declarations are checked as well as the JavaScript; `contract.json` is
+    written before `dist/` is replaced. Its third read found two more, also fixed: `import("…")`
+    types in declarations are checked, and parameter and destructured names no longer count as uses
+    of a `dev`-only binding.
+  - `bun run test:generator` and `bun run test:docs` pass with the approved template READMEs.
