@@ -10,7 +10,7 @@ import { Data, Effect } from "effect";
 import { defineFunction } from "../functions/define-function.js";
 import { SchemaValidatorLive, validateEffect } from "../schema/standard-schema-effect.js";
 import type { ExportHookAny } from "./export-service.types.js";
-import { byCodeUnit } from "./import-instance.js";
+import { byCodeUnit } from "./import-names.js";
 import type { ImportedMember, ImportState } from "./import-state.types.js";
 
 /** An implementation as the importer writes it; the load-time checks made `handler` a function. */

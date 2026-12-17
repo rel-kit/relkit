@@ -6,7 +6,7 @@
  * functions, `props` holds the importer's props and `env` only the import's variables. Every other
  * field, getters included, is kept.
  */
-import { renamed } from "./import-instance.js";
+import { renamed } from "./import-names.js";
 import type { ImportNameMap, ImportVariable } from "./import-state.types.js";
 
 /**
