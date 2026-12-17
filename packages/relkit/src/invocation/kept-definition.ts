@@ -6,6 +6,7 @@
  * (an agent's runtime adapter). The store is shared across package copies and never changes a
  * descriptor's shape.
  */
+import { Effect } from "effect";
 import { sharedAcrossCopies } from "./package-identity.js";
 
 /**
@@ -19,10 +20,7 @@ export interface KeptDefinition {
   readonly options: Readonly<Record<string, unknown>>;
 }
 
-const kept = sharedAcrossCopies(
-  "kept-definitions@1",
-  () => new WeakMap<object, KeptDefinition>(),
-);
+const kept = sharedAcrossCopies("kept-definitions@1", () => new WeakMap<object, KeptDefinition>());
 
 /**
  * Keeps how a descriptor was defined; a factory calls it on what it returns.
@@ -50,4 +48,20 @@ export function keepDefinition<Descriptor extends object>(
  */
 export function keptDefinitionOf(descriptor: object): KeptDefinition | undefined {
   return kept.get(descriptor);
+}
+
+/**
+ * An Effect member factory that keeps how each descriptor was defined, as its plain form does, so a
+ * member made with either form can be imported.
+ * @param factory - The Effect factory, such as `defineFunctionEffect`.
+ * @param define - Gives the plain factory that defines an instance again, read on each call.
+ * @returns The factory, with the same type.
+ * @experimental
+ */
+export function keepingDefinitions<
+  Factory extends (options: never) => Effect.Effect<object, unknown, unknown>,
+>(factory: Factory, define: () => (options: never) => object): Factory {
+  const keeping = (options: never) =>
+    Effect.map(factory(options), (descriptor) => keepDefinition(descriptor, define(), options));
+  return keeping as unknown as Factory;
 }

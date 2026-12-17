@@ -66,7 +66,7 @@ export function exportContract(input: ContractInput): {
     members: membersOf(graph, service),
     requirements: required.requirements.map(({ kind, labels }) => ({ kind, labels: [...labels] })),
     drivers: [...required.drivers],
-    env: variablesOf(graph, input.variables),
+    env: variablesOf(graph, input.variables, input.probed.env),
     props: input.probed.props,
     hooks: input.probed.hooks,
     entities: entitiesOf(graph, service),

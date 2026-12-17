@@ -6,10 +6,11 @@
  * read, fails with `RELKIT_SERVICE_IMPORT_CONFLICT` instead of being shared.
  */
 import { defineEnv, envVar } from "../config/env.js";
-import type { EnvBuilderBase, EnvDefinition, EnvShape } from "../config/env.types.js";
+import type { EnvBuilder, EnvBuilderBase, EnvDefinition, EnvShape } from "../config/env.types.js";
 import { sharedAcrossCopies } from "../invocation/package-identity.js";
 import { exportContractOf } from "./export-contract.js";
 import { ImportConflictError } from "./import-errors.js";
+import type { ExportEnvVariable } from "./export-contract.types.js";
 import type { ImportState } from "./import-state.types.js";
 
 /** One import as the environment sees it. */
@@ -71,7 +72,7 @@ export function withImportedEnv<S extends EnvShape>(
         });
       holders.set(variable.source, owner);
       const kind = kinds.get(variable.name);
-      added[variable.source] = builderFor(kind?.type ?? "string", variable.required).description(
+      added[variable.source] = builderFor(kind, variable.required).description(
         `Read by ${owner} as ${variable.name}.`,
       );
     }
@@ -104,18 +105,27 @@ function ownerOf(value: unknown): ImportedVariables | undefined {
   );
 }
 
-/** A builder of the contract's kind, optional unless the import requires it. */
-function builderFor(type: string, required: boolean) {
-  const builder = kindBuilder(type);
+/**
+ * A builder of the contract's kind: with the package's default, else optional unless the import
+ * requires it.
+ */
+function builderFor(variable: ExportEnvVariable | undefined, required: boolean) {
+  const builder = kindBuilder(variable);
+  if (variable?.default !== undefined) return builder.default(variable.default);
   return required ? builder : builder.optional();
 }
 
 /** The builder that parses a kind the contract records. */
-function kindBuilder(type: string) {
+function kindBuilder(variable: ExportEnvVariable | undefined): EnvBuilder<unknown> {
+  const type = variable?.type ?? "string";
+  const values = variable?.values;
   if (type.includes("secret")) return envVar.secret();
   if (type === "number") return envVar.number();
   if (type === "boolean") return envVar.boolean();
   if (type === "port") return envVar.port();
   if (type === "url") return envVar.url();
+  if (type === "json") return envVar.json();
+  if (type === "literal" && values !== undefined && values.length > 0)
+    return envVar.literal(...(values as [string, ...string[]]));
   return envVar.string();
 }

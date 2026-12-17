@@ -16,7 +16,7 @@ import type {
   TaskForm,
   TaskStreamSchemas,
 } from "./task-types.js";
-import { keepDefinition } from "../invocation/kept-definition.js";
+import { keepDefinition, keepingDefinitions } from "../invocation/kept-definition.js";
 /** Expected task definition failure, retaining the original validation error.
  * @example if (error instanceof TaskDefinitionFailure) console.log(error.message);
  */
@@ -29,51 +29,54 @@ export class TaskDefinitionFailure extends Schema.TaggedError<TaskDefinitionFail
  * @returns A task descriptor or TaskDefinitionFailure.
  * @example Effect.runSync(defineTaskEffect({ id: "send", version: "1", input, output, handler }));
  */
-export const defineTaskEffect = Effect.fn("Jobs.defineTask")(
-  <
-    const Id extends string,
-    const Version extends string,
-    const InputSchema extends StandardSchemaV1,
-    const OutputSchema extends StandardSchemaV1,
-    const Dependencies extends TaskDependencies = {},
-    const Errors extends readonly DeclaredError[] = readonly [],
-    const ProgressSchema extends StandardSchemaV1 | undefined = undefined,
-    const Streams extends TaskStreamSchemas = {},
-    const Execution extends TaskExecution = TaskExecution,
-  >(
-    options: DefineTaskCallOptions<
-      Id,
-      Version,
-      InputSchema,
-      OutputSchema,
-      Dependencies,
-      Errors,
-      ProgressSchema,
-      Streams,
-      Execution
-    >,
-  ) =>
-    observeJobs(
-      "task.define",
-      Effect.try({
-        try: () =>
-          // The call options are the same object; only `execution` is declared apart.
-          defineTaskValue(
-            options as DefineTaskOptions<
-              Id,
-              Version,
-              InputSchema,
-              OutputSchema,
-              Dependencies,
-              ResolvedErrors<Errors>,
-              ProgressSchema,
-              Streams,
-              TaskForm<Execution>
-            >,
-          ),
-        catch: (cause) => new TaskDefinitionFailure({ cause }),
-      }),
-    ),
+export const defineTaskEffect = keepingDefinitions(
+  Effect.fn("Jobs.defineTask")(
+    <
+      const Id extends string,
+      const Version extends string,
+      const InputSchema extends StandardSchemaV1,
+      const OutputSchema extends StandardSchemaV1,
+      const Dependencies extends TaskDependencies = {},
+      const Errors extends readonly DeclaredError[] = readonly [],
+      const ProgressSchema extends StandardSchemaV1 | undefined = undefined,
+      const Streams extends TaskStreamSchemas = {},
+      const Execution extends TaskExecution = TaskExecution,
+    >(
+      options: DefineTaskCallOptions<
+        Id,
+        Version,
+        InputSchema,
+        OutputSchema,
+        Dependencies,
+        Errors,
+        ProgressSchema,
+        Streams,
+        Execution
+      >,
+    ) =>
+      observeJobs(
+        "task.define",
+        Effect.try({
+          try: () =>
+            // The call options are the same object; only `execution` is declared apart.
+            defineTaskValue(
+              options as DefineTaskOptions<
+                Id,
+                Version,
+                InputSchema,
+                OutputSchema,
+                Dependencies,
+                ResolvedErrors<Errors>,
+                ProgressSchema,
+                Streams,
+                TaskForm<Execution>
+              >,
+            ),
+          catch: (cause) => new TaskDefinitionFailure({ cause }),
+        }),
+      ),
+  ),
+  () => defineTask,
 );
 /** Declares a typed immutable task with an execution contract and handler.
  * @param options - Task identity, schemas, handler, and execution policy.

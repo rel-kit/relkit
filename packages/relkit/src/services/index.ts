@@ -38,6 +38,7 @@ export {
 export type { ImportError } from "./import-errors.js";
 export { importsAmong, withImportedEnv } from "./import-env.js";
 export {
+  applicationEntriesOf,
   boundImportIssues,
   connectionKeyOf,
   importRequirementIssues,

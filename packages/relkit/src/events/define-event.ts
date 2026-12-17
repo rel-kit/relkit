@@ -75,17 +75,20 @@ export function defineEventEffect<
   EventDescriptor<Id, Version, InferOutput<InputSchema>, InputSchema>,
   EventDefinitionError
 > {
-  return observeEvent(
-    "event.define",
-    Effect.fn("Events.define")(() =>
-      Effect.try({
-        try: () => buildEvent(options),
-        catch: (cause) =>
-          new EventDefinitionError({
-            message: cause instanceof Error ? cause.message : "Invalid event descriptor",
-          }),
-      }),
-    )(),
+  return Effect.map(
+    observeEvent(
+      "event.define",
+      Effect.fn("Events.define")(() =>
+        Effect.try({
+          try: () => buildEvent(options),
+          catch: (cause) =>
+            new EventDefinitionError({
+              message: cause instanceof Error ? cause.message : "Invalid event descriptor",
+            }),
+        }),
+      )(),
+    ),
+    (descriptor) => keepDefinition(descriptor, defineEvent, options),
   );
 }
 

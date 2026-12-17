@@ -6,7 +6,12 @@
  */
 import { describe, expect, it } from "vitest";
 import { defineEnv, envVar } from "../../src/config/index.js";
-import { defineError, defineFunction } from "../../src/functions/index.js";
+import { langchain } from "@relkit/langchain";
+import { defineAgent } from "../../src/agents/index.js";
+import { defineCache } from "../../src/cache/index.js";
+import { Effect } from "effect";
+import { defineError, defineFunction, defineFunctionEffect } from "../../src/functions/index.js";
+import { defineChannel } from "../../src/realtime/index.js";
 import { s } from "../../src/schema/index.js";
 import { attachExportContract } from "../../src/services/export-contract.js";
 import {
@@ -18,6 +23,7 @@ import {
   withImportedEnv,
 } from "../../src/services/index.js";
 import { packageContext } from "../../src/services/import-context.js";
+import { memberEntryKeyOf } from "../../src/services/import-requirements.js";
 
 const declined = defineError({ data: s.object({ reason: s.string() }), message: "Declined" });
 const seen: unknown[] = [];
@@ -51,7 +57,7 @@ const asyncProps = {
 } as const;
 
 /** A built export with one function, one error and two hooks. */
-function built(props?: object) {
+function built(props?: object, env?: readonly object[]) {
   const exported = attachExportMembers(
     exportService(defineService({ functions: ["moyasar.charge"] }), {
       description: "Payments.",
@@ -66,7 +72,9 @@ function built(props?: object) {
   attachExportContract(exported, {
     formatVersion: 1,
     package: { name: "@acme/moyasar", version: "1.2.0" },
-    env: [{ name: "MOYASAR_SECRET_KEY", type: "secret-string", sensitive: true, required: true }],
+    env: env ?? [
+      { name: "MOYASAR_SECRET_KEY", type: "secret-string", sensitive: true, required: true },
+    ],
   } as never);
   return exported;
 }
@@ -176,6 +184,24 @@ describe("importService options", () => {
     expect(context.props).toEqual({ payments: "kept" });
   });
 
+  it("refuses a hook the member does not declare", () => {
+    const context = packageContext(
+      { functions: { payments: { getCustomer: "client", charge: "own" } } },
+      {
+        map: new Map([["moyasar", "payments"]]),
+        service: "payments",
+        packageService: "moyasar",
+        props: undefined,
+        variables: [],
+        hooks: ["getCustomer"],
+      } as never,
+    ) as { readonly hooks: Record<string, Record<string, unknown>> };
+    expect(context.hooks["moyasar"]!["getCustomer"]).toBe("client");
+    expect(() => context.hooks["moyasar"]!["charge"]).toThrow(
+      'Dependency "hooks.charge" is not declared on this function',
+    );
+  });
+
   it("adds the import's variables to the application's env and refuses a shared one", () => {
     const members = importedMembersOf(
       importService(built(), {
@@ -190,5 +216,145 @@ describe("importService options", () => {
     expect(() =>
       withImportedEnv(defineEnv({ MOYASAR_LIVE_KEY: envVar.string() }), descriptors),
     ).toThrow(expect.objectContaining({ code: "RELKIT_SERVICE_IMPORT_CONFLICT" }));
+  });
+});
+
+describe("imported variables", () => {
+  it("keep their kind, their literal values and the package's default", () => {
+    const exported = built(undefined, [
+      {
+        name: "MOYASAR_MODE",
+        type: "literal",
+        sensitive: false,
+        required: false,
+        default: "test",
+        values: ["test", "live"],
+      },
+      { name: "MOYASAR_OPTIONS", type: "json", sensitive: false, required: true },
+    ]);
+    const descriptors = importedMembersOf(
+      importService(exported, { hooks } as never),
+      "payments",
+    ).map((member) => member.descriptor);
+    const { shape } = withImportedEnv(defineEnv({}), descriptors);
+    expect(shape["MOYASAR_MODE"]!.metadata).toMatchObject({
+      type: "literal",
+      hasDefault: true,
+      values: ["test", "live"],
+    });
+    expect(shape["MOYASAR_MODE"]!.getDefault()).toBe("test");
+    expect(shape["MOYASAR_OPTIONS"]!.metadata).toMatchObject({ type: "json", optional: false });
+  });
+});
+
+describe("importService entries and guards", () => {
+  const sessions = defineCache({
+    key: s.string(),
+    value: s.string(),
+    ttl: "1h",
+    connection: "sessions",
+  });
+  const seenClients: unknown[] = [];
+  const updates = defineChannel({
+    params: s.object({ id: s.string() }),
+    events: { changed: s.object({ value: s.number() }) },
+    client: {
+      authorize: (_params: unknown, context: unknown) => {
+        seenClients.push(
+          (context as { readonly functions: Record<string, unknown> }).functions["moyasar"],
+        );
+        return true;
+      },
+    },
+  } as never);
+  /** An export with a labelled cache and a channel with a client guard. */
+  function labelled() {
+    return attachExportMembers(exportService(defineService({ functions: [] })), [
+      { name: "moyasar.sessions", kind: "cache", module: { sessions } },
+      { name: "moyasar.updates", kind: "channel", module: { updates } },
+    ]);
+  }
+  const instance = (options: object, key: string) =>
+    importedMembersOf(importService(labelled(), options as never), "payments").find(
+      (member) => member.key === key,
+    )!.descriptor as Record<string, unknown>;
+
+  it("drops the package's label unless the import names an entry for it", () => {
+    expect(instance({}, "cache:sessions")["profile"]).toBeUndefined();
+    expect(instance({ cache: { sessions: "fast" } }, "cache:sessions")["profile"]).toBe("fast");
+    expect(instance({ cache: "slow" }, "cache:sessions")["profile"]).toBe("slow");
+  });
+
+  it("names the entry of every member kind, an event function by its event", () => {
+    expect(memberEntryKeyOf("channel", {})).toBe("realtime");
+    expect(memberEntryKeyOf("event", {})).toBe("event");
+    expect(memberEntryKeyOf("function", { event: "orders.placed" })).toBe("event");
+    expect(memberEntryKeyOf("agent", {})).toBe("model");
+    expect(memberEntryKeyOf("function", {})).toBeUndefined();
+  });
+
+  it("gives a channel's client guard the package's names", async () => {
+    const channel = instance({}, "channel:updates") as {
+      readonly client: { readonly authorize: (params: unknown, context: unknown) => unknown };
+    };
+    seenClients.length = 0;
+    await channel.client.authorize({ id: "1" }, { functions: { payments: "clients" } });
+    expect(seenClients).toEqual(["clients"]);
+  });
+});
+
+describe("members made with the Effect factories", () => {
+  it("import like the plain ones", () => {
+    const refund = Effect.runSync(
+      defineFunctionEffect({
+        input: s.object({ id: s.string() }),
+        output: s.object({ ok: s.boolean() }),
+        handler: async () => ({ ok: true }),
+      }),
+    );
+    const exported = attachExportMembers(
+      exportService(defineService({ functions: ["moyasar.refund"] })),
+      [{ name: "moyasar.refund", kind: "function", module: { refund } }],
+    );
+    const members = importedMembersOf(importService(exported, {} as never), "payments");
+    expect(members.map((member) => (member.descriptor as { readonly id: string }).id)).toEqual([
+      "payments.refund",
+    ]);
+  });
+});
+
+describe("imported agents", () => {
+  /** An agent of the package, with its model options. */
+  const agent = (model: object) =>
+    defineAgent({
+      runtime: langchain(),
+      input: s.object({ message: s.string() }),
+      output: s.object({ answer: s.string() }),
+      instructions: "Answer.",
+      tools: [],
+      limits: { maxSteps: 1, maxToolCalls: 1, timeoutMs: 1_000 },
+      ...model,
+    } as never);
+  /** The model selector of the import's instance of an agent. */
+  const selector = (model: object, options: object) => {
+    const assistant = agent(model);
+    const exported = attachExportMembers(exportService(defineService({ functions: [] })), [
+      { name: "moyasar.assistant", kind: "agent", module: { assistant } },
+    ]);
+    const [member] = importedMembersOf(importService(exported, options as never), "payments");
+    return (member!.descriptor as { readonly model?: string }).model;
+  };
+
+  it("run on the import's model entry, never on the package's model name", () => {
+    expect(selector({ connection: "smart", model: "gpt-5-mini" }, {})).toBeUndefined();
+    expect(selector({ connection: "smart", model: "gpt-5-mini" }, { model: "fast" })).toBe("fast");
+    expect(selector({ model: "smart:gpt-5" }, { model: { smart: "fast" } })).toBe("fast");
+    expect(selector({}, { model: "fast" })).toBe("fast");
+  });
+
+  it("leave an agent whose adapter holds its own model as it is", () => {
+    const own = { runtime: langchain({ model: {} as never }) };
+    // It loads, and its model stays the adapter's own, not an entry name.
+    expect(typeof selector(own, { model: "fast" })).not.toBe("string");
   });
 });

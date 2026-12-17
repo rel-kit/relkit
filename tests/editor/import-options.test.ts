@@ -21,7 +21,7 @@ type Email = Schema<ObjectInput<{ email: StringSchema }>, ObjectOutput<{ email: 
 type Props = Schema<ObjectInput<{ callbackUrl: StringSchema }>, ObjectOutput<{ callbackUrl: StringSchema }>>;
 type Contract = {
   formatVersion: 1; package: { name: "@acme/moyasar"; version: "1.2.0" }; relkit: "1.4.1"; service: "moyasar";
-  description: null; members: { function: [{ name: "moyasar.charge"; exposure: "public" }] };
+  description: null; members: { function: [{ name: "moyasar.charge"; exposure: "public" }, { name: "moyasar.audit"; exposure: "private" }] };
   requirements: [{ kind: "cache"; labels: ["default"] }, { kind: "bucket"; labels: ["receipts", "exports"] }, { kind: "database"; labels: ["default"] }];
   drivers: ["postgres", "sqlite"]; env: [{ name: "MOYASAR_SECRET_KEY"; type: "secret-string"; sensitive: true; required: true }]; props: null; hooks: {}; entities: []; middleware: []; mounts: []; siblings: [];
   messages: { cache: "moyasar needs a cache provider. Add one to relkit.config.ts."; database: "moyasar needs a database with one of these drivers: postgres, sqlite." };
@@ -103,6 +103,11 @@ const CASES: readonly {
     name: "access refuses an unknown role",
     body: `mount<One>()({ props, hooks, access: { charge: { roles: ["admin"] } } });`,
     messages: ['"admin"'],
+  },
+  {
+    name: "access refuses a private function",
+    body: `mount<One>()({ props, hooks, access: { audit: { roles: ["owner"] } } });`,
+    messages: ["audit"],
   },
   {
     name: "env renames the contract's variables with a builder",

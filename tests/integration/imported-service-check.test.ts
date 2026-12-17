@@ -23,7 +23,8 @@ test("a missing prop and a missing hook stop the check", async () => {
   await edit(noProp, (text) => text.replace(/props: \{[^}]*\},/u, "props: {},"));
   const props = await cli(noProp, "check");
   expect(props.code).not.toBe(0);
-  expect(props.output).toContain("RELKIT_SERVICE_IMPORT_PROPS_INVALID");
+  // The diagnostic carries the import's own code, not the evaluator's.
+  expect(props.output).toContain("error RELKIT_SERVICE_IMPORT_PROPS_INVALID:");
   expect(props.output).toContain("@acme/moyasar");
   expect(props.output).toContain("callbackUrl");
 
@@ -31,7 +32,8 @@ test("a missing prop and a missing hook stop the check", async () => {
   await edit(noHook, (text) => text.replace(/hooks: \{[\s\S]*?\n {2}\},/u, ""));
   const hooks = await cli(noHook, "check");
   expect(hooks.code).not.toBe(0);
-  expect(hooks.output).toContain("RELKIT_SERVICE_IMPORT_HOOK_MISSING");
+  // The diagnostic carries the import's own code, not the evaluator's.
+  expect(hooks.output).toContain("error RELKIT_SERVICE_IMPORT_HOOK_MISSING:");
   expect(hooks.output).toContain("getCustomer");
 }, 180_000);
 
@@ -54,7 +56,8 @@ test("an unknown contract format and a package's own relkit stop the check", asy
   );
   const format = await cli(await importingApp(later), "check");
   expect(format.code).not.toBe(0);
-  expect(format.output).toContain("RELKIT_SERVICE_IMPORT_CONTRACT_VERSION");
+  // The diagnostic carries the import's own code, not the evaluator's.
+  expect(format.output).toContain("error RELKIT_SERVICE_IMPORT_CONTRACT_VERSION:");
 
   // The package installs relkit of its own: its own package.json, the same code.
   const own = await builtPackage();
@@ -67,6 +70,7 @@ test("an unknown contract format and a package's own relkit stop the check", asy
   await symlink(join(relkit, "dist"), join(copy, "dist"), "dir");
   const copied = await cli(await importingApp(own), "check");
   expect(copied.code).not.toBe(0);
-  expect(copied.output).toContain("RELKIT_SERVICE_IMPORT_RUNTIME_COPY");
+  // The diagnostic carries the import's own code, not the evaluator's.
+  expect(copied.output).toContain("error RELKIT_SERVICE_IMPORT_RUNTIME_COPY:");
   expect(copied.output).toContain("@acme/moyasar");
 }, 180_000);

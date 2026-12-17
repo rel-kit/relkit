@@ -6,7 +6,7 @@
  * handler receives `next`, which runs the default, only when the hook has one; without an
  * implementation the function runs the default.
  */
-import { Effect } from "effect";
+import { Data, Effect } from "effect";
 import { defineFunction } from "../functions/define-function.js";
 import { SchemaValidatorLive, validateEffect } from "../schema/standard-schema-effect.js";
 import type { ExportHookAny } from "./export-service.types.js";
@@ -69,7 +69,13 @@ function handlerOf(
     // The load-time checks require an implementation of every hook without a default.
     return (input) => fallback?.(input as never);
   if (fallback === undefined) return (input, relkit) => implementation.handler(input, relkit);
-  const next = (input: unknown) => Effect.runPromise(runDefault(hook, fallback, input));
+  // `next` rejects with what the default threw, as calling the default itself would.
+  const next = (input: unknown) =>
+    Effect.runPromise(
+      runDefault(hook, fallback, input).pipe(
+        Effect.catchTag("ImportHookDefaultError", (failure) => Effect.fail(failure.cause)),
+      ),
+    );
   return (input, relkit) => implementation.handler(input, relkit, next);
 }
 
@@ -82,7 +88,12 @@ const runDefault = Effect.fn("Services.importHookDefault")(function* (
   const value = yield* validateEffect(hook.input, input);
   const output = yield* Effect.tryPromise({
     try: async () => fallback(value as never),
-    catch: (cause) => cause,
+    catch: (cause) => new ImportHookDefaultError({ cause }),
   });
   return yield* validateEffect(hook.output, output);
 }, Effect.provide(SchemaValidatorLive));
+
+/** A hook's default that threw or rejected. */
+class ImportHookDefaultError extends Data.TaggedError("ImportHookDefaultError")<{
+  readonly cause: unknown;
+}> {}

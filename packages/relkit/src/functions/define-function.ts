@@ -65,7 +65,7 @@ export type {
   PublicLogger,
   ResolvedApplicationEnv,
 } from "./types.js";
-import { keepDefinition } from "../invocation/kept-definition.js";
+import { keepDefinition, keepingDefinitions } from "../invocation/kept-definition.js";
 
 const defineFunctionOperation = Effect.fn("functions.function.define")(
   (
@@ -95,7 +95,10 @@ const defineFunctionOperation = Effect.fn("functions.function.define")(
  * @example Effect.runSync(defineFunctionEffect({ input, output, handler }));
  */
 // The public signature infers schemas and context; the implementation reads plain options.
-export const defineFunctionEffect = defineFunctionOperation as DefineFunctionEffect;
+export const defineFunctionEffect = keepingDefinitions(
+  defineFunctionOperation,
+  () => defineFunction,
+) as DefineFunctionEffect;
 
 /**
  * Defines the graph-visible executable unit shared by HTTP, background, tool, and agent calls.

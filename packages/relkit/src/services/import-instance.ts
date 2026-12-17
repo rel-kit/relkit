@@ -9,6 +9,7 @@
 import type { AccessRule } from "../contracts/access.types.js";
 import { keptDefinitionOf } from "../invocation/kept-definition.js";
 import type { ExportMember } from "./export-members.js";
+import { memberEntryKeyOf } from "./import-requirements.js";
 import type { ImportNameMap } from "./import-state.types.js";
 
 /** The option keys that store names of other descriptors, rewritten through the name map. */
@@ -30,18 +31,7 @@ const CONTEXT_KEYS = new Set([
   "onStart",
   "onSuccess",
   "onFailure",
-  "authorize",
 ]);
-
-/** The option key that names the entry of a member kind (design D11). */
-const ENTRY_KEYS: Readonly<Record<string, string>> = {
-  cache: "cache",
-  bucket: "bucket",
-  channel: "realtime",
-  job: "job",
-  task: "job",
-  email: "email",
-};
 
 /**
  * How an import makes its instances.
@@ -80,8 +70,8 @@ export function instantiateMember(member: ExportMember, plan: InstancePlan): obj
   const name = String(renamed(member.name, plan.map, plan.names));
 
   options["id"] = name;
-  const entry = entryOf(member.kind, kept.options["connection"], plan.options);
-  if (entry !== undefined) options["connection"] = entry;
+  if (member.kind === "agent") withAgentEntry(options, kept.options, plan.options);
+  else withEntry(options, memberEntryKeyOf(member.kind, kept.options), kept.options, plan.options);
   if (isRecord(options["dependencies"]))
     options["dependencies"] = withHookFunctions(options["dependencies"]);
   const rule = plan.access[name.slice(name.indexOf(".") + 1)];
@@ -90,14 +80,46 @@ export function instantiateMember(member: ExportMember, plan: InstancePlan): obj
   return kept.define(options as never);
 }
 
+/**
+ * Sets the entry of an instance: the import's entry for the kind or the label; without one the
+ * application's single or `default` entry serves it, never the package's own label.
+ */
+function withEntry(
+  options: Record<string, unknown>,
+  key: string | undefined,
+  authored: Readonly<Record<string, unknown>>,
+  given: Readonly<Record<string, unknown>>,
+): void {
+  if (key === undefined) return;
+  const entry = entryOf(given[key], authored["connection"]);
+  if (entry === undefined) delete options["connection"];
+  else options["connection"] = entry;
+}
+
+/**
+ * Sets an agent's model entry. A model name, beside `connection` or in the earlier `entry:model`
+ * selector, belongs to the package's provider, so the instance keeps none: it runs on the import's
+ * `model` entry, else on the application's single or `default` entry, with that entry's model. An
+ * agent whose adapter holds its own model names no entry and is left as it is.
+ */
+function withAgentEntry(
+  options: Record<string, unknown>,
+  authored: Readonly<Record<string, unknown>>,
+  given: Readonly<Record<string, unknown>>,
+): void {
+  const runtime = authored["runtime"] as { readonly options?: { readonly model?: unknown } };
+  if (runtime?.options?.model !== undefined) return;
+  const selector = authored["model"];
+  const label =
+    authored["connection"] ?? (typeof selector === "string" ? selector.split(":")[0] : undefined);
+  delete options["model"];
+  const entry = entryOf(given["model"], label);
+  if (entry === undefined) delete options["connection"];
+  else options["connection"] = entry;
+}
+
 /** The entry the import names for a member: one for its kind, or one for its label (design D11). */
-function entryOf(
-  kind: string,
-  connection: unknown,
-  options: Readonly<Record<string, unknown>>,
-): string | undefined {
-  const key = ENTRY_KEYS[kind];
-  const given = key === undefined ? undefined : options[key];
+function entryOf(given: unknown, connection: unknown): string | undefined {
   if (typeof given === "string") return given;
   if (!isRecord(given)) return undefined;
   const entry = given[typeof connection === "string" ? connection : "default"];
@@ -108,8 +130,11 @@ function entryOf(
 function instanceOption(key: string, value: unknown, plan: InstancePlan): unknown {
   if (NAMED_KEYS.has(key)) return renamed(value, plan.map, plan.names);
   if (CONTEXT_KEYS.has(key) && typeof value === "function") return withView(value, plan.wrap);
+  // A channel's presence and a channel's or agent's client guard read a context too.
   if (key === "presence" && isRecord(value) && typeof value["resolve"] === "function")
     return { ...value, resolve: withView(value["resolve"], plan.wrap) };
+  if (key === "client" && isRecord(value) && typeof value["authorize"] === "function")
+    return { ...value, authorize: withView(value["authorize"], plan.wrap) };
   return value;
 }
 

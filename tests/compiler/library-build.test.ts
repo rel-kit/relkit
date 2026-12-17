@@ -168,7 +168,7 @@ const SUMMARY = `Exported moyasar: Takes card payments.
   Public:     moyasar.createPayment, moyasar.refund
   Requires:   cache
   Drivers:    sqlite, postgres, mysql, mongo
-  Env:        MOYASAR_SECRET_KEY (secret-string)
+  Env:        MOYASAR_MODE (literal), MOYASAR_SECRET_KEY (secret-string)
   Props:      currency, sandbox
   Hooks:      findRefund (required), getCustomer (required), receiptNote
   Entities:   none

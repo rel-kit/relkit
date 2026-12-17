@@ -114,50 +114,53 @@ export function defineEventFunctionEffect<
   EventFunctionDescriptor<Id, Event, Dependencies, ErrorListOf<Options>>,
   EventDefinitionError
 > {
-  return observeEvent(
-    "function.define",
-    Effect.fn("Events.defineFunction")(function* () {
-      if (!isRecord(options))
-        return yield* new EventDefinitionError({
-          message: "Event function options must be an object",
+  return Effect.map(
+    observeEvent(
+      "function.define",
+      Effect.fn("Events.defineFunction")(function* () {
+        if (!isRecord(options))
+          return yield* new EventDefinitionError({
+            message: "Event function options must be an object",
+          });
+        yield* rejectEventFunctionFieldsEffect(options);
+        const event = yield* Effect.try({
+          try: () => normalizeId(options.event),
+          catch: (cause) =>
+            new EventDefinitionError({
+              message: cause instanceof Error ? cause.message : "Invalid event ID",
+            }),
         });
-      yield* rejectEventFunctionFieldsEffect(options);
-      const event = yield* Effect.try({
-        try: () => normalizeId(options.event),
-        catch: (cause) =>
-          new EventDefinitionError({
-            message: cause instanceof Error ? cause.message : "Invalid event ID",
-          }),
-      });
-      const delivery = yield* eventDeliveryEffect(options.delivery);
-      // An omitted connection stays omitted: the compiler then selects the entry `default`, or
-      // the only one, as it does for an event without a connection.
-      const profile =
-        options.connection === undefined
-          ? undefined
-          : yield* eventProfileEffect(options.connection);
-      const retry = yield* eventRetryEffect(options.retry);
-      return yield* Effect.try({
-        try: () =>
-          createFunctionDescriptor({
-            ...options,
-            id: options.id ?? createUnboundIdentity(),
-            invocationMode: "event-only",
-            input: s.unknown(),
-            output: s.void(),
-            descriptorFields: {
-              event,
-              delivery,
-              ...(profile === undefined ? {} : { profile }),
-              retry,
-            },
-          }) as EventFunctionDescriptor<Id, Event, Dependencies, ErrorListOf<Options>>,
-        catch: (cause) =>
-          new EventDefinitionError({
-            message: cause instanceof Error ? cause.message : "Invalid event function",
-          }),
-      });
-    })(),
+        const delivery = yield* eventDeliveryEffect(options.delivery);
+        // An omitted connection stays omitted: the compiler then selects the entry `default`, or
+        // the only one, as it does for an event without a connection.
+        const profile =
+          options.connection === undefined
+            ? undefined
+            : yield* eventProfileEffect(options.connection);
+        const retry = yield* eventRetryEffect(options.retry);
+        return yield* Effect.try({
+          try: () =>
+            createFunctionDescriptor({
+              ...options,
+              id: options.id ?? createUnboundIdentity(),
+              invocationMode: "event-only",
+              input: s.unknown(),
+              output: s.void(),
+              descriptorFields: {
+                event,
+                delivery,
+                ...(profile === undefined ? {} : { profile }),
+                retry,
+              },
+            }) as EventFunctionDescriptor<Id, Event, Dependencies, ErrorListOf<Options>>,
+          catch: (cause) =>
+            new EventDefinitionError({
+              message: cause instanceof Error ? cause.message : "Invalid event function",
+            }),
+        });
+      })(),
+    ),
+    (descriptor) => keepDefinition(descriptor, defineEventFunction, options),
   );
 }
 

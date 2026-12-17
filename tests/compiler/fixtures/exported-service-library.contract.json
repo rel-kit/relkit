@@ -5,8 +5,16 @@
     "entities": [],
     "env": [
       {
-        "name": "MOYASAR_SECRET_KEY",
+        "default": "test",
+        "name": "MOYASAR_MODE",
         "required": false,
+        "sensitive": false,
+        "type": "literal",
+        "values": ["test", "live"]
+      },
+      {
+        "name": "MOYASAR_SECRET_KEY",
+        "required": true,
         "sensitive": true,
         "type": "secret-string"
       }

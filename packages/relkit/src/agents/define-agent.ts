@@ -13,7 +13,7 @@ import { prepareAgentDescriptor } from "./define-agent-build.js";
 import { agentDefinitionFailure } from "./define-agent-error.js";
 import type { AgentRuntimeAdapterAny } from "../agent-adapters/index.js";
 import type { AgentDefinition, DefineAgentOptions } from "./define-agent.types.js";
-import { keepDefinition } from "../invocation/kept-definition.js";
+import { keepDefinition, keepingDefinitions } from "../invocation/kept-definition.js";
 
 export { assertAgentDescriptor, isAgentDescriptor } from "./define-agent-validation.js";
 export { copyAgentLimits, copyAgentLimitsEffect } from "./define-agent-limits.js";
@@ -24,37 +24,40 @@ export type { AgentChatMapping, AgentClientPolicy, AgentControl } from "./agent-
  * @param options - Schemas, selector model, RelKit tools, limits and client policy.
  * @returns A frozen descriptor or AgentDefinitionFailure.
  */
-export const defineAgentEffect = Effect.fn("Agents.definition.define")(
-  function* <
-    const Id extends string,
-    const InputSchema extends StandardSchemaV1,
-    const OutputSchema extends StandardSchemaV1,
-    const Tools extends readonly AgentToolEntry[],
-    const Runtime extends AgentRuntimeAdapterAny,
-  >(options: DefineAgentOptions<Id, InputSchema, OutputSchema, Tools, Runtime>) {
-    if (!(yield* isRecordEffect(options))) {
-      return yield* Effect.fail(
-        agentDefinitionFailure(new TypeError("Agent options must be an object")),
-      );
-    }
-    if (Object.hasOwn(options, "handler")) {
-      return yield* Effect.fail(
-        agentDefinitionFailure(new TypeError("Agents cannot own handlers")),
-      );
-    }
-    const assemble = yield* Effect.try({
-      try: () => prepareAgentDescriptor(options),
-      catch: agentDefinitionFailure,
-    });
-    const id =
-      options.id === undefined
-        ? yield* createUnboundIdentityEffect().pipe(
-            Effect.mapError((error) => agentDefinitionFailure(error.cause)),
-          )
-        : options.id;
-    return yield* Effect.try({ try: () => assemble(id as Id), catch: agentDefinitionFailure });
-  },
-  (effect) => observeAgent("definition.define", effect),
+export const defineAgentEffect = keepingDefinitions(
+  Effect.fn("Agents.definition.define")(
+    function* <
+      const Id extends string,
+      const InputSchema extends StandardSchemaV1,
+      const OutputSchema extends StandardSchemaV1,
+      const Tools extends readonly AgentToolEntry[],
+      const Runtime extends AgentRuntimeAdapterAny,
+    >(options: DefineAgentOptions<Id, InputSchema, OutputSchema, Tools, Runtime>) {
+      if (!(yield* isRecordEffect(options))) {
+        return yield* Effect.fail(
+          agentDefinitionFailure(new TypeError("Agent options must be an object")),
+        );
+      }
+      if (Object.hasOwn(options, "handler")) {
+        return yield* Effect.fail(
+          agentDefinitionFailure(new TypeError("Agents cannot own handlers")),
+        );
+      }
+      const assemble = yield* Effect.try({
+        try: () => prepareAgentDescriptor(options),
+        catch: agentDefinitionFailure,
+      });
+      const id =
+        options.id === undefined
+          ? yield* createUnboundIdentityEffect().pipe(
+              Effect.mapError((error) => agentDefinitionFailure(error.cause)),
+            )
+          : options.id;
+      return yield* Effect.try({ try: () => assemble(id as Id), catch: agentDefinitionFailure });
+    },
+    (effect) => observeAgent("definition.define", effect),
+  ),
+  () => defineAgent,
 );
 
 /** Defines an agent from validated schemas, RelKit tool references, a model profile and the

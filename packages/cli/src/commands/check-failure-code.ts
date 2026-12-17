@@ -24,3 +24,16 @@ export function failureDiagnostic(message: string): Diagnostic {
     });
   return createDiagnostic({ code: entry.code, severity: "error", message: text });
 }
+
+/**
+ * The code and message of a module that failed to load: a coded error thrown while it loads, such as
+ * an import's `RELKIT_SERVICE_IMPORT_*`, keeps its own code; any other keeps the evaluator's.
+ * @param code - The evaluator's failure code.
+ * @param message - The failure's portable message.
+ * @returns The diagnostic's code and message.
+ */
+export function codedFailure(code: string, message: string): { code: string; message: string } {
+  if (code !== "RELKIT_EVALUATOR_IMPORT_FAILED") return { code, message };
+  const coded = failureDiagnostic(message);
+  return coded.code === "RELKIT_CHECK_FAILED" ? { code, message } : coded;
+}

@@ -77,63 +77,57 @@ export const importedExportsEffect = Effect.fn("Discovery.importedExports")(func
       ),
     });
 
-  const exports: ExportSnapshot[] = [];
-  const references: EvaluatorManifestReference[] = [];
-  const lists = new Map<string, Readonly<Record<string, unknown>>>();
-  yield* Effect.forEach(
-    containers,
-    (container) =>
-      Effect.gen(function* () {
-        const value = module[container] as object;
-        const provenance = yield* provenanceEffect(value, request.projectRoot);
-        const members = yield* Effect.try({
-          try: () => importedMembersOf(value, service),
-          catch: (cause) => new ImportedMembersError({ cause }),
-        });
-        const own = members[0]?.packageName ?? "";
-        lists.set(container, {
-          ...importedListsOf(value, service),
-          import: {
-            ...provenance,
-            packageName: own.slice(0, own.indexOf(".")),
-            ...needsOf(value),
-          },
-        });
-        yield* Effect.forEach(
-          members,
-          (member) =>
-            Effect.gen(function* () {
-              const snapshot = yield* snapshotDescriptorEffect(
-                member.descriptor as SnapshotDescriptorLike,
-              );
-              const descriptor = {
-                ...snapshot,
-                metadata: {
-                  ...(snapshot as { readonly metadata?: object }).metadata,
-                  import: { ...provenance, packageName: member.packageName },
-                },
-              };
-              exports.push(
-                EvaluatorExportSnapshot.make({ exportName: member.key, descriptor, container }),
-              );
-              references.push(
-                ReferenceSchema.make({
-                  generationId: request.generationId,
-                  descriptorId: snapshot.id,
-                  kind: snapshot.kind,
-                  module: candidate.file,
-                  exportName: member.key,
-                  container,
-                }),
-              );
+  const imported = yield* Effect.forEach(containers, (container) =>
+    Effect.gen(function* () {
+      const value = module[container] as object;
+      const provenance = yield* provenanceEffect(value, request.projectRoot);
+      const members = yield* Effect.try({
+        try: () => importedMembersOf(value, service),
+        catch: (cause) => new ImportedMembersError({ cause }),
+      });
+      const own = members[0]?.packageName ?? "";
+      const list = {
+        ...importedListsOf(value, service),
+        import: { ...provenance, packageName: own.slice(0, own.indexOf(".")), ...needsOf(value) },
+      };
+      const snapshots = yield* Effect.forEach(members, (member) =>
+        Effect.gen(function* () {
+          const snapshot = yield* snapshotDescriptorEffect(
+            member.descriptor as SnapshotDescriptorLike,
+          );
+          const descriptor = {
+            ...snapshot,
+            metadata: {
+              ...(snapshot as { readonly metadata?: object }).metadata,
+              import: { ...provenance, packageName: member.packageName },
+            },
+          };
+          return {
+            exported: EvaluatorExportSnapshot.make({
+              exportName: member.key,
+              descriptor,
+              container,
             }),
-          { discard: true },
-        );
-      }),
-    { discard: true },
+            reference: ReferenceSchema.make({
+              generationId: request.generationId,
+              descriptorId: snapshot.id,
+              kind: snapshot.kind,
+              module: candidate.file,
+              exportName: member.key,
+              container,
+            }),
+          };
+        }),
+      );
+      return { container, list, snapshots };
+    }),
   );
 
-  return { exports, references, lists };
+  return {
+    exports: imported.flatMap(({ snapshots }) => snapshots.map(({ exported }) => exported)),
+    references: imported.flatMap(({ snapshots }) => snapshots.map(({ reference }) => reference)),
+    lists: new Map(imported.map(({ container, list }) => [container, list])),
+  };
 });
 
 /** The import's package, version and export; it fails when the package has its own `relkit`. */
@@ -150,8 +144,11 @@ const provenanceEffect = Effect.fn("Discovery.importProvenance")(function* (
   };
   const location = state === undefined ? undefined : exportLocationOf(state.exported);
   if (location === undefined || !location.startsWith("file:")) return provenance;
-  const own = relkitFrom(dirname(fileURLToPath(location)));
-  const application = relkitFrom(projectRoot);
+  // The evaluator child runs without the CLI's file-system layer; the reads are captured here.
+  const [own, application] = yield* Effect.try({
+    try: () => [relkitFrom(dirname(fileURLToPath(location))), relkitFrom(projectRoot)] as const,
+    catch: (cause) => new ImportedMembersError({ cause }),
+  });
   if (own !== undefined && application !== undefined && own !== application)
     return yield* new ImportedMembersError({
       cause: new ImportRuntimeCopyError({ packageName: provenance.package, copy: dirname(own) }),

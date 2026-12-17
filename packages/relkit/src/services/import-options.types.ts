@@ -187,11 +187,11 @@ type PropsKey<Props> = Props extends StandardSchemaV1
     : { readonly props: ExportPropsInput<Props> }
   : { readonly props?: Readonly<Record<string, never>> };
 
-/** The words of the export's functions. */
+/** The words of the export's public functions: the ones `access` may guard. */
 type FunctionWords<Contract extends ExportContract> = Contract["members"] extends {
-  readonly function: readonly { readonly name: infer Name extends string }[];
+  readonly function: readonly (infer Member)[];
 }
-  ? Name extends `${string}.${infer Word}`
+  ? Member extends { readonly name: `${string}.${infer Word}`; readonly exposure: "public" }
     ? Word
     : never
   : never;

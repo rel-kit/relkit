@@ -7,5 +7,5 @@ export const refund = defineFunction({
   output: s.string(),
   dependencies: { hooks: ["moyasar.findRefund"] },
   handler: async ({ orderId }, context) =>
-    `${await context.hooks.moyasar.findRefund({ orderId })}:${context.env.MOYASAR_SECRET_KEY.length}`,
+    `${await context.hooks.moyasar.findRefund({ orderId })}:${context.env.MOYASAR_SECRET_KEY.length}:${context.env.MOYASAR_MODE}`,
 });

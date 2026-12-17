@@ -40,8 +40,12 @@ export interface ExportEnvVariable {
   readonly type: string;
   /** Whether it holds a secret. */
   readonly sensitive: boolean;
-  /** Whether the importing app must set it: it has no default. */
+  /** Whether the importing app must set it: it has no default, or it holds a secret. */
   readonly required: boolean;
+  /** Its default, for a variable that holds no secret; a secret's default never leaves the package. */
+  readonly default?: unknown;
+  /** The values a `literal` variable allows. */
+  readonly values?: readonly (string | number | boolean)[];
 }
 
 /**

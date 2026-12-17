@@ -105,8 +105,14 @@ function pathsOf(issues: StandardFailure["issues"]): readonly string[] {
   return issues.map((issue) =>
     issue.path === undefined || issue.path.length === 0
       ? "(props)"
-      : issue.path.map((part) => String(typeof part === "object" ? part.key : part)).join("."),
+      : issue.path.map(keyOf).join("."),
   );
+}
+
+/** One step of an issue's path: a segment object gives its key. */
+function keyOf(part: PropertyKey | { readonly key: PropertyKey }): string {
+  if (typeof part === "object") return String(part.key);
+  return String(part);
 }
 
 /** An option that is a record; absent reads as empty. */

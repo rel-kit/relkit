@@ -27,7 +27,7 @@ import type { DefineToolOptions, ToolDescriptor, ToolTargetOf } from "./define-t
 import { defineNamedTarget } from "./define-named-tool.js";
 import type { FunctionName } from "../functions/reference-names.types.js";
 import type { FunctionRefAny } from "../functions/index.js";
-import { keepDefinition } from "../invocation/kept-definition.js";
+import { keepDefinition, keepingDefinitions } from "../invocation/kept-definition.js";
 
 export type * from "./define-tool.types.js";
 export {
@@ -50,79 +50,84 @@ export {
  * @returns Descriptor or tagged authoring failure.
  * @example Effect.runSync(defineToolEffect({ id: "orders.lookup", target, description: "Read order", sideEffect: "read", approval: "never" }));
  */
-export const defineToolEffect = Effect.fn("tools.define")(
-  <const Id extends string, const Target extends FunctionRefAny | FunctionName>(
-    options: DefineToolOptions<Id, Target>,
-  ): Effect.Effect<ToolDescriptor<Id, ToolTargetOf<Target>>, ToolOperationFailure> =>
-    observeTool(
-      "define",
-      Effect.gen(function* () {
-        const validOptions = yield* isRecordEffect(options);
-        yield* toolAttempt("define", () => {
-          if (!validOptions) throw new TypeError("Tool options must be an object");
-          if (Object.prototype.hasOwnProperty.call(options, "handler"))
-            throw new TypeError("Tools cannot own handlers");
-        });
-        const named = typeof options.target === "string" ? options.target : undefined;
-        const target =
-          named === undefined
-            ? yield* copyFunctionTargetEffect(options.target as FunctionRefAny)
-            : undefined;
-        const description = yield* requiredTextEffect(options.description, "Tool description");
-        const sideEffect = yield* validateSideEffectEffect(options.sideEffect);
-        const approval = yield* validateApprovalEffect(options.approval);
-        const hooks = yield* toolAttempt("define", () => copyFunctionToolHooks(options));
-        if (options.timeoutMs !== undefined)
-          yield* positiveIntegerEffect(options.timeoutMs, "timeoutMs");
-        const id =
-          options.id === undefined
-            ? yield* createUnboundIdentityEffect().pipe(
-                Effect.mapError(
-                  (failure) =>
-                    new ToolOperationFailure({
-                      operation: "define",
-                      reason: failure.message,
-                      cause: failure.cause,
-                    }),
+export const defineToolEffect = keepingDefinitions(
+  Effect.fn("tools.define")(
+    <const Id extends string, const Target extends FunctionRefAny | FunctionName>(
+      options: DefineToolOptions<Id, Target>,
+    ): Effect.Effect<ToolDescriptor<Id, ToolTargetOf<Target>>, ToolOperationFailure> =>
+      observeTool(
+        "define",
+        Effect.gen(function* () {
+          const validOptions = yield* isRecordEffect(options);
+          yield* toolAttempt("define", () => {
+            if (!validOptions) throw new TypeError("Tool options must be an object");
+            if (Object.prototype.hasOwnProperty.call(options, "handler"))
+              throw new TypeError("Tools cannot own handlers");
+          });
+          const named = typeof options.target === "string" ? options.target : undefined;
+          const target =
+            named === undefined
+              ? yield* copyFunctionTargetEffect(options.target as FunctionRefAny)
+              : undefined;
+          const description = yield* requiredTextEffect(options.description, "Tool description");
+          const sideEffect = yield* validateSideEffectEffect(options.sideEffect);
+          const approval = yield* validateApprovalEffect(options.approval);
+          const hooks = yield* toolAttempt("define", () => copyFunctionToolHooks(options));
+          if (options.timeoutMs !== undefined)
+            yield* positiveIntegerEffect(options.timeoutMs, "timeoutMs");
+          const id =
+            options.id === undefined
+              ? yield* createUnboundIdentityEffect().pipe(
+                  Effect.mapError(
+                    (failure) =>
+                      new ToolOperationFailure({
+                        operation: "define",
+                        reason: failure.message,
+                        cause: failure.cause,
+                      }),
+                  ),
+                )
+              : options.id;
+          const base = yield* toolAttempt("define", () =>
+            createDescriptorBase("tool", id, options),
+          );
+          return yield* toolAttempt("define", () => {
+            const policy = {
+              id,
+              sideEffect,
+              approval,
+              ...(options.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }),
+              ...hooks,
+            };
+            const descriptor: Record<string, unknown> = {
+              ...base,
+              ...(target === undefined ? {} : { target }),
+              ...(named === undefined ? {} : { targetName: named }),
+              description,
+              sideEffect,
+              approval,
+              mcp: options.mcp ?? true,
+              ...(options.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }),
+              ...hooks,
+            };
+            if (named === undefined)
+              Object.defineProperty(descriptor, "invoke", {
+                value: createFunctionToolInvoker(
+                  options.target as FunctionRefAny,
+                  policy,
+                  descriptor,
                 ),
-              )
-            : options.id;
-        const base = yield* toolAttempt("define", () => createDescriptorBase("tool", id, options));
-        return yield* toolAttempt("define", () => {
-          const policy = {
-            id,
-            sideEffect,
-            approval,
-            ...(options.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }),
-            ...hooks,
-          };
-          const descriptor: Record<string, unknown> = {
-            ...base,
-            ...(target === undefined ? {} : { target }),
-            ...(named === undefined ? {} : { targetName: named }),
-            description,
-            sideEffect,
-            approval,
-            mcp: options.mcp ?? true,
-            ...(options.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }),
-            ...hooks,
-          };
-          if (named === undefined)
-            Object.defineProperty(descriptor, "invoke", {
-              value: createFunctionToolInvoker(
-                options.target as FunctionRefAny,
-                policy,
-                descriptor,
-              ),
-              enumerable: false,
-              writable: false,
-              configurable: false,
-            });
-          else defineNamedTarget(descriptor, named, policy);
-          return deepFreeze(descriptor) as unknown as ToolDescriptor<Id, ToolTargetOf<Target>>;
-        });
-      }),
-    ),
+                enumerable: false,
+                writable: false,
+                configurable: false,
+              });
+            else defineNamedTarget(descriptor, named, policy);
+            return deepFreeze(descriptor) as unknown as ToolDescriptor<Id, ToolTargetOf<Target>>;
+          });
+        }),
+      ),
+  ),
+  () => defineTool,
 );
 
 /** Defines a frozen, handler-free tool view over one function.

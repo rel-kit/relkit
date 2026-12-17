@@ -100,5 +100,19 @@ function hookClients(functions: unknown, view: PackageView): Readonly<Record<str
   const clients = Object.fromEntries(
     view.hooks.filter((word) => Object.hasOwn(own, word)).map((word) => [word, own[word]]),
   );
-  return Object.freeze({ [view.packageService]: Object.freeze(clients) });
+  return Object.freeze({ [view.packageService]: refusingUndeclared(clients) });
+}
+
+/**
+ * The hook clients, refusing a word the member does not declare as the engine refuses an undeclared
+ * client, rather than reading `undefined`.
+ */
+function refusingUndeclared(clients: Record<string, unknown>): Readonly<Record<string, unknown>> {
+  return new Proxy(Object.freeze(clients), {
+    get(current, word, receiver) {
+      if (typeof word === "string" && !Object.hasOwn(current, word))
+        throw new TypeError(`Dependency "hooks.${word}" is not declared on this function`);
+      return Reflect.get(current, word, receiver);
+    },
+  });
 }

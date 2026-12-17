@@ -4,7 +4,16 @@
  * a `default` entry.
  */
 import { describe, expect, it } from "vitest";
-import { importRequirementIssues } from "../../src/services/index.js";
+import { applicationEntriesOf, importRequirementIssues } from "../../src/services/index.js";
+import { defineApp } from "../../src/app/define-app.js";
+import { defineEnv } from "../../src/config/index.js";
+import {
+  defineConnectionContract,
+  defineIntegrationReference,
+  defineProviderAdapter,
+  defineProviderBehavior,
+  defineProviderCapability,
+} from "../../src/provider/index.js";
 
 const input = (options: Readonly<Record<string, unknown>> = {}) => ({
   service: "payments",
@@ -47,5 +56,24 @@ describe("importRequirementIssues", () => {
     expect(
       importRequirementIssues([input()], entries({ cache: ["live"], bucket: ["eu"] })),
     ).toEqual([]);
+  });
+});
+
+describe("applicationEntriesOf", () => {
+  const cache = () =>
+    defineProviderAdapter({
+      integration: defineIntegrationReference("redis"),
+      capability: defineProviderCapability("cache"),
+      adapterId: "redis",
+      connectionContract: defineConnectionContract({ url: { sensitive: false } }),
+      connection: { url: "redis://localhost" },
+      behavior: defineProviderBehavior({}),
+    });
+
+  it("reads every entry of a capability from the defineApp value, used or not", () => {
+    const app = defineApp({ env: defineEnv({}), cache: { primary: cache(), secondary: cache() } });
+    expect(applicationEntriesOf(app, "cache")).toEqual(["primary", "secondary"]);
+    expect(applicationEntriesOf(app, "bucket")).toEqual([]);
+    expect(applicationEntriesOf(undefined, "cache")).toEqual([]);
   });
 });

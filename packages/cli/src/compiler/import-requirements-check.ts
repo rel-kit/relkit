@@ -76,7 +76,7 @@ function variableConflicts(
           code: "RELKIT_SERVICE_IMPORT_CONFLICT",
           severity: "error",
           message: `${name} belongs to both ${holder} and ${self}.`,
-          suggestion: `Rename the import's variable with env: { ${own}: envVar.secret("${input.service.toUpperCase()}_${own}") } in importService.`,
+          suggestion: `Rename the import's variable with env: { ${own}: envVar.secret("${constantCase(input.service)}_${own}") } in importService.`,
           location: {
             file: entry.source.file,
             line: entry.source.line,
@@ -132,4 +132,12 @@ function inputOf(entry: ExtractedDescriptor, service: string): ImportRequirement
     ),
     options: isRecord(record["entries"]) ? record["entries"] : {},
   };
+}
+
+/** A service name as a variable prefix: `paymentsGateway` becomes `PAYMENTS_GATEWAY`. */
+function constantCase(name: string): string {
+  return name
+    .replace(/([a-z0-9])([A-Z])/gu, "$1_$2")
+    .replace(/-/gu, "_")
+    .toUpperCase();
 }

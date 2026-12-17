@@ -4,6 +4,7 @@
  * its owned middleware and the sibling exports it depends on.
  */
 import { nameOfStoredId } from "relkit/contracts";
+import type { ExportEnvVariable } from "relkit/services";
 import {
   inferExportRequirements,
   type ExportRequirements,
@@ -202,22 +203,31 @@ export function siblingsOf(
  * The variables the service reads, with their kind from the package's `defineEnv`.
  * @param graph - The checked graph.
  * @param names - The names its files read.
- * @returns One entry per name, sorted; an undeclared name has the kind `unknown`.
+ * @param probed - The default and literal values the probe read, by name.
+ * @returns One entry per name, sorted; an undeclared name has the kind `unknown`. A secret stays
+ *   required even with a default, since its default never leaves the package.
  */
 export function variablesOf(
   graph: LibraryGraph,
   names: ReadonlySet<string>,
-): readonly { name: string; type: string; sensitive: boolean; required: boolean }[] {
+  probed: Readonly<Record<string, { readonly default?: unknown; readonly values?: unknown }>> = {},
+): readonly ExportEnvVariable[] {
   const declared = new Map(
     graph.nodes.filter((node) => node.kind === "env").map((node) => [node.id, node]),
   );
   return [...names].sort().map((name) => {
     const node = declared.get(name);
+    const sensitive = node?.["sensitive"] === true;
+    const known = probed[name] ?? {};
     return {
       name,
       type: typeof node?.["type"] === "string" ? node["type"] : "unknown",
-      sensitive: node?.["sensitive"] === true,
-      required: node?.["hasDefault"] !== true,
+      sensitive,
+      required: node?.["hasDefault"] !== true || sensitive,
+      ...(known.default === undefined || sensitive ? {} : { default: known.default }),
+      ...(Array.isArray(known.values)
+        ? { values: known.values as ExportEnvVariable["values"] & {} }
+        : {}),
     };
   });
 }

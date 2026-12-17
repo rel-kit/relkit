@@ -1,11 +1,13 @@
 /**
  * Reads what only the evaluated exports know (design D3, Labs): each built `export.js` is imported in
  * a child process of the same runtime, which writes its description, the JSON Schema of its props and
- * each hook's description, schemas and whether it is required. `dev` values are never read.
+ * each hook's description, schemas and whether it is required, with the default and literal values
+ * of the package's variables from its `relkit.config.ts`. `dev` values and secret defaults are never read.
  */
 import { join } from "node:path";
 import { Effect, Option } from "effect";
 import { cliAdapterError } from "../cli-errors.js";
+import { scriptCommand } from "../runtime/index.js";
 import { CliFileSystem } from "../services/filesystem.service.js";
 import { CliProcess } from "../services/process.service.js";
 
@@ -24,6 +26,10 @@ export interface ProbedExport {
       }
     >
   >;
+  /** The package's variables: the values a literal allows and a default that holds no secret. */
+  readonly env: Readonly<
+    Record<string, { readonly default?: unknown; readonly values?: readonly unknown[] }>
+  >;
 }
 
 // Plain JavaScript run by the child; `relkit/schema` resolves from the project's own dependencies.
@@ -36,6 +42,15 @@ const schema = (value) => {
   const result = getJsonSchema(value);
   return result.ok ? result.schema : null;
 };
+const app = (await import(pathToFileURL(process.argv[4]).href)).default;
+const env = {};
+for (const [name, builder] of Object.entries(app?.env?.shape ?? {})) {
+  const { values, hasDefault, sensitive } = builder.metadata;
+  env[name] = {
+    ...(values === undefined ? {} : { values }),
+    ...(hasDefault && !sensitive ? { default: builder.getDefault() } : {}),
+  };
+}
 const out = {};
 for (const [name, file] of JSON.parse(process.argv[2])) {
   const exported = (await import(pathToFileURL(file).href)).default;
@@ -51,6 +66,7 @@ for (const [name, file] of JSON.parse(process.argv[2])) {
     description: exported.description ?? null,
     props: exported.props === undefined ? null : schema(exported.props),
     hooks,
+    env,
   };
 }
 writeFileSync(process.argv[3], JSON.stringify(out));
@@ -77,10 +93,18 @@ export const probeExportsEffect = Effect.fn("Library.probe")(function* (options:
   const script = join(options.staging, "probe.mjs");
   const result = join(options.staging, "probe.json");
   yield* files.writeText(script, SCRIPT);
+  // Launched as the evaluator's child is: on Node with the TypeScript hooks, since the probe reads the
+  // package's `relkit.config.ts`, and on Bun without loading the package's `.env` files.
+  const [command, ...flags] = scriptCommand(script) as [string, ...string[]];
   const output = yield* processes
     .run({
-      command: process.execPath,
-      args: [script, JSON.stringify(options.exports), result],
+      command,
+      args: [
+        ...flags,
+        JSON.stringify(options.exports),
+        result,
+        join(options.projectRoot, "relkit.config.ts"),
+      ],
       cwd: options.projectRoot,
     })
     .pipe(Effect.timeoutOption(PROBE_TIMEOUT));

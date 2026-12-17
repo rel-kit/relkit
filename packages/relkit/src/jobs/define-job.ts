@@ -4,7 +4,7 @@ import { defineJobValue, isJobDescriptorValue } from "./define-job-value.js";
 import type { TaskName } from "../functions/reference-names.types.js";
 import type { DefineJobOptions, JobDescriptor, JobDescriptorAny, JobTask } from "./job.types.js";
 import type { TaskDescriptorAny } from "./task-types.js";
-import { keepDefinition } from "../invocation/kept-definition.js";
+import { keepDefinition, keepingDefinitions } from "../invocation/kept-definition.js";
 export type { RetryJitter, RetryPolicy } from "./job.types.js";
 /** Expected job definition failure, retaining the original validation error.
  * @example if (error instanceof JobDefinitionFailure) console.log(error.message);
@@ -18,21 +18,24 @@ export class JobDefinitionFailure extends Schema.TaggedError<JobDefinitionFailur
  * @returns A descriptor or JobDefinitionFailure.
  * @example Effect.runSync(defineJobEffect({ name: "sendReceipt", task: "orders.sendReceipt" }));
  */
-export const defineJobEffect = Effect.fn("Jobs.defineJob")(
-  <
-    const Name extends string,
-    const Task extends TaskDescriptorAny | TaskName,
-    const Id extends string = Name,
-  >(
-    options: DefineJobOptions<Name, Task, Id>,
-  ): Effect.Effect<JobDescriptor<Name, Id, JobTask<Task>>, JobDefinitionFailure> =>
-    observeJobs(
-      "job.define",
-      Effect.try({
-        try: () => defineJobValue(options) as JobDescriptor<Name, Id, JobTask<Task>>,
-        catch: (cause) => new JobDefinitionFailure({ cause }),
-      }),
-    ),
+export const defineJobEffect = keepingDefinitions(
+  Effect.fn("Jobs.defineJob")(
+    <
+      const Name extends string,
+      const Task extends TaskDescriptorAny | TaskName,
+      const Id extends string = Name,
+    >(
+      options: DefineJobOptions<Name, Task, Id>,
+    ): Effect.Effect<JobDescriptor<Name, Id, JobTask<Task>>, JobDefinitionFailure> =>
+      observeJobs(
+        "job.define",
+        Effect.try({
+          try: () => defineJobValue(options) as JobDescriptor<Name, Id, JobTask<Task>>,
+          catch: (cause) => new JobDefinitionFailure({ cause }),
+        }),
+      ),
+  ),
+  () => defineJob,
 );
 /** Binds a task to an immutable job descriptor.
  * @param options - Job identity, task, schedules, and client policy.

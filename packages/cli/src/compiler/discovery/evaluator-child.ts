@@ -176,19 +176,20 @@ export const evaluateCandidate = Effect.fn("Discovery.evaluateCandidate")(
             ...output,
           });
         }
-        succeeded?.push(normalized.success);
         // An import that cannot be made fails its module as a throw from the module would.
         const snapshot = yield* snapshotModuleEffect(imported.success, candidate, request).pipe(
           Effect.result,
         );
-        const failed = Result.isFailure(snapshot);
-        return CandidateResultSchema.make({
-          module: failed ? undefined : snapshot.success,
-          failure: failed
-            ? yield* importFailure(snapshot.failure.cause, candidate.file, request)
-            : undefined,
-          ...output,
-        });
+        if (Result.isSuccess(snapshot)) {
+          succeeded?.push(normalized.success);
+          return CandidateResultSchema.make({
+            module: snapshot.success,
+            failure: undefined,
+            ...output,
+          });
+        }
+        const failure = yield* importFailure(snapshot.failure.cause, candidate.file, request);
+        return CandidateResultSchema.make({ module: undefined, failure, ...output });
       }),
     );
   },

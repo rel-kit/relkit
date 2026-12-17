@@ -49,6 +49,35 @@ const KINDS: Readonly<
   model: { key: "model", serves: ["model", "ai"] },
 };
 
+/** The requirement kind each member kind brings, as the library build infers it. */
+const MEMBER_KINDS: Readonly<Record<string, string>> = {
+  cache: "cache",
+  bucket: "storage",
+  channel: "realtime",
+  job: "jobs",
+  task: "jobs",
+  event: "events",
+  email: "email",
+  agent: "model",
+};
+
+/**
+ * The option key that names the entry of a member, such as `realtime` for a channel; a function
+ * with an `event` is an event function. None for a member that uses no entry.
+ * @param kind - The member's kind.
+ * @param options - The options its define function kept.
+ * @returns The key, or undefined.
+ * @experimental
+ */
+export function memberEntryKeyOf(
+  kind: string,
+  options: Readonly<Record<string, unknown>>,
+): string | undefined {
+  const requirement =
+    kind === "function" && options["event"] !== undefined ? "events" : MEMBER_KINDS[kind];
+  return requirement === undefined ? undefined : KINDS[requirement]?.key;
+}
+
 /**
  * The option key that names a requirement kind's entry, such as `bucket` for `storage`.
  * @param kind - A requirement kind of a contract.
@@ -124,4 +153,20 @@ export function boundImportIssues(
     options: state.options,
   }));
   return importRequirementIssues(imports, entriesOf);
+}
+
+/**
+ * The entry names an application declares for a capability, read from its `defineApp` value, as
+ * `relkit check` reads them from the evaluated application.
+ * @param application - The value `defineApp` returned.
+ * @param capability - A capability, such as `cache` or `bucket`.
+ * @returns The entry names, sorted; none when the application declares none.
+ * @experimental
+ */
+export function applicationEntriesOf(application: unknown, capability: string): readonly string[] {
+  if (application === null || typeof application !== "object") return [];
+  const map: unknown = Reflect.get(application, capability);
+  if (map === null || typeof map !== "object") return [];
+  const profiles: unknown = Reflect.get(map, "profiles");
+  return profiles !== null && typeof profiles === "object" ? Object.keys(profiles).sort() : [];
 }
