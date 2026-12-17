@@ -53,7 +53,7 @@ export interface RegistryVersion {
  * @experimental
  */
 export function packumentUrl(registry: string, packageName: string): string {
-  return `${registry}${packageName.replace("/", "%2f")}`;
+  return `${registry}${packageName.replaceAll("/", "%2f")}`;
 }
 
 /**
