@@ -1,3 +1,4 @@
+import { withExportImports } from "./generate-manifest-exports.js";
 import type { GraphCompilationFailure } from "./normalize-graph.types.js";
 import type { ImportBinding } from "./generate-manifest-utils.types.js";
 import { Effect } from "effect";
@@ -163,28 +164,31 @@ export const generateManifestEffect: (
       return result("", diagnostics, false);
     }
     return result(
-      renderManifest(
+      withExportImports(
         input,
-        bindings,
-        functionExpressions,
-        targetExpressions,
-        middlewareExpressions,
-        hookExpressions,
-        transformExpressions,
-        applicationExpression,
-        agentExpressions,
-        channelExpressions,
-        toolExpressions,
-        routeExpressions,
-        constantExpressions,
-        promptExpressions,
-        serviceExpressions,
-        taskExpressions,
-        jobExpressions,
-        identityBindings,
-        databaseMigrationExpressions(migrationModules, bindings),
-        templateDescriptors,
-        listedEventExpressions,
+        renderManifest(
+          input,
+          bindings,
+          functionExpressions,
+          targetExpressions,
+          middlewareExpressions,
+          hookExpressions,
+          transformExpressions,
+          applicationExpression,
+          agentExpressions,
+          channelExpressions,
+          toolExpressions,
+          routeExpressions,
+          constantExpressions,
+          promptExpressions,
+          serviceExpressions,
+          taskExpressions,
+          jobExpressions,
+          identityBindings,
+          databaseMigrationExpressions(migrationModules, bindings),
+          templateDescriptors,
+          listedEventExpressions,
+        ),
       ),
       diagnostics,
       true,

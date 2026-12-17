@@ -29,6 +29,7 @@ import { agentSubpathFindings } from "./agent-subpath-deprecation.js";
 import { handleKeyFindings } from "./handle-key-deprecation.js";
 import { exportScope } from "./export-scope.js";
 import { exportServiceFindings } from "./export-service-checks.js";
+import { exportProjectFindings } from "./export-props-checks.js";
 import { exportEnvFindings } from "./export-env-checks.js";
 
 /**
@@ -91,6 +92,7 @@ export function planProjectCheck(
   if (exported.services.size > 0)
     builder.diagnostics.push(
       ...exportServiceFindings(exported),
+      ...exportProjectFindings(exported),
       ...exportEnvFindings(exported).diagnostics,
     );
   builder.finish();

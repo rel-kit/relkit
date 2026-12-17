@@ -165,7 +165,7 @@ function renderMap(values: ReadonlyMap<string, string>): string {
  * @param input - Compiler input and source provenance.
  * @returns A POSIX relative import specifier with the required module extension.
  */
-function importPath(module: string, input: ManifestGenerationInput): string {
+export function importPath(module: string, input: ManifestGenerationInput): string {
   const generated = (input.generatedDirectory ?? ".relkit/generated")
     .replaceAll("\\", "/")
     .replace(/\/+$/, "");

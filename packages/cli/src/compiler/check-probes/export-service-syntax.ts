@@ -19,12 +19,12 @@ export interface ListedEntry {
 
 /**
  * Every name the service's files list under `dependencies`.
- * @param service - The exported service.
+ * @param service - The service, or any folder of authored files.
  * @param only - A kind to keep, such as `hooks`; every kind when absent.
  * @returns The entries in source order.
  */
 export function listedEntries(
-  service: ExportedServiceScope,
+  service: Pick<ExportedServiceScope, "files">,
   only?: string,
 ): readonly ListedEntry[] {
   const found: ListedEntry[] = [];
@@ -112,8 +112,12 @@ export function declaredHooks(
   return { hooks, dev, source };
 }
 
-/** The options object of the default `exportService(…)` call. */
-function exportOptions(source: ts.SourceFile): ts.ObjectLiteralExpression | undefined {
+/**
+ * The options object of the default `exportService(…)` call.
+ * @param source - An `export.ts`.
+ * @returns The options literal, when it is written as one.
+ */
+export function exportOptions(source: ts.SourceFile): ts.ObjectLiteralExpression | undefined {
   for (const statement of source.statements) {
     if (!ts.isExportAssignment(statement)) continue;
     const call = unwrap(statement.expression);

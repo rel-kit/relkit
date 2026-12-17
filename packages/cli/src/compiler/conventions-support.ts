@@ -27,8 +27,12 @@ import {
  * @returns The kind's naming rule with its source domain inserted.
  */
 export function ruleFor(rule: KindRule, kind: DescriptorKind, path: string): KindRule {
-  if (kind === "app" || kind === "route" || kind === "middleware") return rule;
-  const root = serviceSource(path)?.root ?? "src/<domain>";
+  if (kind === "app" || kind === "route") return rule;
+  const service = serviceSource(path);
+  // Middleware a service owns lives in its `middleware/` folder (design D16); other middleware in routes.
+  if (kind === "middleware")
+    return service === undefined ? rule : { ...rule, directory: `${service.root}/middleware` };
+  const root = service?.root ?? "src/<domain>";
   return kind === "service"
     ? { ...rule, directory: root }
     : { ...rule, directory: `${root}/${rule.directory}` };

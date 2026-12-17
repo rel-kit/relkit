@@ -4,7 +4,7 @@
  * function, task, job, tool and an `onBefore`/`onAfter` hook, the third of middleware (`relkit`). From
  * that parameter, or a name it is destructured or aliased to, a read is named when it is
  * `context.env.X`, `context.env["X"]` or a destructured `{ X }` of `env`; a computed key, or `env`
- * handed on whole, cannot be listed. This module only reads syntax; the rules that report what it
+ * or the context handed on whole, cannot be listed. This module only reads syntax; the rules that report what it
  * finds are in `export-env-checks.ts`.
  */
 import ts from "../../typescript-parser.js";
@@ -54,8 +54,12 @@ export function envReads(source: ts.SourceFile): EnvReads {
   return { named, dynamic };
 }
 
-/** The functions a factory call passes a context to, with the position of the context. */
-function contextFunctions(
+/**
+ * The functions a factory call passes a context to, with the position of the context.
+ * @param call - A call that may be a factory such as `defineFunction`.
+ * @returns Each handler and hook function with its context parameter's position; none for any other call.
+ */
+export function contextFunctions(
   call: ts.CallExpression,
 ): readonly { readonly handler: ts.SignatureDeclaration; readonly position: number }[] {
   const factory = factoryName(call.expression);
@@ -171,6 +175,11 @@ function readFrom(
   let kind: Root | undefined = root;
   if (kind === "context") {
     const parent = current.parent;
+    // The context handed to a helper whole may have its `env` read there, by any key.
+    if (isHandedOn(parent, current)) {
+      dynamic.push(current);
+      return;
+    }
     if (!isMemberOf(parent, current)) return;
     if (memberName(parent) !== "env") return;
     current = parent;
@@ -184,6 +193,16 @@ function readFrom(
   const name = memberName(parent);
   if (name === undefined) dynamic.push(parent);
   else named.push({ name, node: parent });
+}
+
+/** Whether an expression is passed to a call or spread into another value. */
+function isHandedOn(parent: ts.Node, expression: ts.Expression): boolean {
+  return (
+    ((ts.isCallExpression(parent) || ts.isNewExpression(parent)) &&
+      (parent.arguments ?? []).some((argument) => argument === expression)) ||
+    ts.isSpreadElement(parent) ||
+    ts.isSpreadAssignment(parent)
+  );
 }
 
 /** Whether a node reads a member of an expression. */

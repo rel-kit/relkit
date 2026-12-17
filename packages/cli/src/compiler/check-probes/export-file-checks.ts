@@ -105,35 +105,43 @@ function callFindings(
         "Declare them in props.ts as export const props = s.object({ … }) and import them.",
       ),
     );
-  const hooks = field(options, "hooks");
-  const entries =
-    hooks !== undefined && ts.isObjectLiteralExpression(unwrap(hooks))
-      ? (unwrap(hooks) as ts.ObjectLiteralExpression).properties
-      : [];
-  for (const entry of entries) {
-    const value = entryValue(entry);
-    if (
-      value !== undefined &&
-      importedValue(source, value, (module) => /^\.\/hooks\/[^/]+\.hook(\.js|\.ts)?$/u.test(module))
-    )
-      continue;
-    found.push(
-      report(
-        entry,
-        "A hook of exportService is not imported from ./hooks/<word>.hook.js.",
-        "Declare each hook in hooks/<word>.hook.ts as export const <word> = exportService.hook({ … }) and import it.",
-      ),
-    );
-  }
-  if (hooks !== undefined && !ts.isObjectLiteralExpression(unwrap(hooks)))
-    found.push(
+  found.push(...hookEntryFindings(field(options, "hooks"), report));
+  return found;
+}
+
+/** Each entry of `hooks` must be imported from `./hooks/<word>.hook.js`, inside an object. */
+function hookEntryFindings(
+  hooks: ts.Expression | undefined,
+  report: (node: ts.Node, message: string, suggestion: string) => Diagnostic,
+): readonly Diagnostic[] {
+  if (hooks === undefined) return [];
+  const object = unwrap(hooks);
+  if (!ts.isObjectLiteralExpression(object))
+    return [
       report(
         hooks,
         "The hooks of exportService are not an object of imported hooks.",
         "Write hooks: { getCustomer, … }, each imported from ./hooks/<word>.hook.js.",
       ),
-    );
-  return found;
+    ];
+  const source = hooks.getSourceFile();
+  return object.properties.flatMap((entry) => {
+    const value = entryValue(entry);
+    const imported =
+      value !== undefined &&
+      importedValue(source, value, (module) =>
+        /^\.\/hooks\/[^/]+\.hook(\.js|\.ts)?$/u.test(module),
+      );
+    return imported
+      ? []
+      : [
+          report(
+            entry,
+            "A hook of exportService is not imported from ./hooks/<word>.hook.js.",
+            "Declare each hook in hooks/<word>.hook.ts as export const <word> = exportService.hook({ … }) and import it.",
+          ),
+        ];
+  });
 }
 
 /** Whether an expression is a name imported from a module the test accepts. */

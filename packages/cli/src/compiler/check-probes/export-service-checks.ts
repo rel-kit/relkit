@@ -11,7 +11,8 @@ import { dirname, resolve } from "node:path";
 import ts from "../../typescript-parser.js";
 import { unwrap } from "../event-source-diagnostics-support.js";
 import { exportFileFindings } from "./export-file-checks.js";
-import { declaredHooks, listedEntries } from "./export-service-syntax.js";
+import { hookFindings } from "./export-hook-checks.js";
+import { listedEntries } from "./export-service-syntax.js";
 import {
   EXPORT_CODES,
   exportFinding,
@@ -35,63 +36,6 @@ export function exportServiceFindings(scope: ExportScope): readonly Diagnostic[]
     const hooks = file.length === 0 ? hookFindings(service, scope) : [];
     return [...file, ...hooks, ...rules.flatMap((rule) => rule(service, scope))];
   });
-}
-
-/** Hooks listed and not declared, declared and not listed, and required without a `dev` value. */
-function hookFindings(service: ExportedServiceScope, scope: ExportScope): readonly Diagnostic[] {
-  const declared = declaredHooks(service, scope);
-  const found: Diagnostic[] = [];
-  const listed = new Set<string>();
-  for (const entry of listedEntries(service, "hooks")) {
-    const [owner, word] = entry.name.split(".");
-    if (owner !== service.name || word === undefined) continue;
-    listed.add(word);
-    if (!declared.hooks.has(word))
-      found.push(
-        exportFinding(
-          entry.source,
-          entry.node,
-          {
-            code: EXPORT_CODES.hookUndeclared,
-            severity: "error",
-            message: `${entry.owner} lists the hook ${entry.name}, which exportService does not declare.`,
-            suggestion: `Declare it in hooks/${word}.hook.ts with exportService.hook({ … }) and add it to the hooks of exportService.`,
-          },
-          scope.projectRoot,
-        ),
-      );
-  }
-  for (const [word, hook] of declared.hooks) {
-    if (!listed.has(word))
-      found.push(
-        exportFinding(
-          declared.source,
-          hook.node,
-          {
-            code: EXPORT_CODES.hookUnused,
-            severity: "warning",
-            message: `exportService declares the hook ${service.name}.${word}, and no descriptor lists it.`,
-            suggestion: `List it under dependencies: { hooks: ["${service.name}.${word}"] } where it is called, or remove it.`,
-          },
-          scope.projectRoot,
-        ),
-      );
-    if (!hook.defaulted && !declared.dev.has(word))
-      found.push(
-        exportFinding(
-          declared.source,
-          hook.node,
-          {
-            code: EXPORT_CODES.devValue,
-            severity: "warning",
-            message: `The hook ${service.name}.${word} has no default and no dev implementation, so the package's own server cannot call it.`,
-            suggestion: `Add dev: { hooks: { ${word}: async (input) => … } } to exportService.`,
-          },
-          scope.projectRoot,
-        ),
-      );
-  }
-  return found;
 }
 
 /** Dependencies on a service of the package that has no `export.ts`. */

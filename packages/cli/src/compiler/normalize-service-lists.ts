@@ -13,6 +13,7 @@ const LISTS = [
   ["events", "event"],
   ["tasks", "task"],
   ["jobs", "job"],
+  ["middleware", "middleware"],
 ] as const;
 
 /** One listed name and what it resolves to. */
@@ -74,8 +75,9 @@ export function serviceListMembers(
   value: Readonly<Record<string, unknown>>,
   work: Pick<NormalizationWork, "descriptors">,
 ): readonly [string, unknown][] {
+  // Owned middleware is not a member of the service's handle; it runs only where a file mounts it.
   return serviceListEntries(value, work).flatMap(({ kind, word, target }) =>
-    target === undefined
+    target === undefined || kind === "middleware"
       ? []
       : [[word, { kind, id: target.id, ref: { kind, id: target.id } }] as [string, unknown]],
   );

@@ -62,16 +62,18 @@ export const charge = defineFunction({ handler: async (input, context) => {
   void context.env[name];
   helper(context.env);
   void process.env.MOYASAR_SECRET_KEY;
+  audit(context);
   return context.env.MOYASAR_REGION;
 } });`,
     });
     expect(at(result.diagnostics)).toEqual([
       "src/services/moyasar/functions/charge.function.ts:4 RELKIT_SERVICE_EXPORT_ENV_DYNAMIC",
       "src/services/moyasar/functions/charge.function.ts:5 RELKIT_SERVICE_EXPORT_ENV_DYNAMIC",
-      "src/services/moyasar/functions/charge.function.ts:7 RELKIT_SERVICE_EXPORT_ENV_UNDEFINED",
+      "src/services/moyasar/functions/charge.function.ts:7 RELKIT_SERVICE_EXPORT_ENV_DYNAMIC",
+      "src/services/moyasar/functions/charge.function.ts:8 RELKIT_SERVICE_EXPORT_ENV_UNDEFINED",
       "src/services/moyasar/functions/charge.function.ts:6 RELKIT_SERVICE_EXPORT_PROCESS_ENV",
     ]);
-    expect(result.diagnostics[2]!.message).toContain("MOYASAR_REGION");
+    expect(result.diagnostics[3]!.message).toContain("MOYASAR_REGION");
   });
 
   test("a service without export.ts is not read", () => {

@@ -1,4 +1,7 @@
 /** The Core and Labs table: one row per feature, checked and rendered by `scripts/maturity.ts`. */
+import { LABS_SOURCES_BY_FEATURE } from "./maturity-labs-sources.js";
+
+export { LABS_SOURCES_BY_FEATURE };
 
 export type MaturityTier = "core" | "labs";
 
@@ -200,38 +203,6 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
     ["/docs/integrations/otlp", "/docs/api/integrations/otlp"],
   ),
 ];
-
-/**
- * Labs sources inside Core packages, by owning feature; their declarations carry `@experimental`.
- * A file is exempt from the Core tag check only while one of its features is Labs, so moving a
- * feature to Core fails until its tags go. Shared option and context types tag Labs members only.
- */
-export const LABS_SOURCES_BY_FEATURE: Readonly<Record<string, readonly string[]>> = {
-  Emails: [
-    "packages/relkit/src/graph/template-nodes.types.ts",
-    "packages/relkit/src/providers-local/emails/outbox.ts",
-    "packages/relkit/src/providers-local/emails/outbox.types.ts",
-    "packages/testing/src/application-emails.ts",
-    "packages/testing/src/emails-conformance.ts",
-    "packages/testing/src/emails-conformance.types.ts",
-    "packages/cli/src/cli-help-add-templates.ts",
-    "packages/create-relkit/src/add-types.ts",
-    "packages/relkit/src/inspector-api/template-authority.ts",
-  ],
-  "Exported services": [
-    "packages/relkit/src/functions/client-maps.types.ts",
-    "packages/relkit/src/functions/function-context.types.ts",
-    "packages/relkit/src/services/export-props.ts",
-    "packages/relkit/src/services/export-service.ts",
-    "packages/relkit/src/services/export-service.types.ts",
-  ],
-  PDFs: [
-    "packages/relkit/src/graph/template-nodes.types.ts",
-    "packages/cli/src/cli-help-add-templates.ts",
-    "packages/create-relkit/src/add-types.ts",
-    "packages/relkit/src/inspector-api/template-authority.ts",
-  ],
-};
 
 /**
  * The Labs sources inside Core packages for a maturity table.

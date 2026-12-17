@@ -1,8 +1,9 @@
 /**
  * Which authored files belong to an exported service (design D1, Labs): a service folder
  * `src/services/<name>/` that holds an `export.ts`, and every authored file under it. The rules of
- * the `exported-services` spec run only on these files, and only when the type-check is planned (never before the cache
- * lookup of `fast-start-and-build`); a project without an `export.ts` gets an empty scope and no further work.
+ * the `exported-services` spec run only on these files, and only when the type-check is planned
+ * (never before the cache lookup of `fast-start-and-build`); a project without an `export.ts` gets an
+ * empty scope and no further work.
  * It also builds the error and warning every rule reports, with the codes they share.
  */
 import { createDiagnostic, type Diagnostic } from "relkit/diagnostics";
@@ -22,6 +23,8 @@ export const EXPORT_CODES = Object.freeze({
   outsideImport: "RELKIT_SERVICE_EXPORT_OUTSIDE_IMPORT",
   rawSql: "RELKIT_SERVICE_EXPORT_RAW_SQL",
   devValue: "RELKIT_SERVICE_EXPORT_DEV_VALUE",
+  propsOutside: "RELKIT_SERVICE_EXPORT_PROPS_OUTSIDE",
+  dependencyPrivate: "RELKIT_DEPENDENCY_PRIVATE",
 });
 
 /** One exported service: its folder, its `export.ts` and the authored files under the folder. */
@@ -43,6 +46,8 @@ export interface ExportScope {
   readonly services: ReadonlyMap<string, ExportedServiceScope>;
   /** Names of every service folder, exported or not. */
   readonly serviceNames: ReadonlySet<string>;
+  /** The authored files of every service folder, exported or not, by folder name. */
+  readonly folders: ReadonlyMap<string, readonly AuthoredSource[]>;
   readonly authored: AuthoredSources;
 }
 
@@ -71,7 +76,7 @@ export function exportScope(authored: AuthoredSources, projectRoot: string): Exp
       exportFile,
       files: folders.get(name) ?? [],
     });
-  return { projectRoot, services, serviceNames: new Set(folders.keys()), authored };
+  return { projectRoot, services, serviceNames: new Set(folders.keys()), folders, authored };
 }
 
 /**
