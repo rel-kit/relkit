@@ -13,6 +13,7 @@ import {
 import { templateNameRegistries } from "./template-files.js";
 import { applicationNames, nameRegistries } from "./context-registry-names.js";
 import { deprecatedKey, importPath } from "./context-registry-paths.js";
+import { exportRegistry } from "./context-registry-exports.js";
 export type { ContextRegistryGenerationOptions } from "./context-registry.types.js";
 export { identityKey, resolvedIdentities, storedIdOf } from "./context-registry-identities.js";
 
@@ -53,6 +54,7 @@ export const generateContextRegistryEffect = Effect.fn("Compiler.generateContext
     );
     const pdfs = registryEntries(descriptors, "pdf", output, root, undefined, options.identities);
     const templates = templateNameRegistries(root, emails.length + pdfs.length > 0);
+    const exported = exportRegistry(root, output);
     const fields = [
       database === undefined
         ? undefined
@@ -66,6 +68,7 @@ export const generateContextRegistryEffect = Effect.fn("Compiler.generateContext
       prompts.length === 0
         ? undefined
         : `    readonly prompts: { ${prompts.map((entry) => `readonly ${JSON.stringify(entry.exportName)}: import("relkit").ResolvedPrompt<${importType(entry, output, root)}>`).join("; ")} };`,
+      ...exported.props,
     ].filter((value): value is string => value !== undefined);
     return [
       ...(application === undefined
@@ -115,6 +118,7 @@ export const generateContextRegistryEffect = Effect.fn("Compiler.generateContext
         (entry) => importType(entry, output, root),
         options.publicFunctions,
       ),
+      ...exported.hooks,
       ...(templates.length === 0
         ? []
         : [

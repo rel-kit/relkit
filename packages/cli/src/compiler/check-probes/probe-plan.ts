@@ -27,6 +27,9 @@ import { envBuilderFindings } from "./env-builder-deprecation.js";
 import { agentModelFindings } from "./agent-model-deprecation.js";
 import { agentSubpathFindings } from "./agent-subpath-deprecation.js";
 import { handleKeyFindings } from "./handle-key-deprecation.js";
+import { exportScope } from "./export-scope.js";
+import { exportServiceFindings } from "./export-service-checks.js";
+import { exportEnvFindings } from "./export-env-checks.js";
 
 /**
  * Plans the check of one project and writes its probe files.
@@ -80,6 +83,15 @@ export function planProjectCheck(
       ...handleKeyFindings(source, projectRoot),
       ...agentModelFindings(source, projectRoot),
       ...agentSubpathFindings(source, projectRoot),
+    );
+  // Exported services (Labs): the rules run only here, when the type-check is planned (a check-
+  // cache miss, or a hit whose type-check verdict missed), and a project without an export.ts stops
+  // at the scope.
+  const exported = exportScope(authored, projectRoot);
+  if (exported.services.size > 0)
+    builder.diagnostics.push(
+      ...exportServiceFindings(exported),
+      ...exportEnvFindings(exported).diagnostics,
     );
   builder.finish();
   const projectConfigPath = checkConfigPath(configPath, parsed, routeChecks);

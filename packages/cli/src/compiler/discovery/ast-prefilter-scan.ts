@@ -39,6 +39,8 @@ const KNOWN_FACTORIES = new Set([
   "defineTransform",
   "defineMiddleware",
   "defineService",
+  // Labs (design D1): an exported service's `export.ts`; its default is read, not a descriptor.
+  "exportService",
 ]);
 export const INDICATOR_ORDER: readonly AstCandidateIndicator[] = [
   "relkit-import",

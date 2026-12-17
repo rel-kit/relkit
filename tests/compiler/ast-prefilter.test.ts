@@ -133,3 +133,17 @@ describe("AST discovery prefilter", () => {
     ]);
   });
 });
+
+describe("exported services", () => {
+  test("export.ts is a candidate through exportService", () => {
+    const result = prefilterSources([
+      {
+        fileName: "src/services/moyasar/export.ts",
+        text: `import { exportService } from "relkit/services";
+          import { moyasar } from "./service.js";
+          export default exportService(moyasar);`,
+      },
+    ]);
+    expect(result.candidates.map((candidate) => candidate.factories)).toEqual([["exportService"]]);
+  });
+});
