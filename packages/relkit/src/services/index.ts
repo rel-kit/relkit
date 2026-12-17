@@ -16,6 +16,15 @@ export type {
   ExportedService,
   RequirementsOf,
 } from "./export-contract.types.js";
+export { attachExportMembers, exportMembersOf, isFromOtherRuntimeCopy } from "./export-members.js";
+export type { ExportMember, ExportMemberEntry } from "./export-members.js";
+export {
+  importService,
+  importedListsOf,
+  importedMembersOf,
+  isImportedService,
+} from "./import-service.js";
+export type { ImportedMember } from "./import-service.js";
 export * from "./guards.js";
 export * from "./service-context.js";
 export * from "./service-error.js";

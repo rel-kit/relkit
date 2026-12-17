@@ -18,6 +18,7 @@ import type {
   EvaluatorSideEffect,
 } from "./evaluator-protocol.types.js";
 import { snapshotDescriptorEffect } from "./evaluator-snapshot.js";
+import { importedExportsEffect } from "./evaluator-imports.js";
 
 /** Recognizes a filesystem route module. */
 function isRouteModuleFile(file: string): boolean {
@@ -97,6 +98,25 @@ export const snapshotModuleEffect = Effect.fn("Discovery.snapshotEvaluatorModule
           }),
         { discard: true },
       );
+    const imported = yield* importedExportsEffect(module, candidate, request);
+    // An import's own snapshot gains the lists it gives the application (design D8).
+    for (const [index, entry] of exports.entries()) {
+      const lists = imported.lists.get(entry.exportName);
+      if (lists !== undefined && entry.container === undefined)
+        exports[index] = EvaluatorExportSnapshot.make({
+          ...entry,
+          descriptor: {
+            ...entry.descriptor,
+            ...lists,
+            metadata: {
+              ...(entry.descriptor as { readonly metadata?: object }).metadata,
+              ...lists,
+            },
+          },
+        });
+    }
+    exports.push(...imported.exports);
+    manifestReferences.push(...imported.references);
     return ModuleSchema.make({
       file: candidate.file,
       exports: Object.freeze(exports),

@@ -13,6 +13,7 @@ import { prepareAgentDescriptor } from "./define-agent-build.js";
 import { agentDefinitionFailure } from "./define-agent-error.js";
 import type { AgentRuntimeAdapterAny } from "../agent-adapters/index.js";
 import type { AgentDefinition, DefineAgentOptions } from "./define-agent.types.js";
+import { keepDefinition } from "../invocation/kept-definition.js";
 
 export { assertAgentDescriptor, isAgentDescriptor } from "./define-agent-validation.js";
 export { copyAgentLimits, copyAgentLimitsEffect } from "./define-agent-limits.js";
@@ -98,9 +99,13 @@ export function defineAgent<
 >(
   options: DefineAgentOptions<Id, InputSchema, OutputSchema, Tools, Runtime>,
 ): AgentDefinition<Id, InputSchema, OutputSchema, Tools, Runtime> {
-  return Effect.runSync(
-    defineAgentEffect(options).pipe(
-      Effect.catchTag("AgentDefinitionFailure", (failure) => Effect.fail(failure.cause)),
+  return keepDefinition(
+    Effect.runSync(
+      defineAgentEffect(options).pipe(
+        Effect.catchTag("AgentDefinitionFailure", (failure) => Effect.fail(failure.cause)),
+      ),
     ),
+    defineAgent,
+    options,
   );
 }

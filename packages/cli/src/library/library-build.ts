@@ -22,7 +22,7 @@ import {
   publishLibraryEffect,
   writeEntryEffect,
 } from "./library-emit.js";
-import type { LibraryGraph } from "./library-graph.js";
+import { memberModulesOf, type LibraryGraph } from "./library-graph.js";
 import { checkLibraryImportsEffect } from "./library-imports.js";
 import { probeExportsEffect } from "./library-probe.js";
 import { librarySummary } from "./library-summary.js";
@@ -137,6 +137,7 @@ const writeLibraryEffect = Effect.fn("Library.write")(function* (options: {
       built,
       exportFile: file,
       contract: JSON.stringify(assembled.contract),
+      members: memberModulesOf(graph, services.get(folder)!),
     });
   }
   yield* writeEntryEffect({

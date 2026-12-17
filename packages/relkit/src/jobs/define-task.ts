@@ -16,6 +16,7 @@ import type {
   TaskForm,
   TaskStreamSchemas,
 } from "./task-types.js";
+import { keepDefinition } from "../invocation/kept-definition.js";
 /** Expected task definition failure, retaining the original validation error.
  * @example if (error instanceof TaskDefinitionFailure) console.log(error.message);
  */
@@ -126,7 +127,7 @@ export function defineTask<
 > {
   const result = Effect.runSync(Effect.result(defineTaskEffect(options)));
   if (Result.isFailure(result)) throw result.failure.cause;
-  return result.success;
+  return keepDefinition(result.success, defineTask, options);
 }
 /** Checks a task descriptor candidate in Effect.
  * @param value - Untrusted candidate.

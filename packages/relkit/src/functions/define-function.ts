@@ -65,6 +65,7 @@ export type {
   PublicLogger,
   ResolvedApplicationEnv,
 } from "./types.js";
+import { keepDefinition } from "../invocation/kept-definition.js";
 
 const defineFunctionOperation = Effect.fn("functions.function.define")(
   (
@@ -133,4 +134,8 @@ export const defineFunctionEffect = defineFunctionOperation as DefineFunctionEff
  * @since 0.1.0
  */
 export const defineFunction = ((options: FunctionImplementationOptions) =>
-  runFunctionSync(defineFunctionOperation(options))) as DefineFunction;
+  keepDefinition(
+    runFunctionSync(defineFunctionOperation(options)),
+    defineFunction as never,
+    options,
+  )) as DefineFunction;

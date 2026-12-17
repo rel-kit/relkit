@@ -82,6 +82,31 @@ export function membersOf(
 }
 
 /**
+ * The member modules a built export attaches (design D8): each member of the service with its name,
+ * kind and source file, so an importing application reaches the member from the export.
+ * @param graph - The checked graph.
+ * @param service - Stored ID of the service.
+ * @returns Each member defined in a file of its own, sorted by name.
+ */
+export function memberModulesOf(
+  graph: LibraryGraph,
+  service: string,
+): readonly { readonly name: string; readonly kind: string; readonly file: string }[] {
+  return graph.nodes
+    .filter(
+      (node) =>
+        (MEMBER_KINDS as readonly string[]).includes(node.kind) && serviceOf(node) === service,
+    )
+    .flatMap((node) => {
+      const file = (node["source"] as { readonly file?: unknown } | undefined)?.file;
+      return typeof file === "string" ? [{ name: memberName(node), kind: node.kind, file }] : [];
+    })
+    .sort((left, right) =>
+      `${left.kind}:${left.name}`.localeCompare(`${right.kind}:${right.name}`),
+    );
+}
+
+/**
  * What the service needs, inferred from its members in the graph: each node stands for its
  * descriptor, its resolved `profile` for the `connection` it names, and each durable event trigger
  * for the event function it targets.

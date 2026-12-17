@@ -23,6 +23,7 @@ import {
   eventRetryEffect,
   rejectEventFunctionFieldsEffect,
 } from "./event-function-validation.js";
+import { keepDefinition } from "../invocation/kept-definition.js";
 
 /**
  * Defines an independent event-only consumer with inferred input and void success.
@@ -77,7 +78,11 @@ export function defineEventFunction<
     >,
 ): EventFunctionDescriptor<Id, Event, Dependencies, ErrorListOf<Options>> {
   try {
-    return runEventSync(defineEventFunctionEffect(options));
+    return keepDefinition(
+      runEventSync(defineEventFunctionEffect(options)),
+      defineEventFunction,
+      options,
+    );
   } catch (error) {
     if (error instanceof EventDefinitionError) throw new TypeError(error.message);
     throw error;

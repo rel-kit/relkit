@@ -14,6 +14,7 @@ import type {
   BucketDescriptorAny,
   DefineBucketOptions,
 } from "./define-bucket.types.js";
+import { keepDefinition } from "../invocation/kept-definition.js";
 
 export type * from "./define-bucket.types.js";
 export { BucketValidationError } from "./bucket-validation-error.js";
@@ -37,7 +38,7 @@ const CONTENT_TYPE = /^(?:[A-Za-z0-9!#$&^_.+-]+|\*)\/(?:[A-Za-z0-9!#$&^_.+-]+|\*
 export function defineBucket<const Id extends string>(
   options: DefineBucketOptions<Id>,
 ): BucketDescriptor<Id> {
-  return runBucketSync(defineBucketEffect(options));
+  return keepDefinition(runBucketSync(defineBucketEffect(options)), defineBucket, options);
 }
 
 /** Defines a bucket in Effect, exposing invalid input as a tagged error.

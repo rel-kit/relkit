@@ -3,6 +3,7 @@
  * written; the finding says whether the word gives the same stored ID and, where it does not, what is
  * keyed by the stored ID and how `relkit migrate --accept-identity-change` moves it.
  */
+import { isImportedMember } from "./imported-members.js";
 import { camelCaseSegment, descriptorWord } from "relkit/contracts";
 import { add } from "./normalize-pass-utils.js";
 import { nameFormServiceOf } from "./normalize-name-form.js";
@@ -68,6 +69,7 @@ export function reportIdFormat(
 ): void {
   const { descriptor, originalId: declared } = entry;
   if (!KINDS.has(descriptor.kind) || declared.startsWith("unbound.")) return;
+  if (isImportedMember(descriptor.kind, descriptor.reference)) return;
   if (!/[-_.]/.test(declared)) return;
   // In a service with member maps a word would be stored as written and move the ID; that service
   // is reported as a whole when it moves to the name form.

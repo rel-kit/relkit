@@ -17,6 +17,7 @@ import {
 } from "../contracts/template-descriptor.js";
 import type { StandardSchemaV1 } from "../schema/index.js";
 import type { DefineEmailOptions, EmailDescriptor } from "./define-email.types.js";
+import { keepDefinition } from "../invocation/kept-definition.js";
 
 const OPTIONS: ReadonlySet<string> = new Set([
   "id",
@@ -65,16 +66,20 @@ export function defineEmail<
     (options.id ?? createUnboundIdentity()) as Id,
     options,
   );
-  return deepFreeze({
-    ...base,
-    input: options.input,
-    subject: options.subject,
-    ...(options.from === undefined ? {} : { from: options.from }),
-    ...(options.replyTo === undefined ? {} : { replyTo: options.replyTo }),
-    ...(options.examples === undefined
-      ? {}
-      : { examples: { ...options.examples }, exampleOrder: Object.keys(options.examples) }),
-    ...(options.template === undefined ? {} : { template: options.template }),
-    ...(profile === undefined ? {} : { profile }),
-  }) as unknown as EmailDescriptor<Id, Input, Connection>;
+  return keepDefinition(
+    deepFreeze({
+      ...base,
+      input: options.input,
+      subject: options.subject,
+      ...(options.from === undefined ? {} : { from: options.from }),
+      ...(options.replyTo === undefined ? {} : { replyTo: options.replyTo }),
+      ...(options.examples === undefined
+        ? {}
+        : { examples: { ...options.examples }, exampleOrder: Object.keys(options.examples) }),
+      ...(options.template === undefined ? {} : { template: options.template }),
+      ...(profile === undefined ? {} : { profile }),
+    }),
+    defineEmail,
+    options,
+  ) as unknown as EmailDescriptor<Id, Input, Connection>;
 }

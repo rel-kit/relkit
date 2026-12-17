@@ -26,6 +26,7 @@ export type {
   EventEnvelopeFor,
   UnknownEventEnvelope,
 } from "./define-event.types.js";
+import { keepDefinition } from "../invocation/kept-definition.js";
 
 /**
  * Defines a versioned event contract used by publishers and event functions.
@@ -52,7 +53,7 @@ export function defineEvent<
   options: DefineEventOptions<Id, Version, InputSchema>,
 ): EventDescriptor<Id, Version, InferOutput<InputSchema>, InputSchema> {
   try {
-    return runEventSync(defineEventEffect(options));
+    return keepDefinition(runEventSync(defineEventEffect(options)), defineEvent, options);
   } catch (error) {
     if (error instanceof EventDefinitionError) throw new TypeError(error.message);
     throw error;

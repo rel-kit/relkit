@@ -102,8 +102,14 @@ export const embedContractEffect = Effect.fn("Library.embed")(function* (options
   readonly built: string;
   readonly exportFile: string;
   readonly contract: string;
+  /** The service's members, each with the source file that defines it (design D8). */
+  readonly members: readonly {
+    readonly name: string;
+    readonly kind: string;
+    readonly file: string;
+  }[];
 }) {
-  const { built, exportFile, contract } = options;
+  const { built, exportFile, contract, members } = options;
   const files = yield* CliFileSystem;
   const base = join(built, posix.relative("src", exportFile).replace(/\.ts$/u, ""));
   const script = yield* files.readText(`${base}.js`);
@@ -118,8 +124,9 @@ export const embedContractEffect = Effect.fn("Library.embed")(function* (options
   yield* files.writeText(
     `${base}.js`,
     `${stripped.text.replace(/^export default /mu, "const __relkit_export = ").trimEnd()}
-import { attachExportContract as __relkit_attach } from "relkit/services";
-__relkit_attach(__relkit_export, ${contract});
+import { attachExportContract as __relkit_attach, attachExportMembers as __relkit_members } from "relkit/services";
+${memberImports(exportFile, members)}__relkit_attach(__relkit_export, ${contract});
+__relkit_members(__relkit_export, [${members.map((member, index) => `{ name: ${JSON.stringify(member.name)}, kind: ${JSON.stringify(member.kind)}, module: __relkit_member_${index} }`).join(", ")}]);
 export default __relkit_export;
 `,
   );
@@ -132,6 +139,16 @@ export default __relkit_export;
     ),
   );
 });
+
+/** One namespace import per member module, relative to the built `export.js`. */
+function memberImports(exportFile: string, members: readonly { readonly file: string }[]): string {
+  return members
+    .map((member, index) => {
+      const path = posix.relative(posix.dirname(exportFile), member.file).replace(/\.ts$/u, ".js");
+      return `import * as __relkit_member_${index} from ${JSON.stringify(path.startsWith(".") ? path : `./${path}`)};\n`;
+    })
+    .join("");
+}
 
 /** A failed embed. */
 function failEmbed(message: string) {

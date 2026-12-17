@@ -28,6 +28,7 @@ import {
 import { ChannelValidationError } from "./realtime-errors.js";
 import { observeRealtime } from "./realtime-observability.js";
 import { getChannelPresenceEffect, triggerChannelEffect } from "./channel-operations.js";
+import { keepDefinition } from "../invocation/kept-definition.js";
 export type * from "./channel.types.js";
 export type * from "./channel-client.types.js";
 export { getChannelPresenceEffect, triggerChannelEffect };
@@ -153,7 +154,7 @@ export function defineChannel<
     ),
   );
   if (Result.isFailure(result)) throw new TypeError(result.failure.reason);
-  return result.success;
+  return keepDefinition(result.success, defineChannel, options);
 }
 /** Checks for a channel descriptor in the Effect path.
  * @param value - Candidate descriptor.

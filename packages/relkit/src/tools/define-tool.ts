@@ -27,6 +27,7 @@ import type { DefineToolOptions, ToolDescriptor, ToolTargetOf } from "./define-t
 import { defineNamedTarget } from "./define-named-tool.js";
 import type { FunctionName } from "../functions/reference-names.types.js";
 import type { FunctionRefAny } from "../functions/index.js";
+import { keepDefinition } from "../invocation/kept-definition.js";
 
 export type * from "./define-tool.types.js";
 export {
@@ -148,5 +149,5 @@ export function defineTool<
   const Id extends string,
   const Target extends FunctionRefAny | FunctionName,
 >(options: DefineToolOptions<Id, Target>): ToolDescriptor<Id, ToolTargetOf<Target>> {
-  return runToolSync(defineToolEffect(options));
+  return keepDefinition(runToolSync(defineToolEffect(options)), defineTool, options);
 }

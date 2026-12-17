@@ -39,6 +39,7 @@ export type {
   ErrorHttpMapping,
   ErrorRef,
 } from "./define-error.types.js";
+import { keepDefinition } from "../invocation/kept-definition.js";
 
 /** Validated application error instance.
  * @example const error = new NotFound({ id: "one" });
@@ -211,5 +212,5 @@ export const defineErrorEffect = Effect.fn("functions.error.define")(
 export function defineError<const Id extends string, const DataSchema extends StandardSchemaV1>(
   options: DefineErrorOptions<Id, DataSchema>,
 ): ErrorDescriptor<Id, InferOutput<DataSchema>, DataSchema> {
-  return runFunctionSync(defineErrorEffect(options));
+  return keepDefinition(runFunctionSync(defineErrorEffect(options)), defineError, options);
 }

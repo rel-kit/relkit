@@ -4,6 +4,7 @@ import { defineJobValue, isJobDescriptorValue } from "./define-job-value.js";
 import type { TaskName } from "../functions/reference-names.types.js";
 import type { DefineJobOptions, JobDescriptor, JobDescriptorAny, JobTask } from "./job.types.js";
 import type { TaskDescriptorAny } from "./task-types.js";
+import { keepDefinition } from "../invocation/kept-definition.js";
 export type { RetryJitter, RetryPolicy } from "./job.types.js";
 /** Expected job definition failure, retaining the original validation error.
  * @example if (error instanceof JobDefinitionFailure) console.log(error.message);
@@ -57,7 +58,7 @@ export function defineJob<
 >(options: DefineJobOptions<Name, Task, Id>): JobDescriptor<Name, Id, JobTask<Task>> {
   const result = Effect.runSync(Effect.result(defineJobEffect(options)));
   if (Result.isFailure(result)) throw result.failure.cause;
-  return result.success;
+  return keepDefinition(result.success, defineJob, options);
 }
 /** Tests a value for a valid job descriptor in Effect.
  * @param value - Untrusted candidate.

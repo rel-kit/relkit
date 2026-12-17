@@ -21,6 +21,7 @@ export type {
   CacheDescriptorAny,
   DefineCacheOptions,
 } from "./define-cache.types.js";
+import { keepDefinition } from "../invocation/kept-definition.js";
 export { CacheDescriptorError } from "./define-cache-error.js";
 /** Defines a typed, frozen cache contract in Effect.
  * @param options - Identifier, schemas, metadata, and TTL policy.
@@ -110,7 +111,7 @@ export function defineCache<
 >(
   options: DefineCacheOptions<Id, KeySchema, ValueSchema>,
 ): CacheDescriptor<Id, InferInput<KeySchema>, InferOutput<ValueSchema>, KeySchema, ValueSchema> {
-  return runDescriptor(defineCacheEffect(options));
+  return keepDefinition(runDescriptor(defineCacheEffect(options)), defineCache, options);
 }
 /** Checks a possible descriptor without throwing.
  * @param value - Candidate descriptor.

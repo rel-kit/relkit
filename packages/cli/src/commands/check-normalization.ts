@@ -3,6 +3,7 @@
  * services and publishes one diagnostic/artifact cohort. Registry writes retain
  * their existing ordering; typed adapter failures remain owned by checkProject.
  */
+import { isImportedMember } from "../compiler/imported-members.js";
 import {
   checkConventions,
   extractDescriptors,
@@ -151,16 +152,18 @@ export const finishCheckEvaluation = Effect.fn("Project.finishCheck")(function* 
     ...emailEngineDiagnostics(projectRoot, normalization.outputs.graph),
     ...pdfEngineDiagnostics(projectRoot, normalization.outputs.graph),
     ...templateDiagnostics(projectRoot, normalization.descriptors, input.config.generatedDirectory),
-    ...extracted.flatMap((entry) =>
-      checkConventions({
-        descriptor: conventionDescriptor(entry.descriptor.kind, storedIdOf(identities, entry)),
-        sourcePath: entry.reference.module,
-        projectRoot,
-        location: entry.source,
-        exportKind: entry.exportKind,
-        exportName: entry.exportName,
-      }),
-    ),
+    ...extracted
+      .filter((entry) => !isImportedMember(entry.descriptor.kind, entry.reference))
+      .flatMap((entry) =>
+        checkConventions({
+          descriptor: conventionDescriptor(entry.descriptor.kind, storedIdOf(identities, entry)),
+          sourcePath: entry.reference.module,
+          projectRoot,
+          location: entry.source,
+          exportKind: entry.exportKind,
+          exportName: entry.exportName,
+        }),
+      ),
   ];
   yield* checkSelectedServiceRequirements(projectRoot, normalization.outputs.graph);
   const prepared: PreparedCheck = {
