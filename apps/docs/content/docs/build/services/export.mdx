@@ -33,6 +33,8 @@ relkit-moyasar/
             ├── props.ts              export const props
             ├── hooks/
             │   └── get-customer.hook.ts
+            ├── entities/             tables the service owns
+            │   └── payment.entity.ts
             └── functions/
                 └── create-payment.function.ts
 ```
@@ -58,7 +60,7 @@ The entry module re-exports each export under its service's name. One line per e
 | `description`      | One sentence on what the service does. Importers see it.                 |
 | `props`            | Schema of the values the importer supplies. From `./props.js`.           |
 | `hooks`            | Functions the importer writes. Each from `./hooks/<word>.hook.js`.       |
-| `database.drivers` | Fewer drivers than the entities allow. Narrows only, never adds.         |
+| `database.drivers` | Fewer drivers than the [entities](#entities) allow. Narrows only.        |
 | `dev`              | Props and hook code for the package's own project. [Step 5](#dev-values) |
 
 `export default` is the file's only export. The service is the folder's own `./service`.
@@ -160,6 +162,7 @@ Used by `relkit dev` in the package and by its tests that give no replacement. I
 | [`RELKIT_SERVICE_EXPORT_CROSS_SERVICE`](/docs/errors/relkit-service-export-cross-service)     | A dependency on a service of the package with no `export.ts`.                       |
 | [`RELKIT_SERVICE_EXPORT_OUTSIDE_IMPORT`](/docs/errors/relkit-service-export-outside-import)   | An import from outside the service's folder, other than `src/lib/`.                 |
 | [`RELKIT_SERVICE_EXPORT_RAW_SQL`](/docs/errors/relkit-service-export-raw-sql)                 | Raw SQL: `query`, `sql` or `execute` on the database.                               |
+| [`RELKIT_SERVICE_EXPORT_ENTITY_RELATION`](/docs/errors/relkit-service-export-entity-relation) | An entity in `entities/` relates to an entity from another folder.                  |
 | [`RELKIT_SERVICE_EXPORT_DEV_VALUE`](/docs/errors/relkit-service-export-dev-value)             | Warning: a required prop or hook has no `dev` value. Error when the server uses it. |
 
 Result: `relkit check` passes, and `relkit dev` runs the service with the `dev` values.
@@ -206,6 +209,45 @@ Its kind comes from your `defineEnv`.
 
 A secret is always required in the importing app, even with a default here. The default never
 leaves the package. A default of any other variable applies there.
+
+## Entities [#entities]
+
+Tables the service owns go in `src/services/<name>/entities/`. Relate only to entities of that
+folder:
+
+<include
+  source="tests/compiler/fixtures/entities-package/src/services/moyasar/entities/refund.entity.ts"
+  lang="ts"
+  meta='title="src/services/moyasar/entities/refund.entity.ts"'
+>
+  /_snippets/source/tests/compiler/fixtures/entities-package/src/services/moyasar/entities/refund.entity.ts
+</include>
+
+Register each in the package's own `defineDatabase`. The key is its accessor:
+
+<include
+  source="tests/compiler/fixtures/entities-package/src/services/database/service.ts"
+  lang="ts"
+  meta='title="src/services/database/service.ts"'
+>
+  /_snippets/source/tests/compiler/fixtures/entities-package/src/services/database/service.ts
+</include>
+
+`relkit build` records each in the contract: key, table, fields with their columns, indexes and
+relations. An entity no `defineDatabase` registers stops the build.
+
+The entities set the drivers the export runs on:
+
+| An entity has           | Runs on                       |
+| ----------------------- | ----------------------------- |
+| `t.id("objectId")` key  | `mongo`                       |
+| Any other key: `t.id()` | `sqlite`, `postgres`, `mysql` |
+| A vector field          | `postgres`, `mongo`           |
+| A view                  | `sqlite`, `postgres`, `mysql` |
+| A materialized view     | `postgres`                    |
+
+Package code writes them: `context.database.payments.insert(...)`. An importing app gets them
+under a prefix, read-only: [Read its tables](/docs/build/services/import#database).
 
 ## Good to know
 

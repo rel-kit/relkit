@@ -20,6 +20,13 @@ export interface Migrations {
   readonly create: (options?: {
     readonly name?: string;
     readonly initial?: boolean;
+    /** Each imported table with the package's table name, which an existing table may hold (Labs). */
+    readonly imported?: readonly {
+      readonly table: string;
+      readonly source: string;
+    }[];
+    /** Renames those existing tables instead of creating the imported ones beside them (Labs). */
+    readonly adoptTables?: boolean;
   }) => Promise<CreatedMigration>;
   /** Applies the pending migrations, up to `to`; returns the names applied. */
   readonly up: (options?: { readonly to?: string }) => Promise<readonly string[]>;
@@ -34,7 +41,7 @@ export interface Migrations {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migrations.types.ts#L43)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migrations.types.ts#L48)
 
 ## Example
 

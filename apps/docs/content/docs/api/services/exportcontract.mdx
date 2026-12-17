@@ -44,8 +44,8 @@ export interface ExportContract {
   readonly props: unknown;
   /** The hooks the app writes, by word. */
   readonly hooks: Readonly<Record<string, ExportContractHook>>;
-  /** The service's entities. */
-  readonly entities: readonly string[];
+  /** The entities of the service's `entities/` folder. */
+  readonly entities: readonly ExportEntity[];
   /** The middleware the service owns, `<service>.<word>`. */
   readonly middleware: readonly string[];
   /** The mounts the package's own route and middleware files suggest. */
@@ -57,4 +57,4 @@ export interface ExportContract {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/services/export-contract.types.ts#L71)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/services/export-contract.types.ts#L72)

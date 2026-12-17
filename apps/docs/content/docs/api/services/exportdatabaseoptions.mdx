@@ -18,8 +18,8 @@ Import from `relkit/services`. The [subpath index](/docs/api/services) lists the
 ```ts
 export interface ExportDatabaseOptions {
   /** The drivers to support, a subset of the inferred ones. */
-  readonly drivers?: readonly DatabaseDialect[];
+  readonly drivers?: readonly ("sqlite" | "postgres" | "mysql" | "mongo")[];
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/services/export-service.types.ts#L127)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/services/export-service.types.ts#L126)

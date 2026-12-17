@@ -100,16 +100,16 @@
 
 ## 5. Database
 
-- [ ] 5.1 Record an exported service's entities in the contract (name, table, registered key, fields, indexes, relations) from the files under its `entities/` folder, and fail the package's check when one relates to an entity outside the service. Verify with fixtures and a contract snapshot.
-- [ ] 5.2 Register an instance of each imported entity in the bound database service with the folder prefix on entity name, table and accessor (design D13), with no entry in the `entities` map, and list it in the generated types. Verify on Postgres and SQLite with the first two scenarios of the `database-module` delta and a table-name conflict fixture.
-- [ ] 5.3 Give the application read-only repositories for imported entities and deny writes at run time with `RELKIT_SERVICE_IMPORT_WRITE_DENIED`. Verify with a type test and integration tests that an untyped write from an application function or from a hook fails and writes nothing.
-- [ ] 5.4 Limit `context.database` inside an import to its own entities under the package's keys, and give hooks the application's view. Verify with the three scenarios of the third `database-module` requirement.
-- [ ] 5.5 Include imported entities in `relkit db migrate create` and name the import and its installed version in `RELKIT_DB_MIGRATION_PENDING` (`database/migration-runner.ts`). Verify with a test that upgrades a fixture package with a new column: the check reports it and the next migration adds the column only.
-- [ ] 5.6 Check that `relkit db migrate up` creates the declared indexes of imported entities on MongoDB under their prefixed collection names, and that `relkit db migrate create` writes a blank file, with the search index of an imported vector index (design D15, spike 0.6); there is no snapshot file. Verify against a local MongoDB with the two new scenarios of the `document-databases` delta.
-- [ ] 5.7 Add adoption of unprefixed tables to the migration (design D15) for `--adopt-tables` and for a renamed import folder. Verify on Postgres and SQLite that rows survive the rename and that without the flag the unprefixed table is left alone and mentioned.
-- [ ] 5.8 Document the data rules in both guides and on the migrations page with the `docs-writer` agent: prefixes, read-only access, write denial and its limit for raw SQL, upgrades, MongoDB, and that a renamed column is a drop and an add. Add the codes of this phase to the catalog. Verify `bun run test:docs`.
-- [ ] 5.9 Add changesets for `relkit` and `@relkit/cli`. Verify the changelog check of `bun run check`.
-- [ ] 5.10 The `effect-reviewer` agent passed the diff of this phase; its findings are fixed and it has read the new diff.
+- [x] 5.1 Record an exported service's entities in the contract (name, table, registered key, fields, indexes, relations) from the files under its `entities/` folder, and fail the package's check when one relates to an entity outside the service. Verify with fixtures and a contract snapshot. (`packages/cli/src/library/library-entities.ts`; `tests/compiler/library-build-entities.test.ts` checks the contract's entities with `toEqual` and `RELKIT_SERVICE_EXPORT_ENTITY_RELATION` on the `entities-package` fixture.)
+- [x] 5.2 Register an instance of each imported entity in the bound database service with the folder prefix on entity name, table and accessor (design D13), with no entry in the `entities` map, and list it in the generated types. Verify on Postgres and SQLite with the first two scenarios of the `database-module` delta and a table-name conflict fixture. (`packages/relkit/src/services/import-entities.ts`, `import-database.ts`; `tests/integration/imported-service-database.test.ts` and `imported-service-startup.test.ts` run on SQLite and on Postgres 16 in Docker, with the conflict fixture; `packages/relkit/tests/services/import-database.test.ts` binds to the service on the export's driver.)
+- [x] 5.3 Give the application read-only repositories for imported entities and deny writes at run time with `RELKIT_SERVICE_IMPORT_WRITE_DENIED`. Verify with a type test and integration tests that an untyped write from an application function or from a hook fails and writes nothing. (`packages/relkit/src/database/imported-entities.ts`; the typed and read-only test and the denied writes from a function and from a hook are in `tests/integration/imported-service-database.test.ts`.)
+- [x] 5.4 Limit `context.database` inside an import to its own entities under the package's keys, and give hooks the application's view. Verify with the three scenarios of the third `database-module` requirement. (The package view in `imported-entities.ts`; the package's functions and its hook run in `tests/integration/imported-service-database.test.ts`.)
+- [x] 5.5 Include imported entities in `relkit db migrate create` and name the import and its installed version in `RELKIT_DB_MIGRATION_PENDING` (`database/migration-runner.ts`). Verify with a test that upgrades a fixture package with a new column: the check reports it and the next migration adds the column only. (`packages/cli/src/compiler/import-migration-check.ts`, `packages/cli/src/database/migrate-imports.ts`; `tests/integration/imported-service-migrations.test.ts` upgrades the package with a column on SQLite and Postgres. The startup end to end runs `create`, `up`, `check`, `relkit build` and `relkit start` in `imported-service-startup.test.ts`.)
+- [x] 5.6 Check that `relkit db migrate up` creates the declared indexes of imported entities on MongoDB under their prefixed collection names, and that `relkit db migrate create` writes a blank file, with the search index of an imported vector index (design D15, spike 0.6); there is no snapshot file. Verify against a local MongoDB with the two new scenarios of the `document-databases` delta. (`tests/integration/imported-service-mongo.test.ts` against `mongo:8.0` as a replica set in Docker: blank file, no snapshot, indexes on the prefixed collections, an upgrade needing only `up`, and the vector search index in the file. The search index's `up` was not run: the local image has no `mongot`.)
+- [x] 5.7 Add adoption of unprefixed tables to the migration (design D15) for `--adopt-tables` and for a renamed import folder. Verify on Postgres and SQLite that rows survive the rename and that without the flag the unprefixed table is left alone and mentioned. (`packages/relkit/src/database/migration-adopt-tables.ts`, `migration-adopt-plan.ts`; `tests/integration/imported-service-adoption.test.ts` on SQLite and Postgres covers both paths and a renamed folder; `packages/relkit/tests/database/migration-adopt-tables.test.ts` checks the rename order. MySQL refuses the flag; see "Decided".)
+- [x] 5.8 Document the data rules in both guides and on the migrations page with the `docs-writer` agent: prefixes, read-only access, write denial and its limit for raw SQL, upgrades, MongoDB, and that a renamed column is a drop and an add. Add the codes of this phase to the catalog. Verify `bun run test:docs`. (`build/services/export.mdx`, `import.mdx` and `build/database/migrations.mdx` by `docs-writer`, with the two new codes in the catalog; `bun run test:docs` passes.)
+- [x] 5.9 Add changesets for `relkit` and `@relkit/cli`. Verify the changelog check of `bun run check`. (`.changeset/exported-services-database.md`; `bun run check` passes.)
+- [x] 5.10 The `effect-reviewer` agent passed the diff of this phase; its findings are fixed and it has read the new diff. (Two passes over `git diff 9d3c2a0c0`: the first found four must-fix bugs, all fixed; the second confirmed them and its three smaller findings are fixed too. What was kept is under Phase 5 in "Decided".)
 
 ## 6. Siblings and several imports
 
@@ -495,3 +495,40 @@ env` lists the application's own variables, while the check and startup add the 
   - Running `tests/compiler/library-build*` and `tests/integration/imported-service*` in one `bun test`
     process fails five library tests with `RELKIT_EVALUATOR_PROTOCOL_INVALID`. Each folder passes on
     its own, and the cause was not investigated.
+- **Phase 5 (2026-12-17).**
+  - The library-build and import tests now run in one process as `bun run test:imports`, which
+    resolves the protocol failure recorded under Phase 4.
+  - D13 puts the prefix on the real table name: Payment with table `payments` becomes
+    `payments_payments`.
+  - The package's own `databases: ["database"]` is not rewritten; the package view replaces it.
+  - Contract drivers follow the entity key: an ObjectId key means MongoDB only, any other key means
+    SQLite, Postgres and MySQL.
+  - Startup, the testing harness and `relkit db migrate` check the `database` requirement through
+    `bindApplicationDatabases`; check and runtime share `driverOf`, which reads the driver from the
+    entry's adapter (the reviewer found runtime reading the wrong path).
+  - Adoption is planned per `create` and handed to a generator class made for each service, not a
+    static. The renames come first in `up`. A candidate table must hold every column of the imported
+    table: the snapshot's columns, or the database's for a table the snapshot does not record.
+  - `--adopt-tables` is refused on MySQL: a rename there keeps the table's foreign-key names, which
+    the snapshot would not match. Without the flag MySQL keeps the old tables, like the others.
+  - SQLite migrations that adopt set `pragma legacy_alter_table = off`: Bun's SQLite defaults to 1,
+    under which a rename does not update foreign-key references.
+  - The "beside" summary now says to restore the `.snapshot.json` too: `create` has already stored
+    the new snapshot, so deleting only the file leaves nothing to write. A `create` that writes no
+    file reports no adoption.
+  - The check cache key reads the migration folders' snapshot names before the lookup for every
+    app. It is one `readdir` per folder and the snapshots are inputs of the pending check; accepted.
+  - `export-service.types.ts` declares its driver union locally, fixing the `orm-declarations`
+    failure introduced by phase 1.
+  - MongoDB's vector search index is written to the file, but its `up` was not run locally: the
+    `mongo:8.0` image has no `mongot`.
+  - Kept from the review: a snapshot that does not parse now skips that service's pending check
+    (create reports it);
+    `findNearest` joined the read-only type; the unused package map of `bindMigrationImports` was
+    dropped. A `belongsTo` to a target whose key is not `id` would still show a false pending
+    migration; no package does that yet.
+  - Traits: the same file-wide prompts as earlier phases (namespace imports, Effect array helpers,
+    object parameters, explanatory comments, data types), which RelKit convention overrides. These
+    modules stay plain async TypeScript like their neighbours.
+  - `docs-writer` could not confirm two items: package jobs and middleware views, and whether
+    `migrate status --check` reports imported tables.

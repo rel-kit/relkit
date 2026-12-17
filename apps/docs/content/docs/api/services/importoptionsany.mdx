@@ -18,7 +18,7 @@ Import from `relkit/services`. The [subpath index](/docs/api/services) lists the
 export interface ImportOptionsAny {
   readonly props?: Readonly<Record<string, unknown>>;
   readonly hooks?: Readonly<
-    Record<string, ImportHookImplementation<ExportHookAny, FunctionDependencyMap>>
+    Record<string, ImportHookImplementation<ExportHookAny, FunctionDependencies>>
   >;
   readonly env?: Readonly<Record<string, BindingValueRef>>;
   readonly access?: Readonly<Record<string, AccessRule>>;
@@ -26,4 +26,4 @@ export interface ImportOptionsAny {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/services/import-options.types.ts#L234)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/services/import-options.types.ts#L231)

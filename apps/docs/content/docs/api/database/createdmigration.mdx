@@ -24,7 +24,11 @@ export interface CreatedMigration {
   readonly recorded?: boolean;
   /** For `--initial`: the folder already held the migration, so nothing was written. */
   readonly existing?: true;
+  /** With `adoptTables`: the imported tables renamed from existing ones (Labs). */
+  readonly adopted?: readonly TableAdoption[];
+  /** Without it: the imported tables created beside an existing table of their rows (Labs). */
+  readonly beside?: readonly TableAdoption[];
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migrations.types.ts#L21)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migrations.types.ts#L22)

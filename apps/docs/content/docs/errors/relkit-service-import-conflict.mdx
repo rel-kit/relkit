@@ -13,11 +13,11 @@ sidebar:
 
 ## What happened
 
-A name belongs to both an import and another owner. Either a file in the import's folder defines a member the import also has, such as `src/services/payments/functions/charge.function.ts` beside an import that has `payments.charge`, or the import reads an env variable under the same name as the application's `defineEnv` or another import. Nothing is overridden. `relkit check` and server startup report it with both owners.
+A name belongs to both an import and another owner. Either a file in the import's folder defines a member the import also has, such as `src/services/payments/functions/charge.function.ts` beside an import that has `payments.charge`, or the import reads an env variable under the same name as the application's `defineEnv` or another import. Or an entity of the import takes the table, entity name or accessor of an entity already in the database service it is bound to, such as the table `payments_payments`. Nothing is overridden. `relkit check` and server startup report it with both owners.
 
 ## What to do
 
-For a member, rename the file or move it to a service folder of its own. For a variable, read it under another name in the `importService` call, such as `env: { MOYASAR_SECRET_KEY: envVar.secret("PAYMENTS_MOYASAR_SECRET_KEY") }`.
+For a member, rename the file or move it to a service folder of its own. For a variable, read it under another name in the `importService` call, such as `env: { MOYASAR_SECRET_KEY: envVar.secret("PAYMENTS_MOYASAR_SECRET_KEY") }`. For a table, entity or accessor, mount the import under another folder name: the folder is the prefix.
 
 Reported by `@relkit/cli`, `relkit/diagnostics`, `relkit/services`.
 

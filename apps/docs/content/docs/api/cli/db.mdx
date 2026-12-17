@@ -33,7 +33,7 @@ relkit db
 ## Subcommands
 
 - `relkit db migrate <create | up | down | status>`: Create, apply, revert and check the migrations of a database service. The database entry's variables come from the process environment and the application's .env, .env.&lt;mode>, .env.local and .env.&lt;mode>.local files; a value already in the process environment wins
-- `relkit db migrate create [--name <name>] [--initial] [--database <service>]`: Write one migration from the difference between the entities and the last recorded schema; applies nothing
+- `relkit db migrate create [--name <name>] [--initial] [--adopt-tables] [--database <service>]`: Write one migration from the difference between the entities and the last recorded schema; applies nothing
 - `relkit db migrate up [--to <name>] [--database <service>]`: Apply the pending migrations, each once
 - `relkit db migrate down [--to <name>] [--database <service>]`: Revert the last applied migration, or down to a named one
 - `relkit db migrate status [--check] [--database <service>]`: List applied, pending and unknown migrations
@@ -60,21 +60,22 @@ Fail when a migration is pending or the entities changed since the last one.
 relkit db migrate status --check
 ```
 
-### `relkit db migrate create [--name <name>] [--initial] [--database <service>]`
+### `relkit db migrate create [--name <name>] [--initial] [--adopt-tables] [--database <service>]`
 
 Write one migration from the difference between the entities and the last recorded schema; applies nothing.
 
 ```sh
-relkit db migrate create [--name <name>] [--initial] [--database <service>]
+relkit db migrate create [--name <name>] [--initial] [--adopt-tables] [--database <service>]
 ```
 
 **Options**
 
-| Option     | Value   | Description                                                                               |
-| ---------- | ------- | ----------------------------------------------------------------------------------------- |
-| --name     | string  | A name added to the migration's file name                                                 |
-| --initial  | boolean | Record the current schema as the first migration; marked applied when the tables exist    |
-| --database | string  | The database service, by its folder name; required when the application has more than one |
+| Option         | Value   | Description                                                                                                    |
+| -------------- | ------- | -------------------------------------------------------------------------------------------------------------- |
+| --name         | string  | A name added to the migration's file name                                                                      |
+| --initial      | boolean | Record the current schema as the first migration; marked applied when the tables exist                         |
+| --adopt-tables | boolean | Rename an existing table to an imported service's table instead of creating a new one, keeping its rows (Labs) |
+| --database     | string  | The database service, by its folder name; required when the application has more than one                      |
 
 **Examples**
 

@@ -75,11 +75,60 @@ exist; refuses and names the missing ones when only some do: adopt without those
 or a reset. Until adopted, `relkit db migrate create` and `relkit auth generate` refuse: "Adopt it
 first with relkit db migrate create --initial".
 
+## Imported tables [#imported-tables]
+
+Labs. The tables of an [imported service](/docs/build/services/import#database) migrate with
+yours. `relkit db migrate create` writes them under their prefix: `payments_payments`.
+
+`relkit check` compares them with the snapshot. A table or column no migration creates:
+
+```txt
+RELKIT_DB_MIGRATION_PENDING: The import payments (@acme/moyasar 1.3.0) needs the column payments_payments.status, which no migration of src/services/database creates.
+```
+
+Upgrade a package:
+
+```sh title="Terminal — application root"
+bun add @acme/moyasar@latest
+bun run relkit db migrate create --name moyasar-upgrade
+bun run db:migrate
+```
+
+Review the migration before `db:migrate`. A column the package renames is a drop and an add.
+
+### Keep the rows of an existing table [#adopt-tables]
+
+The rows may already sit in a table: the package's table, kept as your own entity before the
+import, or the old prefix's table after you renamed the import's folder.
+
+```sh title="Terminal — application root"
+bun run relkit db migrate create --adopt-tables
+```
+
+| `create`         | Migration                                                                                   |
+| ---------------- | ------------------------------------------------------------------------------------------- |
+| Without the flag | Creates `payments_payments` beside `payments`. The old table stays, with its rows. Says so. |
+| `--adopt-tables` | Renames `payments` to `payments_payments`, with its rows, indexes and keys.                 |
+
+- SQLite rebuilds the indexes under their new names.
+- The old table must have the package's columns. A column change goes in its own migration.
+- MySQL refuses `--adopt-tables`. Rename the tables in a migration of your own.
+- Ran `create` without the flag? Delete that migration, restore the folder's `.snapshot.json`,
+  then run `create --adopt-tables`.
+
+### MongoDB [#imported-mongodb]
+
+No schema diff, no snapshot: `relkit check` compares nothing. `create` writes a blank migration
+to fill by hand, plus the search index of a new vector index. `up` creates the declared indexes
+of imported entities, on their prefixed collections. An upgrade that adds an index needs no
+migration.
+
 ## Good to know
 
 - A dropped column or table loses its data; a rollback cannot bring it back. First check backups,
   restore, the target, locks and downtime. RelKit never runs `down`.
-- A rename can read as drop + create. Check the diff.
+- A rename can read as drop + create, also a column an imported package renames: its rows are
+  lost unless you edit the migration. Check the diff.
 - One transaction per migration. A failure stops the run; earlier ones stay applied.
   Non-transactional ones (a concurrent vector index) run outside any. No retry.
 - Live data: add, backfill, roll out, then remove. Non-null needs a default or backfill; a new

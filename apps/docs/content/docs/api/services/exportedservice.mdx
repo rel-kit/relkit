@@ -18,7 +18,11 @@ Import from `relkit/services`. The [subpath index](/docs/api/services) lists the
 type ExportedService<
   Contract extends ExportContract = ExportContract,
   Export extends ExportedServiceAny = ExportedServiceAny,
-> = Export & { readonly [contractType]?: Contract };
+  Entities = {},
+> = Export & {
+  readonly [contractType]?: Contract;
+  readonly "~entities"?: Entities;
+};
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/services/export-contract.types.ts#L116)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/services/export-contract.types.ts#L127)
