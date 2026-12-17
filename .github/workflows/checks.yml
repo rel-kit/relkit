@@ -322,7 +322,7 @@ jobs:
           bun run test:graph
           bun run test:contracts
           bun run test:security
-          bun run test:imports
+          bun scripts/test-imports.ts
 
   workspace-typecheck:
     name: Workspace type-checks on TypeScript 7
@@ -345,7 +345,7 @@ jobs:
       - name: Build the packages with TypeScript 7
         run: >-
           bun x turbo run build --filter=./packages/* --filter=./integrations/packages/*
-          --output-logs=errors-only
+          --filter=./examples/relkit-moyasar --output-logs=errors-only
       - name: Type-check the workspace and the commerce example
         run: bun run typecheck
 

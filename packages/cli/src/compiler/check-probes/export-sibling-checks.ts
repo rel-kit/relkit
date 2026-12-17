@@ -86,9 +86,7 @@ function entityReads(node: ts.Node): readonly (readonly [string, ts.Node])[] {
   const name = propertyNameOf(parent);
   if (name === "database") return boundKeys(node);
   const grand = parent.parent.parent;
-  return ts.isBindingElement(grand) && propertyNameOf(grand) === "databases"
-    ? boundKeys(node)
-    : [];
+  return ts.isBindingElement(grand) && propertyNameOf(grand) === "databases" ? boundKeys(node) : [];
 }
 
 /**

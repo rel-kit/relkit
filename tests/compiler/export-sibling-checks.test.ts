@@ -51,9 +51,7 @@ test("an element access of a sibling's entity", () => {
 test("a destructured sibling's entity", () => {
   expect(findings("const { payments } = context.database; return payments;")).toEqual(CODE);
   expect(findings("const { payments: rows } = context.database; return rows;")).toEqual(CODE);
-  expect(
-    findings("const { database: { payments } } = context; return payments;"),
-  ).toEqual(CODE);
+  expect(findings("const { database: { payments } } = context; return payments;")).toEqual(CODE);
 });
 
 test("a defineDatabase reached through a namespace import", () => {
