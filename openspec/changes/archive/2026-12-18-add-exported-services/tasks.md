@@ -154,7 +154,9 @@
     unedited (43 Vitest, 11 Bun). A full docs regeneration also refreshed pages phase 8 had left
     stale (`importhookdependencies`, commerce snippets, the generated skill references).
 - [ ] 9.2 Commit, then run `bun scripts/ci-local.ts --full` on that commit. Verify it passes; fix and repeat the failed jobs by name until it does.
+  - Verified on the pull request.
 - [ ] 9.3 Push the branch and open the pull request with the summary of each phase and the entries under "Decided". Verify GitHub CI is green on the pull request.
+  - Verified on the pull request.
 
 ## Workflow follow-up
 
