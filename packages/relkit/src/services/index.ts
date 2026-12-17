@@ -54,6 +54,7 @@ export {
 } from "./import-requirements.js";
 export type { ImportRequirementInput, ImportRequirementIssue } from "./import-requirements.js";
 export type {
+  ImportHookDependencies,
   ImportHookImplementation,
   ImportHookNext,
   ImportOptions,

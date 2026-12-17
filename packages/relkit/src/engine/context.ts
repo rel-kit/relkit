@@ -57,7 +57,7 @@ export const createContextEffect = Effect.fn("Engine.createContext")(
           sources: listSources(base, options.clients, lists),
           ...(options.bridge === undefined ? {} : { bridge: options.bridge }),
           ...(options.signal === undefined ? {} : { signal: options.signal }),
-          ...(options.deadline === undefined ? {} : { deadline: options.deadline }),
+          ...(options.deadline === undefined ? {} : { deadline: clientDeadline(options) }),
           ...(options.correlationId === undefined ? {} : { correlationId: options.correlationId }),
           ...(options.causationInvocationId === undefined
             ? {}
@@ -167,4 +167,20 @@ function resolveListsEffect(
       return cause instanceof DependencyNotConfiguredError ? Effect.fail(cause) : Effect.die(cause);
     }
   });
+}
+
+/**
+ * The invocation's deadline on the wall clock that cache, bucket and event clients compare it with.
+ * An invocation on another clock, such as a test clock that starts at 0, keeps the time it has left.
+ * Wall time is meant here: the clients read Effect's live `Clock`, which is `Date.now()`. A client run
+ * under an Effect `TestClock` would need the time left instead of an instant.
+ * @param options - The invocation's deadline and the clock it was set on.
+ * @returns A reader of the deadline in wall-clock milliseconds.
+ */
+function clientDeadline(options: ContextBuildOptions): () => number | undefined {
+  const { deadline, now } = options;
+  return () => {
+    const at = deadline?.();
+    return at === undefined || now === undefined ? at : Date.now() + (at - now().getTime());
+  };
 }

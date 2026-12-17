@@ -146,22 +146,42 @@ export interface ImportHookImplementation<
 }
 
 /** The hooks key: required with every hook that has no default, optional otherwise. */
-type HookKeys<Hooks extends Readonly<Record<string, ExportHookAny>>> = keyof {
-  readonly [Word in keyof Hooks as undefined extends Hooks[Word]["default"] ? Word : never]: true;
-} extends never
-  ? { readonly hooks?: HookMap<Hooks> }
-  : { readonly hooks: HookMap<Hooks> };
+type HookKeys<Hooks extends HookRecord, Dependencies> = keyof RequiredHooks<Hooks> extends never
+  ? { readonly hooks?: HookMap<Hooks, Dependencies> }
+  : { readonly hooks: HookMap<Hooks, Dependencies> };
 
-/** One implementation per hook; required for a hook without a default. */
-type HookMap<Hooks extends Readonly<Record<string, ExportHookAny>>> = {
+/** An export's hooks by word. */
+type HookRecord = Readonly<Record<string, ExportHookAny>>;
+
+/** Each hook without a default, which the application must implement. */
+type RequiredHooks<Hooks extends HookRecord> = {
   readonly [
     Word in keyof Hooks as undefined extends Hooks[Word]["default"] ? Word : never
-  ]: ImportHookImplementation<Hooks[Word], FunctionDependencies>;
-} & {
-  readonly [
-    Word in keyof Hooks as undefined extends Hooks[Word]["default"] ? never : Word
-  ]?: ImportHookImplementation<Hooks[Word], FunctionDependencies>;
+  ]: unknown;
 };
+
+/**
+ * One implementation per hook given, its handler typed from that hook's own `dependencies`; a word
+ * the export does not declare is `never`.
+ */
+type HookMap<Hooks extends HookRecord, Dependencies> = {
+  readonly [Word in keyof Dependencies]: Word extends keyof Hooks
+    ? ImportHookImplementation<
+        Hooks[Word],
+        Dependencies[Word] extends FunctionDependencies ? Dependencies[Word] : {}
+      >
+    : never;
+} & RequiredHooks<Hooks>;
+
+/**
+ * Every hook optional with loose dependencies: the hook map of options written as a type, where no
+ * call infers what each hook lists.
+ * @typeParam Exported - `typeof` the export.
+ * @experimental
+ */
+export type ImportHookDependencies<Exported> = Exported extends { readonly hooks: infer Hooks }
+  ? { readonly [Word in keyof Hooks]?: FunctionDependencies }
+  : {};
 
 /** The props key: required when the schema requires a value, optional otherwise. */
 type PropsKey<Props> = Props extends StandardSchemaV1
@@ -188,6 +208,7 @@ type EnvNames<Contract extends ExportContract> = Contract["env"][number]["name"]
  * @typeParam Connections - The entry names per kind; the generated registry's by default.
  * @typeParam Drivers - The driver of each database entry; the generated registry's by default.
  * @typeParam Folders - Each import's folder with its package and export; the registry's by default.
+ * @typeParam Dependencies - What each hook's handler lists; `importService` infers it per call.
  * @experimental
  */
 export type ImportOptions<
@@ -195,17 +216,15 @@ export type ImportOptions<
   Connections = Relkit.ApplicationConnections,
   Drivers = Relkit.DatabaseDrivers,
   Folders = Relkit.ImportedFolders,
+  Dependencies = ImportHookDependencies<Exported>,
 > = [ContractOf<Exported>] extends [never]
   ? ImportOptionsAny
   : KindKeys<ContractOf<Exported>, Connections, Drivers> &
       ServicesKey<ContractOf<Exported>, Folders> &
       PropsKey<Exported extends { readonly props: infer Props } ? Props : undefined> &
       HookKeys<
-        Exported extends {
-          readonly hooks: infer Hooks extends Readonly<Record<string, ExportHookAny>>;
-        }
-          ? Hooks
-          : {}
+        Exported extends { readonly hooks: infer Hooks extends HookRecord } ? Hooks : {},
+        Dependencies
       > & {
         /** Variables the package reads under another name in this application, with their kind. */
         readonly env?: { readonly [Name in EnvNames<ContractOf<Exported>>]?: BindingValueRef };

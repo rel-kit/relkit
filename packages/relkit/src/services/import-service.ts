@@ -27,7 +27,7 @@ import { boundEntitiesOf } from "./import-entities.js";
 import { hookMembers } from "./import-hooks.js";
 import { instantiateMember } from "./import-instance.js";
 import { byCodeUnit, renamed } from "./import-names.js";
-import type { ImportOptions } from "./import-options.types.js";
+import type { ImportHookDependencies, ImportOptions } from "./import-options.types.js";
 import { siblingsOf } from "./import-siblings.js";
 import type { ImportedMember, ImportNameMap, ImportState } from "./import-state.types.js";
 import { importStateOf, keepImportState, ownImportStateOf } from "./import-states.js";
@@ -50,6 +50,8 @@ export interface ImportedService<Exported extends ExportedServiceAny = ExportedS
 
 /**
  * Mounts a built export as a service of this application, named by its folder.
+ * @typeParam Exported - The imported export.
+ * @typeParam Dependencies - What each hook's handler lists, inferred from the call.
  * @param exported - The default export of a package's `export.ts`, as built by `relkit build`.
  * @param options - Props, hooks, entries, variables and access rules for this import.
  * @returns A service descriptor holding an instance of every member.
@@ -68,11 +70,30 @@ export interface ImportedService<Exported extends ExportedServiceAny = ExportedS
  * ```
  * @experimental
  */
-export function importService<const Exported extends ExportedServiceAny>(
+export function importService<
+  const Exported extends ExportedServiceAny,
+  const Dependencies = ImportHookDependencies<Exported>,
+>(
   exported: Exported,
   ...options: {} extends ImportOptions<Exported>
-    ? [options?: ImportOptions<Exported>]
-    : [options: ImportOptions<Exported>]
+    ? [
+        options?: ImportOptions<
+          Exported,
+          Relkit.ApplicationConnections,
+          Relkit.DatabaseDrivers,
+          Relkit.ImportedFolders,
+          Dependencies
+        >,
+      ]
+    : [
+        options: ImportOptions<
+          Exported,
+          Relkit.ApplicationConnections,
+          Relkit.DatabaseDrivers,
+          Relkit.ImportedFolders,
+          Dependencies
+        >,
+      ]
 ): ImportedService<Exported>;
 export function importService(exported: unknown, options: unknown = {}): object {
   if (!isExportedService(exported))

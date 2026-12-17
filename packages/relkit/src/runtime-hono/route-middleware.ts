@@ -51,7 +51,11 @@ function createMiddlewareHandler(
       const result = await publicTrace.span(`relkit.middleware.${middlewareId}`, async () =>
         descriptor.handler(
           context,
-          next,
+          // A middleware that read the body, as a webhook's signature check does, leaves it for the route.
+          async () => {
+            await restoreReadBody(context);
+            return next();
+          },
           withOwnerProps(
             owned,
             middlewareId,
@@ -85,6 +89,32 @@ function createMiddlewareHandler(
       throw cause;
     }
   };
+}
+
+/** Body cache entries that hold the request's own bytes. */
+const BYTES: ReadonlySet<string> = new Set(["arrayBuffer", "text", "blob"]);
+
+/**
+ * Gives the route back a body a middleware read through `context.req`, which Hono keeps in its body
+ * cache. The bytes are the request's own, except for a form read only with `formData()`, which is
+ * sent again as multipart. A body read from `context.req.raw` directly is gone, since nothing kept it.
+ * @param context - The request's Hono context.
+ * @returns Resolves once `context.req.raw` can be read again.
+ */
+async function restoreReadBody(context: Context): Promise<void> {
+  const { req } = context;
+  const cached = Object.keys(req.bodyCache);
+  if (!req.raw.bodyUsed || cached.length === 0) return;
+  const formOnly = cached.includes("formData") && !cached.some((key) => BYTES.has(key));
+  if (!formOnly) {
+    req.raw = new Request(req.raw, { body: await req.arrayBuffer() });
+    return;
+  }
+  // Only the parsed form is kept: send it again as multipart, under a header with its new boundary.
+  const headers = new Headers(req.raw.headers);
+  headers.delete("content-type");
+  headers.delete("content-length");
+  req.raw = new Request(req.raw, { body: await req.formData(), headers });
 }
 
 /** Builds trusted middleware dependencies and an interruptible clock bridge.
