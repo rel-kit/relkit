@@ -6,8 +6,8 @@ import { Effect } from "effect";
 import { isDescriptorName } from "../invocation/descriptor-names.js";
 import { ServiceValidationError } from "./service-error.js";
 
-/** The option keys that take a list or a map. */
-export const SERVICE_LIST_KEYS = ["functions", "events", "tasks", "jobs"] as const;
+/** The option keys that take a list or a map; `middleware` takes a list only (design D16, Labs). */
+export const SERVICE_LIST_KEYS = ["functions", "events", "tasks", "jobs", "middleware"] as const;
 
 /** The lists of a list service, as stored on its descriptor. */
 export type ServiceListRecord = Partial<
@@ -22,6 +22,11 @@ export type ServiceListRecord = Partial<
 export const serviceListsEffect = Effect.fn("Services.lists")(function* (
   options: Readonly<Record<string, unknown>>,
 ) {
+  if (options["middleware"] !== undefined && !Array.isArray(options["middleware"]))
+    return yield* new ServiceValidationError({
+      message:
+        'Service middleware is a list of names, such as ["posthog.track"]; it has no map form.',
+    });
   const listed = SERVICE_LIST_KEYS.filter((key) => Array.isArray(options[key]));
   if (listed.length === 0) return undefined;
   const mapped = SERVICE_LIST_KEYS.filter(

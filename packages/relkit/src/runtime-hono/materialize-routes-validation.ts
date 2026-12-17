@@ -16,7 +16,16 @@ export function assertHttpManifest(options: RouteMaterializationOptions): void {
     );
   for (const middleware of plan.middlewares) {
     const entry = getEntry(manifest.middleware, middleware.id);
-    if (!isRecord(entry) || entry.path !== middleware.path || typeof entry.handler !== "function")
+    // A mount carries no handler: the owned middleware it names must (design D16).
+    const runs =
+      middleware.target === undefined ? entry : getEntry(manifest.middleware, middleware.target);
+    const path = middleware.path === "" ? undefined : middleware.path;
+    if (
+      !isRecord(entry) ||
+      entry.path !== path ||
+      !isRecord(runs) ||
+      typeof runs.handler !== "function"
+    )
       throw new RuntimeHonoManifestError(
         entry === undefined
           ? "RELKIT_MANIFEST_MIDDLEWARE_MISSING"

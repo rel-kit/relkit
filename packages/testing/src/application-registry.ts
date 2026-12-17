@@ -85,14 +85,18 @@ async function importGenerated(path: string): Promise<Record<string, unknown>> {
     loader: "ts",
     define: { "import.meta.url": JSON.stringify(pathToFileURL(path).href) },
   }).transformSync(await readFile(path, "utf8"));
-  const source = transformed.replace(/from ("(?:[^"\\]|\\.)*")/g, (_match, literal: string) => {
-    const specifier = JSON.parse(literal) as string;
-    if (isBuiltin(specifier)) return `from ${literal}`;
-    const url = specifier.startsWith(".")
-      ? new URL(specifier, pathToFileURL(path)).href
-      : pathToFileURL(Bun.resolveSync(specifier, dirname(path))).href;
-    return `from ${JSON.stringify(url)}`;
-  });
+  // `from "…"` and a bare `import "…"`, such as the import of an `export.ts`.
+  const source = transformed.replace(
+    /(\bfrom ?|\bimport ?)("(?:[^"\\]|\\.)*")/g,
+    (_match, keyword: string, literal: string) => {
+      const specifier = JSON.parse(literal) as string;
+      if (isBuiltin(specifier)) return `${keyword}${literal}`;
+      const url = specifier.startsWith(".")
+        ? new URL(specifier, pathToFileURL(path)).href
+        : pathToFileURL(Bun.resolveSync(specifier, dirname(path))).href;
+      return `${keyword}${JSON.stringify(url)}`;
+    },
+  );
   const code = source.replace(/\bimport\(("(?:[^"\\]|\\.)*")\)/g, (match, literal: string) => {
     const specifier = JSON.parse(literal) as string;
     if (isBuiltin(specifier)) return match;

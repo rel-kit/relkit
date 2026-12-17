@@ -36,4 +36,18 @@ describe("defineService with lists", () => {
       'Service functions lists "createOrder", which is not a name such as "orders.createOrder".',
     );
   });
+
+  test("carries the middleware the service owns, by name (Labs)", () => {
+    const posthog = defineService({
+      id: "posthog",
+      functions: ["posthog.capture"],
+      middleware: ["posthog.track"],
+    });
+    expect(posthog.middleware).toEqual(["posthog.track"]);
+    expect(Object.isFrozen(posthog.middleware)).toBe(true);
+    expect(isServiceDescriptor(posthog)).toBe(true);
+    expect(() => defineService({ middleware: ["track"] })).toThrow(
+      'Service middleware lists "track"',
+    );
+  });
 });

@@ -1,24 +1,40 @@
-import { createDescriptorBase, deepFreeze, isDescriptor } from "../contracts/index.js";
+/**
+ * `defineMiddleware`, the one authoring entry for HTTP middleware: a handler or options at a path,
+ * middleware a service owns without a path, and a mount of owned middleware by name (design D16).
+ * Each form runs a lazy, observed Effect at this synchronous boundary and returns a frozen descriptor.
+ */
+import { createDescriptorBase, deepFreeze } from "../contracts/index.js";
 import { Effect } from "effect";
 import type { StandardSchemaV1 } from "../schema/index.js";
 import type { DependencyNameValidation } from "../functions/dependency-names.types.js";
 import type { DeclaredClientList } from "./declared-clients.types.js";
 import { declaredClientList } from "./declared-clients.js";
 import type {
+  MiddlewareDefinition,
   MiddlewareDescriptor,
   MiddlewareHandler,
   MiddlewareOptions,
-  MiddlewareServices,
   ProvidedData,
   TypedMiddlewareOptions,
 } from "./define-middleware.types.js";
+import {
+  defineOwnedMiddlewareEffect,
+  isSchema,
+  mountMiddlewareEffect,
+} from "./define-owned-middleware.js";
+import { middlewarePath } from "./middleware-path.js";
+import type {
+  MountedMiddlewareDescriptor,
+  OwnedMiddlewareDescriptor,
+  OwnedMiddlewareName,
+  ProvidedByMiddlewareName,
+} from "./owned-middleware.types.js";
 import {
   RouteInputError,
   RouteOperationError,
   measureRoute,
   routeAttempt,
   routeIdentity,
-  routeTry,
   runRouteSync,
 } from "./route-observability.js";
 
@@ -31,6 +47,15 @@ export type {
   ProvidedData,
   TypedMiddlewareOptions,
 } from "./define-middleware.types.js";
+export type {
+  MountedMiddlewareDescriptor,
+  OwnedMiddlewareDescriptor,
+  OwnedMiddlewareName,
+  ProvidedByMiddlewareName,
+} from "./owned-middleware.types.js";
+export { defineOwnedMiddlewareEffect, mountMiddlewareEffect } from "./define-owned-middleware.js";
+export { isMiddlewarePath, isMiddlewarePathEffect } from "./middleware-path.js";
+export { isMiddlewareDescriptor, isMiddlewareDescriptorEffect } from "./middleware-path.js";
 export type { DeclaredClientList, DeclaredClients } from "./declared-clients.types.js";
 
 /** Defines path-scoped middleware through a typed Effect.
@@ -100,6 +125,19 @@ export function defineMiddleware(
   path: string,
   handler: MiddlewareHandler,
 ): MiddlewareDescriptor<string>;
+/** Mounts middleware a service owns at a path, by its name (Labs). The name is typed from
+ * `Relkit.Names.Middleware`; `http.from` reads the data the named middleware provides.
+ * @param path - Absolute pattern or wildcard.
+ * @param name - The owned middleware's name, `<service>.<word>`.
+ * @returns Frozen mount descriptor carrying the named middleware's provided data type.
+ * @throws TypeError for an invalid path or name.
+ * @experimental
+ * @example defineMiddleware("*", "posthog.track");
+ */
+export function defineMiddleware<const Name extends OwnedMiddlewareName>(
+  path: string,
+  name: Name,
+): MountedMiddlewareDescriptor<Name, ProvidedByMiddlewareName<Name>>;
 /** Defines typed middleware that provides validated data to routes through `http.from`.
  * @param path - Absolute pattern or wildcard.
  * @param options - `provides` schema and the handler that calls `relkit.provide(data)`.
@@ -124,102 +162,65 @@ export function defineMiddleware<
   const Schema extends StandardSchemaV1 | undefined = undefined,
 >(
   path: string,
+  // The names are here only so a wrong name's error, reported on this last overload, shows it.
+  options:
+    | (MiddlewareOptions<Schema, Dependencies> & DependencyNameValidation<NoInfer<Dependencies>>)
+    | OwnedMiddlewareName,
+): MiddlewareDescriptor<string, Schema extends StandardSchemaV1 ? ProvidedData<Schema> : never>;
+/** Defines middleware a service owns, with `provides` (Labs). It has no path; a file mounts it by name.
+ * @param options - `provides` schema and the handler that calls `relkit.provide(data)`.
+ * @returns Frozen descriptor carrying the provided data type.
+ * @throws TypeError for an invalid handler or schema.
+ * @experimental
+ * @example export const tenant = defineMiddleware({ provides: s.object({ tenantId: s.string() }), handler });
+ */
+export function defineMiddleware<const Schema extends StandardSchemaV1>(
+  options: TypedMiddlewareOptions<Schema>,
+): OwnedMiddlewareDescriptor<string, ProvidedData<Schema>>;
+/** Defines middleware a service owns, with `dependencies` (Labs). Its handler reaches its own
+ * service's members as a function's handler does.
+ * @param options - `dependencies`, an optional `provides` schema and the handler.
+ * @returns Frozen descriptor carrying the provided data type.
+ * @throws TypeError for an invalid handler, schema or list.
+ * @experimental
+ * @example export const track = defineMiddleware({ dependencies: { functions: ["posthog.capture"] }, handler });
+ */
+export function defineMiddleware<
+  const Dependencies extends DeclaredClientList,
+  const Schema extends StandardSchemaV1 | undefined = undefined,
+>(
   options: MiddlewareOptions<Schema, Dependencies> &
     DependencyNameValidation<NoInfer<Dependencies>>,
-): MiddlewareDescriptor<string, Schema extends StandardSchemaV1 ? ProvidedData<Schema> : never>;
+): OwnedMiddlewareDescriptor<
+  string,
+  Schema extends StandardSchemaV1 ? ProvidedData<Schema> : never
+>;
+/** Defines middleware a service owns with a handler alone (Labs).
+ * @param options - The handler.
+ * @returns Frozen descriptor that provides nothing.
+ * @throws TypeError for an invalid handler.
+ * @experimental
+ * @example export const audit = defineMiddleware({ handler: async (_context, next) => next() });
+ */
+export function defineMiddleware(options: {
+  readonly handler: MiddlewareHandler;
+}): OwnedMiddlewareDescriptor<string>;
 export function defineMiddleware(
-  path: string,
-  definition: MiddlewareHandler | MiddlewareDefinition,
-): MiddlewareDescriptor<string, any> {
-  return runRouteSync(defineMiddlewareEffect(path, definition));
+  pathOrOptions: string | MiddlewareDefinition,
+  definition?: MiddlewareHandler | MiddlewareDefinition | string,
+):
+  | MiddlewareDescriptor<string, any>
+  | OwnedMiddlewareDescriptor<string, any>
+  | MountedMiddlewareDescriptor<string, any> {
+  if (typeof pathOrOptions !== "string")
+    return runRouteSync(defineOwnedMiddlewareEffect(pathOrOptions));
+  if (typeof definition === "string")
+    return runRouteSync(mountMiddlewareEffect(pathOrOptions, definition));
+  return runRouteSync(defineMiddlewareEffect(pathOrOptions, definition as MiddlewareHandler));
 }
 
-/** Any options form: `provides`, `dependencies` or both, with the handler. */
-type MiddlewareDefinition = {
-  readonly provides?: StandardSchemaV1;
-  readonly dependencies?: DeclaredClientList;
-  readonly handler: MiddlewareHandler<any, any>;
-};
-
-/** Whether the options give a valid `provides`: a schema, or none beside `dependencies`. */
+/** Whether path-form options give a valid `provides`: a schema, or none beside `dependencies`. */
 function validProvides(options: MiddlewareDefinition): boolean {
   if (options.provides === undefined) return options.dependencies !== undefined;
   return isSchema(options.provides);
-}
-
-function isSchema(value: unknown): value is StandardSchemaV1 {
-  return (
-    value !== null &&
-    (typeof value === "object" || typeof value === "function") &&
-    "~standard" in value
-  );
-}
-
-/** Checks a middleware descriptor through Effect.
- * @param value - Candidate descriptor.
- * @returns Whether the candidate has a valid middleware shape.
- * @example Effect.runSync(isMiddlewareDescriptorEffect(value));
- */
-export const isMiddlewareDescriptorEffect = Effect.fn("routes.middleware.is-descriptor")(
-  (value: unknown) =>
-    routeTry("middleware.is-descriptor", () => isMiddlewareDescriptorValue(value)),
-);
-
-/** Checks a middleware descriptor synchronously.
- * @param value - Candidate descriptor.
- * @returns Whether the candidate has a valid middleware shape.
- * @example isMiddlewareDescriptor(value);
- */
-export function isMiddlewareDescriptor(value: unknown): value is MiddlewareDescriptor {
-  return runRouteSync(isMiddlewareDescriptorEffect(value));
-}
-
-function isMiddlewareDescriptorValue(value: unknown): value is MiddlewareDescriptor {
-  const candidate = value as Partial<MiddlewareDescriptor>;
-  return (
-    isDescriptor(value, "middleware") &&
-    typeof candidate.path === "string" &&
-    isMiddlewarePathValue(candidate.path) &&
-    typeof candidate.handler === "function"
-  );
-}
-
-/** Checks an HTTP middleware path through Effect.
- * @param value - Candidate path.
- * @returns Whether the path follows the middleware pattern syntax.
- * @example Effect.runSync(isMiddlewarePathEffect("/orders/*"));
- */
-export const isMiddlewarePathEffect = Effect.fn("routes.middleware.is-path")((value: unknown) =>
-  routeTry("middleware.is-path", () => isMiddlewarePathValue(value)),
-);
-
-/** Checks a middleware path synchronously.
- * @param value - Candidate path.
- * @returns Whether the path follows the middleware pattern syntax.
- * @example isMiddlewarePath("/orders/*");
- */
-export function isMiddlewarePath(value: unknown): value is string {
-  return runRouteSync(isMiddlewarePathEffect(value));
-}
-
-function isMiddlewarePathValue(value: unknown): value is string {
-  if (value === "*") return true;
-  if (typeof value !== "string" || !value.startsWith("/")) return false;
-  if (value === "/") return true;
-  const segments = value.slice(1).split("/");
-  if (segments.some((segment) => segment === "")) return false;
-  return segments.every((segment, index) => {
-    if (segment === "*") return index === segments.length - 1;
-    if (/^:[A-Za-z_][A-Za-z0-9_]*$/.test(segment)) return true;
-    return !/[*:?{}]/.test(segment);
-  });
-}
-
-function middlewarePath(value: unknown): string {
-  if (!isMiddlewarePathValue(value)) {
-    throw new RouteInputError(
-      'Middleware path must be "*" or an absolute path containing static segments, :params, and an optional trailing *',
-    );
-  }
-  return value;
 }

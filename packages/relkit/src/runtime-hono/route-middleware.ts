@@ -1,3 +1,4 @@
+import { withExportProps } from "../services/export-runtime.js";
 import { publicTrace } from "../invocation/index.js";
 import { declaredClients } from "../engine/handle-clients.js";
 import type { MiddlewareDescriptor, MiddlewareServices } from "../routes/index.js";
@@ -13,13 +14,20 @@ import { failureOutcome, recordDetail } from "./request-record-utils.js";
 /** Registers declared middleware deterministically before materialized routes.
  * @param app - Hono application receiving the configured endpoints or middleware.
  * @param options - Application dependencies and configuration for this domain.
- * @returns Nothing; registers callable manifest middleware in stable declaration-ID order.
+ * @returns Nothing; registers callable manifest middleware in stable declaration-ID order. A mount
+ * runs the handler of the owned middleware it names, under that middleware's ID.
  */
 export function registerRouteMiddleware(app: Hono, options: RouteMaterializationOptions): void {
   for (const middleware of [...options.plan.middlewares].sort((a, b) => a.id.localeCompare(b.id))) {
-    const descriptor = getEntry(options.manifest.middleware, middleware.id);
+    // Middleware a service owns has no path and runs only where a mount names it (design D16).
+    if (middleware.path === "") continue;
+    const runs = middleware.target ?? middleware.id;
+    const descriptor = getEntry(options.manifest.middleware, runs);
     if (!isMiddleware(descriptor)) continue;
-    app.use(middleware.path, createMiddlewareHandler(middleware.id, descriptor, options));
+    app.use(
+      middleware.path,
+      createMiddlewareHandler(runs, descriptor, options, middleware.target !== undefined),
+    );
   }
 }
 
@@ -27,12 +35,14 @@ export function registerRouteMiddleware(app: Hono, options: RouteMaterialization
  * @param middlewareId - Stable registered middleware identifier used for attribution.
  * @param descriptor - Resolved runtime declaration and its application callbacks.
  * @param options - Application dependencies and configuration for this domain.
+ * @param owned - Whether a service owns the middleware, so an export's `props` reach it.
  * @returns A native handler preserving the declared middleware result and recording its outcome.
  */
 function createMiddlewareHandler(
   middlewareId: string,
   descriptor: MiddlewareDescriptor,
   options: RouteMaterializationOptions,
+  owned = false,
 ): (context: Context, next: Next) => Promise<Response | void> {
   return async (context, next) => {
     const state = getRequestState(context);
@@ -42,13 +52,17 @@ function createMiddlewareHandler(
         descriptor.handler(
           context,
           next,
-          withClients(
+          withOwnerProps(
+            owned,
             middlewareId,
-            descriptor,
-            withProvide(
-              await middlewareContext(middlewareId, context.req.raw, state, options),
+            withClients(
+              middlewareId,
               descriptor,
-              context.req.raw,
+              withProvide(
+                await middlewareContext(middlewareId, context.req.raw, state, options),
+                descriptor,
+                context.req.raw,
+              ),
             ),
           ),
         ),
@@ -133,10 +147,19 @@ function withClients<Relkit extends object>(
   return { ...declaredClients(middlewareId, descriptor.dependencies), ...relkit };
 }
 
+/** Gives owned middleware the `props` of its service's export, on a copy of its third argument. */
+function withOwnerProps<Relkit extends object>(
+  owned: boolean,
+  middlewareId: string,
+  relkit: Relkit,
+): Relkit {
+  return owned ? withExportProps({ ...relkit }, middlewareId) : relkit;
+}
+
 /** Recognizes a callable middleware descriptor before route registration.
  * @param value - Value inspected, validated or projected by this operation.
  * @returns Whether the inspected value satisfies the declared type guard.
  */
 function isMiddleware(value: unknown): value is MiddlewareDescriptor {
-  return isRecord(value) && typeof value.path === "string" && typeof value.handler === "function";
+  return isRecord(value) && typeof value.handler === "function";
 }

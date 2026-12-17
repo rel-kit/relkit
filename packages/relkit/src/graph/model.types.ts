@@ -86,8 +86,11 @@ export interface ToolNode extends GraphNodeBase<"tool"> {
  * @example function inspect(value: MiddlewareNode): void { console.log(value); }
  */
 export interface MiddlewareNode extends GraphNodeBase<"middleware"> {
+  /** Where it runs; empty for middleware a service owns, which runs only where a file mounts it. */
   readonly path: string;
   readonly order: number;
+  /** Stored ID of the owned middleware a mount runs at `path` (design D16, Labs). */
+  readonly target?: string;
 }
 /** Realtime channel contract and access policy.
  * @example function inspect(value: ChannelNode): void { console.log(value); }

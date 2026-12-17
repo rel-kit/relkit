@@ -28,6 +28,7 @@ import type {
   ExportService,
   ExportServiceOptions,
 } from "./export-service.types.js";
+import { recordExportedService } from "./export-runtime.js";
 import { observeService, runServiceSync } from "./service-observability.js";
 
 /** The brand `exportService` puts on its result, read by `isExportedService` and the compiler. */
@@ -94,7 +95,10 @@ export const exportServiceEffect = Effect.fn("Services.export")(function* (
         dev: given.dev ?? {},
       };
       Object.defineProperty(exported, EXPORTED_SERVICE, { value: true, enumerable: false });
-      return yield* deepFreezeEffect(exported as ExportedServiceAny);
+      const frozen = yield* deepFreezeEffect(exported as ExportedServiceAny);
+      // The engine reads props and dev hooks of the service from here (design D6).
+      recordExportedService(frozen);
+      return frozen;
     }),
   );
 });

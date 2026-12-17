@@ -6,10 +6,12 @@ import type { DependencyClientSources } from "./dependencies.js";
 import { buildDependencyClientsEffect, DEPENDENCY_CATEGORIES } from "./dependencies.js";
 import { DependencyNotConfiguredError } from "./dependency-errors.js";
 import { runEngineSync } from "./engine-runtime.js";
+import { withExportProps } from "../services/export-runtime.js";
 import {
   flattenSources,
   isListForm,
   nestClients,
+  nestHooks,
   nestValues,
   resolveLists,
   type ResolvedLists,
@@ -76,16 +78,25 @@ export const createContextEffect = Effect.fn("Engine.createContext")(
         });
         const clients = lists === undefined ? built : nestClients(built, lists.declarations);
         const fail = contextFail(options.declaredErrors);
-        return Object.freeze({
+        const context = {
           ...(lists === undefined ? base : listBase(base, lists)),
           ...clients,
+          ...(lists === undefined || lists.hooks.length === 0
+            ? {}
+            : { hooks: nestHooks(lists.hooks, options.clients as HookSources) }),
           ...(options.trigger === undefined ? {} : { trigger: options.trigger }),
           ...(options.progress === undefined ? {} : { progress: options.progress }),
           ...(fail === undefined ? {} : { fail }),
-        }) as Context;
+        };
+        return Object.freeze(
+          withExportProps(context, options.listOwnerId ?? options.ownerId),
+        ) as Context;
       }),
     ),
 );
+
+/** Client sources as `nestHooks` reads them. */
+type HookSources = Parameters<typeof nestHooks>[1];
 
 /**
  * Client sources: the base context's, then the caller's. In the list form both are also keyed by

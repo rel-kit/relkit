@@ -11,6 +11,7 @@ import type {
   DependencyDeclarations,
   DependencyRefLike,
 } from "./dependencies.types.js";
+import { exportHookClient } from "../services/export-runtime.js";
 import { guardedMap } from "./dependency-clients-guard.js";
 
 /** The descriptor kind each listed kind names. */
@@ -35,6 +36,8 @@ export interface ResolvedLists {
   readonly values: Readonly<Record<"constants" | "prompts", Readonly<Record<string, object>>>>;
   /** Whether `databases` lists `"database"`, the default database. */
   readonly database: boolean;
+  /** The hooks listed, by full name (Labs). */
+  readonly hooks: readonly string[];
 }
 
 /**
@@ -64,8 +67,14 @@ export function resolveLists(
   const declarations: Record<string, Record<string, DependencyRefLike>> = {};
   const values = { constants: {} as Record<string, object>, prompts: {} as Record<string, object> };
   let database = false;
+  const hooks: string[] = [];
   for (const [kind, list] of Object.entries(dependencies)) {
     if (!Array.isArray(list)) continue;
+    // A hook is no descriptor: the export of its service implements it (design D7).
+    if (kind === "hooks") {
+      hooks.push(...(list as readonly string[]));
+      continue;
+    }
     if (kind === "databases") {
       const services: Record<string, DependencyRefLike> = {};
       for (const name of list as readonly string[]) {
@@ -99,7 +108,7 @@ export function resolveLists(
     if (kind === "constants" || kind === "prompts") values[kind] = named;
     else declarations[kind] = named as Record<string, DependencyRefLike>;
   }
-  return { declarations: declarations as DependencyDeclarations, values, database };
+  return { declarations: declarations as DependencyDeclarations, values, database, hooks };
 }
 
 /**
@@ -153,6 +162,24 @@ export function nestValues(
       return descriptor.value;
     }),
   };
+}
+
+/**
+ * The hook clients of the listed hooks, nested by service (design D7, Labs).
+ * @param names - The listed hooks, by full name.
+ * @param sources - Client sources by category; a test's `hooks` replace an implementation.
+ * @returns `hooks` keyed by service, then word.
+ */
+export function nestHooks(
+  names: readonly string[],
+  sources: Readonly<Record<string, Readonly<Record<string, unknown>> | undefined>> | undefined,
+): Readonly<Record<string, unknown>> {
+  const given = sources?.["hooks"];
+  return nested("hooks", names, (name) => {
+    const [service = "", word = ""] = name.split(".");
+    const byService = given?.[service] as Readonly<Record<string, unknown>> | undefined;
+    return exportHookClient(name, given?.[name] ?? byService?.[word]);
+  });
 }
 
 /** Groups full names by service into guarded maps. */

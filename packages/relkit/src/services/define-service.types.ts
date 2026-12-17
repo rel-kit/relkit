@@ -2,6 +2,7 @@ import type { DescriptorBase, DescriptorMetadata } from "../contracts/index.js";
 import type { EventDescriptorAny } from "../events/index.js";
 import type { FunctionRefAny } from "../functions/index.js";
 import type { JobDescriptorAny, TaskDescriptorAny } from "../jobs/index.js";
+import type { OwnedMiddlewareName } from "../routes/owned-middleware.types.js";
 
 /** Named function members on a service.
  * @example type Functions = ServiceFunctionMap;
@@ -151,6 +152,11 @@ export interface DefineServiceListOptions<
   readonly tasks?: Tasks;
   /** The jobs the service makes public, by name. */
   readonly jobs?: Jobs;
+  /** The middleware the service owns in its `middleware/` folder, by name (design D16). Each runs
+   * only where a file in `src/routes/middleware/` mounts it by name.
+   * @experimental
+   */
+  readonly middleware?: readonly OwnedMiddlewareName[];
 }
 
 /** A service whose members are name lists: it carries the lists and exposes no members, and its
@@ -168,6 +174,8 @@ export type ListServiceDescriptor<
   readonly events?: Events;
   readonly tasks?: Tasks;
   readonly jobs?: Jobs;
+  /** The middleware the service owns, by name (Labs). */
+  readonly middleware?: readonly string[];
   readonly [serviceTypes]: {
     readonly functions: Listed<Functions, Relkit.Names.Functions, FunctionRefAny>;
     readonly events: Listed<Events, Relkit.Names.Events, EventDescriptorAny>;

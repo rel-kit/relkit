@@ -87,3 +87,13 @@ export interface MiddlewareDescriptor<
 
 /** Provided data type of a schema, for typed middleware descriptors. */
 export type ProvidedData<Schema extends StandardSchemaV1> = InferOutput<Schema>;
+
+/** Any options form: `provides`, `dependencies` or both, with the handler. Read before the overload
+ * types narrow it, by both the path form and the form a service owns.
+ * @example const definition: MiddlewareDefinition = { handler: async (_context, next) => next() };
+ */
+export type MiddlewareDefinition = {
+  readonly provides?: StandardSchemaV1;
+  readonly dependencies?: DeclaredClientList;
+  readonly handler: MiddlewareHandler<any, any>;
+};

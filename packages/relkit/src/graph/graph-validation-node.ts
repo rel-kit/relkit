@@ -111,6 +111,8 @@ function validateNodeUnsafe(value: unknown, root: string | undefined, index: num
     (typeof value.path !== "string" || !Number.isSafeInteger(value.order))
   )
     fail(`Graph nodes[${index}] middleware metadata is invalid.`);
+  if (value.kind === "middleware" && value.target !== undefined)
+    validateId(value.target, `Graph nodes[${index}].target`);
   if (value.kind === "hook") {
     validateId(value.ownerId, `Graph nodes[${index}].ownerId`);
     if (value.ownerKind !== "function" && value.ownerKind !== "tool" && value.ownerKind !== "task")
