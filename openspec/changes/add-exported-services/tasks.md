@@ -93,10 +93,10 @@
 
 ## 4. Routes and middleware
 
-- [ ] 4.1 Run an import's middleware where a middleware file mounts it, with the import's names, variables and props, and serve the import only through the application's route files (design D16). Verify with HTTP tests of the scenarios of both `http-runtime` requirements and an OpenAPI snapshot.
-- [ ] 4.2 Check that `basePath`, `mount` and `middleware` are type errors on `importService` and that Better Auth's `ALL` rule and core's no-`handler` rule for services are unchanged. Verify with the type test of the `imported-services` scenario "Routing is not an import option" and the existing route-file and descriptor-guard tests passing unedited.
-- [ ] 4.3 Document middleware a service owns, mounting by name and serving an import through route files in both guides with the `docs-writer` agent. Verify `bun run test:docs`.
-- [ ] 4.4 The `effect-reviewer` agent passed the diff of this phase; its findings are fixed and it has read the new diff.
+- [x] 4.1 Run an import's middleware where a middleware file mounts it, with the import's names, variables and props, and serve the import only through the application's route files (design D16). Verify with HTTP tests of the scenarios of both `http-runtime` requirements and an OpenAPI snapshot. (`tests/integration/imported-service-routes.test.ts`, with the OpenAPI snapshot in `tests/integration/__snapshots__`; also run end to end with `relkit build` and `relkit start` on a copy of the fixture app; see "Decided".)
+- [x] 4.2 Check that `basePath`, `mount` and `middleware` are type errors on `importService` and that Better Auth's `ALL` rule and core's no-`handler` rule for services are unchanged. Verify with the type test of the `imported-services` scenario "Routing is not an import option" and the existing route-file and descriptor-guard tests passing unedited. (Three cases in `tests/editor/import-options.test.ts` on TypeScript 5.9 and 7.)
+- [x] 4.3 Document middleware a service owns, mounting by name and serving an import through route files in both guides with the `docs-writer` agent. Verify `bun run test:docs`.
+- [x] 4.4 The `effect-reviewer` agent passed the diff of this phase; its findings are fixed and it has read the new diff.
 
 ## 5. Database
 
@@ -441,4 +441,57 @@ hello.greet` relative to `/hello` and an import is never offered `/`. `createTes
     file-system layer, so its two `realpathSync` reads are captured with `Effect.try`; the cache key
     follows relative re-exports only (not `#` or `paths` aliases) and reads built exports under
     `dist/services/*` only; `byCodeUnit` stays duplicated across `relkit` and `@relkit/cli`; `relkit
-    env` lists the application's own variables, while the check and startup add the imports'.
+env` lists the application's own variables, while the check and startup add the imports'.
+- **Phase 4 (2026-12-17).**
+  - An exported service's owned middleware is an export member: `relkit build` lists it in the built
+    `export.js` (`memberModulesOf` takes middleware nodes with no path), `defineMiddleware` and
+    `defineOwnedMiddlewareEffect` keep their definition, and `importService` defines it again as
+    `<folder>.<word>`, wrapping the handler's third argument (`context, next, relkit`) with the package's
+    view. The application's mount (`defineMiddleware(path, "payments.verifySignature")`) needs no
+    change in the runtime: the manifest binds the instance under that name like any owned middleware.
+  - Owned middleware takes an `id` in its options at run time (not in its types), as the other member
+    factories do, so the import can name its instance; any other value keeps the unbound identity.
+  - The compiler exempts an imported middleware from `RELKIT_MIDDLEWARE_PATH_REQUIRED`: its file is the
+    package's `service.ts`. A project with no import does no extra work: the exemption is one check
+    after the cache lookup.
+  - Startup adds the variables of an import's middleware too (`withImportedEnv` reads the manifest's
+    middleware beside its targets), so an export whose only members are middleware still gets its
+    variables. The test harness is unchanged: its dispatcher runs no middleware.
+  - The HTTP test serves the generated plan and manifest on Hono in process, with
+    `createTestApplication` as the engine, because the built server needs a running Redis for the
+    fixture's cache and CI has none. The same app was also run end to end on a copy: `relkit dev
+--prepare`, `relkit build`, `relkit start` against a local Redis, then curl. Without a signature,
+    `POST /payments/lookup` answered 401. Signed, it answered 200 with `x-moyasar: SAR:none, SAR:none`
+    (mounted at `*` and `/payments/*`), and `POST /shop` carried one `x-moyasar`. Before the change,
+    `relkit dev --prepare` failed with `RELKIT_MISSING_TARGET` for both mounts. The HTTP test was also
+    seen failing with the `library-graph.ts` change reverted.
+  - The routing type cases (`basePath`, `mount`, `middleware`) pass because `ImportOptions` already
+    has no such key. They were seen failing with the three keys added to the source type.
+  - The route-file, owned-middleware and service-guard suites pass unedited. The Better Auth suites
+    pass (43 Vitest, 11 Bun), and `git diff f149d4ce2 -- packages/better-auth` is empty.
+  - `relkit env` (list, check, example) adds each import's variables as the check and startup do
+    (`commands/env-imports.ts`). It loads only a `service.ts` whose text names `importService`, in the
+    CLI process, as it already loads `env.ts`; the check's evaluator child is not used. Both share
+    `serviceImportsOf` (`compiler/discovery/service-imports.ts`), which names the service and
+    refuses two imports in one file. `relkit env` skips the runtime-copy check, because it only reads
+    names. A `service.ts` that cannot be loaded or made stops every subcommand, `example` included,
+    with an error that names the file and keeps the import's code, such as
+    `RELKIT_SERVICE_IMPORT_CONFLICT`. The `environment-discovery` unit test's file-system fake gained
+    `files`.
+  - Docs (4.3): both guides gained owned middleware, mounting by name, serving an import through route
+    files and the `relkit env` line, and both state that a package secret is required in the
+    importing app even with a default. The export guide includes the test fixture's middleware,
+    because the docs example package has none.
+  - Effect review (4.4), fixed: the shared `serviceImportsOf`; coded env errors that name the file;
+    middleware variables at startup; the renamed-variable, `relkit check` and registry assertions in
+    the routes test; the env conflict and fast-start tests; a named `contextArgumentOf`; restating
+    comments trimmed. Not added, by decision: an imported middleware with `provides` read by
+    `http.from`, and Inspector and collision tests for imported routes. Both run unchanged code paths
+    for ordinary owned middleware and routes, whose tests cover them. Also not added: a unit test of
+    `memberModulesOf` (covered end to end) and a test of two imports in one `service.ts` (the rule moved
+    unchanged into the shared helper).
+  - Traits: only the broad file-wide prompts of earlier phases (namespace imports, object parameters,
+    Effect array helpers, one adapter error type), which RelKit convention overrides.
+  - Running `tests/compiler/library-build*` and `tests/integration/imported-service*` in one `bun test`
+    process fails five library tests with `RELKIT_EVALUATOR_PROTOCOL_INVALID`. Each folder passes on
+    its own, and the cause was not investigated.
