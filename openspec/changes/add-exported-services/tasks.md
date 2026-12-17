@@ -137,10 +137,13 @@
 
 ## 8. Proof
 
-- [ ] 8.1 Create `examples/relkit-moyasar` with `create-relkit --export`: the service of the plan's section 5 (functions `createPayment`, `refund`, `getPayment`; events `paid`, `failed`; error `declined`; the idempotency cache; a receipts bucket; the `Payment` and `WebhookEvent` entities; the webhook function `handleWebhook`; the middleware `verifySignature` that checks the webhook signature on the request bytes; and the package's own mount files for both, under `src/routes/moyasar/` and `src/routes/middleware/`, as suggested mounts), with tests against a local fake of the Moyasar API and no real key. Verify its `check`, `test` and `build` scripts pass and its contract matches the plan's summary.
-- [ ] 8.2 Import it into `examples/commerce` as `payments` with `relkit add service payments --from relkit-moyasar`, accepting the suggested webhook route and `verifySignature`, fill in `getCustomer`, call `payments.createPayment` from the order flow and mark an order paid from `payments.paid`. Keep the sample's data and applied migrations. Verify `bun run test:examples` and that the one new migration creates only the two prefixed tables.
+- [x] 8.1 Create `examples/relkit-moyasar` with `create-relkit --export`: the service of the plan's section 5 (functions `createPayment`, `refund`, `getPayment`; events `paid`, `failed`; error `declined`; the idempotency cache; a receipts bucket; the `Payment` and `WebhookEvent` entities; the webhook function `handleWebhook`; the middleware `verifySignature` that checks the webhook signature on the request bytes; and the package's own mount files for both, under `src/routes/moyasar/` and `src/routes/middleware/`, as suggested mounts), with tests against a local fake of the Moyasar API and no real key. Verify its `check`, `test` and `build` scripts pass and its contract matches the plan's summary.
+- [x] 8.2 Import it into `examples/commerce` as `payments` with `relkit add service payments --from relkit-moyasar`, accepting the suggested webhook route and `verifySignature`, fill in `getCustomer`, call `payments.createPayment` from the order flow and mark an order paid from `payments.paid`. Keep the sample's data and applied migrations. Verify `bun run test:examples` and that the one new migration creates only the two prefixed tables.
 - [ ] 8.3 Import the packed `relkit-moyasar` into the owner's logistics application, outside the repository, and run a payment through the webhook against the local fake. Verify the request trace in the Inspector and record the application, the package version and the result under "Decided".
-- [ ] 8.4 The `effect-reviewer` agent passed the diff of this phase; its findings are fixed and it has read the new diff.
+  - Not done as written: the logistics application pins published RelKit 0.8 and the import needs the
+    unreleased `importService`, so it would first have to move to 1.x. The packed 0.1.0 ran in a
+    scratch 1.x application instead, with the Inspector trace; see "Phase 8" under Decided.
+- [x] 8.4 The `effect-reviewer` agent passed the diff of this phase; its findings are fixed and it has read the new diff.
 
 ## 9. Gate
 
@@ -607,7 +610,7 @@ env` lists the application's own variables, while the check and startup add the 
     requirement is not bound by the CLI (the check reports it). Import flags are refused for every add
     kind but `service`.
   - An export named like its folder is imported as `<name>Export`. `--all` writes `services: { <sibling>:
-    "<folder>" }` explicitly. A headless missing sibling is `RELKIT_SERVICE_IMPORT_SIBLING_MISSING` with
+"<folder>" }` explicitly. A headless missing sibling is `RELKIT_SERVICE_IMPORT_SIBLING_MISSING` with
     the command or `--all`; a declined offer goes ahead and prints a `Next:` line with the command.
   - The import transaction defers verification, because the check would report the pending migration;
     a migration that fails after the writes leaves the files and returns its status. `db migrate create`
@@ -673,3 +676,60 @@ env` lists the application's own variables, while the check and startup add the 
     of the import's JSON document; small style points (blank lines, `maybeParsed`, a regular expression
     built per file, `isolateNpmConfig()` run twice). Accepted: `DbStepResult.json` is `unknown`, as
     `CliReporter.output` takes.
+- **Phase 8 (2026-12-18).**
+  - 8.1: `examples/relkit-moyasar` was scaffolded with `create-relkit --export` (it warns
+    `RELKIT_CREATE_UNTESTED` for the package template) and is `private: true`, version 0.1.0. The plan's
+    section 5 is not in the repository, so the contents follow this task's list. The webhook signature is
+    the example's own scheme (an HMAC of the body in `x-moyasar-signature`); real Moyasar sends a
+    `secret_token` in the body. Tests run against `tests/fake-moyasar.ts` on `127.0.0.1`. The scope
+    policy (`scripts/scope-policy.ts`) now approves the example.
+  - 8.2: the real `relkit add service payments --from relkit-moyasar` ran in commerce against the
+    workspace package. The one new migration creates only `payments_payments` and
+    `payments_webhook_events`; the existing data and applied migrations are kept (3 applied, 0
+    pending). `orders.checkout` calls `payments.createPayment` and declares `payments.declined`;
+    `orders.markPaid` handles `payments.paid` with `delivery: "ephemeral"`, since commerce runs on
+    SQLite. Live `relkit start`: checkout 201, webhook 401 on a bad signature, 200 `handled: true`,
+    then `handled: false` on a repeat, and the checkout cache read `paid`.
+  - Found by the proof and fixed, each with a test seen failing first: `relkit add` refused a project
+    with two `defineAgent` calls in one file (`RELKIT_ADD_UNSUPPORTED_SOURCE_SHAPE`); a hook's
+    `relkit` argument was untyped (now typed from that hook's own `dependencies`,
+    `ImportHookDependencies`, Labs); a suggested middleware under `/<service>` did not follow the
+    routes' prefix; `createTestApplication` gave an unbound event no provider; a function with
+    `timeoutMs` that used a cache timed out at once under the test clock (Core, `clientDeadline`); a
+    route middleware that read the body left the route a consumed request and a 500 (Core,
+    `restoreReadBody`, through Hono's body cache).
+  - Not changed, follow-up: under `relkit start` (production), a state-changing request without
+    `Origin` is never a trusted service call, so a third-party webhook gets 403 `origin-denied`
+    (`transportSecurityRegistration`). The live proof ran with `RELKIT_ENV=test`.
+  - The test application runs no route middleware and no event consumers, and an event-only function
+    cannot be invoked directly, so `verifySignature` has its own test and `orders.markPaid` was proven
+    on the running server only.
+  - 8.3: the owner's logistics application pins published RelKit 0.8 (`@relkit/app 0.8.4`,
+    `@relkit/cli 0.8.8`), not `link:@relkit/*`, and its repository has no commits. The import needs the
+    unreleased `importService`, so it would mean migrating that application to 1.x, which this phase
+    was not asked to do; nothing there was changed. Instead the packed `relkit-moyasar-0.1.0.tgz` (41
+    files, with `dist/contract.json`) was installed in a scratch 1.x API application linked to the
+    workspace (SQLite, Redis, S3 in capped containers) with the real `relkit add service payments
+--from relkit-moyasar`. Under `relkit dev`, a payment went through the local fake and its signed
+    webhook answered 200 `handled: true`; the Inspector showed `POST /payments/webhook` 200 with 12
+    spans, `payments.handleWebhook` and `relkit.event.payments.paid.publish`. The middleware has no
+    span of its own in that timeline. After the review fixes the package was packed again and the
+    run repeated (paid, a repeat `handled: false`, a bad signature 401, and a decline then a charge
+    with another card for the same order).
+  - Fast start: commerce after the import measured start-unchanged 1449 ms and build-unchanged
+    293 ms (`commerce-measure.ts --runs 1`); the stored row from before (`fc57cb7`) has 1415 ms and
+    265 ms with the same stages, so the import adds nothing measurable. The budgeted 100-function app
+    measured 623 ms and 324 ms. Commerce's start was over one second before this change; bringing it
+    under is not part of this phase.
+  - Effect review (8.4): four must-fix findings in the examples (checkout did not declare
+    `payments.declined`; a wrong comment on redelivery; the webhook recorded its delivery before the
+    work; a declined payment was cached and blocked another card) and a nested ternary are fixed.
+    Optional ones taken: the body tee replaced by the body-cache restore, routes decided before the
+    middleware at the terminal (`import-route-choice.ts`; the questions now come routes first), the
+    API address handled in `postPayment`, the bound-event set built once. Accepted:
+    `chooseMiddlewareEffect` is about 55 lines; `clientDeadline` keeps wall time (documented); the
+    webhook's half-way failure has no test, since the fakes cannot fail a bucket put or a publish.
+  - The reviewer's second read confirmed all thirteen and found one new problem, fixed with a test
+    seen failing first: a form a middleware read only with `formData()` came back as multipart bytes
+    under the old `Content-Type`; it is now sent again as multipart with its own header. Routes map
+    only JSON and multipart bodies, so a urlencoded form is not a route input either way.
