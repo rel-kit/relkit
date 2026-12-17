@@ -40,6 +40,7 @@ for (const scenario of [
                 probes.push(path);
                 return scenario.platform;
               }),
+            files: () => Effect.succeed([]),
           }),
         ),
         Effect.provideService(CliModules, {
@@ -77,6 +78,36 @@ it.effect("an invalid platform module does not fall back to another contract", (
       Effect.exit,
     );
     expect(result._tag).toBe("Failure");
+    expect(imports).toEqual(["file:///fixture/src/platform/env.ts?relkit_env=1"]);
+  }),
+);
+
+it.effect("a service.ts that names no importService is read and not loaded", () =>
+  Effect.gen(function* () {
+    const definition = defineEnv({});
+    const imports: string[] = [];
+    const loaded = yield* CliEnvironmentProject.use((project) =>
+      project.load({ projectRoot: "/fixture" }),
+    ).pipe(
+      Effect.provide(environmentProjectLive),
+      Effect.provideService(
+        CliFileSystem,
+        testFiles({
+          exists: () => Effect.succeed(true),
+          files: () => Effect.succeed(["src/services/orders/service.ts"]),
+          readText: () => Effect.succeed("export const orders = defineService({ functions: [] });"),
+        }),
+      ),
+      Effect.provideService(CliModules, {
+        load: (specifier) =>
+          Effect.sync(() => {
+            imports.push(specifier);
+            return { default: definition };
+          }),
+        invalidate: () => Effect.void,
+      }),
+    );
+    expect(loaded).toBe(definition);
     expect(imports).toEqual(["file:///fixture/src/platform/env.ts?relkit_env=1"]);
   }),
 );

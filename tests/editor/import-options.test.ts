@@ -3,7 +3,8 @@
  * TypeScript 7's language server: a kind with no entry shows the contract's message, one entry is
  * optional, several are required unless one is `default`, labels map one by one, a database on an
  * unsupported driver is left out, and a missing prop or hook is named. A hook without a default has
- * no `next` (task 3.9). Only the message text is asserted: the two compilers differ in code and order.
+ * no `next` (task 3.9). `basePath`, `mount` and `middleware` are not options (task 4.2). Only the
+ * message text is asserted: the two compilers differ in code and order.
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { EDITORS, FIXTURE } from "./drivers.js";
@@ -124,6 +125,12 @@ const CASES: readonly {
     body: `mount<One>()({ props, hooks: { ...hooks, describe: { handler: async (input, _relkit, next) => \`\${await next(input)} (paid)\` } } });`,
     messages: [],
   },
+  // Routing is not an import option: files in src/routes mount routes and middleware (design D16).
+  ...['basePath: "/pay"', "mount: false", 'middleware: ["moyasar.audit"]'].map((option) => ({
+    name: `routing is not an import option: ${option.slice(0, option.indexOf(":"))}`,
+    body: `mount<One>()({ props, hooks, ${option} });`,
+    messages: [`'${option.slice(0, option.indexOf(":"))}' does not exist`],
+  })),
 ];
 
 for (const [name, start] of Object.entries(EDITORS))
