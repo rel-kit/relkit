@@ -71,6 +71,7 @@ export const renderExportedServiceEffect = Effect.fn("Scaffold.renderExportedSer
  * The sources of an exported service, by path inside its folder.
  * @param service - The service's binding, which also names its descriptors and hooks.
  * @returns `service.ts`, the function, `props.ts`, the hook and `export.ts`, in that order.
+ * @experimental
  */
 export function exportedServiceSources(service: string): ReadonlyArray<readonly [string, string]> {
   return [

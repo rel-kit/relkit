@@ -10,7 +10,10 @@ import { join } from "node:path";
 import { Effect, Option, Redacted } from "effect";
 import { CliFileSystem } from "../services/filesystem.service.js";
 
-/** The registry npm uses when nothing names another. */
+/**
+ * The registry npm uses when nothing names another.
+ * @experimental
+ */
 export const DEFAULT_REGISTRY = "https://registry.npmjs.org/";
 
 /**

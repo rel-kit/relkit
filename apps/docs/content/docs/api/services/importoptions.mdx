@@ -20,17 +20,15 @@ type ImportOptions<
   Connections = Relkit.ApplicationConnections,
   Drivers = Relkit.DatabaseDrivers,
   Folders = Relkit.ImportedFolders,
+  Dependencies = ImportHookDependencies<Exported>,
 > = [ContractOf<Exported>] extends [never]
   ? ImportOptionsAny
   : KindKeys<ContractOf<Exported>, Connections, Drivers> &
       ServicesKey<ContractOf<Exported>, Folders> &
       PropsKey<Exported extends { readonly props: infer Props } ? Props : undefined> &
       HookKeys<
-        Exported extends {
-          readonly hooks: infer Hooks extends Readonly<Record<string, ExportHookAny>>;
-        }
-          ? Hooks
-          : {}
+        Exported extends { readonly hooks: infer Hooks extends HookRecord } ? Hooks : {},
+        Dependencies
       > & {
         /** Variables the package reads under another name in this application, with their kind. */
         readonly env?: {
@@ -43,4 +41,4 @@ type ImportOptions<
       };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/services/import-options.types.ts#L193)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/services/import-options.types.ts#L214)

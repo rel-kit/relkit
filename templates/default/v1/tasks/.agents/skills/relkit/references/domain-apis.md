@@ -28,6 +28,8 @@ export const orders = defineService({
     "orders.authorizeOrder",
     "orders.streamOrderReport",
     "orders.sendReceipt",
+    "orders.checkout",
+    "orders.checkoutCustomer",
   ],
   tasks: ["orders.cleanup", "orders.exportOrders"],
   jobs: ["orders.cleanup", "orders.exportOrders"],

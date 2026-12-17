@@ -13,7 +13,10 @@ import { CliFileSystem } from "../services/filesystem.service.js";
 import type { FileSystemCapabilities } from "../services/filesystem.types.js";
 import { installedContractsEffect } from "./installed-contract.js";
 
-/** The name is neither an import nor an exported service, or the package is not installed. */
+/**
+ * The name is neither an import nor an exported service, or the package is not installed.
+ * @experimental
+ */
 export const SERVICE_UNKNOWN = "RELKIT_SERVICE_UNKNOWN";
 
 /**

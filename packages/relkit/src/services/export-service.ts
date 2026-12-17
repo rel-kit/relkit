@@ -31,7 +31,10 @@ import type {
 import { recordExportedService } from "./export-runtime.js";
 import { observeService, runServiceSync } from "./service-observability.js";
 
-/** The brand `exportService` puts on its result, read by `isExportedService` and the compiler. */
+/**
+ * The brand `exportService` puts on its result, read by `isExportedService` and the compiler.
+ * @experimental
+ */
 export const EXPORTED_SERVICE: unique symbol = Symbol.for("relkit.exportedService");
 
 /**

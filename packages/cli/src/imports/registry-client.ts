@@ -13,11 +13,20 @@ import { registryConfigEffect, registryHeaders, type RegistryConfig } from "./re
 import { boundedBytesEffect, RegistryLimits } from "./registry-limits.js";
 import { tarballFileText } from "./registry-tar.js";
 
-/** The registry could not be reached, or answered with an error. */
+/**
+ * The registry could not be reached, or answered with an error.
+ * @experimental
+ */
 export const REGISTRY_UNREACHABLE = "RELKIT_SERVICE_REGISTRY_UNREACHABLE";
-/** The registry has no such package or version. */
+/**
+ * The registry has no such package or version.
+ * @experimental
+ */
 export const REGISTRY_NOT_FOUND = "RELKIT_SERVICE_REGISTRY_NOT_FOUND";
-/** The version has no readable `dist/contract.json`. */
+/**
+ * The version has no readable `dist/contract.json`.
+ * @experimental
+ */
 export const REGISTRY_CONTRACT = "RELKIT_SERVICE_REGISTRY_CONTRACT";
 
 const MAX_PACKUMENT_BYTES = 64 * 1024 * 1024;

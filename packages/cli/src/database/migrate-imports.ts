@@ -17,6 +17,7 @@ import { appModule, usage, type DatabaseTarget } from "./migrate-application.js"
  * @param services - The application's database services.
  * @returns Once each import is bound; at once without an import.
  * @throws MigrateFailure `RELKIT_DB_CONFIG` when an import cannot be bound.
+ * @experimental
  */
 export async function bindMigrationImports(
   root: string,

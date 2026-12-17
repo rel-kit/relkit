@@ -147,7 +147,12 @@
 
 ## 9. Gate
 
-- [ ] 9.1 Check that every code this change adds has a catalog entry and an error page, every new export has `@experimental`, and the maturity table, the two guides and the CLI reference agree; `git diff main -- packages/better-auth` is empty and the Better Auth suites pass unedited. Verify `bun scripts/maturity.ts`, `bun run konsistent -- validate` and `bun run test:docs`.
+- [x] 9.1 Check that every code this change adds has a catalog entry and an error page, every new export has `@experimental`, and the maturity table, the two guides and the CLI reference agree; `git diff main -- packages/better-auth` is empty and the Better Auth suites pass unedited. Verify `bun scripts/maturity.ts`, `bun run konsistent -- validate` and `bun run test:docs`.
+  - Done 2026-12-18: all 54 codes the change adds have a catalog entry and an error page; ten new
+    exports lacked `@experimental` and are tagged; maturity, konsistent, `bun x tsc -b` and
+    `test:docs` (43/43) pass; the Better Auth diff against `main` is empty and its suites pass
+    unedited (43 Vitest, 11 Bun). A full docs regeneration also refreshed pages phase 8 had left
+    stale (`importhookdependencies`, commerce snippets, the generated skill references).
 - [ ] 9.2 Commit, then run `bun scripts/ci-local.ts --full` on that commit. Verify it passes; fix and repeat the failed jobs by name until it does.
 - [ ] 9.3 Push the branch and open the pull request with the summary of each phase and the entries under "Decided". Verify GitHub CI is green on the pull request.
 

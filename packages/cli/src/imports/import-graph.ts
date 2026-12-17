@@ -8,7 +8,10 @@ import { join } from "node:path";
 import { Effect, Option } from "effect";
 import { CliFileSystem } from "../services/filesystem.service.js";
 
-/** The graph file `relkit check` writes. */
+/**
+ * The graph file `relkit check` writes.
+ * @experimental
+ */
 export const GRAPH_FILE = ".relkit/generated/application.graph.json";
 
 /**

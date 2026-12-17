@@ -112,6 +112,7 @@ export const mountMiddlewareEffect = Effect.fn("routes.middleware.mount")(
  * Whether a value is a Standard Schema.
  * @param value - Candidate `provides`.
  * @returns True when the value carries the `~standard` property.
+ * @experimental
  */
 export function isSchema(value: unknown): boolean {
   return (

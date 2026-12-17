@@ -15,15 +15,34 @@ Import from `relkit/services`. The [subpath index](/docs/api/services) lists the
 ## Signature
 
 ```ts
-declare const importService: <const Exported extends ExportedServiceAny>(
+declare const importService: <
+  const Exported extends ExportedServiceAny,
+  const Dependencies = ImportHookDependencies<Exported>,
+>(
   exported: Exported,
   ...options: {} extends ImportOptions<Exported>
-    ? [options?: ImportOptions<Exported>]
-    : [options: ImportOptions<Exported>]
+    ? [
+        options?: ImportOptions<
+          Exported,
+          Relkit.ApplicationConnections,
+          Relkit.DatabaseDrivers,
+          Relkit.ImportedFolders,
+          Dependencies
+        >,
+      ]
+    : [
+        options: ImportOptions<
+          Exported,
+          Relkit.ApplicationConnections,
+          Relkit.DatabaseDrivers,
+          Relkit.ImportedFolders,
+          Dependencies
+        >,
+      ]
 ) => ImportedService<Exported>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/services/import-service.ts#L77)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/services/import-service.ts#L98)
 
 ## Throws
 
