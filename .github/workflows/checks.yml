@@ -322,6 +322,7 @@ jobs:
           bun run test:graph
           bun run test:contracts
           bun run test:security
+          bun run test:imports
 
   workspace-typecheck:
     name: Workspace type-checks on TypeScript 7
