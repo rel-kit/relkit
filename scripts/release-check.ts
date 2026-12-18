@@ -6,6 +6,7 @@ import {
   assertClean,
   bun,
   checkManifests,
+  ciPackBuildFilters,
   command,
   digest,
   packages,
@@ -152,20 +153,7 @@ async function main(): Promise<void> {
   if (!skipBuild)
     await command(
       bun,
-      ciPack
-        ? [
-            "x",
-            "turbo",
-            "run",
-            "build",
-            "--filter=./packages/*",
-            "--filter=./integrations/*",
-            "--filter=./integrations/packages/*",
-            "--filter=./apps/docs",
-            // examples/commerce, whose generated declarations the scan checks, imports this package.
-            "--filter=./examples/relkit-moyasar",
-          ]
-        : ["run", "build"],
+      ciPack ? ["x", "turbo", "run", "build", ...ciPackBuildFilters] : ["run", "build"],
     );
   await command(bun, ["run", "scripts/secret-scan.ts"]);
   await bundleRelkitDocs();
