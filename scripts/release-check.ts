@@ -162,6 +162,8 @@ async function main(): Promise<void> {
             "--filter=./integrations/*",
             "--filter=./integrations/packages/*",
             "--filter=./apps/docs",
+            // examples/commerce, whose generated declarations the scan checks, imports this package.
+            "--filter=./examples/relkit-moyasar",
           ]
         : ["run", "build"],
     );
