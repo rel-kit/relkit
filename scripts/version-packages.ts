@@ -132,6 +132,24 @@ export function renderActionChangelog(name: string, version: string): string {
   return `# ${name}\n\n## ${version}\n\nSee the root CHANGELOG.md for this release batch.\n`;
 }
 
+/**
+ * The packages this release versions. A package Changesets leaves at type `none` is not released,
+ * even when it reports a `newVersion` (a private package with a `version` field does).
+ * @param status - Changesets' status output.
+ * @returns Each released package with its next version.
+ */
+export function releasedPackages(status: Pick<ChangesetStatus, "releases">): {
+  name: string;
+  version: string;
+}[] {
+  return status.releases
+    .filter((item) => item.type !== "none")
+    .map((item) => {
+      if (!item.newVersion) throw new Error(`Missing next version: ${item.name}`);
+      return { name: item.name, version: item.newVersion };
+    });
+}
+
 async function writeActionChangelogs(status: ChangesetStatus): Promise<void> {
   if (process.env.GITHUB_ACTIONS !== "true") return;
   const directories = new Map<string, string>();
@@ -142,16 +160,13 @@ async function writeActionChangelogs(status: ChangesetStatus): Promise<void> {
     directories.set(manifest.name, directory);
   }
   await Promise.all(
-    status.releases.flatMap((release) => {
-      if (!release.newVersion) return [];
+    releasedPackages(status).map((release) => {
       const directory = directories.get(release.name);
       if (!directory) throw new Error(`Unsupported release package: ${release.name}`);
-      return [
-        writeFile(
-          join(directory, "CHANGELOG.md"),
-          renderActionChangelog(release.name, release.newVersion),
-        ),
-      ];
+      return writeFile(
+        join(directory, "CHANGELOG.md"),
+        renderActionChangelog(release.name, release.version),
+      );
     }),
   );
 }
@@ -161,12 +176,7 @@ async function main(): Promise<void> {
   if (status.changesets.length === 0) throw new Error("No changesets are available to version");
   const changelogPath = join(root, "CHANGELOG.md");
   const source = await readFile(changelogPath, "utf8");
-  const packages = status.releases
-    .filter((item) => item.type !== "none")
-    .map((item) => {
-      if (!item.newVersion) throw new Error(`Missing next version: ${item.name}`);
-      return { name: item.name, version: item.newVersion };
-    });
+  const packages = releasedPackages(status);
   const version = sharedReleaseVersion(packages);
   const plan: ReleasePlan = { protocol: "relkit.release-plan.v1", version, packages };
   const date = new Date().toISOString().slice(0, 10);
