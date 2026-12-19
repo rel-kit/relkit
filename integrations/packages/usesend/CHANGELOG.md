@@ -1,5 +1,5 @@
 # @relkit/usesend
 
-## 1.4.1
+## 1.5.0
 
 See the root CHANGELOG.md for this release batch.
