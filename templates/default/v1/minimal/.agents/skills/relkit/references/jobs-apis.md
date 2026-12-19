@@ -54,7 +54,7 @@ scheduler; every server on the same database shares the work. A job service such
 1. **Install Postgres jobs**
 
    ```sh
-   bun add @relkit/postgres@1.4.1
+   bun add @relkit/postgres@1.5.0
    ```
 
 2. **Add the database entry**
