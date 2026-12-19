@@ -107,7 +107,11 @@ function resolveMissing(
     issues.push({
       name,
       code: "missing",
-      message: "Required value is missing",
+      // A description, such as the import that reads the variable, tells the reader where it is used.
+      message:
+        builder.metadata.description === undefined
+          ? "Required value is missing"
+          : `Required value is missing. ${builder.metadata.description}`,
       sensitive: builder.metadata.sensitive,
     });
   } else values[name] = undefined;

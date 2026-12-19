@@ -12,6 +12,7 @@ export function createParsingState(context: CreateOptionsContext) {
     name: undefined as string | undefined,
     directory: undefined as string | undefined,
     packageManager: undefined as PackageManagerName | undefined,
+    export: false as boolean,
     json: CREATE_OPTION_DEFAULTS.json || context.json === true,
   };
 }
@@ -30,6 +31,7 @@ export function applyCreateBoolean(
   else if (argument === "--no-examples") state.examples = false;
   else if (argument === "--agents") state.agents = true;
   else if (argument === "--no-agents") state.agents = false;
+  else if (argument === "--export") state.export = true;
   else return false;
   return true;
 }

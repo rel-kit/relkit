@@ -56,7 +56,14 @@ export function DatabaseClient() {
               <tbody>
                 {service.entities.map((entity) => (
                   <tr key={entity.repository} className="border-t border-border/60 align-top">
-                    <td className="px-4 py-2 font-mono">{entity.repository}</td>
+                    <td className="px-4 py-2 font-mono">
+                      {entity.repository}
+                      {entity.owner === undefined ? null : (
+                        <span className="mt-0.5 block font-sans text-[11px] text-muted-foreground">
+                          Read-only · from {entity.owner.service} ({entity.owner.package})
+                        </span>
+                      )}
+                    </td>
                     <td className="px-4 py-2 font-mono">{entity.entity}</td>
                     <td className="px-4 py-2 font-mono text-muted-foreground">{entity.table}</td>
                     <td className="px-4 py-2 font-mono text-[11.5px]">

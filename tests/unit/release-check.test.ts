@@ -19,7 +19,8 @@ test("release template contracts start the built server through relkit start", a
     const manifest = await readJson(join(root, "templates/default/v1", template, "package.json"));
     const scripts = expectedTemplateScripts(template);
     expect(scripts).toEqual(manifest.scripts);
-    expect(manifest.scripts.start).toBe("relkit start");
+    // A package builds a library and has no server to start.
+    expect(manifest.scripts.start).toBe(template === "package" ? undefined : "relkit start");
   }
 });
 

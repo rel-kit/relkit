@@ -14,6 +14,7 @@ export function formatCreateHelp(): string {
     "",
     "Options:",
     `  --template <${CREATE_TEMPLATES.join("|")}>  Starter template (default: minimal)`,
+    "  --export  Labs: create a package with one exported service; exclusive with --template",
     "  --directory <path>  Destination directory (default: the project name)",
     `  --package-manager <${PACKAGE_MANAGERS.join("|")}>  Installs and runs with it (default: the invoking one)`,
     "  --no-install  Skip dependency installation",

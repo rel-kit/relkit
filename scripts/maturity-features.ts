@@ -1,4 +1,7 @@
 /** The Core and Labs table: one row per feature, checked and rendered by `scripts/maturity.ts`. */
+import { LABS_SOURCES_BY_FEATURE } from "./maturity-labs-sources.js";
+
+export { LABS_SOURCES_BY_FEATURE };
 
 export type MaturityTier = "core" | "labs";
 
@@ -164,6 +167,15 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
     ],
   ),
   labs(
+    "Exported services",
+    [],
+    [
+      "/docs/build/services/export",
+      "/docs/build/services/export-build",
+      "/docs/build/services/import",
+    ],
+  ),
+  labs(
     "Resend email adapter",
     ["@relkit/resend"],
     ["/docs/integrations/resend", "/docs/api/integrations/resend"],
@@ -199,32 +211,6 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
     ["/docs/integrations/otlp", "/docs/api/integrations/otlp"],
   ),
 ];
-
-/**
- * Labs sources inside Core packages, by the feature that owns them: their declarations carry
- * `@experimental`. A file is exempt from the Core tag check only while one of its features is Labs,
- * so moving a feature to Core fails the check until its tags go, in the same change. Option and
- * context types shared with Core carry the tag on their Labs members only.
- */
-export const LABS_SOURCES_BY_FEATURE: Readonly<Record<string, readonly string[]>> = {
-  Emails: [
-    "packages/relkit/src/graph/template-nodes.types.ts",
-    "packages/relkit/src/providers-local/emails/outbox.ts",
-    "packages/relkit/src/providers-local/emails/outbox.types.ts",
-    "packages/testing/src/application-emails.ts",
-    "packages/testing/src/emails-conformance.ts",
-    "packages/testing/src/emails-conformance.types.ts",
-    "packages/cli/src/cli-help-add-templates.ts",
-    "packages/create-relkit/src/add-types.ts",
-    "packages/relkit/src/inspector-api/template-authority.ts",
-  ],
-  PDFs: [
-    "packages/relkit/src/graph/template-nodes.types.ts",
-    "packages/cli/src/cli-help-add-templates.ts",
-    "packages/create-relkit/src/add-types.ts",
-    "packages/relkit/src/inspector-api/template-authority.ts",
-  ],
-};
 
 /**
  * The Labs sources inside Core packages for a maturity table.

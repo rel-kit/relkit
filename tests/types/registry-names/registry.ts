@@ -48,6 +48,12 @@ declare global {
           readonly jobs: "orders.exportOrders";
         };
       }
+      interface Middleware {
+        "orders.tenant": typeof import("./owned-middleware-descriptors.js").tenant;
+        "orders.audit": typeof import("./owned-middleware-descriptors.js").audit;
+        /** A mount has no dot in its name, so `defineMiddleware(path, name)` never takes it. */
+        analytics: typeof import("./owned-middleware.js").mounted;
+      }
       interface Tasks {
         "orders.exportOrders": Descriptors["exportOrders"];
       }

@@ -97,7 +97,7 @@ export const serviceOptionsEffect = Effect.fn("AddResolution.serviceOptions")(
     GeneratorDomainError | GeneratorIoError | GeneratorPromptError,
     GeneratorPrompt | GeneratorFileSystem
   > {
-    if (state.has("full") || state.has("include")) return;
+    if (state.has("full") || state.has("include") || state.has("export")) return;
     const mode = yield* state.selectEffect(
       "Service contents",
       [

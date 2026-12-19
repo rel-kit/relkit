@@ -15,6 +15,8 @@ import type {
   EntityMap,
 } from "./define-database.types.js";
 import type { AnyField } from "./fields.types.js";
+import type { AnyEntity } from "./entity.types.js";
+import { importedEntitiesOf } from "./imported-entities.js";
 
 const DATABASE_RUNTIME = Symbol.for("relkit.database.service");
 const OPTION_NAMES = new Set(["entities", "connection", "default", "id", "extend"]);
@@ -33,6 +35,8 @@ export interface DatabaseServiceRuntime {
   readonly entities: EntityMap;
   /** Service-level `extend` callbacks, by repository name. */
   readonly extend: Readonly<Record<string, (repo: object) => object>>;
+  /** The accessors of entities that imported services added (Labs); absent when there are none. */
+  readonly imported?: ReadonlySet<string>;
 }
 
 /**
@@ -65,18 +69,19 @@ export function defineDatabase<const Entities extends EntityMap, Extend = {}>(
     opensFrom: "database",
     ...(options.connection === undefined ? {} : { connection: options.connection }),
     ...(options.default === true ? { default: true as const } : {}),
+    // Imported services' entities are added by the check, which binds each import (Labs).
     entities: Object.freeze(
       Object.entries(entities).map(([name, entity]) => entityNode(name, entity, extend[name])),
     ),
   });
-  const descriptor = {
+  const descriptor: Record<string, unknown> = {
     ...createDescriptorBase("service", options.id ?? createUnboundIdentity()),
     capability,
   };
   Object.defineProperty(descriptor, DATABASE_RUNTIME, {
     value: Object.freeze({ entities, extend }),
   });
-  return Object.freeze(descriptor) as DatabaseService<Entities, Extend>;
+  return Object.freeze(descriptor) as unknown as DatabaseService<Entities, Extend>;
 }
 
 /**
@@ -90,7 +95,16 @@ export function databaseRuntimeOf(value: object): DatabaseServiceRuntime {
     DATABASE_RUNTIME
   ];
   if (runtime === undefined) throw new TypeError("Expected a database service from defineDatabase");
-  return runtime;
+  const imported = importedEntitiesOf(value);
+  if (imported.size === 0) return runtime;
+  const added = Object.fromEntries(
+    [...imported].map(([accessor, entry]) => [accessor, entry.entity as AnyEntity]),
+  );
+  return Object.freeze({
+    entities: Object.freeze({ ...runtime.entities, ...added }),
+    extend: runtime.extend,
+    imported: new Set(imported.keys()),
+  });
 }
 
 /**

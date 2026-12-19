@@ -1,5 +1,6 @@
 /**
- * `RELKIT_HANDLE_UNDECLARED`, read from the syntax of middleware and raw route handlers, at the level
+ * `RELKIT_HANDLE_UNDECLARED`, read from the syntax of middleware (owned middleware included) and raw
+ * route handlers, at the level
  * of `check.handleOutsideStartup`: off by default, a warning at "warn". `server.onStart`, scripts and
  * function handlers are never reported by this rule.
  */
@@ -70,6 +71,16 @@ describe("RELKIT_HANDLE_UNDECLARED", () => {
       { code: "RELKIT_HANDLE_UNDECLARED", severity: "warning", line: 10 },
     ]);
     expect(findings(middleware)[0]?.suggestion).toContain("dependencies");
+  });
+
+  test('warns at "warn" in owned middleware, which has no path', () => {
+    const owned = `${imports}
+export const track = defineMiddleware({
+  handler: async (context, next) => (getRelkit(), next()),
+});`;
+    expect(
+      at("warn", owned, `${root}/src/services/posthog/middleware/track.middleware.ts`),
+    ).toEqual([{ code: "RELKIT_HANDLE_UNDECLARED", severity: "warning", line: 5 }]);
   });
 
   test('warns at "warn" in raw routes, one by one and in a route map', () => {

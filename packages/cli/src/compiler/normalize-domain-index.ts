@@ -5,6 +5,7 @@
  */
 import { collectPublicMembers, validateDomainId } from "./normalize-domain-members.js";
 import { add } from "./normalize-pass-utils.js";
+import { checkOwnedMiddleware } from "./normalize-owned-middleware.js";
 import {
   NORMALIZE_CODES,
   type NormalizationWork,
@@ -41,6 +42,7 @@ export function indexDomainMembers(work: NormalizationWork): DomainMemberIndex {
     else services.set(descriptor.domainId, descriptor);
     collectPublicMembers(work, descriptor, byId, publicIds);
   }
+  checkOwnedMiddleware(work, services);
   return { services, publicIds };
 }
 

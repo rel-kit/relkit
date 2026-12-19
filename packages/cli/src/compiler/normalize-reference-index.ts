@@ -1,6 +1,7 @@
 import { Effect } from "effect";
 import { runCompilerSync } from "./compatibility.js";
 import { observeCompiler } from "./observability.js";
+import { importProvenance, isImportedMember } from "./imported-members.js";
 import { add } from "./normalize-pass-utils.js";
 import { id, isRecord, refId, refKind, source } from "./normalize-utils.js";
 import {
@@ -116,6 +117,23 @@ function addDuplicate(
   descriptor: NormalizedDescriptor,
   previous: NormalizedDescriptor,
 ): void {
+  const imported = [descriptor, previous].find((entry) =>
+    isImportedMember(entry.kind, entry.reference),
+  );
+  if (imported !== undefined) {
+    const other = imported === descriptor ? previous : descriptor;
+    const from = importProvenance(isRecord(imported.value) ? imported.value : {}).import;
+    add(
+      work,
+      other,
+      "RELKIT_SERVICE_IMPORT_CONFLICT",
+      `${descriptor.id} belongs to both the import of ${from?.["package"] ?? "a package"} and ${other.source.file}.`,
+      "error",
+      imported,
+      `Rename ${other.source.file}, or move it to a service folder of its own. Nothing is overridden.`,
+    );
+    return;
+  }
   const code =
     descriptor.kind === "transform" || previous.kind === "transform"
       ? NORMALIZE_CODES.transformCollision

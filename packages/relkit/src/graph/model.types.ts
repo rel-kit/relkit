@@ -8,6 +8,7 @@ import type { HookNode, JobNode, TaskNode } from "./task-nodes.types.js";
 import type { GRAPH_NODE_KINDS } from "./model.js";
 import type { TriggerNode } from "./trigger-nodes.types.js";
 import type { EmailNode, PdfNode } from "./template-nodes.types.js";
+import type { GraphImportProvenance } from "./import-provenance.types.js";
 export type { EmailNode, PdfNode, TemplateExample } from "./template-nodes.types.js";
 export type {
   FunctionHookNode,
@@ -39,8 +40,11 @@ export interface GraphNodeBase<Kind extends GraphNodeKind = GraphNodeKind> {
   readonly id: string;
   readonly source: SourceLocation;
   readonly domainId?: string;
+  /** Set on a node an import made: where it comes from (Labs). */
+  readonly import?: GraphImportProvenance;
 }
 export type { DomainExposure, ErrorNode, FunctionNode } from "./domain-nodes.types.js";
+export type { GraphImportProvenance } from "./import-provenance.types.js";
 export type { AppNode, EnvironmentVariableNode } from "./foundation-nodes.types.js";
 /** Published event contract and exposure metadata.
  * @example function inspect(value: EventNode): void { console.log(value); }
@@ -86,8 +90,11 @@ export interface ToolNode extends GraphNodeBase<"tool"> {
  * @example function inspect(value: MiddlewareNode): void { console.log(value); }
  */
 export interface MiddlewareNode extends GraphNodeBase<"middleware"> {
+  /** Where it runs; empty for middleware a service owns, which runs only where a file mounts it. */
   readonly path: string;
   readonly order: number;
+  /** Stored ID of the owned middleware a mount runs at `path` (design D16, Labs). */
+  readonly target?: string;
 }
 /** Realtime channel contract and access policy.
  * @example function inspect(value: ChannelNode): void { console.log(value); }

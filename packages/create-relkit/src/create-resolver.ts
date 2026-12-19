@@ -46,7 +46,8 @@ export const resolveCreateOptionsDetailsEffect = Effect.fn("CreateResolution.res
         output.unshift(name);
         prompted = true;
       }
-      if (!has(output, "template")) {
+      // `--export` selects the package template, so there is no starter to ask for.
+      if (!has(output, "template") && !output.includes("--export")) {
         const tested = supportedCreateTemplates({
           examples: !output.includes("--no-examples"),
           packageManager: packageManagerChoice(output),

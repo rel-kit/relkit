@@ -121,8 +121,8 @@ const everyTemplate = Effect.fn("PackedScaffold.everyTemplate")(function* (
       args: [
         fixture.createBin,
         directory,
-        "--template",
-        template,
+        // `--export` selects the package template; `--template` offers only the starters.
+        ...(template === "package" ? ["--export"] : ["--template", template]),
         "--no-install",
         "--no-git",
         "--json",

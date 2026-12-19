@@ -38,10 +38,15 @@ export async function templateInputs(
       for (const [dependency, spec] of Object.entries(manifest[field] ?? {}))
         if (
           (dependency === "relkit" || dependency.startsWith("@relkit/")) &&
-          spec !== versions.get(dependency)
+          spec !==
+            (field === "peerDependencies"
+              ? `^${versions.get(dependency)}`
+              : versions.get(dependency))
         )
           throw new Error(`Template ${name} has incompatible ${dependency}@${spec}`);
-    if (manifest.dependencies?.["@scalar/hono-api-reference"] !== scalar)
+    // A package serves the reference only in its own development project.
+    const reference = name === "package" ? manifest.devDependencies : manifest.dependencies;
+    if (reference?.["@scalar/hono-api-reference"] !== scalar)
       throw new Error(`Template ${name} Scalar version differs from @relkit/runtime-hono`);
     if (
       manifest.packageManager !== rootManifest.packageManager ||

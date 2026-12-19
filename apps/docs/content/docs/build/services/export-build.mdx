@@ -1,0 +1,246 @@
+---
+title: Build a service package
+description: Run relkit build in a package with an exported service to get a library in dist/ with its contract, ready to publish to npm.
+type: how-to
+labs: true
+related:
+  - /docs/api/services
+  - /docs/build/services/export
+sidebar:
+  label: Package build
+  icon: package
+---
+
+Build a package with an exported service into a library for npm.
+
+Needs: an exported service ([Export a service](/docs/build/services/export)).
+
+Labs: the library build and its contract can change in any release.
+
+## 1. Create the package [#create]
+
+```sh
+bunx create-relkit@latest relkit-moyasar --export
+```
+
+Creates a package with one exported service: `service.ts`, a function, `props.ts`, a hook,
+`export.ts`, `src/index.ts` and `relkit` as a peer dependency.
+
+Add a second exported service:
+
+```sh
+relkit add service refunds --export
+```
+
+Writes the service with its `export.ts` and re-exports it from `src/index.ts`.
+
+## 2. Set up package.json [#package-json]
+
+```json title="package.json"
+{
+  "name": "@acme/moyasar",
+  "version": "1.2.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" }
+  },
+  "files": ["dist"],
+  "peerDependencies": { "relkit": "^1.0.0" },
+  "devDependencies": { "relkit": "^1.0.0" }
+}
+```
+
+`relkit` in `peerDependencies`: the app brings RelKit. In `devDependencies` too, for the package's
+own `relkit dev`. No peer entry: the build fails with
+[`RELKIT_SERVICE_EXPORT_PEER`](/docs/errors/relkit-service-export-peer).
+
+## 3. Build [#build]
+
+```sh
+relkit build
+```
+
+A project with `src/services/<name>/export.ts` builds a library. In order:
+
+1. The check, then the type-check.
+2. `src` compiled to `dist/` with declarations, by the project's own TypeScript.
+3. The contract, in each built `export.js`, in `dist/contract.json` and in
+   `.relkit/generated/contract.json`.
+4. The summary.
+
+```txt title="Terminal"
+Exported moyasar: Takes card payments.
+  Public:     moyasar.createPayment, moyasar.refund
+  Requires:   cache
+  Drivers:    sqlite, postgres, mysql, mongo
+  Env:        MOYASAR_SECRET_KEY (secret-string)
+  Props:      currency, sandbox
+  Hooks:      findRefund (required), getCustomer (required), receiptNote
+  Entities:   none
+  Middleware: moyasar.track
+  Mounts:     middleware moyasar.track at *, POST / -> moyasar.createPayment
+Not suggested: src/routes/moyasar/ledger/route.ts: it names ledger.record, which no exported service has
+Not suggested: src/routes/moyasar/refunds/route.ts: a raw handler route has no function to name
+Built /path/to/package/dist
+```
+
+| Left out of `dist/`                 | Why                                                                                        |
+| ----------------------------------- | ------------------------------------------------------------------------------------------ |
+| `relkit.config.ts`                  | Development only.                                                                          |
+| `src/routes`                        | The app writes its own routes.                                                             |
+| `src/platform`                      | The app brings its own env and config.                                                     |
+| Service folders with no `export.ts` | Such as the package's own dev database.                                                    |
+| `*.test.ts`, `*.spec.ts`            | Tests.                                                                                     |
+| `dev` in `exportService`            | Cut from the built `export.js`. Write it inline in `export.ts`; the build stops otherwise. |
+
+No `src/index.ts`: the build writes `dist/index.js` and `dist/index.d.ts`, one line per export:
+
+```ts illustrative="true" title="dist/index.js"
+export { default as moyasar } from "./services/moyasar/export.js";
+```
+
+## 4. Read the contract [#contract]
+
+The contract is what the package needs and offers, as data. One entry per exported service,
+keyed by its name. Keys sorted. Two builds of the same sources write the same bytes.
+
+```json title=".relkit/generated/contract.json (excerpt)"
+{
+  "moyasar": {
+    "description": "Takes card payments.",
+    "drivers": ["sqlite", "postgres", "mysql", "mongo"],
+    "env": [
+      {
+        "name": "MOYASAR_SECRET_KEY",
+        "required": false,
+        "sensitive": true,
+        "type": "secret-string"
+      }
+    ],
+    "formatVersion": 1,
+    "hooks": {
+      "receiptNote": {
+        "description": "Returns the note printed on a receipt.",
+        "input": {
+          "properties": { "orderId": { "type": "string" } },
+          "required": ["orderId"],
+          "type": "object"
+        },
+        "output": { "type": "string" },
+        "required": false
+      }
+    },
+    "messages": { "cache": "moyasar needs a cache provider. Add one to relkit.config.ts." },
+    "mounts": [
+      { "kind": "middleware", "path": "*", "target": "moyasar.track" },
+      {
+        "kind": "route",
+        "method": "POST",
+        "options": {},
+        "path": "/",
+        "target": "moyasar.createPayment"
+      }
+    ],
+    "package": { "name": "@acme/moyasar", "version": "1.2.0" },
+    "requirements": [{ "kind": "cache", "labels": ["default"] }],
+    "service": "moyasar"
+  }
+}
+```
+
+The full file:
+[`tests/compiler/fixtures/exported-service-library.contract.json`](https://github.com/rel-kit/relkit/blob/main/tests/compiler/fixtures/exported-service-library.contract.json).
+
+| Field           | Holds                                                                        |
+| --------------- | ---------------------------------------------------------------------------- |
+| `formatVersion` | `1`. The contract's own format.                                              |
+| `package`       | `name` and `version` from `package.json`.                                    |
+| `relkit`        | The RelKit version it was built against.                                     |
+| `service`       | The service's name.                                                          |
+| `description`   | From `exportService`.                                                        |
+| `members`       | Members by kind. Functions carry `exposure`.                                 |
+| `requirements`  | `{ kind, labels }`. Labels from `connection`, else `"default"`.              |
+| `drivers`       | Database drivers the service runs on.                                        |
+| `env`           | `{ name, type, sensitive, required }` per variable it reads. See below.      |
+| `props`         | JSON Schema of the props.                                                    |
+| `hooks`         | `{ description, required, input, output }` per hook. `required`: no default. |
+| `entities`      | Its entities.                                                                |
+| `middleware`    | Middleware the service owns.                                                 |
+| `mounts`        | Suggested mounts. [Below](#mounts).                                          |
+| `siblings`      | Other exported services of the package it uses.                              |
+| `messages`      | Per requirement kind, the text an importer sees when it is missing.          |
+
+An `env` entry may also carry:
+
+| Field     | Holds                                                      |
+| --------- | ---------------------------------------------------------- |
+| `default` | The package's default. Only for a variable with no secret. |
+| `values`  | The values a `literal` variable allows.                    |
+
+`required` is `true` with no default, or for any secret: a secret's default stays in the package.
+
+In code, `exportContractOf(exported)` from `relkit/services` returns the contract of a built export.
+
+### Suggested mounts [#mounts]
+
+The package's own files suggest where an app mounts the service:
+
+| File                                                             | Recorded                                                        |
+| ---------------------------------------------------------------- | --------------------------------------------------------------- |
+| Middleware file that mounts owned middleware of the service      | `kind`, `target`, `path`                                        |
+| Route file under `src/routes/<service>/` that calls its function | `kind`, `target`, `method`, `path` from `/<service>`, `options` |
+
+A sibling's middleware or function counts too.
+
+`options` keeps the route's `auth`, `rateLimit`, `maxBodyBytes`, `timeoutMs` and `stream`. A raw
+handler route, or a route naming a function of no exported service, is left out. The build prints
+why, as `Not suggested:`.
+
+## 5. Type the import [#types]
+
+The built `export.d.ts` types the default export as `ExportedService<Contract>`, with the contract
+as a literal type. `RequirementsOf` reads `requirements`, `drivers`, `env`, `props`, `hooks` and
+`messages` from it:
+
+```ts illustrative="true" title="An importing app"
+import type { RequirementsOf } from "relkit/services";
+import { moyasar } from "@acme/moyasar";
+
+type Needs = RequirementsOf<typeof moyasar>;
+// Needs["messages"]["cache"] is "moyasar needs a cache provider. Add one to relkit.config.ts."
+```
+
+## Changes that break importers [#breaking]
+
+Publish these as a new major version:
+
+| Change                                                      |
+| ----------------------------------------------------------- |
+| Remove or rename a public member.                           |
+| Make a public function internal.                            |
+| Add a prop with no default.                                 |
+| Remove a prop's default.                                    |
+| Change a prop's type.                                       |
+| Add a hook with no default.                                 |
+| Remove a hook's default.                                    |
+| Change a hook's `input` or `output` so old hook code fails. |
+| Add a requirement kind or label.                            |
+| Remove a driver.                                            |
+| Read a new env var with no default, or a new secret.        |
+| Remove owned middleware or a suggested mount.               |
+| Remove an exported service or change its name.              |
+
+Safe in a minor version: add a function, a prop with a default, a hook with a default, a driver.
+
+RelKit does not flag these yet. `relkit service diff` lists each change against a published
+version: [Compare with a published version](/docs/build/services/export#diff).
+
+## Good to know
+
+- The contract holds no variable value and no `dev` value. Keep secrets in env vars.
+- An app with no `export.ts` builds as before, to `.relkit/build`.
+- `relkit` only as a peer: a second RelKit copy in the app breaks descriptor checks.
+
+<include>/_snippets/generated/related/docs-build-services-export-build.mdx</include>

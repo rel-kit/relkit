@@ -1,6 +1,5 @@
 {
   "apps/inspector/app/diagnostics-view.tsx": 390,
-  "apps/inspector/app/domains/domain-detail-client.tsx": 288,
   "apps/inspector/app/environment-client.tsx": 263,
   "apps/inspector/app/logs/log-toolbar.tsx": 325,
   "apps/inspector/app/provider-detail.tsx": 314,

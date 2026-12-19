@@ -9,6 +9,9 @@ import { Schema } from "effect";
 export const MigrateAction = Schema.Literals(["create", "up", "down", "status"]);
 export type MigrateAction = typeof MigrateAction.Type;
 
+/** An imported table and the existing table of its rows. */
+const TableAdoption = Schema.Struct({ table: Schema.String, from: Schema.String });
+
 /** A run that did what it was asked. */
 export const MigrateSuccess = Schema.Struct({
   ok: Schema.Literal(true),
@@ -28,6 +31,10 @@ export const MigrateSuccess = Schema.Struct({
   recorded: Schema.optionalKey(Schema.Boolean),
   /** `create --initial`: the folder already held the first migration; nothing was written. */
   existing: Schema.optionalKey(Schema.Boolean),
+  /** `create --adopt-tables`: the imported tables renamed from existing ones (Labs). */
+  adopted: Schema.optionalKey(Schema.Array(TableAdoption)),
+  /** `create`: the imported tables created beside an existing table of their rows (Labs). */
+  beside: Schema.optionalKey(Schema.Array(TableAdoption)),
   /** `up` and `down`: the migrations this run applied or reverted. */
   applied: Schema.optionalKey(Schema.Array(Schema.String)),
   reverted: Schema.optionalKey(Schema.Array(Schema.String)),

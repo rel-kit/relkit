@@ -15,9 +15,10 @@ import { activateDatabaseService } from "./activate-database.js";
 import { AUDIT_TABLE } from "./audit-entity.js";
 import type { DatabaseActivation } from "./activate-database.types.js";
 import type { DatabaseService } from "./define-database.types.js";
-import { RelkitMigrationGenerator } from "./migration-generator.js";
+import { relkitMigrationGenerator } from "./migration-generator.js";
 import { withMigrationLock } from "./migration-lock.js";
 import { adoptExisting, adoptionRefused, entityTables } from "./migration-adopt.js";
+import { type AdoptionPlan, planAdoption } from "./migration-adopt-plan.js";
 import type {
   CreatedMigration,
   Migrations,
@@ -76,6 +77,9 @@ export async function migrationsOf(
     });
   }
   const { Migrator: MigratorClass } = await import("@mikro-orm/migrations");
+  // The adoption plan of the `create` in progress, and the `up` statements its file holds.
+  let adoption: AdoptionPlan | undefined;
+  let written: readonly string[] | undefined;
   const { orm } = active;
   const folder = options.folder;
   orm.config.set("migrations", {
@@ -83,7 +87,11 @@ export async function migrationsOf(
     ...(folder === undefined ? {} : { path: folder, pathTs: folder }),
     ...(options.list === undefined ? {} : { migrationsList: [...options.list] as never }),
     emit: "ts",
-    generator: RelkitMigrationGenerator,
+    // This service's own generator, so two services migrating in one process keep their plans apart.
+    generator: relkitMigrationGenerator({
+      adoption: () => adoption,
+      written: (up) => (written = up),
+    }),
     snapshot: folder !== undefined,
     snapshotName: ".snapshot",
     snapshotOnMigrate: false,
@@ -127,7 +135,12 @@ export async function migrationsOf(
   };
   return Object.freeze({
     create: async (
-      create: { name?: string; initial?: boolean } = {},
+      create: {
+        name?: string;
+        initial?: boolean;
+        imported?: readonly { readonly table: string; readonly source: string }[];
+        adoptTables?: boolean;
+      } = {},
     ): Promise<CreatedMigration> => {
       needFolder();
       if (create.initial === true) {
@@ -159,13 +172,23 @@ export async function migrationsOf(
             `The database already has tables of the entities (${present.join(", ")}) and records no migration. Adopt it first with relkit db migrate create --initial, then create this migration.`,
           );
       }
-      const result = await migrator.create(folder, false, create.initial === true, create.name);
+      // An imported table that takes over an existing one is renamed, with --adopt-tables (Labs).
+      const plan = await planAdoption(orm, migrator, { dialect: active.dialect, ...create });
+      written = undefined;
+      adoption = plan;
+      const result = await migrator
+        .create(folder, false, create.initial === true, create.name)
+        .finally(() => (adoption = undefined));
+      // Nothing written takes nothing over: the summary names adoptions only with a file.
       if (result.fileName === "") return { statements: 0 };
+      const adopted = adoptedOf(plan);
       const name = result.fileName.replace(/\.[jt]s$/, "");
       return {
         file: result.fileName,
-        statements: result.diff.up.filter((statement) => statement.trim() !== "").length,
+        statements: (written ?? result.diff.up).filter((statement) => statement.trim() !== "")
+          .length,
         ...(create.initial === true ? { recorded: (await status()).executed.includes(name) } : {}),
+        ...adopted,
       };
     },
     up: (up: { to?: string } = {}) =>
@@ -188,4 +211,15 @@ export async function migrationsOf(
     drift: () => migrator.checkSchema(),
     close: () => active.close(),
   });
+}
+
+/**
+ * The tables a written migration took over, as the result names them.
+ * @param plan - The adoption plan of the `create`.
+ * @returns `adopted` when it renames them, `beside` when it created the imported tables beside them.
+ */
+function adoptedOf(plan: AdoptionPlan | undefined): Pick<CreatedMigration, "adopted" | "beside"> {
+  if (plan === undefined) return {};
+  if (plan.rename) return { adopted: plan.adoptions };
+  return { beside: plan.adoptions };
 }

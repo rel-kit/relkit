@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { CodeBlock } from "../../components/blocks/code-block";
 import { DetailList } from "../../components/blocks/details";
 import { Section } from "../../components/blocks/section";
@@ -10,7 +10,6 @@ import { EmptyState } from "../../components/neon/empty-state";
 import { Badge } from "../../components/ui/badge";
 import type { InspectorObject } from "../../lib/api-types";
 import { createInspectorClient } from "../../lib/client";
-import type { GraphNode } from "../../lib/graph-model";
 import {
   errorStatus,
   eventVersion,
@@ -18,6 +17,7 @@ import {
   nodeSource,
   nodeTitle,
 } from "../../lib/graph-node-meta";
+import { importedService, ownedMiddleware } from "../../lib/imported-service";
 import { useInspectorGraph } from "../../lib/use-graph";
 import { DetailLayout } from "../detail-layout";
 import { SourceLink } from "../source-link";
@@ -30,6 +30,8 @@ import {
   MethodChip,
   Quiet,
 } from "./catalog-kit";
+import { DomainLinks, NodeSection, record, text } from "./domain-detail-parts";
+import { ImportedSection, OwnedMiddlewareSection } from "./domain-imported";
 import { countSummary, domainContents } from "./domain-tree";
 
 export function DomainDetailClient() {
@@ -80,6 +82,7 @@ export function DomainDetailClient() {
   const owned = [...contents.functions, ...contents.events, ...contents.channels];
   const publicCount = owned.filter((node) => node.exposure === "public").length;
   const source = contents.service ? nodeSource(contents.service) : undefined;
+  const imported = importedService(contents.service);
 
   return (
     <DetailLayout
@@ -88,6 +91,7 @@ export function DomainDetailClient() {
         title: <span className="font-mono">{contents.id}</span>,
         badges: (
           <>
+            {imported === undefined ? null : <Badge variant="info">Imported</Badge>}
             {capabilityKind === "generic" ? null : <Badge variant="info">{capabilityKind}</Badge>}
             <Badge>{countSummary(contents)}</Badge>
           </>
@@ -127,6 +131,8 @@ export function DomainDetailClient() {
         </Section>
       }
     >
+      {imported === undefined ? null : <ImportedSection imported={imported} />}
+      <OwnedMiddlewareSection middleware={ownedMiddleware(graph, contents.id)} />
       <Section
         id="domain-routes"
         title="Routes"
@@ -219,70 +225,4 @@ export function DomainDetailClient() {
       )}
     </DetailLayout>
   );
-}
-
-function NodeSection({
-  id,
-  title,
-  description,
-  nodes,
-  base,
-  empty,
-  label = nodeTitle,
-  trailing,
-}: {
-  readonly id: string;
-  readonly title: string;
-  readonly description?: string;
-  readonly nodes: readonly GraphNode[];
-  readonly base: string;
-  readonly empty: string;
-  readonly label?: (node: GraphNode) => string;
-  readonly trailing?: (node: GraphNode) => ReactNode;
-}) {
-  return (
-    <Section
-      id={id}
-      title={title}
-      description={description}
-      actions={<Count value={nodes.length} />}
-      flush
-    >
-      <EntityList
-        empty={empty}
-        rows={nodes.map((node) => ({
-          key: node.id,
-          href: `${base}/${encodeURIComponent(node.id)}`,
-          title: label(node),
-          trailing: trailing?.(node),
-        }))}
-      />
-    </Section>
-  );
-}
-
-function DomainLinks({ ids }: { readonly ids: readonly string[] }) {
-  if (ids.length === 0) return <>none</>;
-  return (
-    <span className="flex flex-wrap gap-x-2 gap-y-0.5">
-      {ids.map((domain) => (
-        <Link
-          key={domain}
-          href={`/domains/${encodeURIComponent(domain)}`}
-          className="text-foreground underline-offset-2 hover:underline"
-        >
-          {domain}
-        </Link>
-      ))}
-    </span>
-  );
-}
-
-function record(value: unknown): InspectorObject | undefined {
-  return value !== null && typeof value === "object" && !Array.isArray(value)
-    ? (value as InspectorObject)
-    : undefined;
-}
-function text(value: unknown): string {
-  return typeof value === "string" ? value : "";
 }

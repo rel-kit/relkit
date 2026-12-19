@@ -1,4 +1,5 @@
 /** The options and results of the migrations of one database service. */
+import type { TableAdoption } from "./migration-adopt-tables.js";
 import type { DatabaseActivationOptions } from "./activate-database.types.js";
 
 /** A migration the build lists: its name and its class. */
@@ -27,6 +28,10 @@ export interface CreatedMigration {
   readonly recorded?: boolean;
   /** For `--initial`: the folder already held the migration, so nothing was written. */
   readonly existing?: true;
+  /** With `adoptTables`: the imported tables renamed from existing ones (Labs). */
+  readonly adopted?: readonly TableAdoption[];
+  /** Without it: the imported tables created beside an existing table of their rows (Labs). */
+  readonly beside?: readonly TableAdoption[];
 }
 
 /** Where a service's migrations stand. */
@@ -45,6 +50,10 @@ export interface Migrations {
   readonly create: (options?: {
     readonly name?: string;
     readonly initial?: boolean;
+    /** Each imported table with the package's table name, which an existing table may hold (Labs). */
+    readonly imported?: readonly { readonly table: string; readonly source: string }[];
+    /** Renames those existing tables instead of creating the imported ones beside them (Labs). */
+    readonly adoptTables?: boolean;
   }) => Promise<CreatedMigration>;
   /** Applies the pending migrations, up to `to`; returns the names applied. */
   readonly up: (options?: { readonly to?: string }) => Promise<readonly string[]>;

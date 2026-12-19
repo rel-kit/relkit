@@ -12,6 +12,7 @@ import {
 } from "../contracts/template-descriptor.js";
 import type { StandardSchemaV1 } from "../schema/index.js";
 import type { DefinePdfOptions, PdfDescriptor, PdfPageSize } from "./define-pdf.types.js";
+import { keepDefinition } from "../invocation/kept-definition.js";
 
 const OPTIONS: ReadonlySet<string> = new Set([
   "id",
@@ -66,14 +67,18 @@ export function definePdf<const Id extends string, const Input extends StandardS
   assertExamples("definePdf", options.examples);
   assertTemplateName("definePdf", options.template);
   const base = createDescriptorBase("pdf", (options.id ?? createUnboundIdentity()) as Id, options);
-  return deepFreeze({
-    ...base,
-    input: options.input,
-    size: options.size,
-    filename: options.filename,
-    ...(options.examples === undefined
-      ? {}
-      : { examples: { ...options.examples }, exampleOrder: Object.keys(options.examples) }),
-    ...(options.template === undefined ? {} : { template: options.template }),
-  }) as PdfDescriptor<Id, Input>;
+  return keepDefinition(
+    deepFreeze({
+      ...base,
+      input: options.input,
+      size: options.size,
+      filename: options.filename,
+      ...(options.examples === undefined
+        ? {}
+        : { examples: { ...options.examples }, exampleOrder: Object.keys(options.examples) }),
+      ...(options.template === undefined ? {} : { template: options.template }),
+    }),
+    definePdf,
+    options,
+  ) as PdfDescriptor<Id, Input>;
 }

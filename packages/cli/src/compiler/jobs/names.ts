@@ -3,6 +3,7 @@ import { runJobsSync } from "./compatibility.js";
 import { observeJobs, recordJobsWorkload } from "./observability.js";
 import { taskReferenceIdEffect } from "./reference.js";
 import { add } from "../normalize-pass-utils.js";
+import { importProvenance } from "../imported-members.js";
 import { isRecord, refKind } from "../normalize-utils.js";
 import {
   NORMALIZE_CODES,
@@ -79,7 +80,11 @@ export const validateJobNamesEffect = Effect.fn("Jobs.validateJobNames")(
                 `Job name "${name}" is already used by "${previous.id}" (${previous.source.file}).`,
                 "error",
                 undefined,
-                "Job names are unique across the application: declare another name on one of them.",
+                importProvenance(value).import !== undefined ||
+                  importProvenance(isRecord(previous.value) ? previous.value : {}).import !==
+                    undefined
+                  ? "Job names are unique across the application. An imported job is named by its import folder: rename the folder or the application's job."
+                  : "Job names are unique across the application: declare another name on one of them.",
               );
             } else names.set(name, descriptor);
           }

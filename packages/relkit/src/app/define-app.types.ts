@@ -21,6 +21,7 @@ export type {
   AppEntryMap,
   AppProviderCapability,
   ApplicationConnectionsOf,
+  DatabaseDriversOf,
   ConnectionNamesOf,
   EntryRoles,
   NamedEntriesRequired,

@@ -1,6 +1,7 @@
 /** Readers for service capabilities: the capability kind, its detail line and database tables or entities. */
 import type { GraphNode } from "./graph-model";
 import { meta, record, records, text } from "./graph-node-meta-values";
+import { entityOwner } from "./imported-service";
 
 export interface ColumnSpec {
   readonly name: string;
@@ -16,6 +17,8 @@ export interface TableSpec {
   readonly databaseName: string;
   readonly columns: readonly ColumnSpec[];
   readonly selectors: readonly (readonly string[])[];
+  /** The import that owns the entity; the application only reads it. */
+  readonly owner?: { readonly service: string; readonly package: string };
 }
 
 export function capabilityKind(node: GraphNode): string | undefined {
@@ -69,6 +72,7 @@ function entityTables(capability: Readonly<Record<string, unknown>>): readonly T
           ];
         }),
         selectors: [],
+        ...(entityOwner(entity) === undefined ? {} : { owner: entityOwner(entity)! }),
       },
     ];
   });

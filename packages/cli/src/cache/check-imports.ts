@@ -3,13 +3,15 @@
  * module and every script under `src`, reads each module's specifiers, and follows relative
  * ones, `compilerOptions.paths` aliases of the `tsconfig` chain and `package.json#imports`
  * entries to files on disk. Bare package names are covered by the lockfile and the build
- * identity, so they are not followed. The scan also reports whether the configuration's import
+ * identity, so they are not followed; the packages a module imports a service from are added by
+ * `check-imported-packages.ts`. The scan also reports whether the configuration's import
  * closure names `Bun.env` or `import.meta.env`, which no recording view sees.
  */
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, resolve, sep } from "node:path";
 import { Array, Option, pipe } from "effect";
 import { importAliases, type ImportAlias } from "./check-import-aliases.js";
+import { importedPackageFiles } from "./check-imported-packages.js";
 
 /** Extensions tried, in order, for an import written without one. */
 const IMPORT_SUFFIXES = [
@@ -48,7 +50,8 @@ const UNSEEN_ENVIRONMENT = /\bBun\.env\b|\bimport\.meta\.env\b/u;
 
 /** What the walk found. */
 export interface ImportScan {
-  /** Absolute paths outside `src` that the modules import, the configuration module included. */
+  /** Absolute paths outside `src` that the modules import, the configuration module included, and
+   * the files of each package a service is imported from. */
   readonly outside: readonly string[];
   /** Whether the configuration's import closure reads the environment through `Bun.env` or `import.meta.env`. */
   readonly wholeEnvironment: boolean;
@@ -71,7 +74,10 @@ export function scanImports(request: {
   const all = closure([request.config, ...scripts.map((file) => join(projectRoot, file))]);
   const source = `${join(projectRoot, "src")}${sep}`;
   return {
-    outside: [...all].filter((file) => !file.startsWith(source)),
+    outside: [
+      ...[...all].filter((file) => !file.startsWith(source)),
+      ...importedPackageFiles(all, text),
+    ],
     wholeEnvironment: [...fromConfig].some((file) => UNSEEN_ENVIRONMENT.test(text(file))),
   };
 }

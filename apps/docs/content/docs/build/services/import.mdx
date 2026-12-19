@@ -1,0 +1,507 @@
+---
+title: Import a service
+description: Mount a service another package exports with importService, and give it the props and hooks it asks for.
+type: how-to
+labs: true
+related:
+  - /docs/api/services
+  - /docs/build/services/export-build
+sidebar:
+  label: Import
+  icon: package
+---
+
+Mount a service from an npm package in your app.
+
+Needs: a package built with `relkit build` ([Build a service package](/docs/build/services/export-build)).
+
+Labs: `importService` can change in any release.
+
+## 1. Install the package [#install]
+
+```sh
+bun add @acme/moyasar
+```
+
+The package lists `relkit` as a peer dependency. Your app's copy runs it.
+
+## 2. Import it [#import-service]
+
+```sh title="Terminal — my-app"
+bun run relkit add service payments --from @acme/moyasar
+```
+
+It writes `src/services/payments/service.ts`. The folder name is kebab-case. Yours, once filled in:
+
+<include
+  source="tests/compiler/fixtures/import-app/src/services/payments/service.ts#import"
+  lang="ts"
+  meta='title="src/services/payments/service.ts"'
+>
+  /_snippets/source/tests/compiler/fixtures/import-app/src/services/payments/service--import.ts
+</include>
+
+| Option   | Does                                                                              |
+| -------- | --------------------------------------------------------------------------------- |
+| `props`  | Values for the export's props. Checked against its schema. Schema defaults apply. |
+| `hooks`  | Code for the export's hooks, by word. See [Hooks](#hooks).                        |
+| `env`    | Read an import variable under another name. See [Variables](#env).                |
+| `access` | Add a rule to a public function. See [Access](#access).                           |
+| `cache`… | Entry per kind the package needs. See [Entries](#entries).                        |
+
+Keys and types come from the package's contract. Your editor lists them.
+
+The package reads your props as `context.props`.
+
+The command also:
+
+| Part      | Does                                                                          |
+| --------- | ----------------------------------------------------------------------------- |
+| Entries   | Binds each one the package needs. Asks when several fit.                      |
+| Props     | Asks for each prop without a default.                                         |
+| Hooks     | Writes a typed stub per hook without a default. It throws until you write it. |
+| Variables | Adds them to `.env.example`.                                                  |
+| Mounts    | Offers the suggested middleware and routes. See [Suggested mounts](#mounts).  |
+| Tables    | Runs `relkit db migrate create` for the package's entities. Never applies it. |
+
+```txt title="Terminal (excerpt)"
+Imported moyasar from @acme/moyasar 1.2.0 as payments.
+  Created src/services/payments/service.ts
+Next: Write the getCustomer hook in src/services/payments/service.ts.
+Next: Set MOYASAR_SECRET_KEY in .env.
+Next: Apply the migration with relkit db migrate up.
+```
+
+| Case                       | Does                                                                               |
+| -------------------------- | ---------------------------------------------------------------------------------- |
+| Several exports            | Asks which. Or pass `--export moyasar`.                                            |
+| Every export at once       | `--all`, no name: one folder per export, named after it, siblings bound.           |
+| Export calls a sibling     | Offers to import the sibling first. See [Imports that call each other](#siblings). |
+| Tables of a former service | `--adopt-tables`: the migration renames the unprefixed tables instead of new ones. |
+| Package not installed      | Writes nothing. Prints the install command.                                        |
+| Folder exists              | Writes nothing. Add `--update` to bring the import up to date: [Upgrade](#update). |
+
+All flags: [CLI reference](/docs/api/cli#relkit-add-service-name).
+
+### Run it without a terminal [#headless]
+
+In CI or an agent the command asks nothing. A needed answer with no flag fails with
+[`RELKIT_SERVICE_IMPORT_CHOICE_REQUIRED`](/docs/errors/relkit-service-import-choice-required)
+and writes nothing. The message lists what fits.
+
+| Question               | Flag                                                                                       |
+| ---------------------- | ------------------------------------------------------------------------------------------ |
+| Which export           | `--export <service>`                                                                       |
+| Which entry for a kind | `--database`, `--cache`, `--storage`, `--jobs`, `--events`, `--email`, `--model` `<entry>` |
+| A prop's value         | `--prop key=value`, repeatable                                                             |
+| Mount a middleware     | `--middleware <word>[=<path>]`, repeatable. `--no-middleware` for none                     |
+| Write the routes       | `--routes [/<prefix>]`, default `/payments`. `--no-routes` for none                        |
+| Every suggestion       | `--yes`, each at its default                                                               |
+
+Headless, no mount flag: nothing is mounted. The output names the flag for each suggestion.
+
+## 3. Call it by the folder's name [#names]
+
+The folder is the service name. Every member of the package moves under it: `payments.charge`,
+`payments.idempotency`, error `payments.declined`.
+
+<include
+  source="tests/compiler/fixtures/import-app/src/services/shop/functions/checkout.function.ts#call"
+  lang="ts"
+  meta='title="src/services/shop/functions/checkout.function.ts"'
+>
+  /_snippets/source/tests/compiler/fixtures/import-app/src/services/shop/functions/checkout.function--call.ts
+</include>
+
+The package's own code keeps its own names. RelKit maps them. A package error reaches callers as
+`payments.declined`.
+
+## Suggested mounts [#mounts]
+
+The package can [suggest](/docs/build/services/export-build#mounts) middleware and routes. The
+import offers each one. Every yes writes an ordinary file of your app:
+
+| Suggestion | Asks                                                  | Writes                                                        |
+| ---------- | ----------------------------------------------------- | ------------------------------------------------------------- |
+| Middleware | Mount `payments.<word>`? At which path?               | `src/routes/middleware/payments-<word>.middleware.ts`         |
+| Routes     | Once for all. Under which prefix? Default `/payments` | Route files under `src/routes/<prefix>/`, naming `payments.*` |
+
+```txt title="Terminal (excerpt)"
+Not mounted: payments.verifySignature at *. Mount it with --middleware verifySignature[=<path>] or relkit add middleware payments.verifySignature.
+```
+
+A file that exists is never overwritten. In a terminal it asks for another route prefix, or to
+skip the middleware. Headless it fails with
+[`RELKIT_SERVICE_IMPORT_MOUNT_CONFLICT`](/docs/errors/relkit-service-import-mount-conflict) and
+writes nothing.
+
+## Mount its middleware [#middleware]
+
+Later, or for a middleware you skipped:
+
+```sh title="Terminal — my-app"
+bun run relkit add middleware payments.verifySignature --path "/payments/*"
+```
+
+It writes `src/routes/middleware/payments-verify-signature.middleware.ts`. No `--path`: the
+suggested path, else it asks. Works for the middleware of any service. An unknown name writes
+nothing and lists the middleware that exist:
+[`RELKIT_MIDDLEWARE_UNKNOWN`](/docs/errors/relkit-middleware-unknown).
+
+Or write the mount file by hand. The import's middleware runs only where a middleware file of
+your app mounts it by name:
+
+```ts illustrative="true" title="src/routes/middleware/signed.middleware.ts"
+import { defineMiddleware } from "relkit/routes";
+
+export const signed = defineMiddleware("/payments/*", "payments.verifySignature");
+```
+
+- The name uses the folder's name, `payments`, not the package's.
+- Paths and order follow the usual [middleware rules](/docs/build/routes/middleware).
+- It runs with the import's names (`relkit.functions.moyasar.status` in package code), the import's
+  variables, renamed ones too, and your props.
+- Each mount is its own middleware with its own ID. Mounted at `*` and `/payments/*`, it runs twice
+  for `/payments/status`.
+- No mount: it never runs, and `relkit check` says nothing.
+- Name a mount file after something other than the folder: `payments.middleware.ts` exports
+  `payments`, which collides with the service, `RELKIT_GRAPH_ID_COLLISION`.
+
+## Serve it over HTTP [#routes]
+
+An import serves nothing over HTTP by itself. Accept its [suggested routes](#mounts), or write a
+route file of your app that names its function:
+
+<include
+  source="tests/compiler/fixtures/import-app/src/routes/refunds/route.ts"
+  lang="ts"
+  meta='title="src/routes/refunds/route.ts"'
+>
+  /_snippets/source/tests/compiler/fixtures/import-app/src/routes/refunds/route.ts
+</include>
+
+An ordinary [function route](/docs/build/routes/define): ID from its path, in OpenAPI and the
+Inspector, run through path-scoped middleware, covered by the route collision check.
+
+`importService` has no `basePath`, `mount` or `middleware` option. TypeScript refuses them.
+
+A webhook that needs the request bytes checks them in the package's own middleware.
+
+## Entries [#entries]
+
+One key per kind the package needs: `cache`, `bucket`, `job`, `event`, `email`, `model`,
+`realtime`, `database`. Typed by the entries in your `relkit.config.ts`.
+
+```ts illustrative="true" title="src/services/payments/service.ts"
+export const payments = importService(moyasar, {
+  // …props and hooks
+  cache: "secondary",
+  bucket: { receipts: "us" },
+});
+```
+
+A name serves every cache of the import. A map picks an entry per label.
+
+| Your entries for the kind | You                                                         |
+| ------------------------- | ----------------------------------------------------------- |
+| One                       | Nothing.                                                    |
+| Several, one is `default` | Nothing. `default` serves it.                               |
+| Several, no `default`     | Name one. Else `RELKIT_CONNECTION_REQUIRED`.                |
+| None                      | Type error shows the package's message. Add an entry first. |
+
+## Read its tables [#database]
+
+The package's [entities](/docs/build/services/export#entities) join your database service. The
+folder's name is their prefix:
+
+| Package                     | Your app, folder `payments`         |
+| --------------------------- | ----------------------------------- |
+| Entity `Payment`            | `PaymentsPayment`                   |
+| Table `payments`            | `payments_payments`                 |
+| `context.database.payments` | `context.database.paymentsPayments` |
+
+No entry in your `entities` map. Generated types and the graph list them.
+
+<include
+  source="tests/compiler/fixtures/import-entities-app/src/services/shop/functions/report.function.ts"
+  lang="ts"
+  meta='title="src/services/shop/functions/report.function.ts"'
+>
+  /_snippets/source/tests/compiler/fixtures/import-entities-app/src/services/shop/functions/report.function.ts
+</include>
+
+Your code reads only: `findOne`, `findOneOrFail`, `findMany`, `count` (type `ImportedRepository`).
+A write is a type error. Cast past the types: it fails with
+[`RELKIT_SERVICE_IMPORT_WRITE_DENIED`](/docs/errors/relkit-service-import-write-denied) and
+writes nothing. To change rows, call a function of the import.
+
+| Code                       | `context.database` holds                                          |
+| -------------------------- | ----------------------------------------------------------------- |
+| Your functions, your hooks | Your entities, and the import's read-only.                        |
+| The import's own members   | Only the package's entities, under its keys: `.payments`. Writes. |
+
+The service that holds them:
+
+| Your app                                    | Bound to                                                     |
+| ------------------------------------------- | ------------------------------------------------------------ |
+| `database: "<entry>"` in `importService`    | The service on that entry.                                   |
+| One service on a driver the package runs on | That one.                                                    |
+| Several such services                       | The `default: true` one. None: `RELKIT_CONNECTION_REQUIRED`. |
+| No such service                             | `RELKIT_SERVICE_IMPORT_REQUIREMENT`. Add a `defineDatabase`. |
+
+Migrate them with yours: [Imported tables](/docs/build/database/migrations#imported-tables).
+
+## Hooks [#hooks]
+
+The include above has two. Each hook is an object:
+
+| Field                          | Does                                                                 |
+| ------------------------------ | -------------------------------------------------------------------- |
+| `dependencies`                 | Optional. Your app's members the handler calls, as a function lists. |
+| `handler(input, relkit, next)` | Gets the hook's checked input. Returns its output.                   |
+
+| Hook              | You                                 |
+| ----------------- | ----------------------------------- |
+| Without a default | Must give it.                       |
+| With a default    | May leave it out. The default runs. |
+
+- Runs as a private function of the import: `<folder>.<hook word>`, such as `payments.getCustomer`.
+- `relkit` holds your app's clients for its `dependencies`, typed from that hook's own list.
+- Its span is a child of the package function that calls it.
+- `next` exists only for a hook with a default. It runs the default and returns its checked
+  output.
+
+## Variables [#env]
+
+The import's variables join your app's env. Startup checks them with the rest. Inside the import,
+`context.env` holds only its own.
+
+Read one under another name:
+
+```ts illustrative="true" title="src/services/payments/service.ts"
+import { envVar } from "relkit/config";
+
+export const payments = importService(moyasar, {
+  // …props and hooks
+  env: { MOYASAR_SECRET_KEY: envVar.secret("MOYASAR_LIVE_KEY") },
+});
+```
+
+Set `MOYASAR_LIVE_KEY`. The package still reads `context.env.MOYASAR_SECRET_KEY`.
+
+A variable you leave unset gets the package's default, if it has one. A package secret has no
+default here: always set it, even when the package gives it one.
+
+`relkit env` (`list`, `check`, `example`) shows the import's variables beside yours, under the
+name you read each by: `MOYASAR_LIVE_KEY` after the rename above. See
+[`relkit env`](/docs/api/cli/env).
+
+A missing variable stops startup. The message names the variable and the import.
+
+## Access [#access]
+
+`access: { refund: { roles: ["admin"] } }` in the include adds a rule to `payments.refund`. The
+package's own `allow` still runs: both must pass. Enforced for HTTP, tool calls and the runtime
+handle.
+
+## Name conflicts [#conflicts]
+
+`RELKIT_SERVICE_IMPORT_CONFLICT`: the import shares a name with another owner. Nothing is
+overridden. `relkit check` and startup name both owners.
+
+| Shared   | Such as                                                                                    | Fix                                                                         |
+| -------- | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| Member   | `src/services/payments/functions/charge.function.ts` beside the import's `payments.charge` | Rename the file, or move it to a service folder of its own.                 |
+| Variable | `MOYASAR_SECRET_KEY` in your `defineEnv` or another import                                 | `env: { MOYASAR_SECRET_KEY: envVar.secret("PAYMENTS_MOYASAR_SECRET_KEY") }` |
+| Table    | Your entity on `payments_payments`, or named `PaymentsPayment`                             | Mount the import under another folder name: a new prefix.                   |
+
+## Pass the checks [#checks]
+
+`relkit check` and server startup load `service.ts`. A problem stops both.
+
+| Code                                                                                            | When                                                                                         |
+| ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| [`RELKIT_SERVICE_IMPORT_PROPS_INVALID`](/docs/errors/relkit-service-import-props-invalid)       | `props` fail the export's schema. Names the prop path and the package.                       |
+| [`RELKIT_SERVICE_IMPORT_HOOK_MISSING`](/docs/errors/relkit-service-import-hook-missing)         | A hook without a default has no `handler`.                                                   |
+| [`RELKIT_SERVICE_IMPORT_OPTION_INVALID`](/docs/errors/relkit-service-import-option-invalid)     | An option names a hook, variable or function the export lacks, or has the wrong shape.       |
+| [`RELKIT_SERVICE_IMPORT_CONFLICT`](/docs/errors/relkit-service-import-conflict)                 | A member or variable has two owners. See [Name conflicts](#conflicts).                       |
+| [`RELKIT_SERVICE_IMPORT_REQUIREMENT`](/docs/errors/relkit-service-import-requirement)           | The package needs an entry or database service your app lacks. Add one.                      |
+| [`RELKIT_SERVICE_IMPORT_SIBLING_MISSING`](/docs/errors/relkit-service-import-sibling-missing)   | The export calls a sibling no folder imports. See [Imports that call each other](#siblings). |
+| [`RELKIT_CONNECTION_REQUIRED`](/docs/errors/relkit-connection-required)                         | Several entries can serve a kind and none is named. See [Entries](#entries).                 |
+| [`RELKIT_SERVICE_IMPORT_CONTRACT_VERSION`](/docs/errors/relkit-service-import-contract-version) | The package was built for a newer relkit. Upgrade relkit, or install a matching version.     |
+| [`RELKIT_SERVICE_IMPORT_RUNTIME_COPY`](/docs/errors/relkit-service-import-runtime-copy)         | The package installs its own relkit. It must list `relkit` as a peer dependency.             |
+
+Result: `relkit check` passes, and `checkout` charges through `payments.charge`.
+
+### From the commands [#command-errors]
+
+These stop before anything is written.
+
+| Code                                                                                          | When                                                                                  |
+| --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| [`RELKIT_SERVICE_IMPORT_NOT_INSTALLED`](/docs/errors/relkit-service-import-not-installed)     | `--from` names a package not in `node_modules`. Install it with the printed command.  |
+| [`RELKIT_SERVICE_IMPORT_CHOICE_REQUIRED`](/docs/errors/relkit-service-import-choice-required) | Headless, and a choice has no flag. See [Run it without a terminal](#headless).       |
+| [`RELKIT_SERVICE_IMPORT_MOUNT_CONFLICT`](/docs/errors/relkit-service-import-mount-conflict)   | Headless, and a mount file exists. Pass another `--routes` prefix, or skip the mount. |
+| [`RELKIT_SERVICE_IMPORT_SIBLING_MISSING`](/docs/errors/relkit-service-import-sibling-missing) | Headless, and the export calls a sibling no folder imports. Import it first.          |
+| [`RELKIT_ADD_COLLISION`](/docs/errors/relkit-add-collision)                                   | The folder exists. Add `--update`.                                                    |
+| [`RELKIT_MIDDLEWARE_UNKNOWN`](/docs/errors/relkit-middleware-unknown)                         | `relkit add middleware` names middleware no service owns.                             |
+| [`RELKIT_SERVICE_REMOVE_NOT_IMPORT`](/docs/errors/relkit-service-remove-not-import)           | `relkit remove service` names a service that does not call `importService`.           |
+| [`RELKIT_SERVICE_REGISTRY_UNREACHABLE`](/docs/errors/relkit-service-registry-unreachable)     | `relkit service` cannot reach the registry, or it answers an error.                   |
+| [`RELKIT_SERVICE_REGISTRY_NOT_FOUND`](/docs/errors/relkit-service-registry-not-found)         | The registry has no such version. The message lists the ones it has.                  |
+| [`RELKIT_SERVICE_REGISTRY_CONTRACT`](/docs/errors/relkit-service-registry-contract)           | The version has no `dist/contract.json`.                                              |
+| [`RELKIT_SERVICE_UNKNOWN`](/docs/errors/relkit-service-unknown)                               | The name is no import's folder, exported service or installed package.                |
+| [`RELKIT_SERVICE_USAGE`](/docs/errors/relkit-service-usage)                                   | `relkit service` is missing a name or `--to`.                                         |
+
+## Imports that call each other [#siblings]
+
+An export can call a [sibling](/docs/build/services/export#siblings) from its package: `plans`
+calls `moyasar.status`. Import `moyasar` in a service folder of its own, such as `payments`. With
+one such folder, nothing more:
+
+<include
+  source="tests/fixtures/imports/sibling-app/src/services/billing/service.ts#import"
+  lang="ts"
+  meta='title="src/services/billing/service.ts"'
+>
+  /_snippets/source/tests/fixtures/imports/sibling-app/src/services/billing/service--import.ts
+</include>
+
+The package's code still calls `moyasar.status`. It runs that folder's copy, `payments.status`.
+The graph shows `billing.subscribe → payments.status`.
+
+Two or more folders import `moyasar`: pick one by folder name.
+
+```ts illustrative="true" title="src/services/billing/service.ts"
+export const billing = importService(plans, { services: { moyasar: "payments-eu" } });
+```
+
+| Folders that import `moyasar` | `services.moyasar` | Check and startup                                                                             |
+| ----------------------------- | ------------------ | --------------------------------------------------------------------------------------------- |
+| None                          | Type error         | `RELKIT_SERVICE_IMPORT_SIBLING_MISSING`: no folder of this application imports moyasar        |
+| One                           | Optional           | Pass. That folder serves it.                                                                  |
+| Two or more                   | Required           | Left out: `RELKIT_SERVICE_IMPORT_OPTION_INVALID`: payments and paymentsEu each import moyasar |
+
+`services` is typed from your app's imports. A folder that does not import the sibling is a type
+error, and `RELKIT_SERVICE_IMPORT_SIBLING_MISSING` at check and startup: `services.moyasar names shop`.
+
+## Import one export twice [#twice]
+
+Mount it in two folders, each with its own `props` and `hooks`:
+
+<include
+  source="tests/fixtures/imports/twice-app/src/services/payments-eu/service.ts#import"
+  lang="ts"
+  meta='title="src/services/payments-eu/service.ts"'
+>
+  /_snippets/source/tests/fixtures/imports/twice-app/src/services/payments-eu/service--import.ts
+</include>
+
+Each folder gets its own copy. The folder name in camelCase is the service name:
+
+| Part       | `payments`             | `payments-eu`                          |
+| ---------- | ---------------------- | -------------------------------------- |
+| Names      | `payments.list`        | `paymentsEu.list`                      |
+| Tables     | `payments_payments`    | `payments_eu_payments`                 |
+| Cache keys | Its own                | Its own, even on the same cache entry. |
+| Job        | `paymentsSettle`       | `paymentsEuSettle`                     |
+| Route      | `GET: "payments.list"` | `GET: "paymentsEu.list"`               |
+
+One `relkit db migrate create` makes the tables of both. Jobs still need a job service or Postgres:
+[Jobs setup](/docs/build/jobs#pre-setup).
+
+Both read the package's secret `MOYASAR_SECRET_KEY`: `RELKIT_SERVICE_IMPORT_CONFLICT` until one
+reads it under another name.
+
+```ts illustrative="true" title="src/services/payments-eu/service.ts"
+export const paymentsEu = importService(moyasar, {
+  // …props and hooks
+  env: { MOYASAR_SECRET_KEY: envVar.secret("MOYASAR_EU_SECRET_KEY") },
+});
+```
+
+## Upgrade the package [#update]
+
+See what a version changes, before you install it:
+
+```sh title="Terminal — my-app"
+bun run relkit service diff payments --to 1.6.0
+```
+
+```txt title="Terminal"
+payments: @acme/moyasar 1.5.0 → 1.6.0
+
+Act on
+  variable MOYASAR_REGION (new, required)
+
+Removed
+  nothing
+
+Added
+  nothing
+```
+
+| Group   | Lists                                                                                                                                                                |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Act on  | New required entries, variables, props and hooks. Changed prop or hook schemas. Removed members, events or fields your code names, with the functions that use them. |
+| Removed | Every other removal.                                                                                                                                                 |
+| Added   | Every other addition.                                                                                                                                                |
+
+It installs and writes nothing, and exits `0` whatever it finds. An unknown version or a registry
+error prints the registry's answer and exits non-zero.
+
+Then install the version you pick, and bring the import up to date:
+
+```sh title="Terminal — my-app"
+bun add @acme/moyasar@1.6.0
+bun run relkit add service payments --from @acme/moyasar --update
+```
+
+`--update` keeps every line you wrote. It adds a stub for each new required hook, asks for each
+new required prop, checks the entries again and offers the suggested mounts that are new.
+Nothing new: `payments is up to date with @acme/moyasar 1.6.0.` Tables changed: run
+`relkit db migrate create`.
+
+## Read a contract [#info]
+
+```sh title="Terminal — my-app"
+bun run relkit service info @acme/moyasar@2.0.0
+```
+
+Prints each export's props, hooks, entries, drivers, variables, entities, members, events and
+suggested mounts.
+
+| Argument                       | Reads                                                                                                     |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| `@acme/moyasar@2.0.0`          | That version, from the registry. Installs nothing.                                                        |
+| `@acme/moyasar`                | The installed version.                                                                                    |
+| `payments`, an import's folder | Its installed version, and under `Bound to`, the entry each requirement uses: `cache default → requests`. |
+
+`service diff` and `service info` use your package manager's registry: `npm_config_registry`, the
+project's `.npmrc`, your `.npmrc`, else `https://registry.npmjs.org/`. A private registry needs its
+`_authToken` in `.npmrc`.
+
+## Remove an import [#remove]
+
+```sh title="Terminal — my-app"
+bun run relkit remove service payments
+```
+
+Removes `src/services/payments`, its variables in `.env.example` and the mount files that name only
+`payments`. Lists each file that still refers to `payments`. Keeps its tables.
+
+`--drop-tables` also creates the migration that drops them. Run `relkit db migrate up` to apply it.
+
+## Good to know
+
+- Tables stay after `relkit remove service`, but the next `relkit db migrate create` writes a
+  migration that drops them. Read it before `relkit db migrate up`.
+- An imported package runs as trusted code in your app's process. The check rules guard honest
+  packages only. Provenance tells where a package was built. It says nothing about whether its
+  code is safe. No provenance, or no answer from the registry: the import and `--update` print
+  one warning and go on.
+- The read-only guard covers repositories only. Raw SQL through your own connection can still
+  write the import's tables, unchecked.
+- Other services call only the functions the package's service lists.
+- Upgrade the package and `relkit check` runs again, even with no change to your files.
+
+<include>/_snippets/generated/related/docs-build-services-import.mdx</include>

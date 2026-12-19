@@ -39,11 +39,27 @@ const VALUE_OPTIONS = new Set([
   "database-dialect",
   "base-path",
   "template",
+  // The import flags of `add service --from` (Labs, imports/import-request.ts).
+  ...["from", "database", "cache", "storage", "jobs", "events", "email", "prop"],
+  ...["middleware", "routes"],
+]);
+/** The import flags, which only `add service` accepts. */
+const IMPORT_OPTIONS = new Set([
+  ...["from", "database", "cache", "storage", "jobs", "events", "email", "prop"],
+  ...["middleware", "routes", "all", "update", "adopt-tables", "no-middleware", "no-routes", "yes"],
 ]);
 /**
  * Add flags that do not accept a value.
  */
-const BOOLEAN_OPTIONS = new Set(["full", "internal", "no-install", "share-template", "overwrite"]);
+const BOOLEAN_OPTIONS = new Set([
+  "full",
+  "internal",
+  "no-install",
+  "share-template",
+  "overwrite",
+  "export",
+  ...["all", "update", "adopt-tables", "no-middleware", "no-routes", "yes"],
+]);
 
 /**
  * Parsed add kind, argument values, flags, project root and explicit service selection.
@@ -74,6 +90,8 @@ export function parseAddArguments(
   const values = new Map<string, string[]>();
   const flags = new Set<string>();
   let positional: string | undefined;
+  // With `--from`, `--export` names the export to import instead of creating one (design D23).
+  const importing = rest.some((item) => item === "--from" || item.startsWith("--from="));
   for (let index = 0; index < rest.length; index += 1) {
     const argument = rest[index]!;
     if (!argument.startsWith("--")) {
@@ -83,12 +101,13 @@ export function parseAddArguments(
     }
     const [rawName, inline] = argument.slice(2).split(/=(.*)/s, 2);
     const name = rawName ?? "";
-    if (BOOLEAN_OPTIONS.has(name)) {
+    if (kindValue !== "service" && IMPORT_OPTIONS.has(name)) usage(`Unknown add option: --${name}`);
+    if (BOOLEAN_OPTIONS.has(name) && !(importing && name === "export")) {
       if (inline !== undefined) usage(`--${name} does not accept a value.`);
       flags.add(name);
       continue;
     }
-    if (!VALUE_OPTIONS.has(name)) usage(`Unknown add option: --${name}`);
+    if (!VALUE_OPTIONS.has(name) && name !== "export") usage(`Unknown add option: --${name}`);
     const value = inline ?? rest[++index];
     if (value === undefined || value.startsWith("--")) usage(`--${name} requires a value.`);
     values.set(name, [...(values.get(name) ?? []), value]);

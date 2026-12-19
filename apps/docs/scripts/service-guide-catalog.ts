@@ -12,6 +12,9 @@ export const serviceGuideGroup = {
     "runtime-handle",
     "effect",
     "naming-and-discovery",
+    "export",
+    "import",
+    "export-build",
   ],
 } as const;
 
@@ -46,6 +49,27 @@ export const serviceGuideRelations = [
     path: "docs/build/services/define",
     api: ["services", "functions"],
     examples: ["examples/commerce/src/services/orders/service.ts"],
+  },
+  {
+    path: "docs/build/services/export",
+    api: ["services", "functions"],
+    examples: [
+      "apps/docs/examples/moyasar/src/services/moyasar/export.ts",
+      "apps/docs/examples/moyasar/src/services/moyasar/functions/create-payment.function.ts",
+    ],
+  },
+  {
+    path: "docs/build/services/export-build",
+    api: ["services"],
+    examples: ["tests/compiler/library-build.test.ts"],
+  },
+  {
+    path: "docs/build/services/import",
+    api: ["services"],
+    examples: [
+      "tests/compiler/fixtures/import-app/src/services/payments/service.ts",
+      "tests/compiler/fixtures/import-app/src/services/shop/functions/checkout.function.ts",
+    ],
   },
   {
     path: "docs/build/services/naming-and-discovery",

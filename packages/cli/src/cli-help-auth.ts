@@ -38,6 +38,22 @@ export const removeHelp = command(
           options: [database],
         },
       ),
+      command(
+        "service",
+        "Labs: remove an imported service's folder, its variables in .env.example and the mount files that name only it; keeps its tables",
+        "relkit remove service <name> [--drop-tables]",
+        {
+          arguments: [argument("name", true, "The imported service's folder, such as payments")],
+          options: [
+            option("project-root", "string", "Application directory (defaults to cwd)"),
+            option(
+              "drop-tables",
+              "boolean",
+              "Also create the migration that drops its tables; it is never applied for you",
+            ),
+          ],
+        },
+      ),
     ],
   },
 );

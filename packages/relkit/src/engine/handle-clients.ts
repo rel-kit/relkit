@@ -12,7 +12,7 @@ import type { RelkitHandle, RuntimeHandleOptions } from "../functions/runtime-ha
 import { buildDependencyClients } from "./dependencies.js";
 import { guardedMap } from "./dependency-clients-guard.js";
 import type { DependencyCategory } from "./dependencies.types.js";
-import { flattenSources, nestClients, resolveLists } from "./list-dependencies.js";
+import { flattenSources, nestClients, nestHooks, resolveLists } from "./list-dependencies.js";
 
 const optionsOf = new WeakMap<RelkitHandle, RuntimeHandleOptions>();
 const built = new WeakMap<RelkitHandle, WeakMap<object, Readonly<Record<string, unknown>>>>();
@@ -71,6 +71,8 @@ function buildClients(
   return Object.freeze({
     ...Object.fromEntries(Object.keys(dependencies).map((kind) => [kind, nested[kind]])),
     ...(lists.database ? { database: options.database ?? Object.freeze({}) } : {}),
+    // Hooks are no descriptors, so the maps above leave them out (design D7, Labs).
+    ...(lists.hooks.length === 0 ? {} : { hooks: nestHooks(lists.hooks, options.sources) }),
   });
 }
 

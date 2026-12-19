@@ -51,6 +51,15 @@ type ValueOf<T> = T extends { readonly value: infer S }
  * @example const invoke: AgentClientFor<typeof agent> = async (input) => output;
  */
 export type AgentClientFor<T> = (input: InputOf<T>) => Promise<OutputOf<T>>;
+/**
+ * Typed client of a hook an exported service declares: the package passes the hook's input and
+ * receives its validated output, whoever implements it.
+ * @param input - Hook input inferred from its schema.
+ * @returns Output inferred from the hook's output schema.
+ * @example const getCustomer: HookClientFor<typeof hook> = context.hooks.moyasar.getCustomer;
+ * @experimental
+ */
+export type HookClientFor<T> = (input: InputOf<T>) => Promise<OutputOf<T>>;
 /** Typed trigger client for a job descriptor.
  * @example const client: JobClientFor<typeof job> = jobs.sendReceipt;
  */

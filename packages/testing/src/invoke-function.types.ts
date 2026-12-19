@@ -8,6 +8,7 @@ import type {
   InvocationIdSource,
 } from "relkit/engine";
 import type { InferInput, InferOutput, StandardSchemaV1 } from "relkit/schema";
+import type { TestServiceHooks, TestServiceProps } from "./service-test-values.js";
 
 /** Native function descriptor retaining input, output and dependency validation. */
 export interface StandaloneFunctionTarget {
@@ -59,7 +60,14 @@ export type FunctionContextOf<Target> =
 export interface InvokeFunctionOptions<Context extends { readonly signal: AbortSignal }> {
   readonly registry?: FunctionRegistry;
   readonly env?: Readonly<Record<string, unknown>>;
-  readonly clients?: DependencyClientSources;
+  /** Clients by kind. `hooks` replaces hooks of exported and imported services by service name,
+   * then hook word: `{ hooks: { payments: { customer: async (id) => … } } }`. Hooks are Labs. */
+  readonly clients?: DependencyClientSources & { readonly hooks?: TestServiceHooks };
+  /** Props by service name, replacing the export's `dev` props in a package's own tests, or an
+   * import's props in an application, for this invocation and the ones it starts. Each is validated
+   * against the export's schema with its defaults; a rejected value fails the handler that reads
+   * `context.props` with `RELKIT_SERVICE_IMPORT_PROPS_INVALID`. Labs: can change in any release. */
+  readonly props?: TestServiceProps;
   readonly signal?: AbortSignal;
   readonly now?: () => number;
   readonly idSource?: InvocationIdSource;

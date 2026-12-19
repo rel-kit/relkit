@@ -8,6 +8,7 @@ import type { loadTestApplicationArtifacts } from "./application-registry.js";
 import type { loadTestRoutes } from "./application-routes.js";
 import type { activateTestProviders } from "./provider-replacements.js";
 import type { TestServiceActivator } from "./application-services.types.js";
+import type { TestServiceHooks, TestServiceProps } from "./service-test-values.js";
 import type { TestProviderReplacements } from "./provider-replacements.types.js";
 import type {
   TestApplicationFakes,
@@ -32,6 +33,14 @@ export type TestApplicationOptions = Omit<TestRuntimeOptions, "app" | "providers
   readonly providers?: TestProviderReplacements;
   /** Starts the application's services for the test, such as its database and auth. */
   readonly services?: TestServiceActivator;
+  /** Props by service name, replacing the export's `dev` props in a package's own project, or an
+   * import's props in an application, for every invocation of the test application. Each is
+   * validated against the export's schema with its defaults. Labs: can change in any release. */
+  readonly props?: TestServiceProps;
+  /** Hook replacements by service name, then hook word, in place of the `dev` implementation or the
+   * default in a package's own project, or an import's implementation in an application. Labs: can
+   * change in any release. */
+  readonly hooks?: TestServiceHooks;
 };
 
 /** Owned compiled test application, direct HTTP facade and complete release boundary. */

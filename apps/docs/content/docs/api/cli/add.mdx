@@ -58,7 +58,7 @@ relkit add inspector
 - `relkit add agent [name]`: Create an agent with a model, tools, and instructions
 - `relkit add constants [name]`: Create a constants descriptor
 - `relkit add route [path]`: Create a route or service route
-- `relkit add middleware [name]`: Create pass-through route middleware
+- `relkit add middleware [name]`: Create pass-through route middleware, or mount a service's middleware by its &lt;service>.&lt;word> name
 - `relkit add transform [name]`: Create a string request transform
 - `relkit add database [--driver <sqlite | postgres | mysql | mongo>]`: Create the database service: its database entry, an entity, the service and the migration scripts
 - `relkit add auth [name]`: Create Better Auth and its catch-all route, or enable a Better Auth plugin
@@ -83,14 +83,32 @@ relkit add service [name]
 
 **Options**
 
-| Option           | Value                                                                                                   | Description                                                                                      |
-| ---------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| --project-root   | string                                                                                                  | Application directory (defaults to cwd)                                                          |
-| --service        | string                                                                                                  | Existing generic service for domain artifacts or service routes; exclusive with --create-service |
-| --create-service | string                                                                                                  | Create and use a new generic service for a domain artifact or service route                      |
-| --no-install     | boolean                                                                                                 | Do not install newly required packages                                                           |
-| --full           | boolean                                                                                                 | Create the complete deterministic domain bundle; exclusive with --include                        |
-| --include        | function, task, error, event, event-function, job, cache, bucket, tool, prompt, agent, constants, route | Artifact kind to include; repeatable                                                             |
+| Option           | Value                                                                                                   | Description                                                                                                                                                  |
+| ---------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| --project-root   | string                                                                                                  | Application directory (defaults to cwd)                                                                                                                      |
+| --service        | string                                                                                                  | Existing generic service for domain artifacts or service routes; exclusive with --create-service                                                             |
+| --create-service | string                                                                                                  | Create and use a new generic service for a domain artifact or service route                                                                                  |
+| --no-install     | boolean                                                                                                 | Do not install newly required packages                                                                                                                       |
+| --full           | boolean                                                                                                 | Create the complete deterministic domain bundle; exclusive with --include                                                                                    |
+| --include        | function, task, error, event, event-function, job, cache, bucket, tool, prompt, agent, constants, route | Artifact kind to include; repeatable                                                                                                                         |
+| --export         | string                                                                                                  | Labs: with --from, the export to import; without --from, create an exported service and re-export it from src/index.ts (exclusive with --full and --include) |
+| --from           | string                                                                                                  | Labs: import an export of this installed package                                                                                                             |
+| --all            | boolean                                                                                                 | Labs, with --from: import every export into a folder named after it                                                                                          |
+| --update         | boolean                                                                                                 | Labs, with --from: bring an existing import up to date after an upgrade                                                                                      |
+| --adopt-tables   | boolean                                                                                                 | Labs, with --from: rename existing tables with the unprefixed names instead of creating new ones                                                             |
+| --database       | string                                                                                                  | Labs, with --from: the database entry the import uses                                                                                                        |
+| --cache          | string                                                                                                  | Labs, with --from: the cache entry the import uses                                                                                                           |
+| --storage        | string                                                                                                  | Labs, with --from: the storage entry the import uses                                                                                                         |
+| --jobs           | string                                                                                                  | Labs, with --from: the jobs entry the import uses                                                                                                            |
+| --events         | string                                                                                                  | Labs, with --from: the events entry the import uses                                                                                                          |
+| --email          | string                                                                                                  | Labs, with --from: the email entry the import uses                                                                                                           |
+| --model          | string                                                                                                  | Labs, with --from: the model entry the import uses                                                                                                           |
+| --prop           | key=value                                                                                               | Labs, with --from: a prop of the import; repeatable                                                                                                          |
+| --middleware     | string                                                                                                  | Labs, with --from: mount a suggested middleware, as &lt;word> or &lt;word>=&lt;path>; repeatable                                                             |
+| --routes         | string                                                                                                  | Labs, with --from: write the suggested routes, under /&lt;prefix> if given (default: /&lt;name>)                                                             |
+| --no-middleware  | boolean                                                                                                 | Labs, with --from: mount no suggested middleware                                                                                                             |
+| --no-routes      | boolean                                                                                                 | Labs, with --from: write no suggested routes                                                                                                                 |
+| --yes            | boolean                                                                                                 | Labs, with --from: mount every suggestion at its default                                                                                                     |
 
 **Examples**
 
@@ -504,7 +522,7 @@ relkit add route
 
 ### `relkit add middleware [name]`
 
-Create pass-through route middleware.
+Create pass-through route middleware, or mount a service's middleware by its &lt;service>.&lt;word> name.
 
 ```sh
 relkit add middleware [name]
@@ -522,11 +540,11 @@ relkit add middleware [name]
 | --service        | string  | Existing generic service for domain artifacts or service routes; exclusive with --create-service |
 | --create-service | string  | Create and use a new generic service for a domain artifact or service route                      |
 | --no-install     | boolean | Do not install newly required packages                                                           |
-| --path           | string  | Validated middleware route scope                                                                 |
+| --path           | string  | Validated middleware route scope; for &lt;service>.&lt;word>, defaults to the suggested path     |
 
 **Examples**
 
-Create pass-through route middleware.
+Create pass-through route middleware, or mount a service's middleware by its &lt;service>.&lt;word> name.
 
 ```sh
 relkit add middleware

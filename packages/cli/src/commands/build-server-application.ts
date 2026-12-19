@@ -33,8 +33,16 @@ const executableManifest = {
 };
 const application = runtimeManifest.application;
 if (application === undefined) throw new Error("Runtime application metadata is unavailable.");
-const environmentResolution = resolveRuntimeEnvironment(application.env, environment, sourceValues);
+// The variables of imports join the application's declaration; a shared one stops startup.
+const environmentResolution = resolveRuntimeEnvironment(withImportedEnv(application.env, [...Object.values(executableManifest.targets), ...Object.values(executableManifest.middleware)]), environment, sourceValues);
 const values = environmentResolution.values;
+// An import whose requirements the application's entries do not meet stops startup (design D10).
+// Each import's entities join the database service it is bound to before any service opens (D13).
+const importIssues = [
+  ...boundImportIssues(Object.values(executableManifest.targets), (capability) => applicationEntriesOf(application, capability)),
+  ...bindApplicationDatabases(importsAmong(Object.values(executableManifest.targets)), application, Object.fromEntries(databaseNodes.filter((node) => node.capability.opensFrom === "database" && runtimeManifest.services?.[node.id] !== undefined).map((node) => [node.id, runtimeManifest.services[node.id]]))),
+];
+if (importIssues.length > 0) throw new Error(importIssues.map((issue) => issue.code + ": " + issue.message).join("\\n"));
 // Development and production read the same store variables; an empty value counts as unset, and a
 // missing one stops the providers and database services before they open anything.
 const storeValues = Object.fromEntries(Object.entries(sourceValues).filter((entry) => typeof entry[1] === "string" && entry[1].trim() !== ""));

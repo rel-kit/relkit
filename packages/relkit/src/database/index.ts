@@ -52,10 +52,15 @@ export type {
   Field,
   FieldFlags,
   FieldKind,
+  GeneratedKeyFlags,
   HasMany,
   JsonValue,
+  ObjectIdKeyFlags,
   RelationOnDelete,
+  RequiredFlags,
+  WithFlags,
 } from "./fields.types.js";
+export type { ImportedRepositories, ImportedRepository } from "./imported-entities.types.js";
 export type {
   EntityRepository,
   FieldOperators,

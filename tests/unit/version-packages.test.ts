@@ -3,6 +3,7 @@ import { expect, test } from "bun:test";
 import {
   changelogSection,
   classifyChange,
+  releasedPackages,
   renderActionChangelog,
   renderChangelog,
 } from "../../scripts/version-packages.ts";
@@ -172,3 +173,15 @@ test.each(["certification", "documentation"])(
     }
   },
 );
+
+test("a private package Changesets leaves at none is not released, though it reports a version", () => {
+  const releases = [
+    { name: "relkit", type: "minor", newVersion: "1.5.0" },
+    { name: "relkit-moyasar", type: "none", newVersion: "0.1.0" },
+    { name: "@relkit/example-commerce", type: "none" },
+  ];
+  expect(releasedPackages({ releases })).toEqual([{ name: "relkit", version: "1.5.0" }]);
+  expect(() => releasedPackages({ releases: [{ name: "relkit", type: "patch" }] })).toThrow(
+    "Missing next version: relkit",
+  );
+});

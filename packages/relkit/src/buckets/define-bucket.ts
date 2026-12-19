@@ -14,6 +14,7 @@ import type {
   BucketDescriptorAny,
   DefineBucketOptions,
 } from "./define-bucket.types.js";
+import { keepDefinition, keepingDefinitions } from "../invocation/kept-definition.js";
 
 export type * from "./define-bucket.types.js";
 export { BucketValidationError } from "./bucket-validation-error.js";
@@ -37,7 +38,7 @@ const CONTENT_TYPE = /^(?:[A-Za-z0-9!#$&^_.+-]+|\*)\/(?:[A-Za-z0-9!#$&^_.+-]+|\*
 export function defineBucket<const Id extends string>(
   options: DefineBucketOptions<Id>,
 ): BucketDescriptor<Id> {
-  return runBucketSync(defineBucketEffect(options));
+  return keepDefinition(runBucketSync(defineBucketEffect(options)), defineBucket, options);
 }
 
 /** Defines a bucket in Effect, exposing invalid input as a tagged error.
@@ -45,8 +46,8 @@ export function defineBucket<const Id extends string>(
  * @returns Effect of a frozen descriptor or BucketValidationError.
  * @example Effect.runSync(defineBucketEffect({ id: "assets", visibility: "private" }));
  */
-export const defineBucketEffect = Effect.fn("bucket.define")(
-  <const Id extends string>(options: DefineBucketOptions<Id>) =>
+export const defineBucketEffect = keepingDefinitions(
+  Effect.fn("bucket.define")(<const Id extends string>(options: DefineBucketOptions<Id>) =>
     observeBucket(
       "define",
       Effect.gen(function* () {
@@ -118,6 +119,8 @@ export const defineBucketEffect = Effect.fn("bucket.define")(
         })) as BucketDescriptor<Id>;
       }),
     ),
+  ),
+  () => defineBucket,
 );
 
 /** Convert a known stable ID validation failure to the bucket error channel. */

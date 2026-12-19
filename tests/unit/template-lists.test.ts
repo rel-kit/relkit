@@ -9,10 +9,13 @@ import { CREATE_TEMPLATES } from "../../packages/create-relkit/src/options.ts";
 const root = resolve(import.meta.dir, "../..");
 
 test("help, the README and the templates README list the same five templates", async () => {
-  const directories = (await readdir(join(root, "templates/default/v1"), { withFileTypes: true }))
+  const all = (await readdir(join(root, "templates/default/v1"), { withFileTypes: true }))
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name)
     .sort();
+  // `--export` selects the package template; `--template` offers the five starters.
+  expect(all).toContain("package");
+  const directories = all.filter((name) => name !== "package");
   const lists = {
     parser: [...CREATE_TEMPLATES],
     "create-relkit --help": createRelkitHelp(),

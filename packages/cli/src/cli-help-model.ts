@@ -16,6 +16,7 @@ import { inspectorHelp } from "./cli-help-inspector.js";
 import { mcpHelp } from "./cli-help-mcp.js";
 import { dockerHelp } from "./cli-help-docker.js";
 import { cacheHelp } from "./cli-help-cache.js";
+import { serviceHelp } from "./cli-help-service.js";
 
 export type * from "./cli-help-model.types.js";
 
@@ -48,6 +49,11 @@ const root = withExamples(
             "Starter template",
             [],
             ["minimal", "api", "agent", "fullstack", "tasks"],
+          ),
+          option(
+            "export",
+            "boolean",
+            "Labs: create a package with one exported service; exclusive with --template",
           ),
           option("directory", "string", "Destination directory"),
           ...["install", "no-install", "git", "no-git", "examples", "no-examples"].map((name) =>
@@ -186,6 +192,7 @@ const root = withExamples(
       }),
       dockerHelp,
       clientHelp,
+      serviceHelp,
     ],
   }),
 );

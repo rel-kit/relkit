@@ -30,6 +30,48 @@ export interface DatabaseEntityMetadata {
   }[];
   /** The names of its `extend` methods. */
   readonly methods: readonly string[];
+  /**
+   * For an entity of an import: the import that owns it. The application only reads it.
+   * @experimental
+   */
+  readonly imported?: {
+    readonly service: string;
+    readonly package: string;
+    readonly version: string;
+    readonly key: string;
+    readonly columns: readonly string[];
+  };
+}
+
+/**
+ * What an imported service brings (design D26): its package, export, the entry bound to each
+ * requirement, its variables by name, its hooks and its props. Only an import's node has it.
+ * @experimental
+ * @example const inspect = (value: ImportedServiceFacts): void => { console.log(value); };
+ */
+export interface ImportedServiceFacts {
+  /** The package's npm name, such as `relkit-moyasar`. */
+  readonly package: string;
+  /** The installed version. */
+  readonly version: string;
+  /** The export's name in the package. */
+  readonly export: string;
+  /** Each requirement with the entry, or the database service, that serves it. */
+  readonly bindings: readonly {
+    readonly kind: string;
+    readonly label: string;
+    readonly entry: string;
+  }[];
+  /** The application variables it reads, by name; never their values. */
+  readonly variables: readonly string[];
+  /** Each hook, whether the export needs it, and whether the application writes it. */
+  readonly hooks: readonly {
+    readonly word: string;
+    readonly required: boolean;
+    readonly implemented: boolean;
+  }[];
+  /** The props, validated, with the export's defaults. */
+  readonly props: Readonly<Record<string, unknown>>;
 }
 
 /**
@@ -101,6 +143,11 @@ export interface ServiceNode {
   readonly tasks?: readonly ServiceTaskRef[];
   readonly jobs?: readonly ServiceJobRef[];
   readonly capability?: ServiceCapability;
+  /**
+   * Set when `importService` made this service.
+   * @experimental
+   */
+  readonly imported?: ImportedServiceFacts;
 }
 
 /**

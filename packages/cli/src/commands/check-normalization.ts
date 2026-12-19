@@ -3,6 +3,11 @@
  * services and publishes one diagnostic/artifact cohort. Registry writes retain
  * their existing ordering; typed adapter failures remain owned by checkProject.
  */
+import { isImportedMember } from "../compiler/imported-members.js";
+import { withImportedEntityNodes } from "../compiler/import-database-nodes.js";
+import { importMigrationDiagnostics } from "../compiler/import-migration-check.js";
+import { importRequirementDiagnostics } from "../compiler/import-requirements-check.js";
+import { withImportedServiceFacts } from "../compiler/import-service-facts.js";
 import {
   checkConventions,
   extractDescriptors,
@@ -55,9 +60,13 @@ const normalizeCheckEvaluation = Effect.fn("Project.checkNormalization")(functio
 ) {
   const compiler = yield* CliCompiler;
   const { evaluator, config, discoverySources, declaredIntegrations } = input;
-  const extracted = yield* cliTry("project.extract", () =>
-    extractDescriptors(evaluator, { projectRoot, sources: discoverySources }),
+  // Each import's entities join the database service it is bound to before the graph is built.
+  const bound = withImportedEntityNodes(
+    yield* cliTry("project.extract", () =>
+      extractDescriptors(evaluator, { projectRoot, sources: discoverySources }),
+    ),
   );
+  const extracted = withImportedServiceFacts(bound.extracted);
   const declaredPackages = new Set(declaredIntegrations.map((entry) => entry.packageName));
   const missingAdapters = agentAdapterPackages(extracted.map((entry) => entry.descriptor)).filter(
     (name) => !declaredPackages.has(name),
@@ -112,7 +121,7 @@ const normalizeCheckEvaluation = Effect.fn("Project.checkNormalization")(functio
     { concurrency: 3 },
   );
   options.onWatchIndex?.(normalization.watch);
-  return { normalization, extracted };
+  return { normalization, extracted, importDiagnostics: bound.diagnostics };
 });
 
 /**
@@ -128,7 +137,10 @@ export const finishCheckEvaluation = Effect.fn("Project.finishCheck")(function* 
   options: CheckOptions,
 ) {
   const normalized = normalizeCheckEvaluation(projectRoot, input, options);
-  const { normalization, extracted } = yield* observeCli("project.normalize", normalized);
+  const { normalization, extracted, importDiagnostics } = yield* observeCli(
+    "project.normalize",
+    normalized,
+  );
   const identities = resolvedIdentities(normalization.descriptors);
   const untested = yield* checkSelectedRequirements(
     projectRoot,
@@ -145,22 +157,31 @@ export const finishCheckEvaluation = Effect.fn("Project.finishCheck")(function* 
     ),
     ...nameDiagnostics(extracted, identities),
     ...(yield* identityMoveDiagnosticsEffect(projectRoot, extracted, identities)),
+    ...importDiagnostics,
+    ...importMigrationDiagnostics(projectRoot, extracted),
+    ...importRequirementDiagnostics(
+      extracted,
+      normalization.descriptors.find((entry) => entry.kind === "app")?.value,
+      identities,
+    ),
     ...taskOptionDiagnostics(normalization.outputs.graph),
     ...jobRoutingDiagnostics(normalization.outputs.graph),
     ...emailOutboxDiagnostics(normalization.outputs.graph, options.mode),
     ...emailEngineDiagnostics(projectRoot, normalization.outputs.graph),
     ...pdfEngineDiagnostics(projectRoot, normalization.outputs.graph),
     ...templateDiagnostics(projectRoot, normalization.descriptors, input.config.generatedDirectory),
-    ...extracted.flatMap((entry) =>
-      checkConventions({
-        descriptor: conventionDescriptor(entry.descriptor.kind, storedIdOf(identities, entry)),
-        sourcePath: entry.reference.module,
-        projectRoot,
-        location: entry.source,
-        exportKind: entry.exportKind,
-        exportName: entry.exportName,
-      }),
-    ),
+    ...extracted
+      .filter((entry) => !isImportedMember(entry.descriptor.kind, entry.reference))
+      .flatMap((entry) =>
+        checkConventions({
+          descriptor: conventionDescriptor(entry.descriptor.kind, storedIdOf(identities, entry)),
+          sourcePath: entry.reference.module,
+          projectRoot,
+          location: entry.source,
+          exportKind: entry.exportKind,
+          exportName: entry.exportName,
+        }),
+      ),
   ];
   yield* checkSelectedServiceRequirements(projectRoot, normalization.outputs.graph);
   const prepared: PreparedCheck = {

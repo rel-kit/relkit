@@ -15,7 +15,9 @@ import type { GraphNode, NormalizedDescriptor, NormalizationWork } from "./norma
 import { isRecord, refId } from "./normalize-utils.js";
 import { graphIdForDescriptor } from "./normalize-graph-id.js";
 import { accessMetadata } from "./normalize-graph-access.js";
+import { importProvenance } from "./imported-members.js";
 import { templateNodeData } from "./normalize-graph-templates.js";
+import { ownedMiddlewareId } from "./normalize-owned-middleware.js";
 import {
   dependencyMetadata,
   publishedEvents,
@@ -44,6 +46,7 @@ export const graphNodeForEffect = Effect.fn("Compiler.graphNodeFor")(
       id: graphIdForDescriptor(descriptor),
       source: descriptor.source,
       ...(descriptor.domainId === undefined ? {} : { domainId: descriptor.domainId }),
+      ...importProvenance(value),
     };
     const application = work.descriptors.find((entry) => entry.kind === "app")?.value;
     switch (descriptor.kind) {
@@ -182,13 +185,17 @@ export const graphNodeForEffect = Effect.fn("Compiler.graphNodeFor")(
           ...(typeof value.description === "string" ? { description: value.description } : {}),
           ...(Array.isArray(value.tags) ? { tags: clean(value.tags) } : {}),
         };
-      case "middleware":
+      case "middleware": {
+        // A mount records the owned middleware it runs; owned middleware has no path (design D16).
+        const target = ownedMiddlewareId(work, descriptor);
         return {
           ...base,
           kind: "middleware",
           path: typeof value.path === "string" ? value.path : "",
           order: middlewareOrder.get(descriptor.id) ?? 0,
+          ...(target === undefined ? {} : { target }),
         };
+      }
       case "email":
       case "pdf":
         return { ...base, kind: descriptor.kind, ...templateNodeData(descriptor, work) };

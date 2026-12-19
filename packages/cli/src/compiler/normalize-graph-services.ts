@@ -47,6 +47,10 @@ export function serviceNodeData(
     ...(isRecord(value.capability)
       ? { capability: capability(value.capability, descriptor.id, work) }
       : {}),
+    // An import's facts (design D26), from `withImportedServiceFacts`.
+    ...(isRecord(value.imported) && isRecord(value.import)
+      ? { imported: clean(value.imported) }
+      : {}),
   };
 }
 

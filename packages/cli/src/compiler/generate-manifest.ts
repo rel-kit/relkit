@@ -1,3 +1,4 @@
+import { withExportImports } from "./generate-manifest-exports.js";
 import type { GraphCompilationFailure } from "./normalize-graph.types.js";
 import type { ImportBinding } from "./generate-manifest-utils.types.js";
 import { Effect } from "effect";
@@ -34,6 +35,7 @@ import {
   databaseMigrationModules,
 } from "./generate-manifest-migrations.js";
 import { identityBindingStatements } from "./generate-manifest-identities.js";
+import { importSiblingStatements } from "./generate-manifest-siblings.js";
 
 export const MANIFEST_CODES = Object.freeze({
   handler: "RELKIT_MANIFEST_HANDLER_MISSING",
@@ -114,7 +116,10 @@ export const generateManifestEffect: (
     const bindings = importBindings(
       [...new Set([...modules, ...[...migrationModules.values()].flat()])].sort(),
     );
-    const identityBindings = identityBindingStatements(input.descriptors, bindings, input);
+    const identityBindings = [
+      ...importSiblingStatements(input.descriptors, bindings, input),
+      ...identityBindingStatements(input.descriptors, bindings, input),
+    ];
     const functionExpressions = functionExpressionsFor(
       functions,
       functionById,
@@ -163,28 +168,31 @@ export const generateManifestEffect: (
       return result("", diagnostics, false);
     }
     return result(
-      renderManifest(
+      withExportImports(
         input,
-        bindings,
-        functionExpressions,
-        targetExpressions,
-        middlewareExpressions,
-        hookExpressions,
-        transformExpressions,
-        applicationExpression,
-        agentExpressions,
-        channelExpressions,
-        toolExpressions,
-        routeExpressions,
-        constantExpressions,
-        promptExpressions,
-        serviceExpressions,
-        taskExpressions,
-        jobExpressions,
-        identityBindings,
-        databaseMigrationExpressions(migrationModules, bindings),
-        templateDescriptors,
-        listedEventExpressions,
+        renderManifest(
+          input,
+          bindings,
+          functionExpressions,
+          targetExpressions,
+          middlewareExpressions,
+          hookExpressions,
+          transformExpressions,
+          applicationExpression,
+          agentExpressions,
+          channelExpressions,
+          toolExpressions,
+          routeExpressions,
+          constantExpressions,
+          promptExpressions,
+          serviceExpressions,
+          taskExpressions,
+          jobExpressions,
+          identityBindings,
+          databaseMigrationExpressions(migrationModules, bindings),
+          templateDescriptors,
+          listedEventExpressions,
+        ),
       ),
       diagnostics,
       true,

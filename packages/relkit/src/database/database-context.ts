@@ -22,6 +22,7 @@ import { autoMongoSession } from "./mongo-session.js";
 import type { FilterSettings } from "./entity-filters.types.js";
 import { queryCount, queryRows } from "./query-builder-sql.js";
 import { QUERY, type QuerySource } from "./query-source.js";
+import { guardImportedRepositories } from "./imported-entities.js";
 
 const SESSION = Symbol.for("relkit.database.session");
 
@@ -138,6 +139,8 @@ export function bindDatabase(
       );
     },
   };
+  // An imported entity's repository reads only; the import's own view keeps the writing one.
+  guardImportedRepositories(database, state.declaration.imported ?? new Set());
   Object.defineProperty(database, SESSION, { value: session });
   const source: QuerySource = {
     session,

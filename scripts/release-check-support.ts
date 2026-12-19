@@ -15,6 +15,17 @@ export { exactVersion } from "./catalog-manifest.js";
 
 export const root = resolve(import.meta.dir, "..");
 export const bun = process.execPath;
+/**
+ * What the CI pack builds: the published packages, the docs, and `relkit-moyasar`, which
+ * `examples/commerce` imports and the declaration scan checks.
+ */
+export const ciPackBuildFilters = [
+  "--filter=./packages/*",
+  "--filter=./integrations/*",
+  "--filter=./integrations/packages/*",
+  "--filter=./apps/docs",
+  "--filter=./examples/relkit-moyasar",
+] as const;
 export const packageFields = dependencyFields;
 export type RecordValue = Record<string, any>;
 export type PackageInfo = {

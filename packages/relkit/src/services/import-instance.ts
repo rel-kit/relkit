@@ -1,0 +1,142 @@
+/**
+ * Instances of an export's members (design D7, D8, D9 and D19, Labs). An instance is the member
+ * defined again by its own factory, with the options the factory kept: its `id` is the import's name
+ * for it, every name the options store is rewritten through the import's name map (a descriptor
+ * written in place of a name too), and every function that receives a context gets the package's
+ * view of it. The hooks a member depends on become dependencies on the import's hook functions, and
+ * the importer's access rule joins the member's own. The package's own descriptor is never bound.
+ */
+import type { AccessRule } from "../contracts/access.types.js";
+import { markImportedCopy } from "../invocation/imported-copies.js";
+import { keptDefinitionOf } from "../invocation/kept-definition.js";
+import type { ExportMember } from "./export-members.js";
+import { memberEntryKeyOf } from "./import-requirements.js";
+import { withAgentEntry, withEntry } from "./import-entries.js";
+import { isRecord, renamed } from "./import-names.js";
+import type { ImportNameMap } from "./import-state.types.js";
+
+/** The option keys that store names of other descriptors, rewritten through the name map. */
+const NAMED_KEYS = new Set([
+  "dependencies",
+  "errors",
+  "task",
+  "tools",
+  "target",
+  "event",
+  "events",
+]);
+
+/** The options that are functions taking a context as their second argument. */
+const CONTEXT_KEYS = new Set([
+  "handler",
+  "onBefore",
+  "onAfter",
+  "onStart",
+  "onSuccess",
+  "onFailure",
+]);
+
+/**
+ * How an import makes its instances.
+ * @experimental
+ */
+export interface InstancePlan {
+  /** The import's name map. */
+  readonly map: ImportNameMap;
+  /** Each member descriptor of the export, by its name in the package. */
+  readonly names: ReadonlyMap<object, string>;
+  /** Gives a function the context it reads: the package's names inside. */
+  readonly wrap: (context: unknown) => unknown;
+  /** The importer's access rule for each public function word. */
+  readonly access: Readonly<Record<string, AccessRule<never, unknown>>>;
+  /** The options given to `importService`, which name entries by kind and label. */
+  readonly options: Readonly<Record<string, unknown>>;
+}
+
+/**
+ * Defines an instance of a member for an import.
+ * @param member - The package's member.
+ * @param plan - How the import makes its instances.
+ * @returns The instance, named `<service>.<word>` with the import's service.
+ * @throws TypeError when the member was not made by a factory that keeps its definition.
+ * @experimental
+ */
+export function instantiateMember(member: ExportMember, plan: InstancePlan): object {
+  const kept = keptDefinitionOf(member.descriptor);
+  if (kept === undefined)
+    throw new TypeError(
+      `${member.name} cannot be imported: its ${member.kind} was not made by a RelKit define function.`,
+    );
+  const options = Object.fromEntries(
+    Object.entries(kept.options).map(([key, value]) => [
+      key,
+      instanceOption(key, value, plan, contextArgumentOf(member.kind)),
+    ]),
+  );
+  const name = String(renamed(member.name, plan.map, plan.names));
+
+  options["id"] = name;
+  if (member.kind === "agent") withAgentEntry(options, kept.options, plan.options);
+  else withEntry(options, memberEntryKeyOf(member.kind, kept.options), kept.options, plan.options);
+  if (isRecord(options["dependencies"]))
+    options["dependencies"] = withHookFunctions(options["dependencies"]);
+  const rule = plan.access[name.slice(name.indexOf(".") + 1)];
+  if (member.kind === "function" && rule !== undefined)
+    options["access"] = joinedAccess(kept.options["access"], rule);
+  return markImportedCopy(kept.define(options as never) as object);
+}
+
+/** Where a handler of the kind reads its context: middleware is `(context, next, relkit)`. */
+function contextArgumentOf(kind: string): number {
+  return kind === "middleware" ? 2 : 1;
+}
+
+/** One option of an instance: names rewritten, a context function wrapped at argument `at`. */
+function instanceOption(key: string, value: unknown, plan: InstancePlan, at: number): unknown {
+  if (NAMED_KEYS.has(key)) return renamed(value, plan.map, plan.names);
+  if (CONTEXT_KEYS.has(key) && typeof value === "function") return withView(value, plan.wrap, at);
+  // A channel's presence and a channel's or agent's client guard read a context too.
+  if (key === "presence" && isRecord(value) && typeof value["resolve"] === "function")
+    return { ...value, resolve: withView(value["resolve"], plan.wrap) };
+  if (key === "client" && isRecord(value) && typeof value["authorize"] === "function")
+    return { ...value, authorize: withView(value["authorize"], plan.wrap) };
+  return value;
+}
+
+/** A function whose argument at `at`, the context, is wrapped; the second by default. */
+function withView(
+  fn: unknown,
+  wrap: (context: unknown) => unknown,
+  at = 1,
+): (...args: unknown[]) => unknown {
+  const call = fn as (...values: unknown[]) => unknown;
+  return function imported(this: unknown, ...args: unknown[]) {
+    return call.apply(
+      this,
+      args.map((value, index) => (index === at ? wrap(value) : value)),
+    );
+  };
+}
+
+/** The hooks a member uses become functions it depends on; their clients become `context.hooks`. */
+function withHookFunctions(
+  dependencies: Readonly<Record<string, unknown>>,
+): Readonly<Record<string, unknown>> {
+  const { hooks, ...rest } = dependencies;
+  if (!Array.isArray(hooks) || hooks.length === 0) return rest;
+  const functions = Array.isArray(rest["functions"]) ? (rest["functions"] as unknown[]) : [];
+  return { ...rest, functions: [...functions, ...hooks] };
+}
+
+/** The importer's rule, with the package's own `allow` kept: both must pass. */
+function joinedAccess(own: unknown, rule: AccessRule<never, unknown>): AccessRule<never, unknown> {
+  type Allow = NonNullable<AccessRule<never, unknown>["allow"]>;
+  const ownAllow =
+    isRecord(own) && typeof own["allow"] === "function" ? (own["allow"] as Allow) : undefined;
+  if (ownAllow === undefined) return rule;
+  const importerAllow = rule.allow;
+  if (importerAllow === undefined) return { ...rule, allow: ownAllow };
+  const allow: Allow = async (request) =>
+    (await ownAllow(request)) === true && (await importerAllow(request)) === true;
+  return { ...rule, allow };
+}

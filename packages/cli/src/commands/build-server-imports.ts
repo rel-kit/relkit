@@ -33,6 +33,7 @@ import { createServerRuntimeHost } from "relkit/engine/server-runtime";
 ${agentSource.imports}
 import { createApplicationContextResolver, createHandlerTable, installDevelopmentReload } from "relkit/host";
 import { resolveEnv } from "relkit/config";
+import { applicationEntriesOf, bindApplicationDatabases, boundImportIssues, importsAmong, withImportedEnv } from "relkit/services";
 ${specializedImports}
 import { ${engine.imports} } from "relkit/engine";
 ${planImport}

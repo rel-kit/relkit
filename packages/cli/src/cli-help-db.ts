@@ -22,7 +22,7 @@ export const dbHelp = command(
             command(
               "create",
               "Write one migration from the difference between the entities and the last recorded schema; applies nothing",
-              "relkit db migrate create [--name <name>] [--initial] [--database <service>]",
+              "relkit db migrate create [--name <name>] [--initial] [--adopt-tables] [--database <service>]",
               {
                 options: [
                   option("name", "string", "A name added to the migration's file name"),
@@ -30,6 +30,11 @@ export const dbHelp = command(
                     "initial",
                     "boolean",
                     "Record the current schema as the first migration; marked applied when the tables exist",
+                  ),
+                  option(
+                    "adopt-tables",
+                    "boolean",
+                    "Rename an existing table to an imported service's table instead of creating a new one, keeping its rows (Labs)",
                   ),
                   database,
                 ],

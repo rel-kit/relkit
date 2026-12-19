@@ -4,6 +4,7 @@
  * project-relative paths even when grouped identity projection removes a segment.
  */
 import {
+  camelCaseSegment,
   SourceLocationError,
   normalizeSourcePath,
   serviceSource,
@@ -14,6 +15,7 @@ import { createDiagnostic } from "relkit/diagnostics";
 import { Effect } from "effect";
 import { parseSourceText, sourceFactsEffect } from "./discovery/parsed-sources.js";
 import { runCompilerSync } from "./compatibility.js";
+import { importProvenance } from "./imported-members.js";
 import { observeCompiler } from "./observability.js";
 import {
   NORMALIZE_CODES,
@@ -36,7 +38,12 @@ export function assignDomain(
   const layer = layout && applicationSourceLayer(layout, descriptor.source.file);
   let domainId = domainFor(descriptor.source.file);
   if (layout) domainId = layer?.kind === "service" ? layer.service.name : undefined;
-  return domainId === undefined ? descriptor : { ...descriptor, domainId };
+  if (domainId === undefined) return descriptor;
+  // An import is named by its folder in camelCase, as `importService` names its members (D8).
+  const value = descriptor.value as Readonly<Record<string, unknown>> | null;
+  const imported =
+    value !== null && typeof value === "object" && importProvenance(value).import !== undefined;
+  return { ...descriptor, domainId: imported ? camelCaseSegment(domainId) : domainId };
 }
 
 /**

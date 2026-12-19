@@ -8,6 +8,8 @@ import type { CliCommandContext, CliRuntime } from "./main-support.js";
 import { runAuthEffect } from "./commands/auth.js";
 import { processLayer } from "./services/process.service.js";
 import { fileSystemLayer } from "./services/filesystem.service.js";
+import { loadCommand } from "./command-load.js";
+import { isImportInvocation, isMiddlewareMount } from "./imports/import-argv.js";
 
 /**
  * Executes a public scaffold Promise edge with invocation-owned generator services.
@@ -52,6 +54,16 @@ export function executeScaffoldCommandEffect(
   )
     return runAuthEffect(["add", plugin], context).pipe(
       Effect.provide(Layer.merge(processLayer, fileSystemLayer)),
+    );
+  // An import and a mount of a service's middleware (Labs) have their own command, loaded on demand.
+  const importing = invocation.command === "add" && isImportInvocation(invocation.args);
+  if (importing || (invocation.command === "add" && isMiddlewareMount(invocation.args)))
+    return loadCommand(
+      () => import("./imports/import-command.js"),
+      ({ runImportEffect, runMiddlewareMountEffect }) =>
+        (importing ? runImportEffect : runMiddlewareMountEffect)(invocation.args, context).pipe(
+          Effect.provide(Layer.merge(processLayer, fileSystemLayer)),
+        ),
     );
   const command = invocation.command === "create" ? executeCreateEffect : executeAddEffect;
   return command(invocation.args, context, runtime).pipe(

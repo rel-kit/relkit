@@ -1,7 +1,8 @@
-/** Parses `relkit auth generate` and `relkit remove auth <plugin>` without loading the application. */
+/** Parses `relkit auth generate`, `relkit remove auth <plugin>` and `relkit remove service <name>` without loading the application. */
 import { Effect } from "effect";
 import { Command } from "effect/cli";
 import {
+  booleanFlag,
   document,
   optionArgs,
   optionalString,
@@ -43,5 +44,28 @@ export function removeCommand(select: SelectInvocation) {
     ),
     path,
   );
-  return document(Command.make("remove").pipe(Command.withSubcommands([auth])), ["remove"]);
+  const servicePath = ["remove", "service"] as const;
+  const service = document(
+    Command.make(
+      "service",
+      {
+        name: stringArgument(servicePath, "name"),
+        dropTables: booleanFlag(servicePath, "drop-tables"),
+        projectRoot: optionalString(servicePath, "project-root"),
+      },
+      (value) =>
+        Effect.sync(() =>
+          select("remove", [
+            "service",
+            value.name,
+            ...(value.dropTables ? ["--drop-tables"] : []),
+            ...optionArgs("project-root", value.projectRoot),
+          ]),
+        ),
+    ),
+    servicePath,
+  );
+  return document(Command.make("remove").pipe(Command.withSubcommands([auth, service])), [
+    "remove",
+  ]);
 }

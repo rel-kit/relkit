@@ -33,6 +33,7 @@ relkit remove
 ## Subcommands
 
 - `relkit remove auth <name> [--database <service>]`: Remove a Better Auth plugin from the config, regenerate the auth entities and create the migration that drops its tables; that migration is never applied for you
+- `relkit remove service <name> [--drop-tables]`: Labs: remove an imported service's folder, its variables in .env.example and the mount files that name only it; keeps its tables
 
 ### `relkit remove auth <name> [--database <service>]`
 
@@ -58,6 +59,33 @@ Remove a Better Auth plugin from the config, regenerate the auth entities and cr
 
 ```sh
 relkit remove auth
+```
+
+### `relkit remove service <name> [--drop-tables]`
+
+Labs: remove an imported service's folder, its variables in .env.example and the mount files that name only it; keeps its tables.
+
+```sh
+relkit remove service <name> [--drop-tables]
+```
+
+| Argument | Required | Description                                     |
+| -------- | -------- | ----------------------------------------------- |
+| name     | Yes      | The imported service's folder, such as payments |
+
+**Options**
+
+| Option         | Value   | Description                                                                  |
+| -------------- | ------- | ---------------------------------------------------------------------------- |
+| --project-root | string  | Application directory (defaults to cwd)                                      |
+| --drop-tables  | boolean | Also create the migration that drops its tables; it is never applied for you |
+
+**Examples**
+
+Labs: remove an imported service's folder, its variables in .env.example and the mount files that name only it; keeps its tables.
+
+```sh
+relkit remove service
 ```
 
 ## Exit codes and `--json` shape

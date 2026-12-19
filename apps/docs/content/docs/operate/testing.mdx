@@ -125,6 +125,48 @@ Read each fake at `app.fakes.<key>.<entry>`, such as `app.fakes.storage.assets`.
 `createTestCacheFake`, `createTestBucketFake`, and the test utilities for events, jobs and agents.
 Full shape: [commerce HTTP test](https://github.com/rel-kit/relkit/blob/main/examples/commerce/tests/http.test.ts).
 
+## Give props and hooks [#props-and-hooks]
+
+Labs. For an [exported service](/docs/build/services/export) in its package's tests, or an
+[import](/docs/build/services/import) in your app's. Keyed by service name: the import's folder,
+`payments`.
+
+<include
+  source="packages/testing/tests/application/import-service-values.test.ts#props"
+  lang="ts"
+  meta='title="tests/unit/charge.function.test.ts"'
+>
+  /_snippets/source/packages/testing/tests/application/import-service-values.test--props.ts
+</include>
+
+<include
+  source="packages/testing/tests/application/import-service-values.test.ts#hooks"
+  lang="ts"
+  meta='title="tests/unit/charge.function.test.ts"'
+>
+  /_snippets/source/packages/testing/tests/application/import-service-values.test--hooks.ts
+</include>
+
+For the whole app, in the options of `createTestApplication`:
+
+<include
+  source="packages/testing/tests/application/import-service-values.test.ts#application"
+  lang="ts"
+  meta='title="tests/integration/payments.route.test.ts"'
+>
+  /_snippets/source/packages/testing/tests/application/import-service-values.test--application.ts
+</include>
+
+| Option          | On                                        | Does                                                                            |
+| --------------- | ----------------------------------------- | ------------------------------------------------------------------------------- |
+| `props`         | `invokeFunction`, `createTestApplication` | Replaces the props, by service. Checked by the export's schema; defaults apply. |
+| `clients.hooks` | `invokeFunction`                          | Replaces a hook, by service, then hook word.                                    |
+| `hooks`         | `createTestApplication`                   | Same, for every call in the app.                                                |
+
+Given nothing: a package's tests use its `dev` values; an app's tests use the import's own props
+and hooks. A bad prop fails with
+[`RELKIT_SERVICE_IMPORT_PROPS_INVALID`](/docs/errors/relkit-service-import-props-invalid).
+
 ## Run route tests against a running server [#run-route-tests-against-a-running-server]
 
 Start the built server ([Run your app on Node](/docs/operate/node)), then:

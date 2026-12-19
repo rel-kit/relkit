@@ -48,6 +48,9 @@ export type { HeldSend, HeldSendOutcome, HeldSendReport } from "./held-sends.typ
 export { applyMigrations, checkMigrations } from "./migration-check.js";
 export type { BuiltMigration, MigrationCheck } from "./migration-check.js";
 export { openMigrations } from "./migration-runner.js";
+export { describeEntity } from "./entity-description.js";
+export { importedTablesOf } from "./imported-entities.js";
+export type { EntityDescription } from "./entity-description.js";
 export type {
   CreatedMigration,
   ListedMigration,

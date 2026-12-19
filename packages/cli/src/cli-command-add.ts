@@ -95,7 +95,10 @@ function serialize(
     if (option.repeatable && Array.isArray(value)) {
       for (const item of value) output.push(`--${option.name}`, String(item));
     } else if (option.type === "boolean" && value === true) output.push(`--${option.name}`);
-    else if (Option.isOption(value) && Option.isSome(value)) {
+    // A bare `--export` reached the parser as `--export=` (`imports/import-argv.ts`).
+    else if (option.name === "export" && Option.isOption(value) && Option.isSome(value)) {
+      output.push(...(value.value === "" ? ["--export"] : ["--export", String(value.value)]));
+    } else if (Option.isOption(value) && Option.isSome(value)) {
       output.push(`--${option.name}`, String(value.value));
     }
   }

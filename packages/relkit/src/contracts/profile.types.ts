@@ -2,6 +2,12 @@ declare global {
   namespace Relkit {
     /** Generated: the entry names of the application per kind of feature. */
     interface ApplicationConnections {}
+    /** Generated (Labs): the driver of each database entry, such as `{ main: "postgres" }`. */
+    interface DatabaseDrivers {}
+    /** Generated (Labs): the imported services, by folder name, each with its export's type. */
+    interface ImportedServices {}
+    /** Generated (Labs): each import's folder, with the package and export it mounts. */
+    interface ImportedFolders {}
   }
 }
 

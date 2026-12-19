@@ -13,7 +13,7 @@ import { CliFileSystem, fileSystemLayer } from "../services/filesystem.service.j
 import { bunRuntimeFailures } from "./check-runtime-imports.js";
 import { buildErrorDiagnostic, rootCauseKey } from "./check-build-errors.js";
 import { missingDatabaseDriver } from "../compiler/discovery/removed-packages.js";
-import { failureDiagnostic } from "./check-failure-code.js";
+import { codedFailure, failureDiagnostic } from "./check-failure-code.js";
 
 /** Projects evaluator evidence into compiler diagnostics with source locations.
  * @param failures - Complete evaluator evidence.
@@ -44,9 +44,8 @@ export function evaluatorDiagnostics(
       runtimeFailure ??
         buildErrorDiagnostic(failure) ??
         createDiagnostic({
-          code: failure.code,
+          ...codedFailure(failure.code, safeMessage(failure.message)),
           severity: "error",
-          message: safeMessage(failure.message),
           ...(failure.module === undefined ? {} : { file: failure.module, line: 1, column: 1 }),
         }),
     ];

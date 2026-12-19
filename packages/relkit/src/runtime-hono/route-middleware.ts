@@ -1,3 +1,4 @@
+import { withExportProps } from "../services/export-runtime.js";
 import { publicTrace } from "../invocation/index.js";
 import { declaredClients } from "../engine/handle-clients.js";
 import type { MiddlewareDescriptor, MiddlewareServices } from "../routes/index.js";
@@ -13,13 +14,20 @@ import { failureOutcome, recordDetail } from "./request-record-utils.js";
 /** Registers declared middleware deterministically before materialized routes.
  * @param app - Hono application receiving the configured endpoints or middleware.
  * @param options - Application dependencies and configuration for this domain.
- * @returns Nothing; registers callable manifest middleware in stable declaration-ID order.
+ * @returns Nothing; registers callable manifest middleware in stable declaration-ID order. A mount
+ * runs the handler of the owned middleware it names, under that middleware's ID.
  */
 export function registerRouteMiddleware(app: Hono, options: RouteMaterializationOptions): void {
   for (const middleware of [...options.plan.middlewares].sort((a, b) => a.id.localeCompare(b.id))) {
-    const descriptor = getEntry(options.manifest.middleware, middleware.id);
+    // Middleware a service owns has no path and runs only where a mount names it (design D16).
+    if (middleware.path === "") continue;
+    const runs = middleware.target ?? middleware.id;
+    const descriptor = getEntry(options.manifest.middleware, runs);
     if (!isMiddleware(descriptor)) continue;
-    app.use(middleware.path, createMiddlewareHandler(middleware.id, descriptor, options));
+    app.use(
+      middleware.path,
+      createMiddlewareHandler(runs, descriptor, options, middleware.target !== undefined),
+    );
   }
 }
 
@@ -27,12 +35,14 @@ export function registerRouteMiddleware(app: Hono, options: RouteMaterialization
  * @param middlewareId - Stable registered middleware identifier used for attribution.
  * @param descriptor - Resolved runtime declaration and its application callbacks.
  * @param options - Application dependencies and configuration for this domain.
+ * @param owned - Whether a service owns the middleware, so an export's `props` reach it.
  * @returns A native handler preserving the declared middleware result and recording its outcome.
  */
 function createMiddlewareHandler(
   middlewareId: string,
   descriptor: MiddlewareDescriptor,
   options: RouteMaterializationOptions,
+  owned = false,
 ): (context: Context, next: Next) => Promise<Response | void> {
   return async (context, next) => {
     const state = getRequestState(context);
@@ -41,14 +51,22 @@ function createMiddlewareHandler(
       const result = await publicTrace.span(`relkit.middleware.${middlewareId}`, async () =>
         descriptor.handler(
           context,
-          next,
-          withClients(
+          // A middleware that read the body, as a webhook's signature check does, leaves it for the route.
+          async () => {
+            await restoreReadBody(context);
+            return next();
+          },
+          withOwnerProps(
+            owned,
             middlewareId,
-            descriptor,
-            withProvide(
-              await middlewareContext(middlewareId, context.req.raw, state, options),
+            withClients(
+              middlewareId,
               descriptor,
-              context.req.raw,
+              withProvide(
+                await middlewareContext(middlewareId, context.req.raw, state, options),
+                descriptor,
+                context.req.raw,
+              ),
             ),
           ),
         ),
@@ -71,6 +89,32 @@ function createMiddlewareHandler(
       throw cause;
     }
   };
+}
+
+/** Body cache entries that hold the request's own bytes. */
+const BYTES: ReadonlySet<string> = new Set(["arrayBuffer", "text", "blob"]);
+
+/**
+ * Gives the route back a body a middleware read through `context.req`, which Hono keeps in its body
+ * cache. The bytes are the request's own, except for a form read only with `formData()`, which is
+ * sent again as multipart. A body read from `context.req.raw` directly is gone, since nothing kept it.
+ * @param context - The request's Hono context.
+ * @returns Resolves once `context.req.raw` can be read again.
+ */
+async function restoreReadBody(context: Context): Promise<void> {
+  const { req } = context;
+  const cached = Object.keys(req.bodyCache);
+  if (!req.raw.bodyUsed || cached.length === 0) return;
+  const formOnly = cached.includes("formData") && !cached.some((key) => BYTES.has(key));
+  if (!formOnly) {
+    req.raw = new Request(req.raw, { body: await req.arrayBuffer() });
+    return;
+  }
+  // Only the parsed form is kept: send it again as multipart, under a header with its new boundary.
+  const headers = new Headers(req.raw.headers);
+  headers.delete("content-type");
+  headers.delete("content-length");
+  req.raw = new Request(req.raw, { body: await req.formData(), headers });
 }
 
 /** Builds trusted middleware dependencies and an interruptible clock bridge.
@@ -133,10 +177,19 @@ function withClients<Relkit extends object>(
   return { ...declaredClients(middlewareId, descriptor.dependencies), ...relkit };
 }
 
+/** Gives owned middleware the `props` of its service's export, on a copy of its third argument. */
+function withOwnerProps<Relkit extends object>(
+  owned: boolean,
+  middlewareId: string,
+  relkit: Relkit,
+): Relkit {
+  return owned ? withExportProps({ ...relkit }, middlewareId) : relkit;
+}
+
 /** Recognizes a callable middleware descriptor before route registration.
  * @param value - Value inspected, validated or projected by this operation.
  * @returns Whether the inspected value satisfies the declared type guard.
  */
 function isMiddleware(value: unknown): value is MiddlewareDescriptor {
-  return isRecord(value) && typeof value.path === "string" && typeof value.handler === "function";
+  return isRecord(value) && typeof value.handler === "function";
 }

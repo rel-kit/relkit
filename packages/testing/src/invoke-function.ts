@@ -22,6 +22,7 @@ import {
 import type { InvocationRunner } from "relkit/runtime-effect";
 import { createTestFakes, type TestFakes } from "./fakes.js";
 import { createTestStateRoot } from "./state-root.js";
+import { hasServiceTestValues, withServiceTestValues } from "./service-test-values.js";
 
 /**
  * Invokes a function descriptor through the engine's direct, transport-free path.
@@ -114,7 +115,16 @@ export function invokeFunctionWithRunner<
   runner?: InvocationRunner,
 ): Promise<FunctionOutput<Target>> {
   const env = freezeEnv(options?.env);
-  const hooks = withContextHook(options?.hooks, options?.context);
+  const values = {
+    ...(options?.props === undefined ? {} : { props: options.props }),
+    ...(options?.clients?.hooks === undefined ? {} : { hooks: options.clients.hooks }),
+  };
+  const hooks = withContextHook(
+    options?.hooks,
+    hasServiceTestValues(values)
+      ? withServiceTestValues(options?.context ?? options?.hooks?.context, values)
+      : options?.context,
+  );
   const invocationTarget = target as unknown as InvocationTarget<
     FunctionInput<Target>,
     FunctionOutput<Target>,

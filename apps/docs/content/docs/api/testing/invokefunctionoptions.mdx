@@ -18,7 +18,16 @@ Import from `@relkit/testing`. The [subpath index](/docs/api/testing) lists the 
 export interface InvokeFunctionOptions<Context extends { readonly signal: AbortSignal }> {
   readonly registry?: FunctionRegistry;
   readonly env?: Readonly<Record<string, unknown>>;
-  readonly clients?: DependencyClientSources;
+  /** Clients by kind. `hooks` replaces hooks of exported and imported services by service name,
+   * then hook word: `{ hooks: { payments: { customer: async (id) => … } } }`. Hooks are Labs. */
+  readonly clients?: DependencyClientSources & {
+    readonly hooks?: TestServiceHooks;
+  };
+  /** Props by service name, replacing the export's `dev` props in a package's own tests, or an
+   * import's props in an application, for this invocation and the ones it starts. Each is validated
+   * against the export's schema with its defaults; a rejected value fails the handler that reads
+   * `context.props` with `RELKIT_SERVICE_IMPORT_PROPS_INVALID`. Labs: can change in any release. */
+  readonly props?: TestServiceProps;
   readonly signal?: AbortSignal;
   readonly now?: () => number;
   readonly idSource?: InvocationIdSource;
@@ -31,4 +40,4 @@ export interface InvokeFunctionOptions<Context extends { readonly signal: AbortS
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/invoke-function.types.ts#L59)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/invoke-function.types.ts#L60)

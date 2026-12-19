@@ -17,7 +17,9 @@ export type ServiceOperation =
   | "descriptor.freeze"
   | "descriptor.entries"
   | "function.is"
-  | "context.freeze";
+  | "context.freeze"
+  | "export.define"
+  | "export.hook";
 
 /** Injectable observation boundary for service operations.
  * @example const telemetry: ServiceTelemetryService = { observe: (_, effect) => effect };

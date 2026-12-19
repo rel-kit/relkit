@@ -37,6 +37,8 @@ export interface BuildResult {
   readonly artifacts: readonly string[];
   /** True when nothing changed since the recorded build, which ran no check and wrote nothing. */
   readonly upToDate?: boolean;
+  /** The summary of a library build (Labs), one line each, present when the project has an `export.ts`. */
+  readonly library?: readonly string[];
 }
 
 /** Inputs owned by a single build stage; the public directory is published only after success. */

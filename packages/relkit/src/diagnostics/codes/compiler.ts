@@ -530,7 +530,7 @@ export const compilerCodes = [
     code: "RELKIT_MISSING_TARGET",
     title: "Reference does not point at anything",
     happened:
-      "A route, job, tool, agent or service member refers to a function, bucket or other definition that does not exist in your app.",
+      "A route, middleware mount, job, tool, agent or service member refers to a function, bucket, middleware or other definition that does not exist in your app.",
     fix: "Fix the reference named in the error, or define and export the thing it points at.",
   },
   {

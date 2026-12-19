@@ -1,0 +1,304 @@
+---
+title: Export a service
+description: Wrap a service with exportService so other RelKit applications can import it, with the props and hooks they supply.
+type: how-to
+labs: true
+related:
+  - /docs/api/services
+  - /docs/build/services/define
+sidebar:
+  label: Export
+  icon: package
+---
+
+Ship a service in a package, for other RelKit apps to import.
+
+Needs: a RelKit project ([Create an app](/docs/learn/create-an-app)). The package is one. Its
+`relkit.config.ts` is for development only.
+
+Labs: `exportService` can change in any release.
+
+## 1. Lay out the package [#layout]
+
+```txt title="relkit-moyasar"
+relkit-moyasar/
+├── relkit.config.ts                  development only
+└── src/
+    ├── index.ts                      entry module
+    ├── lib/                          plain helpers, shared by exported services
+    └── services/
+        └── moyasar/
+            ├── service.ts            defineService, as in any app
+            ├── export.ts             export default exportService(...)
+            ├── props.ts              export const props
+            ├── hooks/
+            │   └── get-customer.hook.ts
+            ├── entities/             tables the service owns
+            │   └── payment.entity.ts
+            └── functions/
+                └── create-payment.function.ts
+```
+
+The entry module re-exports each export under its service's name. One line per exported service.
+
+<include source="apps/docs/examples/moyasar/src/index.ts" lang="ts" meta='title="src/index.ts"'>
+  /_snippets/source/apps/docs/examples/moyasar/src/index.ts
+</include>
+
+## 2. Wrap the service [#export-service]
+
+<include
+  source="apps/docs/examples/moyasar/src/services/moyasar/export.ts#export"
+  lang="ts"
+  meta='title="src/services/moyasar/export.ts"'
+>
+  /_snippets/source/apps/docs/examples/moyasar/src/services/moyasar/export--export.ts
+</include>
+
+| Option             | Does                                                                     |
+| ------------------ | ------------------------------------------------------------------------ |
+| `description`      | One sentence on what the service does. Importers see it.                 |
+| `props`            | Schema of the values the importer supplies. From `./props.js`.           |
+| `hooks`            | Functions the importer writes. Each from `./hooks/<word>.hook.js`.       |
+| `database.drivers` | Fewer drivers than the [entities](#entities) allow. Narrows only.        |
+| `dev`              | Props and hook code for the package's own project. [Step 5](#dev-values) |
+
+`export default` is the file's only export. The service is the folder's own `./service`.
+
+RelKit reads the rest from the service: caches, buckets, database, channels, jobs and tasks,
+durable events, emails, agents and `context.env` variables.
+
+## 3. Declare props [#props]
+
+<include
+  source="apps/docs/examples/moyasar/src/services/moyasar/props.ts#props"
+  lang="ts"
+  meta='title="src/services/moyasar/props.ts"'
+>
+  /_snippets/source/apps/docs/examples/moyasar/src/services/moyasar/props--props.ts
+</include>
+
+Plain JSON values. Read as `context.props` in functions, tasks, jobs, event functions and
+middleware (`relkit.props`) of the service, with defaults applied.
+
+| Prop                     | Importer                          |
+| ------------------------ | --------------------------------- |
+| With a default           | May leave it out.                 |
+| Without a default        | Must supply it.                   |
+| No `props` in the export | Nothing. `context.props` is `{}`. |
+
+## 4. Declare and call hooks [#hooks]
+
+A hook is a function the importing app writes and the package calls. One hook per file.
+
+<include
+  source="apps/docs/examples/moyasar/src/services/moyasar/hooks/get-customer.hook.ts#hook"
+  lang="ts"
+  meta='title="src/services/moyasar/hooks/get-customer.hook.ts"'
+>
+  /_snippets/source/apps/docs/examples/moyasar/src/services/moyasar/hooks/get-customer.hook--hook.ts
+</include>
+
+<include
+  source="apps/docs/examples/moyasar/src/services/moyasar/hooks/receipt-note.hook.ts#hook"
+  lang="ts"
+  meta='title="src/services/moyasar/hooks/receipt-note.hook.ts"'
+>
+  /_snippets/source/apps/docs/examples/moyasar/src/services/moyasar/hooks/receipt-note.hook--hook.ts
+</include>
+
+| Option        | Does                                                                           |
+| ------------- | ------------------------------------------------------------------------------ |
+| `description` | What the hook is for. Importers see it.                                        |
+| `input`       | Schema of what the package passes.                                             |
+| `output`      | Schema of what the hook returns.                                               |
+| `default`     | Runs when the importer gives none. Takes the input only, no context. Optional. |
+
+No `default` = the importer must write the hook.
+
+List the hook in `dependencies.hooks`, then call it from the context:
+
+<include
+  source="apps/docs/examples/moyasar/src/services/moyasar/functions/create-payment.function.ts#use"
+  lang="ts"
+  meta='title="src/services/moyasar/functions/create-payment.function.ts"'
+>
+  /_snippets/source/apps/docs/examples/moyasar/src/services/moyasar/functions/create-payment.function--use.ts
+</include>
+
+Call only the hooks you list. Any other is a type error.
+
+## 5. Run on its own with dev values [#dev-values]
+
+<include
+  source="apps/docs/examples/moyasar/src/services/moyasar/export.ts#dev"
+  lang="ts"
+  meta='title="src/services/moyasar/export.ts"'
+>
+  /_snippets/source/apps/docs/examples/moyasar/src/services/moyasar/export--dev.ts
+</include>
+
+| Key         | Holds                                                       |
+| ----------- | ----------------------------------------------------------- |
+| `dev.props` | Values for props the package's project needs.               |
+| `dev.hooks` | Code for hooks, by name. Same input and output as the hook. |
+
+Used by `relkit dev` in the package and by its tests that give no replacement. Importers never get
+`dev`.
+
+## 6. Pass the rules [#rules]
+
+`relkit check` in the package reports each broken rule.
+
+| Code                                                                                          | When                                                                                |
+| --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| [`RELKIT_SERVICE_EXPORT_FILE`](/docs/errors/relkit-service-export-file)                       | `export.ts` has the wrong shape, or `props` or a hook is written inline.            |
+| [`RELKIT_SERVICE_EXPORT_DRIVER_WIDENED`](/docs/errors/relkit-service-export-driver-widened)   | `database.drivers` lists a driver an entity feature rules out.                      |
+| [`RELKIT_SERVICE_EXPORT_ENV_DYNAMIC`](/docs/errors/relkit-service-export-env-dynamic)         | `context.env[name]`, or `env` passed whole to a function.                           |
+| [`RELKIT_SERVICE_EXPORT_PROCESS_ENV`](/docs/errors/relkit-service-export-process-env)         | A file reads `process.env`.                                                         |
+| [`RELKIT_SERVICE_EXPORT_ENV_UNDEFINED`](/docs/errors/relkit-service-export-env-undefined)     | `context.env.X` and the package's `defineEnv` has no `X`.                           |
+| [`RELKIT_SERVICE_EXPORT_HOOK_UNDECLARED`](/docs/errors/relkit-service-export-hook-undeclared) | `dependencies.hooks` names a hook the export does not declare.                      |
+| [`RELKIT_SERVICE_EXPORT_HOOK_UNUSED`](/docs/errors/relkit-service-export-hook-unused)         | Warning: the export declares a hook nothing lists.                                  |
+| [`RELKIT_SERVICE_EXPORT_CROSS_SERVICE`](/docs/errors/relkit-service-export-cross-service)     | A dependency on a service of the package with no `export.ts`.                       |
+| [`RELKIT_SERVICE_EXPORT_OUTSIDE_IMPORT`](/docs/errors/relkit-service-export-outside-import)   | An import from outside the service's folder, other than `src/lib/`.                 |
+| [`RELKIT_SERVICE_EXPORT_RAW_SQL`](/docs/errors/relkit-service-export-raw-sql)                 | Raw SQL: `query`, `sql` or `execute` on the database.                               |
+| [`RELKIT_SERVICE_EXPORT_ENTITY_RELATION`](/docs/errors/relkit-service-export-entity-relation) | An entity in `entities/` relates to an entity from another folder.                  |
+| [`RELKIT_SERVICE_EXPORT_SIBLING_ENTITY`](/docs/errors/relkit-service-export-sibling-entity)   | A service reads an entity of a [sibling](#siblings). Call its functions instead.    |
+| [`RELKIT_SERVICE_EXPORT_DEV_VALUE`](/docs/errors/relkit-service-export-dev-value)             | Warning: a required prop or hook has no `dev` value. Error when the server uses it. |
+
+Result: `relkit check` passes, and `relkit dev` runs the service with the `dev` values.
+
+Then build the package for npm: [Build a service package](/docs/build/services/export-build).
+
+## Own middleware [#middleware]
+
+A service can own middleware: a handler with no path, one per file, in
+`src/services/<name>/middleware/<word>.middleware.ts`.
+
+<include
+  source="tests/compiler/fixtures/import-package/src/services/moyasar/middleware/verify-signature.middleware.ts"
+  lang="ts"
+  meta='title="src/services/moyasar/middleware/verify-signature.middleware.ts"'
+>
+  /_snippets/source/tests/compiler/fixtures/import-package/src/services/moyasar/middleware/verify-signature.middleware.ts
+</include>
+
+List it in the service by name, `<service>.<word>`:
+
+```ts illustrative="true" title="src/services/moyasar/service.ts"
+export const moyasar = defineService({
+  functions: ["moyasar.status"],
+  middleware: ["moyasar.verifySignature"],
+});
+```
+
+| Option                           | Does                                                                                           |
+| -------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `dependencies`                   | Optional. Members of its own service it calls, as a function lists them.                       |
+| `provides`                       | Optional. Schema of the data it hands to routes.                                               |
+| `handler(context, next, relkit)` | `relkit` holds the clients it lists, `relkit.env` and, in an exported service, `relkit.props`. |
+
+It runs only where a middleware file mounts it. Left unmounted, it never runs and `relkit check`
+says nothing. Importers mount it by name: [Mount its middleware](/docs/build/services/import#middleware).
+In the package's own project, `relkit add middleware moyasar.verifySignature --path "*"` writes the
+mount file.
+A mount in your package's own `src/routes/middleware/` is a
+[suggested mount](/docs/build/services/export-build#mounts).
+
+## Variables [#env]
+
+Each `context.env.X` and `relkit.env.X` the service reads is a variable the importing app sets.
+Its kind comes from your `defineEnv`.
+
+A secret is always required in the importing app, even with a default here. The default never
+leaves the package. A default of any other variable applies there.
+
+## Entities [#entities]
+
+Tables the service owns go in `src/services/<name>/entities/`. Relate only to entities of that
+folder:
+
+<include
+  source="tests/compiler/fixtures/entities-package/src/services/moyasar/entities/refund.entity.ts"
+  lang="ts"
+  meta='title="src/services/moyasar/entities/refund.entity.ts"'
+>
+  /_snippets/source/tests/compiler/fixtures/entities-package/src/services/moyasar/entities/refund.entity.ts
+</include>
+
+Register each in the package's own `defineDatabase`. The key is its accessor:
+
+<include
+  source="tests/compiler/fixtures/entities-package/src/services/database/service.ts"
+  lang="ts"
+  meta='title="src/services/database/service.ts"'
+>
+  /_snippets/source/tests/compiler/fixtures/entities-package/src/services/database/service.ts
+</include>
+
+`relkit build` records each in the contract: key, table, fields with their columns, indexes and
+relations. An entity no `defineDatabase` registers stops the build.
+
+The entities set the drivers the export runs on:
+
+| An entity has           | Runs on                       |
+| ----------------------- | ----------------------------- |
+| `t.id("objectId")` key  | `mongo`                       |
+| Any other key: `t.id()` | `sqlite`, `postgres`, `mysql` |
+| A vector field          | `postgres`, `mongo`           |
+| A view                  | `sqlite`, `postgres`, `mysql` |
+| A materialized view     | `postgres`                    |
+
+Package code writes them: `context.database.payments.insert(...)`. An importing app gets them
+under a prefix, read-only: [Read its tables](/docs/build/services/import#database).
+
+## Several services in one package [#siblings]
+
+Give each service its own `export.ts` and a line in the entry module. One can call another, its
+sibling, by the package's own names:
+
+<include
+  source="tests/fixtures/imports/sibling-package/src/services/plans/functions/subscribe.function.ts#subscribe"
+  lang="ts"
+  meta='title="src/services/plans/functions/subscribe.function.ts"'
+>
+  /_snippets/source/tests/fixtures/imports/sibling-package/src/services/plans/functions/subscribe.function--subscribe.ts
+</include>
+
+| From a sibling                       | You                                                                                                                                                     |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Public function                      | List it in `dependencies.functions`.                                                                                                                    |
+| Error                                | List it in `errors`.                                                                                                                                    |
+| Entity: `context.database.<its key>` | Call its public functions instead. A read stops the build: [`RELKIT_SERVICE_EXPORT_SIBLING_ENTITY`](/docs/errors/relkit-service-export-sibling-entity). |
+
+`relkit build` records it in the contract: `siblings: ["moyasar"]` for `plans`.
+
+The importing app must import the sibling too: [Imports that call each other](/docs/build/services/import#siblings).
+
+## Compare with a published version [#diff]
+
+Before you publish, see what the next version changes for importers:
+
+```sh title="Terminal — relkit-moyasar"
+bun run relkit build
+bun run relkit service diff moyasar --to 1.2.0
+```
+
+Compares the last `relkit build` of `moyasar` with version `1.2.0` from the registry. Same groups
+as for an importer: [Upgrade the package](/docs/build/services/import#update). It flags nothing as
+breaking: check `Act on` and `Removed` against
+[Changes that break importers](/docs/build/services/export-build#breaking).
+
+No build yet: [`RELKIT_SERVICE_UNKNOWN`](/docs/errors/relkit-service-unknown). Print a published
+contract: `relkit service info @acme/moyasar@1.2.0`.
+
+## Good to know
+
+- An imported package runs as trusted code in the app's process. The rules guard honest packages
+  only: they cannot stop a hostile one.
+- `props.ts` and hook files must not import the service.
+- `RELKIT_EXPORT_DEFAULT` does not apply to `export.ts`.
+- Another service listing your hook: `RELKIT_DEPENDENCY_PRIVATE`. A hook is for its own service.
+- A service without `export.ts` has no `context.props`.
+
+<include>/_snippets/generated/related/docs-build-services-export.mdx</include>

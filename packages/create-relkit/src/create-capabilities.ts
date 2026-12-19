@@ -6,7 +6,11 @@
 
 import { createHash } from "node:crypto";
 import manifest from "../package.json" with { type: "json" };
-import { CREATE_OPTION_DEFAULTS, type CreateOptions, type CreateTemplate } from "./options.js";
+import {
+  CREATE_OPTION_DEFAULTS,
+  type CreateOptions,
+  type CreateProjectTemplate,
+} from "./options.js";
 import { applies, runtimeName, type RecordedCapability } from "./create-capabilities-match.js";
 import { entries, nodeEntries } from "./create-capabilities-recorded.js";
 import { creationPackageManager, type PackageManagerName } from "./package-manager.js";
@@ -63,7 +67,7 @@ export class CreateUntestedError extends Error {
  * @returns The identity that packaged evidence is compared against.
  */
 export function currentCreateCapabilityIdentity(
-  template: CreateTemplate = CREATE_OPTION_DEFAULTS.template,
+  template: CreateProjectTemplate = CREATE_OPTION_DEFAULTS.template,
 ): CreateCapabilityIdentity {
   const catalog = manifest.relkit.buildCatalog;
   return {
@@ -132,7 +136,7 @@ export function assertCreateCapability(
 export function supportedCreateTemplates(
   options: PartialCreateCapability,
   identity?: CreateCapabilityIdentity,
-): readonly CreateTemplate[] {
+): readonly CreateProjectTemplate[] {
   return recorded
     .filter(
       (entry) =>
@@ -186,7 +190,7 @@ function testedTuples(identity: CreateCapabilityIdentity): readonly string[] {
  */
 function projectIdentity(
   identity: CreateCapabilityIdentity | undefined,
-  template: CreateTemplate,
+  template: CreateProjectTemplate,
   packageManager: PackageManagerName | undefined,
 ): CreateCapabilityIdentity {
   if (identity === undefined)
@@ -203,7 +207,7 @@ function projectIdentity(
  * @param template - Public template choice.
  * @returns Template identity recorded in evidence.
  */
-function templateIdentity(template: CreateTemplate): string {
+function templateIdentity(template: CreateProjectTemplate): string {
   return `default/v1/${template}`;
 }
 

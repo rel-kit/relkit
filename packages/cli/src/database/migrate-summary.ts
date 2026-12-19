@@ -19,6 +19,31 @@ function migrations(count: number): string {
  * @returns One sentence for the terminal.
  */
 export function migrateSummary(result: MigrateSuccess): string {
+  return [mainSummary(result), ...adoptionSummary(result)].join(" ");
+}
+
+/**
+ * The tables an import took over, or created beside an existing table of their rows (Labs).
+ * @param result - The worker's result.
+ * @returns Zero or one sentence.
+ */
+function adoptionSummary(result: MigrateSuccess): readonly string[] {
+  const list = (items: readonly { readonly table: string; readonly from: string }[]) =>
+    items.map((item) => `${item.from} to ${item.table}`).join(", ");
+  if (result.adopted?.length) return [`It renames ${list(result.adopted)}, keeping their rows.`];
+  if (result.beside?.length)
+    return [
+      `It creates ${result.beside.map((item) => item.table).join(", ")} beside ${result.beside.map((item) => item.from).join(", ")}, which keep their rows and are left in place. To rename them instead, delete the migration, restore the .snapshot.json it updated, and run relkit db migrate create --adopt-tables.`,
+    ];
+  return [];
+}
+
+/**
+ * Describes what a successful run did.
+ * @param result - The worker's result.
+ * @returns One sentence.
+ */
+function mainSummary(result: MigrateSuccess): string {
   const where = `${result.database} (${result.migrationPath})`;
   switch (result.command) {
     case "db migrate create":

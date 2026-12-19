@@ -128,7 +128,9 @@ for (const template of packedTemplates) {
         const dependencyVersion = versions.get(name);
         if (dependencyVersion === undefined)
           throw new Error(`Unknown template dependency: ${name}`);
-        dependencies[name] = dependencyVersion;
+        // The package template's peer accepts every later 1.x RelKit an application has installed.
+        dependencies[name] =
+          field === "peerDependencies" ? `^${dependencyVersion}` : dependencyVersion;
       } else
         dependencies[name] =
           catalog.dependencies[name] ??

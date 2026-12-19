@@ -21,6 +21,8 @@ export const isServiceDescriptorEffect = Effect.fn("Services.isDescriptor")((val
       if (Object.prototype.hasOwnProperty.call(value, "handler")) return false;
       for (const [name, member] of Object.entries(value)) {
         if (yield* isReservedServiceMemberNameEffect(name)) continue;
+        // The list of owned middleware (Labs); not reserved, so a 1.0 member may keep the name.
+        if (name === "middleware" && Array.isArray(member)) continue;
         if (yield* isFunctionDescriptorEffect(member)) continue;
         if (yield* isEventMemberEffect(member)) continue;
         if (yield* isTaskDescriptorEffect(member)) continue;

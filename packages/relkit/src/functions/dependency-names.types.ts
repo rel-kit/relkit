@@ -13,6 +13,7 @@ import type {
   DatabaseClientFor,
   EventClientFor,
   FunctionClientFor,
+  HookClientFor,
   JobClientFor,
   TaskClientFor,
 } from "./client-maps.types.js";
@@ -65,6 +66,8 @@ interface ClientsByKind<T> {
   readonly agents: AgentClientFor<T>;
   readonly emails: EmailClientFor<T>;
   readonly pdfs: PdfClientFor<T>;
+  /** Hooks of an exported service (Labs): `context.hooks.<service>.<name>(input)`. */
+  readonly hooks: HookClientFor<T>;
   readonly constants: T extends import("../app/context-descriptors.types.js").ConstantsDescriptor
     ? ResolvedConstants<T>
     : never;
@@ -85,6 +88,7 @@ interface Registries {
   readonly agents: Relkit.Names.Agents;
   readonly emails: Relkit.Names.Emails;
   readonly pdfs: Relkit.Names.Pdfs;
+  readonly hooks: Relkit.Names.Hooks;
   readonly constants: Relkit.Names.Constants;
   readonly prompts: Relkit.Names.Prompts;
 }

@@ -21,74 +21,79 @@ export type {
   CacheDescriptorAny,
   DefineCacheOptions,
 } from "./define-cache.types.js";
+import { keepDefinition, keepingDefinitions } from "../invocation/kept-definition.js";
 export { CacheDescriptorError } from "./define-cache-error.js";
 /** Defines a typed, frozen cache contract in Effect.
  * @param options - Identifier, schemas, metadata, and TTL policy.
  * @returns A descriptor or a tagged descriptor error.
  * @example Effect.runSync(defineCacheEffect({ id: "prices", key: s.string(), value: s.number() }));
  */
-export const defineCacheEffect = Effect.fn("cache.define")(
-  <
-    const Id extends string,
-    const KeySchema extends StandardSchemaV1,
-    const ValueSchema extends StandardSchemaV1,
-  >(
-    options: DefineCacheOptions<Id, KeySchema, ValueSchema>,
-  ) =>
-    observeCache(
-      "define",
-      Effect.gen(function* () {
-        if (!isRecord(options))
-          return yield* new CacheDescriptorError({ reason: "Cache options must be an object" });
-        if (hasOwn(options, "handler"))
-          return yield* new CacheDescriptorError({ reason: "Caches cannot own handlers" });
-        if (!isSchema(options.key))
-          return yield* new CacheDescriptorError({
-            reason: "key must be a Standard Schema v1 validator",
+export const defineCacheEffect = keepingDefinitions(
+  Effect.fn("cache.define")(
+    <
+      const Id extends string,
+      const KeySchema extends StandardSchemaV1,
+      const ValueSchema extends StandardSchemaV1,
+    >(
+      options: DefineCacheOptions<Id, KeySchema, ValueSchema>,
+    ) =>
+      observeCache(
+        "define",
+        Effect.gen(function* () {
+          if (!isRecord(options))
+            return yield* new CacheDescriptorError({ reason: "Cache options must be an object" });
+          if (hasOwn(options, "handler"))
+            return yield* new CacheDescriptorError({ reason: "Caches cannot own handlers" });
+          if (!isSchema(options.key))
+            return yield* new CacheDescriptorError({
+              reason: "key must be a Standard Schema v1 validator",
+            });
+          if (!isSchema(options.value))
+            return yield* new CacheDescriptorError({
+              reason: "value must be a Standard Schema v1 validator",
+            });
+          if (hasOwn(options, "profile"))
+            return yield* new CacheDescriptorError({
+              reason: '"profile" is not a defineCache option. Use connection.',
+            });
+          const profile =
+            options.connection === undefined
+              ? undefined
+              : yield* Effect.try({
+                  try: () => normalizeId(options.connection),
+                  catch: (cause) =>
+                    new CacheDescriptorError({ reason: errorMessage(cause), cause }),
+                });
+          const defaultTtlMs = yield* validateTtlEffect(options.defaultTtlMs, "defaultTtlMs");
+          const maxTtlMs = yield* validateTtlEffect(options.maxTtlMs, "maxTtlMs");
+          if (defaultTtlMs !== undefined && maxTtlMs !== undefined && defaultTtlMs > maxTtlMs)
+            return yield* new CacheDescriptorError({
+              reason: "defaultTtlMs must not exceed maxTtlMs",
+            });
+          const base = yield* Effect.try({
+            try: () =>
+              createDescriptorBase("cache", (options.id ?? createUnboundIdentity()) as Id, options),
+            catch: (cause) => new CacheDescriptorError({ reason: errorMessage(cause), cause }),
           });
-        if (!isSchema(options.value))
-          return yield* new CacheDescriptorError({
-            reason: "value must be a Standard Schema v1 validator",
+          const descriptor = deepFreeze({
+            ...base,
+            key: options.key,
+            value: options.value,
+            ...(profile === undefined ? {} : { profile }),
+            ...(defaultTtlMs === undefined ? {} : { defaultTtlMs }),
+            ...(maxTtlMs === undefined ? {} : { maxTtlMs }),
           });
-        if (hasOwn(options, "profile"))
-          return yield* new CacheDescriptorError({
-            reason: '"profile" is not a defineCache option. Use connection.',
-          });
-        const profile =
-          options.connection === undefined
-            ? undefined
-            : yield* Effect.try({
-                try: () => normalizeId(options.connection),
-                catch: (cause) => new CacheDescriptorError({ reason: errorMessage(cause), cause }),
-              });
-        const defaultTtlMs = yield* validateTtlEffect(options.defaultTtlMs, "defaultTtlMs");
-        const maxTtlMs = yield* validateTtlEffect(options.maxTtlMs, "maxTtlMs");
-        if (defaultTtlMs !== undefined && maxTtlMs !== undefined && defaultTtlMs > maxTtlMs)
-          return yield* new CacheDescriptorError({
-            reason: "defaultTtlMs must not exceed maxTtlMs",
-          });
-        const base = yield* Effect.try({
-          try: () =>
-            createDescriptorBase("cache", (options.id ?? createUnboundIdentity()) as Id, options),
-          catch: (cause) => new CacheDescriptorError({ reason: errorMessage(cause), cause }),
-        });
-        const descriptor = deepFreeze({
-          ...base,
-          key: options.key,
-          value: options.value,
-          ...(profile === undefined ? {} : { profile }),
-          ...(defaultTtlMs === undefined ? {} : { defaultTtlMs }),
-          ...(maxTtlMs === undefined ? {} : { maxTtlMs }),
-        });
-        return descriptor as CacheDescriptor<
-          Id,
-          InferInput<KeySchema>,
-          InferOutput<ValueSchema>,
-          KeySchema,
-          ValueSchema
-        >;
-      }),
-    ),
+          return descriptor as CacheDescriptor<
+            Id,
+            InferInput<KeySchema>,
+            InferOutput<ValueSchema>,
+            KeySchema,
+            ValueSchema
+          >;
+        }),
+      ),
+  ),
+  () => defineCache,
 );
 /** Defines a typed cache contract with existing synchronous behavior.
  * @param options - Identifier, schemas, metadata, and TTL policy.
@@ -110,7 +115,7 @@ export function defineCache<
 >(
   options: DefineCacheOptions<Id, KeySchema, ValueSchema>,
 ): CacheDescriptor<Id, InferInput<KeySchema>, InferOutput<ValueSchema>, KeySchema, ValueSchema> {
-  return runDescriptor(defineCacheEffect(options));
+  return keepDefinition(runDescriptor(defineCacheEffect(options)), defineCache, options);
 }
 /** Checks a possible descriptor without throwing.
  * @param value - Candidate descriptor.

@@ -13,6 +13,7 @@ import type { ViewKind } from "./define-entity.types.js";
 import type { ServiceFilterParams } from "./entity-filters.types.js";
 import type { ViewRepository } from "./define-view.types.js";
 import type { HasObjectId } from "./query-builder.types.js";
+import type { ImportedRepositories } from "./imported-entities.types.js";
 
 /** The entities a service registers, by repository name. */
 export type EntityMap = Readonly<Record<string, AnyEntity>>;
@@ -109,6 +110,15 @@ export interface DatabaseEntityNode {
   readonly methods: readonly string[];
   /** For a view: how it is stored and the entities its query reads, the view's edges. */
   readonly view?: { readonly kind: ViewKind; readonly reads: readonly string[] };
+  /** The import that added it, for an entity of an imported service (Labs). */
+  readonly imported?: {
+    readonly service: string;
+    readonly package: string;
+    readonly version: string;
+    readonly key: string;
+    /** The columns of its plain fields, which the check compares to the migration snapshot. */
+    readonly columns: readonly string[];
+  };
 }
 
 /**
@@ -143,27 +153,27 @@ export type Database<S> =
           Entities[K],
           K extends keyof Extend ? Extend[K] : never
         >;
-      } & {
-        /**
-         * Runs the callback in a transaction; its repositories, and their `extend` methods, use it.
-         * A transaction inside another one runs in a savepoint.
-         */
-        transaction<Value>(run: (tx: Database<S>) => Promise<Value> | Value): Promise<Value>;
-        /**
-         * Runs a statement built with `sql`, in the session's transaction and its own savepoint
-         * when there is one; values are bound as parameters. Like the bulk methods, it skips change
-         * tracking, and later reads return current values.
-         */
-        query<Row>(statement: SqlStatement<Row>): Promise<Row[]>;
-        /**
-         * The same database, on the same session and transaction, with filter params on every
-         * repository call: `false` turns a filter off, `true` on, an object on with its params.
-         * The names and params are those the service's entities declare.
-         */
-        withFilters(params: ServiceFilterParams<Entities>): Database<S>;
-        /** Removed: an entity's payload schemas are on the entity. */
-        readonly zodSchemas: "zodSchemas is removed: use Entity.schema.insert, Entity.schema.update or Entity.schema.row";
-      }
+      } & ImportedRepositories<S> & {
+          /**
+           * Runs the callback in a transaction; its repositories, and their `extend` methods, use it.
+           * A transaction inside another one runs in a savepoint.
+           */
+          transaction<Value>(run: (tx: Database<S>) => Promise<Value> | Value): Promise<Value>;
+          /**
+           * Runs a statement built with `sql`, in the session's transaction and its own savepoint
+           * when there is one; values are bound as parameters. Like the bulk methods, it skips change
+           * tracking, and later reads return current values.
+           */
+          query<Row>(statement: SqlStatement<Row>): Promise<Row[]>;
+          /**
+           * The same database, on the same session and transaction, with filter params on every
+           * repository call: `false` turns a filter off, `true` on, an object on with its params.
+           * The names and params are those the service's entities declare.
+           */
+          withFilters(params: ServiceFilterParams<Entities>): Database<S>;
+          /** Removed: an entity's payload schemas are on the entity. */
+          readonly zodSchemas: "zodSchemas is removed: use Entity.schema.insert, Entity.schema.update or Entity.schema.row";
+        }
     : never;
 
 declare global {

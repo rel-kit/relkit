@@ -19,7 +19,7 @@ const sections = [
 
 test("the index lists every top-level command and each has a reference page", () => {
   const index = read("cli.mdx");
-  expect(model.commands).toHaveLength(20);
+  expect(model.commands).toHaveLength(21);
   expect(frontmatterValue(index, "type")).toBe("index");
   for (const { name } of model.commands) {
     expect(index).toContain(`](/docs/api/cli/${name})`);

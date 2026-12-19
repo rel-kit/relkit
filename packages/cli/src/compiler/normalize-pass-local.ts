@@ -6,6 +6,7 @@ import { add, isDescriptorLike, validateRetryEffect } from "./normalize-pass-uti
 import { validateRateLimitEffect } from "./normalize-rate-limit.js";
 import { NORMALIZE_CODES, type NormalizationWork } from "./normalize-types.js";
 import { isMiddlewarePath } from "./middleware-coverage.js";
+import { checkOwnedMiddlewareSource, isOwnedMiddleware } from "./normalize-owned-middleware.js";
 import { validateDomainsEffect } from "./normalize-domains.js";
 
 /**
@@ -38,7 +39,9 @@ export const passLocalEffect = Effect.fn("Compiler.passLocal")(
               add(work, descriptor, NORMALIZE_CODES.path, "HTTP path is invalid.");
             yield* validateRateLimitEffect(work, descriptor, value.rateLimit);
           }
-          if (descriptor.kind === "middleware" && !isMiddlewarePath(value.path))
+          if (descriptor.kind === "middleware" && isOwnedMiddleware(descriptor))
+            checkOwnedMiddlewareSource(work, descriptor);
+          else if (descriptor.kind === "middleware" && !isMiddlewarePath(value.path))
             add(work, descriptor, NORMALIZE_CODES.path, "Middleware path is invalid.");
           if (descriptor.kind === "event-trigger")
             yield* validateRetryEffect(work, descriptor, value);

@@ -279,9 +279,9 @@ jobs:
     # A change to documents alone runs only the unit tests, several of which read the root guides.
     needs: scope
     runs-on: ubuntu-24.04
-    # The editor type tests run TypeScript's language service over a fixture app; the job takes
-    # about 4.5 minutes on a hosted runner.
-    timeout-minutes: 8
+    # The editor type tests run TypeScript's language service over a fixture app, and the import tests
+    # build and import packages; the job takes about 6 minutes on a hosted runner, over 9 on a slow one.
+    timeout-minutes: 12
     permissions:
       contents: read
     steps:
@@ -322,6 +322,7 @@ jobs:
           bun run test:graph
           bun run test:contracts
           bun run test:security
+          bun scripts/test-imports.ts
 
   workspace-typecheck:
     name: Workspace type-checks on TypeScript 7
@@ -344,7 +345,7 @@ jobs:
       - name: Build the packages with TypeScript 7
         run: >-
           bun x turbo run build --filter=./packages/* --filter=./integrations/packages/*
-          --output-logs=errors-only
+          --filter=./examples/relkit-moyasar --output-logs=errors-only
       - name: Type-check the workspace and the commerce example
         run: bun run typecheck
 

@@ -9,8 +9,8 @@ export type { ReleaseTemplate } from "./release-templates.types.js";
 
 /** Templates whose generated scripts share the backend command contract. */
 export const releaseTemplates = ["minimal", "api", "agent", "fullstack"] as const;
-/** Every public template, including the tasks starter with its jobs script. */
-export const packedTemplates = [...releaseTemplates, "tasks"] as const;
+/** Every public template: the starters, the tasks starter with its jobs script and the package `--export` creates. */
+export const packedTemplates = [...releaseTemplates, "tasks", "package"] as const;
 
 const backendScripts = {
   dev: "relkit dev",
@@ -46,6 +46,15 @@ const taskScripts = {
     "relkit jobs trigger --job exportOrders --input-file examples/export-orders.json --operation-id example-trigger",
 };
 
+/** A package builds a library and has no server to start. */
+const packageScripts = {
+  dev: "relkit dev",
+  check: "relkit check",
+  typecheck: "tsc --noEmit",
+  test: "bun test",
+  build: "relkit build",
+};
+
 /**
  * Selects the exact generated commands for one supported release fixture.
  * @param template - Public starter or legacy task fixture.
@@ -54,5 +63,6 @@ const taskScripts = {
 export function expectedTemplateScripts(template: ReleaseTemplate) {
   if (template === "fullstack") return fullstackScripts;
   if (template === "tasks") return taskScripts;
+  if (template === "package") return packageScripts;
   return backendScripts;
 }

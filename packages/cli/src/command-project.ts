@@ -127,6 +127,8 @@ function formatCheckResult(result: CheckResult) {
  */
 function formatBuildResult(result: BuildResult) {
   if (result.ok && result.upToDate === true) return withWarnings(result, "Build is up to date");
+  if (result.ok && result.library !== undefined)
+    return withWarnings(result, [...result.library, `Built ${result.buildDirectory}`].join("\n"));
   if (result.ok) return withWarnings(result, `Built ${result.buildDirectory}`);
   return formatDiagnosticsEffect(result.diagnostics, { projectRoot: result.projectRoot }).pipe(
     Effect.map((text) => text || "Application build failed."),

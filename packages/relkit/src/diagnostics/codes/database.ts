@@ -145,8 +145,8 @@ export const databaseCodes = [
     code: "RELKIT_DB_MIGRATION_PENDING",
     title: "A migration is pending",
     happened:
-      "The database has not applied a migration that the build lists, or `relkit db migrate status --check` found one. A server stays not ready until it is applied, and applies nothing itself.",
-    fix: "Run `relkit db migrate up`, or `node server/migrate.js` from the image before the new server takes traffic, then start or check again.",
+      "The database has not applied a migration that the build lists, or `relkit db migrate status --check` found one. A server stays not ready until it is applied, and applies nothing itself. `relkit check` also reports it when an imported service needs a table or column that no migration creates yet; that message names the import and the package's installed version.",
+    fix: "For an imported service, run `relkit db migrate create` and review the migration first. Then run `relkit db migrate up`, or `node server/migrate.js` from the image before the new server takes traffic, then start or check again.",
   },
   {
     code: "RELKIT_DB_MIGRATION_UNKNOWN",

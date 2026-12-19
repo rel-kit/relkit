@@ -175,6 +175,7 @@
         "react-dom": "catalog:",
         "react-email": "6.11.20",
         "relkit": "workspace:*",
+        "relkit-moyasar": "workspace:*",
         "takumi-pdf": "0.22.2",
         "zod": "4.6.7",
       },
@@ -215,6 +216,27 @@
         "effect": "catalog:",
         "typescript": "catalog:workspace",
         "vitest": "catalog:",
+      },
+    },
+    "examples/relkit-moyasar": {
+      "name": "relkit-moyasar",
+      "version": "0.1.0",
+      "dependencies": {
+        "zod": "4.6.7",
+      },
+      "devDependencies": {
+        "@relkit/cli": "workspace:*",
+        "@relkit/redis": "workspace:*",
+        "@relkit/s3": "workspace:*",
+        "@relkit/testing": "workspace:*",
+        "@scalar/hono-api-reference": "0.12.9",
+        "@types/bun": "catalog:",
+        "hono": "catalog:",
+        "relkit": "workspace:*",
+        "typescript": "catalog:workspace",
+      },
+      "peerDependencies": {
+        "relkit": "workspace:^",
       },
     },
     "examples/schema-libraries": {
@@ -3845,6 +3867,8 @@
     "relkit": ["relkit@workspace:packages/relkit"],
 
     "relkit-core-app": ["relkit-core-app@workspace:tests/core-app"],
+
+    "relkit-moyasar": ["relkit-moyasar@workspace:examples/relkit-moyasar"],
 
     "relkit-typescript": ["relkit-typescript@workspace:tools/typescript-api"],
 

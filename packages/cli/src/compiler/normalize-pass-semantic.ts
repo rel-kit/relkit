@@ -3,6 +3,7 @@ import { Effect } from "effect";
 import { runCompilerSync } from "./compatibility.js";
 import { observeCompiler } from "./observability.js";
 import { buildGraphEffect } from "./normalize-graph.js";
+import { exportRequirementFindings } from "./export-requirements-check.js";
 
 import { validateHttpCompatibilityEffect } from "./normalize-http-validation.js";
 import { validateEventCompatibilityEffect } from "./normalize-event-validation.js";
@@ -98,6 +99,8 @@ export const passGraphEffect: (
 ) => Effect.Effect<void, GraphCompilationFailure> = Effect.fn("Compiler.passGraph")(
   function* (work: NormalizationWork): Effect.fn.Return<void, GraphCompilationFailure> {
     work.graph = yield* buildGraphEffect(work);
+    // Exported services (Labs): the drivers `export.ts` lists against those the entities allow.
+    work.diagnostics.push(...exportRequirementFindings(work));
   },
   (effect, work) =>
     observeCompiler("normalization", "passGraph", effect, () => ({

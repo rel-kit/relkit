@@ -1,0 +1,6 @@
+---
+"relkit": minor
+"@relkit/cli": minor
+---
+
+Labs: a package can export several services, and one may call a sibling export's public functions and errors by the package's own names, such as `plans` calling `moyasar.status`; `relkit build` records each sibling in the contract, and a read of a sibling's entity stops it with `RELKIT_SERVICE_EXPORT_SIBLING_ENTITY`. In the application, the sibling runs as the copy of the service folder that imports it: the only one, or the one `importService(plans, { services: { moyasar: "payments-eu" } })` names, typed from the application's imports. `relkit check` and startup stop with `RELKIT_SERVICE_IMPORT_SIBLING_MISSING` when no folder imports the sibling or `services` names one that does not, and with `RELKIT_SERVICE_IMPORT_OPTION_INVALID` when several do and `services` picks none. One export can be imported in two folders, such as `payments` and `payments-eu`, each with its own props, hooks, names (`paymentsEu.list`), tables (`payments_eu_payments`), cache keys, jobs (`paymentsEuSettle`) and routes; a package secret both read is `RELKIT_SERVICE_IMPORT_CONFLICT` until one import renames it with `env`. [Imports that call each other](https://relkit.dev/docs/build/services/import#siblings)

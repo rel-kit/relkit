@@ -168,14 +168,17 @@ export function serviceOf(id: string): string | undefined {
 }
 
 /**
- * Whether a descriptor is outside every service: middleware, raw routes and channels, whose guard
+ * Whether a descriptor is outside every service: middleware with a path, raw routes and channels, whose guard
  * gets its clients from the handle (design D9). Its list resolves as from another service, whatever
  * its stored ID begins with.
  * @param descriptor - A normalized descriptor.
  * @returns True for middleware, a raw route and a channel.
  */
 export function isOutsideServices(descriptor: NormalizedDescriptor): boolean {
-  if (descriptor.kind === "middleware" || descriptor.kind === "channel") return true;
+  // Middleware a service owns has no path; its list resolves as from its service (design D16).
+  if (descriptor.kind === "middleware")
+    return !isRecord(descriptor.value) || descriptor.value.path !== undefined;
+  if (descriptor.kind === "channel") return true;
   return descriptor.kind === "route" && isRecord(descriptor.value) && descriptor.value.raw === true;
 }
 

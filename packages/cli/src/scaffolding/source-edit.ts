@@ -71,6 +71,7 @@ export function readFactoryObject(
  * @param factory - Supported factory call name.
  * @param name - Authored name or declaration key.
  * @param argumentIndex - Zero-based factory argument containing the static options object.
+ * @param binding - The variable the call is assigned to; picks it when a file has several calls.
  * @returns The literal string property, or undefined when absent or nonliteral.
  */
 export function readFactoryStringProperty(
@@ -79,12 +80,50 @@ export function readFactoryStringProperty(
   factory: string,
   name: string,
   argumentIndex = 0,
+  binding?: string,
 ): string | undefined {
-  const object = factoryObject(parse(fileName, source), [factory], argumentIndex);
+  const file = parse(fileName, source);
+  const object =
+    (binding === undefined ? undefined : boundObject(file, factory, binding, argumentIndex)) ??
+    factoryObject(file, [factory], argumentIndex);
   const item = property(object, name);
   return item && ts.isPropertyAssignment(item) && ts.isStringLiteralLike(item.initializer)
     ? item.initializer.text
     : undefined;
+}
+
+/**
+ * The options object of the factory call assigned to one variable, as in `const x = defineAgent({…})`.
+ * @param file - Parsed source.
+ * @param factory - Factory call name.
+ * @param binding - The variable's name.
+ * @param argumentIndex - Zero-based argument holding the options object.
+ * @returns The object literal, or undefined when no such declaration has one.
+ */
+function boundObject(
+  file: ts.SourceFile,
+  factory: string,
+  binding: string,
+  argumentIndex: number,
+): ts.ObjectLiteralExpression | undefined {
+  let found: ts.ObjectLiteralExpression | undefined;
+  const visit = (node: ts.Node): void => {
+    if (
+      ts.isVariableDeclaration(node) &&
+      ts.isIdentifier(node.name) &&
+      node.name.text === binding
+    ) {
+      const call = unwrap(node.initializer);
+      const argument =
+        call && ts.isCallExpression(call) && lastSegment(call.expression) === factory
+          ? unwrap(call.arguments[argumentIndex])
+          : undefined;
+      if (argument && ts.isObjectLiteralExpression(argument)) found = argument;
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(file);
+  return found;
 }
 
 /**
@@ -108,4 +147,6 @@ import {
   property,
   parse,
   collision,
+  unwrap,
+  lastSegment,
 } from "./source-factory-edit.js";
