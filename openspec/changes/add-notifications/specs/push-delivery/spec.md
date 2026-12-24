@@ -198,9 +198,14 @@ its user's groups, and a device that is removed for a reason other than `gone` S
 
 #### Scenario: OneSignal
 
-- **WHEN** a user is added to the group `depot-cairo` through `onesignal()`
-- **THEN** one update-user call sets the tag `relkit_depot-cairo`, and a send to the group filters on that
-  tag
+- **WHEN** a user OneSignal knows is added to the group `drivers` through `onesignal()`
+- **THEN** one update-user call sets the tag `relkit_drivers`, and a send to the group filters on that tag
+
+#### Scenario: A name OneSignal may not take as a tag
+
+- **WHEN** users are added to the groups `depot-cairo` and `depot.cairo` through `onesignal()`
+- **THEN** each group has a tag of its own that holds only letters, digits and `_`, and a send to one group
+  filters on its tag alone
 
 #### Scenario: No adapter with groups
 
@@ -210,7 +215,8 @@ its user's groups, and a device that is removed for a reason other than `gone` S
 ### Requirement: A group has a name of its own at the provider
 
 An adapter that declares `groups` SHALL use the entry's `groupPrefix` followed by the group's name as the
-name at its provider, for a membership and for a send. The default prefix SHALL be `relkit_`, and an empty
+name at its provider, for a membership and for a send, and MAY rewrite a name the provider may not take as
+long as two groups never share one. The default prefix SHALL be `relkit_`, and an empty
 one SHALL turn it off. An audience written as `to: { provider }` SHALL be sent as written.
 
 #### Scenario: The default prefix
@@ -397,8 +403,13 @@ to every kind of call the worker makes.
 
 #### Scenario: A subscription for a dead address
 
-- **WHEN** FCM answers 404 to a topic subscription
+- **WHEN** FCM answers a topic subscription with the code `UNREGISTERED`
 - **THEN** that device is removed, as after a push
+
+#### Scenario: A topic answer that names no dead address
+
+- **WHEN** FCM answers 404 to a topic subscription without that code
+- **THEN** the call ends as `failed` and the device is kept
 
 #### Scenario: A wrong key
 
@@ -542,6 +553,11 @@ each message and deliver none. `./client` SHALL export `fcmWeb`.
 - **WHEN** FCM answers 409 to a topic subscription
 - **THEN** the call is `accepted`
 
+#### Scenario: A link that is not https
+
+- **WHEN** a push whose address is `http://localhost:3000/orders/1` is sent
+- **THEN** the message has it in `data.url` and has no `webpush.fcm_options.link`, which FCM would refuse
+
 #### Scenario: Many pushes at once
 
 - **WHEN** ten pushes start with no access token
@@ -562,6 +578,12 @@ accepted answer with an empty or a missing message ID SHALL be `gone`. `./client
 
 - **WHEN** OneSignal answers 200 with an empty `id` or with none
 - **THEN** the delivery is skipped and nothing is retried
+
+#### Scenario: A wrong app key
+
+- **WHEN** OneSignal answers 403 for a key that may not send
+- **THEN** the result is `refused` with scope `connection`; a 403 that names the app's plan has scope
+  `message`
 
 #### Scenario: OneSignal asks to wait
 

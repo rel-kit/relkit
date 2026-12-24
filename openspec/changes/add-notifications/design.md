@@ -15,8 +15,9 @@ What exists today and shapes the approach:
   its own members write them, and puts members in the graph and the registry. It accepts only a built
   export: one with a contract and attached members (`services/export-members.ts`).
 - **Transactions.** Each function call is one transaction per database, and a nested call joins through a
-  savepoint. A channel publish inside it is held until commit and then sent at most once. A task body has
-  no such transaction.
+  savepoint. An event or a job trigger inside it is held until commit and then sent at most once. A channel
+  event is not: it leaves at once, also when the call rolls back later. A task body has no such
+  transaction, and a task cannot list `functions`.
 - **Jobs.** They need Postgres or a job service. The generated worker settles at most one run per jobs
   runtime per pass, once a second in production. Only Postgres honours `delay`: Inngest throws and
   Trigger.dev ignores it.
@@ -51,8 +52,8 @@ Corrections to the plan's provider facts, checked against the providers' pages o
 
 - Google's JWT exchange is as the plan writes it: `iss`, `scope`, `aud`, `iat`, `exp`, RS256, at most one
   hour.
-- FCM deprecates `token` for `fid`, and recommends `android_v2`; a request with both `android` and
-  `android_v2` is refused.
+- FCM deprecates `token` for `fid`. It also points to `android_v2`, which is a preview, has no `priority`
+  and cannot be sent beside `android`; `android` is not deprecated, and the adapter uses it.
 - The error statuses are 404 `UNREGISTERED`, 429 `QUOTA_EXCEEDED`, 403 `SENDER_ID_MISMATCH` and 401
   `THIRD_PARTY_AUTH_ERROR`. The code is in the body's `error.details`, in the entry of the type
   `google.firebase.fcm.v1.FcmError`, as `errorCode`.
@@ -68,7 +69,7 @@ Read for the provider review on 22 December 2026:
   bytes, half of the others.
 - FCM has a v1 call for topic subscriptions: `POST …/registrations/{id}/topicSubscriptions?topicName=…`
   and `DELETE …/topicSubscriptions/{topic}`, one registration per request. 409 means the subscription
-  exists and 404 that the registration is gone. It needs the role `roles/firebasecloudmessaging.admin`,
+  exists. No page says what 404 means there, so only the code `UNREGISTERED` ends a device. It needs the role `roles/firebasecloudmessaging.admin`,
   which a service account that may only send lacks. A subscription does not follow a new FID or token,
   and the page has no call by which a web client subscribes itself. Any client can subscribe to a topic
   once it exists. The Instance ID endpoints end on 29 September 2027.
@@ -88,15 +89,22 @@ Read for the provider review on 22 December 2026:
   `notification`. Its create-user call makes a user from an external ID and tags with no subscription,
   and a subscription can be tied to that user later.
 
-Facts the additions rest on that no page had settled. Task 0.5 looks for each again and, where the pages stay
-silent, gives the adapter a rule that is right whichever way the provider answers:
+Task 0.5 read both providers' pages again on 24 December 2026, without a key. What it settled, and the rule
+where the pages are silent:
 
-- FCM: what a service account without `cloudmessaging.topicSubscriptions.create` gets from a topic
-  subscription, and which of `getToken` and `register()` the pinned `firebase` package offers.
-- OneSignal: what a wrong app key gets from a send (401 or 403); which text wins when a request has a
-  `template_id` and `contents`; whether an empty string removes a tag; whether a user endpoint refuses
-  the app key only while identity verification is on; whether it accepts a token while it is off; what update-user answers for an external ID OneSignal
-  does not know, and create-user for one it knows; and whether a tag key may hold `-`, `.` and `~`.
+| Point                                   | What the pages say                                                                                                                                                                                      | The rule                                                                                                                        |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Firebase in the browser                 | `register()` came with `firebase` 12.14.0 and gives a FID; `getToken` is obsolete, and one page may not use both ([migration](https://firebase.google.com/docs/cloud-messaging/migrate/tokens-to-fids)) | `fcmWeb()` uses `register()`, reports a `fid`, and its peer is `firebase >=12.14.0`                                             |
+| A link in a web push                    | `fcm_options.link` must be `https:` ([reference](https://firebase.google.com/docs/reference/fcm/rest/v1/projects.messages))                                                                             | Set for an `https:` address only; `data.url` is always set                                                                      |
+| A topic call without the permission     | Silent                                                                                                                                                                                                  | A 403 without an FCM code is `refused`, scope `message`, and names the role                                                     |
+| A topic call for a dead registration    | Silent                                                                                                                                                                                                  | `gone` only with the code `UNREGISTERED`; any other 404 is `refused`, scope `message`, and the next push finds the dead address |
+| Leaving a topic twice                   | `allowMissing=true` makes the delete succeed ([topics](https://firebase.google.com/docs/cloud-messaging/manage-topics))                                                                                 | A `leave` always sends it                                                                                                       |
+| A wrong OneSignal app key               | 403, which is also the answer to a field the plan lacks ([send](https://documentation.onesignal.com/reference/push-notification.md))                                                                    | 401 and 403 are scope `connection`; a 403 whose text names the plan is scope `message`                                          |
+| `template_id` with `contents`           | `contents` and `headings` win ([templates](https://documentation.onesignal.com/docs/en/templates.md))                                                                                                   | The adapter leaves both out beside a `template_id`, as D21 says                                                                 |
+| Removing a tag                          | An empty string, on older pages only                                                                                                                                                                    | Send `""`; a group filters on the value `1`, so an empty tag never matches                                                      |
+| The app key on user endpoints           | Refused only while verification is on ([verification](https://documentation.onesignal.com/docs/en/identity-verification.md)); silent on a token while it is off                                         | The token first, then the app key once (D25)                                                                                    |
+| A tag for a user OneSignal may not know | Silent on update-user for an unknown ID and on whether create-user merges tags                                                                                                                          | A `join` views the user first: 404 creates it with the tag, else the tag is updated. A 409 or a 404 after that is `retry`       |
+| Characters and length of a tag key      | Silent                                                                                                                                                                                                  | A key outside `A-Z a-z 0-9 _` or over 64 characters is made readable and unique (D14)                                           |
 
 ### What the owner's review changed
 
@@ -194,8 +202,9 @@ Entries of `relkit`:
 ### D2. The built-in service is a built export, mounted through the import path
 
 The service's source is an ordinary exported service inside `packages/relkit`: functions, five entities, a
-channel, props for the options. The build of `relkit` attaches its members and contract as
-`relkit build` does for a package. `defineNotificationsService(options)` calls the same internals as
+channel, props for the options. Its source gives the export its contract and its members
+with the calls that `relkit build` appends to a package's `export.ts`, so the build of `relkit` needs no
+step of its own. `defineNotificationsService(options)` calls the same internals as
 `importService` and returns the same kind of descriptor, with its own option type.
 
 ```ts
@@ -227,14 +236,13 @@ entry names it. What follows from mounting the service this way:
 - The compiler finds the service by its call, as it finds `importService`. Places that match that name in
   source text (`ast-prefilter-scan.ts`, `source-facts-factory.ts`, `migrate-imports.ts` and the others
   task 0.1 lists) read one shared list of mounting calls instead.
-- Two options are not plain props. `inbox.live: false` leaves the channel out of the members, and `userId`
-  is a function; the service keeps both beside the import's state.
+- Two options are not plain props. `inbox.live: false` leaves the channel out of the members and
+  out of the `dependencies` of the functions that publish on it, and `userId` is a function; the service keeps both beside the import's state.
 - One application has at most one such service. `defineNotification` without one fails with
   `RELKIT_NOTIFICATION_SERVICE_MISSING`; a second fails with `RELKIT_NOTIFICATION_SERVICE_DUPLICATE`.
 - `relkit service info`, `--update` and `diff` are about packages and do not list it.
 
-If the spike shows that a bundled export cannot be mounted, the fallback is the audit precedent: entities
-added by the runtime and functions written as files by the CLI. That changes D3 and is told to the owner.
+The spike mounted such a service on three databases, so no fallback is needed.
 
 ### D3. Five tables, under the service's prefix
 
@@ -391,6 +399,9 @@ function `accept` as `system`, so no session is needed and no access rule of the
   the adapter's own fields. A broadcast has the adapter's limit for an audience (D22).
 - **Locale** is the call's, else the device's for a push, else the user's last seen device's, else
   `defaultLocale`. An adapter that holds the devices gets every locale instead (D24).
+- A task has no functions to call, so its client reaches `accept` and `cancel` through an internal call that
+  opens a transaction of its own. The group functions and `removeUser` stay functions: a task that needs one
+  triggers an event or a job of a function that lists it.
 - The client is available where emails are: functions, event functions, tasks, middleware and raw routes
   that declare it. `getRelkit()` does not offer it, as it does not offer emails.
 
@@ -487,7 +498,10 @@ The service's channel is `<service>.inbox`, with `{ userId }` as its partition a
 (`id`, `notification`, `title`, `body`, `url`) and `updated` (no content; some rows changed). Its guard
 compares the session's user with the partition and reads no database, since a guard runs before every frame.
 
-Publishes leave after commit and at most once. That is enough: the table is the truth, and the hook reads
+Publishes leave after commit and at most once. Core sends a channel event at once, so the service's channel
+carries an internal mark that puts its events in the invocation's held sends, beside its events and job
+triggers. `defineChannel` gains no option and every other channel behaves as before. A held event that fails
+is logged with `RELKIT_DB_HELD_SEND_FAILED`. At most once is enough: the table is the truth, and the hook reads
 it again on `onCaughtUp`, on `onGap` and when the window gets focus. A failed publish is logged and never
 fails a `send`.
 
@@ -672,7 +686,8 @@ with scope `connection`; `INVALID_ARGUMENT` is `refused` with scope `message` an
 application's; the integration page gives it.
 
 A group is the topic named by the entry's `groupPrefix` and the group's name (D23). `join` and `leave` are the v1 topic subscription calls, one per device.
-409 on a `join` is `accepted` and 404 is `gone`. A call that FCM refuses for a missing permission is
+409 on a `join` is `accepted`, a `leave` asks for `allowMissing`, and the code `UNREGISTERED` is `gone`; another
+404 is `refused` with scope `message` and removes no device. A call that FCM refuses for a missing permission is
 `refused` with scope `message`, not `connection`: a service account that may only send keeps sending, and
 the reason names the role `roles/firebasecloudmessaging.admin`.
 
@@ -680,12 +695,15 @@ the reason names the role `roles/firebasecloudmessaging.admin`.
 `ONESIGNAL_APP_ID`, `ONESIGNAL_API_KEY` and `ONESIGNAL_IDENTITY_KEY` (D25). `targets: "user"`, by
 `external_id`. A 200 with an empty or a missing `id` is `gone`: nobody was subscribed. 429 is `retry`
 after the `Retry-After` header, which OneSignal always sends, and 5xx is `retry`, also when its body is
-not JSON. 401 is `refused` with scope `connection`. 400 and 403 are `refused` with scope `message`, since
-403 is also the answer to a field the app's plan does not include. `@relkit/onesignal/client` exports
+not JSON. 401 and 403 are `refused` with scope `connection`, since 403 is the answer to a wrong key. 400, and
+a 403 whose text names the app's plan, are `refused` with scope `message`. `@relkit/onesignal/client` exports
 `oneSignalWeb({ appId, locale })`, which signs the browser in with `login(userId, token)` and out with
 `logout()` over OneSignal's page script, and registers no device with RelKit.
 
-A group is the tag named by the entry's `groupPrefix` and the group's name, with the value `1`. It is set
+A group is the tag named by the entry's `groupPrefix` and the group's name, with the value `1`. OneSignal
+does not say which characters a tag key takes. A key that has any but letters, digits and `_`, or more than
+64 characters, gets `_` in their place, is cut, and ends in `_` and eight characters of the SHA-256 hash of
+the whole name: `relkit_depot-cairo` is `relkit_depot_cairo_` and the hash. Two groups never share a tag. It is set
 and removed with the update-user call, and a send to the group is a `filters` entry on that tag. When
 OneSignal does not know the user yet, the `join` creates the user with the external ID and the tag and no
 subscription, and OneSignal ties a browser to that user at its first sign-in. OneSignal caps the tags of
@@ -701,7 +719,7 @@ What RelKit's fields become. `provider` is laid over the result (D21):
 | ----------------------- | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- |
 | `title`, `body`         | `notification.title`, `notification.body`                                                        | `headings`, `contents`, by language (D24); without a body the title is `contents` |
 | `imageUrl`              | `notification.image`                                                                             | `big_picture`, `chrome_web_image`, `ios_attachments`                              |
-| `url`                   | `webpush.fcm_options.link`; `data.url` for a native application                                  | `url`                                                                             |
+| `url`                   | `data.url`, and `webpush.fcm_options.link` when it is `https:`                                   | `url`                                                                             |
 | `data`                  | `data`                                                                                           | `data`                                                                            |
 | `urgency`               | `android.priority`, `apns-priority`, the `interruption-level` of `aps`, the web header `Urgency` | `priority`, `ios_interruption_level`                                              |
 | `collapseKey`           | `android.collapse_key`, `android.notification.tag`, `apns-collapse-id`, the web header `Topic`   | `collapse_id`, `web_push_topic`                                                   |
@@ -821,6 +839,7 @@ channels: {
   `name`, `token`, `fid`, `topic` and `condition`; OneSignal's `app_id`, `target_channel`,
   `idempotency_key`, `include_aliases`, `include_subscription_ids`, `included_segments`,
   `excluded_segments` and `filters`. An audience is written in `to` (D22).
+- With `provider.android_v2` the adapter leaves its own `android` out, since FCM refuses both.
 - `raw` holds a field that is newer than the adapter's types. It is laid on last and is not checked.
 - The size limit of D6 counts it.
 - A hosted template needs nothing more: `provider: ({ code }) => ({ template_id, custom_data: { code } })`.
@@ -931,8 +950,8 @@ user's devices can subscribe them, and subscribe the next device again.
 - `groupPrefix` is an option of every adapter that declares `groups`, as `appUrl` is of every adapter. It
   is set before the first group: RelKit does not move what the provider holds under an old prefix, and
   adding the members again fills the new name.
-- If task 0.5 shows that a OneSignal tag key holds fewer characters than a group's name, the adapter
-  declares its pattern as data, and `addToGroup` refuses a name outside it with the same code.
+- A OneSignal tag key may take fewer characters than a group's name, so `onesignal()` rewrites a name that
+  has others (D14). The group keeps its name in RelKit, and the integration page shows the tag.
 - Each change writes the membership and the calls that carry it, in the caller's transaction: a `join` or
   a `leave` delivery per device with `fcm()`, and per user with `onesignal()`. The worker makes them with
   the retries of D8. It reads the membership again before each call, so a `join` and a `leave` that pass
@@ -1009,11 +1028,11 @@ const push = usePush(api.notifications, oneSignalWeb({ appId }));
   answers OneSignal's event `userJwtInvalidated` with a new token.
 - The adapter signs with WebCrypto, as `fcm()` signs its access token. It signs a token of the same kind
   for the user endpoints behind groups and `removeUser`, which stop taking the app key once OneSignal
-  checks tokens. Task 0.5 shows which of the two such an endpoint takes while OneSignal does not check
-  yet. Until then the rule is the token first, and the app key once after a 401 or a 403.
+  checks tokens. The pages do not say whether they take a token before that, so the rule is the token first,
+  and the app key once after a 401 or a 403.
 - OneSignal checks tokens only after the owner turns on "Token Identity Verification" in its dashboard,
   for the whole app. RelKit cannot turn it on. The integration page gives the order: deploy with the key,
-  then turn it on. If task 0.5 shows that a user endpoint refuses the app key only while it is on, the
+  then turn it on. A user endpoint refuses the app key only while it is on, so the
   worker asks once after start and logs `RELKIT_NOTIFICATION_IDENTITY` while it is off.
 - With it on, a visitor who is not signed in has no subscription, and signing out turns the browser's
   off. Both are OneSignal's rules, and the integration page says so.
@@ -1128,8 +1147,7 @@ declares as data, and one call or option of RelKit that only the adapters declar
 - **`provider` can ask for what the provider refuses.** → The delivery fails with the provider's reason
   and no other is harmed; the page says that these fields are the provider's and are not checked (D21).
 - **OneSignal checks tokens only after a switch in its dashboard.** Until then RelKit signs them and
-  nobody reads them. → The integration page gives the order, and the worker logs while the switch is off
-  once task 0.5 has shown how to tell (D25).
+  nobody reads them. → The integration page gives the order, and the worker logs while the switch is off (D25).
 - **A broadcast cannot be taken back from a device, and a test would reach everybody.** → The Inspector
   offers no test send for one, and `relkit dev` sends none without the flag.
 - **The change grew.** The provider review added one table, four functions and seven tasks. → The
@@ -1159,4 +1177,42 @@ The owner settled these on 24 December 2026, before the work started.
 
 ## Spike result
 
-Written by task 0.6.
+Phase 0 ran on 24 December 2026 at `7ee8a8932` plus the plan, with a scratch service inside `packages/relkit`
+that is removed. Every item is a go; three needed a change to the design.
+
+| Item          | Result            | What it showed                                                                                                                                                                                          | What changed                                                                 |
+| ------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| 0.1 Mount     | Go                | One service mounted as `notifications` and as `alerts` in one application; the graph and the registry hold both sets of names.                                                                          | The members and the contract are attached in plain source (D2)               |
+| 0.1 Types     | Go, with a fix    | The members of every import are `any`, also those of a package. Reading each member's type from the export gives the real one, and a wrong input fails with `TS2353`.                                   | Task 1.3, for packages too                                                   |
+| 0.2 Tables    | Go                | On SQLite, Postgres 16 and MySQL 8.4 `create` and `up` made the prefixed tables, a second `create` wrote nothing, and a write by the application was refused with `RELKIT_SERVICE_IMPORT_WRITE_DENIED`. | None                                                                         |
+| 0.3 Channel   | Go                | In Chromium the owner received the event; another user and a visitor were refused. Without the channel the application needs no `cache`.                                                                | `live: false` also takes the channel out of the functions' dependencies (D2) |
+| 0.4 Rollback  | Go, with a change | The row rolls back on the three databases, and the channel event did not. Held like an event, it is dropped, and with Redis stopped the send still succeeds.                                            | The service's channel holds its events (D9)                                  |
+| 0.4 Task      | Go, with a change | A task cannot call a function today. Through an internal call the row is committed on its own.                                                                                                          | The client uses that call (D6)                                               |
+| 0.4 Claim     | Go                | Two processes and 1,001 rows on each database: each row went to one of them.                                                                                                                            | None                                                                         |
+| 0.5 Providers | Go                | "Corrections to the plan's provider facts" has each answer and rule.                                                                                                                                    | D14, D21, D23, D25                                                           |
+
+**The first event of a user can be lost.** A checkpoint is a position in a sequence that all channels share,
+and a partition without an event moves its history start along with that sequence. A subscriber of an empty
+partition, whose first event follows any event of another channel, gets a gap (`expired`) in its place. The
+inbox would list the row and never call `onCreated`. It is a bug of the realtime providers, and task 1.8
+fixes it there.
+
+The places that match the text `importService`, all in `packages/cli/src`:
+
+| Place                                                                                    | Reads the shared list                                                 |
+| ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `compiler/discovery/ast-prefilter-scan.ts`, `compiler/discovery/source-facts-factory.ts` | Yes: the check fails without it                                       |
+| `database/migrate-imports.ts`                                                            | Yes: the tables are missing from the migration, with no message       |
+| `scaffolding/project-discovery-members.ts`, `commands/env-imports.ts`                    | Yes                                                                   |
+| `compiler/discovery/evaluator-siblings.ts`, `cache/check-imported-packages.ts`           | Yes, for one rule; the built-in service has no sibling and no package |
+| `imports/import-source-edit.ts`, `imports/import-source.ts`, `imports/service-target.ts` | No: they edit imports of packages                                     |
+
+What the next phases must know:
+
+- Inside `relkit` no registry is generated, so a list of names has the type `never`, and the service's source
+  needs one typed helper for its dependencies and its database.
+- A claim is one committed write (`transaction: "per-call"`), outside a function call.
+- A function that another service calls is in the public `functions` of the service.
+- The spike used a linked `relkit`. A packed one is proved in 1.4, and `relkit dev` in 1.8.
+- Chromium without a head blocks a WebSocket to localhost unless it starts with
+  `--disable-features=LocalNetworkAccessChecks`; the client then uses HTTP.

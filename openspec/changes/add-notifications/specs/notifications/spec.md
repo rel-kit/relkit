@@ -237,6 +237,11 @@ transaction. Elsewhere it SHALL be one transaction of its own.
 - **WHEN** a task sends a notification and then fails
 - **THEN** the notification stays
 
+#### Scenario: The application's own channels
+
+- **WHEN** a function publishes on a channel of the application and then throws
+- **THEN** that event has left as before this change
+
 ### Requirement: A repeated key sends once
 
 `idempotencyKey` SHALL be unique per notification and user. A repeated send SHALL store nothing and SHALL
@@ -441,6 +446,11 @@ caused it.
 
 - **WHEN** a signed-in user subscribes with another user's ID
 - **THEN** the subscription is refused
+
+#### Scenario: The first notification of a user
+
+- **WHEN** a user with no earlier live event is subscribed, another channel publishes, and the user is notified
+- **THEN** the subscriber receives `created`, not a gap
 
 #### Scenario: Redis is down
 
