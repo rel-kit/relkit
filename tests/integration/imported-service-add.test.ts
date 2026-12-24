@@ -12,9 +12,8 @@ import { existsSync } from "node:fs";
 import { readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { registerCommandCleanup } from "../fixtures/cli/commands-core-fixture.ts";
-import { TSCONFIG } from "../compiler/library-build-fixture.ts";
 import { isolateNpmConfig } from "../generator/add-import-fixture.ts";
-import { builtPackage, cli, importingApp } from "./imported-service-fixture.ts";
+import { builtPackage, cli, importingApp, typecheck } from "./imported-service-fixture.ts";
 
 registerCommandCleanup();
 isolateNpmConfig();
@@ -41,30 +40,6 @@ async function tables(root: string): Promise<readonly string[]> {
   } finally {
     database.close();
   }
-}
-
-/** Runs the project's own TypeScript check over its sources and generated types. */
-async function typecheck(
-  root: string,
-): Promise<{ readonly code: number; readonly output: string }> {
-  await writeFile(
-    join(root, "tsconfig.json"),
-    JSON.stringify({
-      ...TSCONFIG,
-      include: [...TSCONFIG.include, ".relkit/generated/context-registry.d.ts"],
-    }),
-  );
-  const compiler = join(import.meta.dir, "../../node_modules/typescript/bin/tsc");
-  const child = Bun.spawn(
-    [process.execPath, compiler, "-p", "tsconfig.json", "--pretty", "false"],
-    {
-      cwd: root,
-      stdout: "pipe",
-      stderr: "pipe",
-    },
-  );
-  const output = await new Response(child.stdout).text();
-  return { code: await child.exited, output };
 }
 
 test("the service.ts an import writes, with a hook stub and a mounted middleware, type-checks and passes the check", async () => {

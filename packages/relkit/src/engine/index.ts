@@ -6,6 +6,7 @@ export * from "./execution.service.js";
 export * from "./invoke.js";
 export * from "./lifecycle.js";
 export * from "./materialize-events.js";
+export { taskNotificationSources } from "./notification-dependency.js";
 export * from "./observability.js";
 export * from "./provider-binding-resolution.js";
 export * from "./provider-registry.js";

@@ -7,6 +7,7 @@
  */
 import { camelCaseSegment } from "relkit/contracts";
 import ts from "../typescript-parser.js";
+import { importCallOf, mountedExportOf } from "./mounted-export.js";
 
 /**
  * What a new import's `service.ts` holds.
@@ -131,59 +132,45 @@ export interface ImportSourceFacts {
 /**
  * Reads an import from a `service.ts` without loading it.
  * @param text - The module's text.
- * @returns The import's facts, or undefined when the module calls no `importService` on an
- *   imported binding.
+ * @returns The import's facts, or undefined when the module calls no `importService` on an export
+ *   it imports by name or through a namespace.
  * @experimental
  */
 export function readImportSource(text: string): ImportSourceFacts | undefined {
   if (!text.includes("importService")) return undefined;
   const file = ts.createSourceFile("service.ts", text, ts.ScriptTarget.Latest, true);
-  let call: ts.CallExpression | undefined;
-  const visit = (node: ts.Node): void => {
-    if (ts.isCallExpression(node) && node.expression.getText(file) === "importService")
-      call ??= node;
-    ts.forEachChild(node, visit);
+  const call = importCallOf(file);
+  const mounted = call === undefined ? undefined : mountedExportOf(file, call);
+  // A contract lists exports by name, so a default import cannot be found in one.
+  if (call === undefined || mounted === undefined || mounted.exportName === "default")
+    return undefined;
+  const options = call.arguments[1];
+  const object =
+    options !== undefined && ts.isObjectLiteralExpression(options) ? options : undefined;
+  return {
+    ...mounted,
+    keys: new Set(namesOf(object)),
+    values: Object.fromEntries(
+      (object?.properties ?? []).flatMap((property) =>
+        ts.isPropertyAssignment(property) &&
+        ts.isStringLiteral(property.initializer) &&
+        nameOf(property.name) !== undefined
+          ? [[nameOf(property.name)!, property.initializer.text]]
+          : [],
+      ),
+    ),
+    props: new Set(namesOf(nested(object, "props"))),
+    hooks: new Set(namesOf(nested(object, "hooks"))),
+    env: Object.fromEntries(
+      (nested(object, "env")?.properties ?? []).flatMap((property) => {
+        const renamed = ts.isPropertyAssignment(property)
+          ? property.initializer.getText(file).match(/\(\s*["'`]([^"'`]+)["'`]/u)?.[1]
+          : undefined;
+        const name = property.name === undefined ? undefined : nameOf(property.name);
+        return name === undefined || renamed === undefined ? [] : [[name, renamed]];
+      }),
+    ),
   };
-  visit(file);
-  const first = call?.arguments[0];
-  if (call === undefined || first === undefined || !ts.isIdentifier(first)) return undefined;
-  for (const statement of file.statements) {
-    if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier))
-      continue;
-    const bindings = statement.importClause?.namedBindings;
-    if (bindings === undefined || !ts.isNamedImports(bindings)) continue;
-    const element = bindings.elements.find((item) => item.name.text === first.text);
-    if (element === undefined) continue;
-    const options = call.arguments[1];
-    const object =
-      options !== undefined && ts.isObjectLiteralExpression(options) ? options : undefined;
-    return {
-      packageName: statement.moduleSpecifier.text,
-      exportName: (element.propertyName ?? element.name).text,
-      keys: new Set(namesOf(object)),
-      values: Object.fromEntries(
-        (object?.properties ?? []).flatMap((property) =>
-          ts.isPropertyAssignment(property) &&
-          ts.isStringLiteral(property.initializer) &&
-          nameOf(property.name) !== undefined
-            ? [[nameOf(property.name)!, property.initializer.text]]
-            : [],
-        ),
-      ),
-      props: new Set(namesOf(nested(object, "props"))),
-      hooks: new Set(namesOf(nested(object, "hooks"))),
-      env: Object.fromEntries(
-        (nested(object, "env")?.properties ?? []).flatMap((property) => {
-          const renamed = ts.isPropertyAssignment(property)
-            ? property.initializer.getText(file).match(/\(\s*["'`]([^"'`]+)["'`]/u)?.[1]
-            : undefined;
-          const name = property.name === undefined ? undefined : nameOf(property.name);
-          return name === undefined || renamed === undefined ? [] : [[name, renamed]];
-        }),
-      ),
-    };
-  }
-  return undefined;
 }
 
 /** The static member names of an object literal. */

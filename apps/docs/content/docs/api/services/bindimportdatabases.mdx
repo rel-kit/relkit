@@ -21,8 +21,12 @@ declare const bindImportDatabases: (
 ) => readonly ImportRequirementIssue[];
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/services/import-database.ts#L42)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/services/import-database.ts#L44)
 
 ## Throws
 
 ImportConflictError when an imported table, entity or accessor is already taken.
+
+## Example
+
+[A maintained usage in the repository](https://github.com/rel-kit/relkit/blob/main/packages/relkit/tests/engine/import-database-binding.test.ts) shows this in context.

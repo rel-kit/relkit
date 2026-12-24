@@ -30,6 +30,8 @@ export interface ImportState {
   readonly variables: readonly ImportVariable[];
   /** Access rules by public function word. */
   readonly access: Readonly<Record<string, AccessRule<never, unknown>>>;
+  /** What the mounting call keeps for its members beside the props, such as a function it was given. */
+  readonly settings?: object | undefined;
   /** The instances, once the service is named. */
   made?: {
     readonly name: string;

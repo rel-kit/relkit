@@ -1,13 +1,13 @@
 /**
  * The imports of an application, as `relkit db migrate` binds them (design D15, Labs). Before the
- * chosen service's migrations open, each `src/services/<folder>/service.ts` that calls
- * `importService` is loaded, and its import is bound to a database service as startup binds it, so
- * the import's prefixed tables are in the service's schema. An application without an import loads
- * nothing more.
+ * chosen service's migrations open, each `src/services/<folder>/service.ts` that mounts a service
+ * is loaded, and its import is bound to a database service as startup binds it, so the import's
+ * prefixed tables are in the service's schema. An application without an import loads nothing more.
  */
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { namesMountingCall } from "../compiler/mounting-calls.js";
 import { appModule, usage, type DatabaseTarget } from "./migrate-application.js";
 
 /**
@@ -37,7 +37,7 @@ export async function bindMigrationImports(
       text: await readFile(item.file, "utf8").catch(() => ""),
     })),
   );
-  const importing = sources.filter((item) => item.text.includes("importService"));
+  const importing = sources.filter((item) => namesMountingCall(item.text));
   if (importing.length === 0) return;
   const relkit = await appModule(root, "relkit/services", "relkit");
   const contracts = await appModule(root, "relkit/contracts", "relkit");

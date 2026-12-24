@@ -16,6 +16,7 @@ import { serviceGuideGroup } from "./service-guide-catalog.js";
 import { storageGuideGroup } from "./storage-guide-catalog.js";
 import { emailsGuideGroup } from "./emails-guide-catalog.js";
 import { pdfsGuideGroup } from "./pdfs-guide-catalog.js";
+import { notificationsGuideGroup } from "./notifications-guide-catalog.js";
 import { upgradeGuideGroup } from "./upgrade-guide-catalog.js";
 
 /** A collapsible group: a page row is a route; `root` links the group's label to its page. */
@@ -153,6 +154,7 @@ export const sidebarSections: readonly SidebarSectionSpec[] = [
       capability("Realtime", realtimeGuideGroup),
       capability("Emails", emailsGuideGroup, ["resend", "usesend", "ses"]),
       capability("PDFs", pdfsGuideGroup),
+      capability("Notifications", notificationsGuideGroup),
       capability("AI", aiGuideGroup, ["ai-sdk", "langchain"]),
     ],
   },

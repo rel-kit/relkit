@@ -70,6 +70,21 @@ export function descriptorsNamed(
 }
 
 /**
+ * Every descriptor of a kind the application bound, such as its notifications.
+ * @param kind - Descriptor kind.
+ * @returns The names and descriptors, by name; a name two of them share is left out.
+ */
+export function descriptorsOfKind(
+  kind: string,
+): readonly (readonly [name: string, descriptor: object])[] {
+  return [...(index.get(kind) ?? [])]
+    .flatMap(([name, descriptor]) =>
+      descriptor === AMBIGUOUS ? [] : [[name, descriptor] as const],
+    )
+    .sort(([left], [right]) => (left < right ? -1 : 1));
+}
+
+/**
  * Whether a function can only run from its event.
  * @param descriptor - A bound descriptor.
  * @returns True for an event-only function.

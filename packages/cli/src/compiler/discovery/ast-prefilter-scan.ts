@@ -1,6 +1,7 @@
 /** Collects one module's syntax evidence without importing application code. */
 import { Effect } from "effect";
 import ts from "../../typescript-parser.js";
+import { MOUNTING_CALLS } from "../mounting-calls.js";
 import { readReExportEffect } from "./ast-prefilter-reexports.js";
 import {
   expressionName,
@@ -41,8 +42,7 @@ const KNOWN_FACTORIES = new Set([
   "defineService",
   // Labs (design D1): an exported service's `export.ts`; its default is read, not a descriptor.
   "exportService",
-  // Labs (design D8): `service.ts` of an imported service.
-  "importService",
+  ...MOUNTING_CALLS,
 ]);
 export const INDICATOR_ORDER: readonly AstCandidateIndicator[] = [
   "relkit-import",

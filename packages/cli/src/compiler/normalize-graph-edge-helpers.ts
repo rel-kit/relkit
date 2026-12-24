@@ -21,6 +21,7 @@ const dependencyEdges: Readonly<Record<string, string>> = {
   agents: "invokes-agent",
   emails: "uses-email",
   pdfs: "uses-pdf",
+  notifications: "uses-notification",
 };
 
 /**

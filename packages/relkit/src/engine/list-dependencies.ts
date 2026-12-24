@@ -26,6 +26,7 @@ const LISTED_KINDS: Readonly<Record<string, string>> = {
   agents: "agent",
   emails: "email",
   pdfs: "pdf",
+  notifications: "notification",
   constants: "constants",
   prompts: "prompt",
 };

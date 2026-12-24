@@ -4,6 +4,7 @@
  */
 import type { ResolvedConstants, ResolvedPrompt } from "../app/context-descriptors.types.js";
 import type { EmailClientFor } from "../emails/typed-client.types.js";
+import type { NotificationClientFor } from "../notifications/client.types.js";
 import type { PdfClientFor } from "../pdfs/client.types.js";
 import type { ChannelClientFor } from "../realtime/channel-client.types.js";
 import type {
@@ -66,6 +67,7 @@ interface ClientsByKind<T> {
   readonly agents: AgentClientFor<T>;
   readonly emails: EmailClientFor<T>;
   readonly pdfs: PdfClientFor<T>;
+  readonly notifications: NotificationClientFor<T>;
   /** Hooks of an exported service (Labs): `context.hooks.<service>.<name>(input)`. */
   readonly hooks: HookClientFor<T>;
   readonly constants: T extends import("../app/context-descriptors.types.js").ConstantsDescriptor
@@ -88,6 +90,7 @@ interface Registries {
   readonly agents: Relkit.Names.Agents;
   readonly emails: Relkit.Names.Emails;
   readonly pdfs: Relkit.Names.Pdfs;
+  readonly notifications: Relkit.Names.Notifications;
   readonly hooks: Relkit.Names.Hooks;
   readonly constants: Relkit.Names.Constants;
   readonly prompts: Relkit.Names.Prompts;

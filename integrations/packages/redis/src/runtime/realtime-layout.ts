@@ -4,11 +4,18 @@
  *
  * - `epoch`, `sequence`, `revision`, `bytes`: the provider epoch, the last event sequence, the
  *   presence and append revision, and the retained bytes of the profile.
- * - `partitions`: the set of partitions, which `maxPartitions` bounds.
+ * - `expiry`: the partitions by the time their last event or lease expires. `maxPartitions` bounds
+ *   those whose time has not come; an append drops a few of the others.
+ * - `removed`: the highest sequence of the events of dropped partitions. It answers for all of them,
+ *   so a checkpoint before it, of a partition that has no `meta`, is a gap.
+ * - `partitions`: the set of partitions an earlier release kept in place of `expiry`. Each append
+ *   moves a few of them over, and they take no capacity until then.
  * - `events:<partition>`: a stream of the partition's retained events; an entry's ID is its
  *   sequence, and its fields are its encoded bytes (`b`), its expiry (`x`) and its data (`d`).
- * - `meta:<partition>`: the partition's last sequence (`t`) and, for a partition that only ever
- *   held presence, its history start (`h`).
+ * - `meta:<partition>`: the partition's last sequence (`t`), the sequence of the last event it
+ *   removed (`l`, `0` when it never removed one), the last sequence `l` was written with (`v`) and
+ *   when its last event expires (`x`). An earlier release writes `t` alone, so `l` counts only while
+ *   `v` equals `t`; without it the first retained event is the history start.
  * - `presence:<partition>` and `leases`: the partition's leases, and every lease's expiry for the
  *   connection capacity.
  * - `receipt:<operation ID>`: an idempotency receipt, which expires with its window.
@@ -27,6 +34,8 @@ export interface RealtimeKeys {
   readonly revision: string;
   readonly bytes: string;
   readonly partitions: string;
+  readonly expiry: string;
+  readonly removed: string;
   readonly leases: string;
   readonly events: (partition: string) => string;
   readonly meta: (partition: string) => string;
@@ -46,6 +55,8 @@ export function realtimeKeys(profile: string): RealtimeKeys {
     revision: `${base}:revision`,
     bytes: `${base}:bytes`,
     partitions: `${base}:partitions`,
+    expiry: `${base}:expiry`,
+    removed: `${base}:removed`,
     leases: `${base}:leases`,
     events: (partition) => `${base}:events:${partition}`,
     meta: (partition) => `${base}:meta:${partition}`,

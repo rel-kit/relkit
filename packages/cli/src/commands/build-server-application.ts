@@ -25,6 +25,7 @@ const realtimeRuntimeModule = (plan.channels ?? []).length === 0
   ? undefined
   : await import("relkit/host");
 const createProviderRealtimeDispatcher = realtimeRuntimeModule?.createProviderRealtimeDispatcher;
+const createHoldingDispatcher = realtimeRuntimeModule?.createHoldingDispatcher;
 const setActiveRealtimeDispatcher = realtimeRuntimeModule?.setActiveRealtimeDispatcher;
 const executableManifest = {
   ...runtimeManifest,

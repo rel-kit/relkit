@@ -110,14 +110,7 @@ export const embedContractEffect = Effect.fn("Library.embed")(function* (options
   }[];
 }) {
   const { built, exportFile, contract, members } = options;
-  // Each entity under its registered key, typed from its module, so an import's accessors are typed.
-  const entities = members.flatMap((member) =>
-    member.kind === "entity"
-      ? [
-          `readonly ${JSON.stringify(member.name.slice(member.name.indexOf(".") + 1))}: import("relkit/services").EntityOfModule<typeof import(${JSON.stringify(relativeModule(exportFile, member.file))})>`,
-        ]
-      : [],
-  );
+  const types = memberTypes(exportFile, members);
   const files = yield* CliFileSystem;
   const base = join(built, posix.relative("src", exportFile).replace(/\.ts$/u, ""));
   const script = yield* files.readText(`${base}.js`);
@@ -143,10 +136,41 @@ export default __relkit_export;
     declaration.replace(
       DECLARATION,
       (_text, type: string) =>
-        `declare const _default: import("relkit/services").ExportedService<${contract}, ${type}${entities.length === 0 ? "" : `, { ${entities.join("; ")} }`}>;\nexport default _default;`,
+        `declare const _default: import("relkit/services").ExportedService<${contract}, ${type}${types.entities}>${types.members};\nexport default _default;`,
     ),
   );
 });
+
+/**
+ * The member types of a built declaration, each read from its module: every entity under its
+ * registered key, so an import's accessors are typed, and every other member under
+ * `"<kind>:<word>"`, so the importing application's registry types it. The members are joined to
+ * `ExportedService` instead of passed to it, so an application on an earlier RelKit keeps the rest.
+ */
+function memberTypes(
+  exportFile: string,
+  members: readonly { readonly name: string; readonly kind: string; readonly file: string }[],
+): { readonly entities: string; readonly members: string } {
+  const lines = members.map(({ name, kind, file }) => {
+    const word = name.slice(name.indexOf(".") + 1);
+    const module = `typeof import(${JSON.stringify(relativeModule(exportFile, file))})`;
+    return kind === "entity"
+      ? {
+          kind,
+          text: `readonly ${JSON.stringify(word)}: import("relkit/services").EntityOfModule<${module}>`,
+        }
+      : {
+          kind,
+          text: `readonly ${JSON.stringify(`${kind}:${word}`)}: import("relkit/services").MemberOfModule<${module}, ${JSON.stringify(kind)}, ${JSON.stringify(word)}>`,
+        };
+  });
+  const entities = lines.filter(({ kind }) => kind === "entity").map(({ text }) => text);
+  const others = lines.filter(({ kind }) => kind !== "entity").map(({ text }) => text);
+  return {
+    entities: entities.length === 0 ? "" : `, { ${entities.join("; ")} }`,
+    members: others.length === 0 ? "" : ` & { readonly "~members"?: { ${others.join("; ")} } }`,
+  };
+}
 
 /** One namespace import per member module, relative to the built `export.js`. */
 function memberImports(exportFile: string, members: readonly { readonly file: string }[]): string {

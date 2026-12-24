@@ -22,6 +22,7 @@ export const appSubpaths = [
   "services",
   "emails",
   "pdfs",
+  "notifications",
 ] as const;
 
 /**

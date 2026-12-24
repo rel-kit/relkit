@@ -42,7 +42,8 @@ export type DescriptorKind =
   | "constants"
   | "prompt"
   | "email"
-  | "pdf";
+  | "pdf"
+  | "notification";
 
 /** A typed reference to a descriptor identified by an explicit stable ID. */
 export interface Ref<Kind extends DescriptorKind, Id extends string = string> {

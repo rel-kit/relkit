@@ -52,7 +52,7 @@ export function templateNodeData(
  * @param order - Declared names, when recorded.
  * @returns Each example once, declared names first.
  */
-function orderedExamples(
+export function orderedExamples(
   examples: Readonly<Record<string, unknown>>,
   order: unknown,
 ): readonly { readonly name: string; readonly input: unknown }[] {

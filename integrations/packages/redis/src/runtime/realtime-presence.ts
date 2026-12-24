@@ -74,12 +74,11 @@ export async function changePresence(
     PRESENCE_SCRIPT,
     [
       redis.keys.epoch,
-      redis.keys.sequence,
       redis.keys.revision,
-      redis.keys.partitions,
-      redis.keys.meta(key),
+      redis.keys.expiry,
       redis.keys.presence(key),
       redis.keys.leases,
+      redis.keys.meta(key),
     ],
     [
       crypto.randomUUID(),

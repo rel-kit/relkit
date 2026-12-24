@@ -24,14 +24,14 @@ export function serverEngineImports(graph: ApplicationGraph) {
     "createFunctionRegistry",
     "createProviderRegistry",
     "createRuntimeHandle",
-    ...(hasJobs ? ["createTaskExecutor"] : []),
+    ...(hasJobs ? ["createTaskExecutor", "taskNotificationSources"] : []),
     "invoke",
     ...(hasEvents ? ["materializeEvents"] : []),
     "runWithRelkit",
     "sessionPrincipalSource",
     "storeEnvironmentError",
   ].join(", ");
-  const stubs = `${hasJobs ? "" : "const createTaskExecutor = () => undefined;"}
+  const stubs = `${hasJobs ? "" : "const createTaskExecutor = () => undefined;\nconst taskNotificationSources = () => ({});"}
 ${hasEvents ? "" : "const materializeEvents = async () => undefined;"}`;
   return { imports, stubs };
 }

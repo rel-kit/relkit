@@ -269,6 +269,10 @@ import.
 - `Membership` says which users are in which group (D23).
 - The address is kept as text with a SHA-256 hash for the unique key. A unique index on the address itself
   is too long for MySQL.
+- User IDs, notification names, idempotency keys, installation IDs, groups and address hashes are compared
+  exactly on every database. MySQL's default collation takes `Ada` for `ada`, so these columns carry
+  `utf8mb4_0900_bin` there, through a field setting that is internal to RelKit. An application's own columns
+  keep the database's collation.
 - The rendered message leaves the `Delivery` row when it reaches a final state.
 - Supported drivers are Postgres, MySQL and SQLite. MongoDB needs other entities and has no savepoints;
   it fails with `RELKIT_NOTIFICATION_DATABASE`.
@@ -386,11 +390,13 @@ Steps: validate the input; read preferences and devices; render; write the items
 function `accept` as `system`, so no session is needed and no access rule of the application applies.
 
 - **Transaction.** `accept` runs in `database.transaction`. Called from a function on the same database
-  service it joins the caller's: if the handler fails, nothing was sent. From a task, or with the service
-  on another database, it commits on its own.
+  service it joins the caller's: if the handler fails, nothing was sent. From a task,
+  middleware or a raw route, or with the service on another database, it commits on its own.
 - **Idempotency.** The key is unique per notification and user. A repeat returns the first receipt's `id`
   with `duplicate: true` and sends nothing. In an event function the event's `instanceId` is the natural
   key. Without a key every call is a new notification.
+- **Length.** A user ID or a key of more than 255 characters fails with `RELKIT_NOTIFICATION_TOO_LONG` before
+  anything is written, the same on every database. The message names the option and not the value.
 - **Several users.** A list holds 1 to 500 IDs and is stored whole or not at all. A list outside that
   range fails with `RELKIT_NOTIFICATION_RECIPIENTS` before anything is written.
 - **`queued` means stored.** It does not mean a provider has seen it.
@@ -412,7 +418,7 @@ function `accept` as `system`, so no session is needed and no access rule of the
 | `listInbox`        | `GET /notifications`                             | `filter` (`all`, `unread`, `archived`), `cursor`, `limit` (20, at most 100) |
 | `getSummary`       | `GET /notifications/summary`                     | none; returns `unseen`, `unread`, `userId`, `channel`                       |
 | `markSeen`         | `POST /notifications/seen`                       | none: everything up to now                                                  |
-| `markRead`         | `POST /notifications/read`                       | `{ ids }` or `{ all: true }`                                                |
+| `markRead`         | `POST /notifications/read`                       | `{ ids }` or `{ all: true }`, never both                                    |
 | `archive`          | `POST /notifications/archive`                    | `{ ids }`                                                                   |
 | `getPreferences`   | `GET /notifications/preferences`                 | none                                                                        |
 | `setPreference`    | `PUT /notifications/preferences`                 | `notification`, `channel`, `enabled`                                        |
@@ -442,6 +448,8 @@ Three more are for handlers and have no route:
   function, which decides and then calls `addToGroup`.
 - A row of another user is treated as absent: `markRead` with a foreign ID changes nothing and says how
   many it changed.
+- `markRead` takes one object with two optional fields and refuses both and neither. A union would have no
+  fields for a route file to map.
 - Cursors are (created, id), so a new notification does not shift a page. Counts are database counts; the
   summary stops at 100 and says so, which the badge shows as "99+".
 
@@ -501,9 +509,20 @@ compares the session's user with the partition and reads no database, since a gu
 Publishes leave after commit and at most once. Core sends a channel event at once, so the service's channel
 carries an internal mark that puts its events in the invocation's held sends, beside its events and job
 triggers. `defineChannel` gains no option and every other channel behaves as before. A held event that fails
-is logged with `RELKIT_DB_HELD_SEND_FAILED`. At most once is enough: the table is the truth, and the hook reads
+is logged with `RELKIT_DB_HELD_SEND_FAILED`.
+
+The events of one `send` are one held send. They leave 32 users at a time, each user's in order, and the
+response waits for them 3 seconds at most: what is left then is interrupted, and one record says that the
+publish failed, without a user. Outside an invocation's transaction an event has the same limit. The limit is for
+each `send`, so a handler that sends three times to a store that hangs waits 9 seconds.
+
+At most once is enough: the table is the truth, and the hook reads
 it again on `onCaughtUp`, on `onGap` and when the window gets focus. A failed publish is logged and never
 fails a `send`.
+
+Each user is a partition of the channel, so a partition counts towards the profile's limit of 10,000 only
+while it holds an unexpired event or a live lease. An append removes a few expired ones and remembers the
+last sequence it removed, so an old checkpoint of a removed partition is still answered as a gap.
 
 A channel needs Redis, so the service does too unless `inbox: { live: false }`. Then `getSummary` answers
 `channel: null` and the hook polls once a minute. The `RELKIT_APP_STORE_REQUIRED` message of this channel

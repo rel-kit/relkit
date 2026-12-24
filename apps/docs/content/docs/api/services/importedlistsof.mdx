@@ -21,8 +21,12 @@ declare const importedListsOf: (
 ) => Readonly<Partial<Record<(typeof SERVICE_LIST_KEYS)[number], readonly string[]>>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/services/import-service.ts#L206)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/services/mount-export.ts#L157)
 
 ## Throws
 
 TypeError when the value is not an import.
+
+## Example
+
+[A maintained usage in the repository](https://github.com/rel-kit/relkit/blob/main/packages/relkit/tests/notifications/define-notifications-service.test.ts) shows this in context.

@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { runCli } from "../../packages/cli/src/main.ts";
 import { copyProject } from "../fixtures/cli/commands-core-fixture.ts";
-import { build, project } from "../compiler/library-build-fixture.ts";
+import { build, project, TSCONFIG } from "../compiler/library-build-fixture.ts";
 
 /** Builds the fixture package, after `prepare` changes its copy, and returns its root. */
 export async function builtPackage(
@@ -45,4 +45,28 @@ export async function cli(root: string, ...args: string[]) {
 /** Imports a module of a project copy. */
 export function load<T>(root: string, path: string): Promise<T> {
   return import(pathToFileURL(join(root, path)).href) as Promise<T>;
+}
+
+/**
+ * Type-checks a prepared application with the workspace compiler: its sources, its generated registry
+ * and the given files.
+ */
+export async function typecheck(
+  root: string,
+  ...files: string[]
+): Promise<{ readonly code: number; readonly output: string }> {
+  await writeFile(
+    join(root, "tsconfig.json"),
+    JSON.stringify({
+      ...TSCONFIG,
+      include: [...TSCONFIG.include, ".relkit/generated/context-registry.d.ts", ...files],
+    }),
+  );
+  const compiler = join(import.meta.dir, "../../node_modules/typescript/bin/tsc");
+  const child = Bun.spawn(
+    [process.execPath, compiler, "-p", "tsconfig.json", "--pretty", "false"],
+    { cwd: root, stdout: "pipe", stderr: "pipe" },
+  );
+  const output = await new Response(child.stdout).text();
+  return { code: await child.exited, output };
 }

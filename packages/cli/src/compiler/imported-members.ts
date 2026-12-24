@@ -6,6 +6,7 @@
  */
 
 import { camelCaseSegment } from "relkit/contracts";
+import type { GraphImportProvenance } from "relkit/graph";
 
 /** Where the manifest reaches a descriptor: an imported member is an entry of an export. */
 type MemberReference = { readonly container?: string } | undefined;
@@ -27,7 +28,7 @@ export function isImportedMember(kind: string, reference: MemberReference): bool
  * @returns `{ import }` for an imported node; empty otherwise.
  */
 export function importProvenance(value: Readonly<Record<string, unknown>>): {
-  readonly import?: Readonly<Record<string, string>>;
+  readonly import?: GraphImportProvenance;
 } {
   const metadata = value["metadata"];
   const found =
@@ -39,7 +40,15 @@ export function importProvenance(value: Readonly<Record<string, unknown>>): {
   const record = found as Readonly<Record<string, unknown>>;
   const keys = ["package", "version", "export", "packageName"] as const;
   if (!keys.every((key) => typeof record[key] === "string")) return {};
-  return { import: Object.fromEntries(keys.map((key) => [key, String(record[key])])) };
+  return {
+    import: {
+      package: String(record["package"]),
+      version: String(record["version"]),
+      export: String(record["export"]),
+      packageName: String(record["packageName"]),
+      ...(record["builtIn"] === true ? { builtIn: true } : {}),
+    },
+  };
 }
 
 /**

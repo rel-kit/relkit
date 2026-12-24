@@ -43,6 +43,7 @@ export const DESCRIPTOR_KINDS: readonly DescriptorKind[] = [
   "prompt",
   "email",
   "pdf",
+  "notification",
 ];
 
 /**

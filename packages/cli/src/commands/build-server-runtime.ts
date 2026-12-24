@@ -153,7 +153,11 @@ async function createNativeJobsRuntimes(providerRegistry) {
   const executor = createTaskExecutor({
     tasks,
     registry,
-    clients: createDependencySources(providerRegistry),
+    // A task calls no function, so a notification it sends is a call of the application itself.
+    clients: {
+      ...createDependencySources(providerRegistry),
+      notifications: taskNotificationSources((functionId, input) => invokeHttp({ functionId, input, source: "system" })),
+    },
     env: values,
     context: (context) => invocationContext(context, undefined),
   });

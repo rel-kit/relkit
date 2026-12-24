@@ -1,4 +1,12 @@
 /** Stands in for the `Relkit.Names` part of the generated `.relkit/generated/context-registry.d.ts`. */
+import type { NotificationsExport } from "relkit/notifications";
+import type { ImportedMemberOf } from "relkit/services";
+
+type NotificationsFunction<Word extends string> = ImportedMemberOf<
+  NotificationsExport,
+  `function:${Word}`
+>;
+
 declare global {
   namespace Relkit {
     namespace Names {
@@ -30,12 +38,19 @@ declare global {
         // The upgrade guide's example after `relkit migrate`.
         "orders.priceOrder": (typeof import("../migrate-0-9/src/services/orders/functions/price-order.function.js"))["priceOrder"];
         "orders.placeOrder": (typeof import("../migrate-0-9/src/services/orders/functions/place-order.function.js"))["placeOrder"];
+        // The notifications pages' functions, which the service RelKit ships holds.
+        "notifications.listInbox": NotificationsFunction<"listInbox">;
+        "notifications.getPreferences": NotificationsFunction<"getPreferences">;
+        "notifications.setPreference": NotificationsFunction<"setPreference">;
+        "notifications.markRead": NotificationsFunction<"markRead">;
       }
       interface Events {
         "orders.orderCreated": (typeof import("./orders/events/order-created.event.js"))["orderCreated"];
         "orders.placed": (typeof import("../migrate-0-9/src/services/orders/events/order-placed.event.js"))["placed"];
         // The events pages' event, which keeps the one-word id `created`.
         "orders.created": (typeof import("../events/order-created.event.js"))["created"];
+        // The notifications page's event.
+        "orders.orderLeft": (typeof import("../notifications/order-left.event.js"))["orderLeft"];
       }
       interface Channels {
         "orders.updates": (typeof import("../migrate-0-9/src/services/orders/channels/order-updates.channel.js"))["updates"];
@@ -67,6 +82,9 @@ declare global {
       interface Emails {
         "orders.receipt": (typeof import("../emails/order-receipt.email.js"))["orderReceipt"];
         "accounts.welcome": (typeof import("../emails/welcome.email.js"))["welcome"];
+      }
+      interface Notifications {
+        "orders.orderShipped": (typeof import("../notifications/order-shipped.notification.js"))["orderShipped"];
       }
       interface Pdfs {
         "orders.invoice": (typeof import("../pdfs/invoice.pdf.js"))["invoice"];

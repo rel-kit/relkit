@@ -70,6 +70,8 @@ export const RealtimeState = Schema.Struct({
   sequence: StateCount,
   revision: StateCount,
   retainedBytes: StateCount,
+  // Absent before the first partition is dropped.
+  removed: Schema.optionalKey(StateCount),
   partitions: Schema.Record(Schema.String, RealtimePartition),
   receipts: Schema.Record(Schema.String, AppendReceipt),
 });

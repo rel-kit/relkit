@@ -1,16 +1,13 @@
 /** Function access rules: the engine checks them before every handler, whatever started the call. */
 import {
-  ACCESS_DENIED_CODE,
-  ACCESS_FAILURE_STATUS,
   ANONYMOUS_PRINCIPAL,
   principalFromSession,
   SYSTEM_PRINCIPAL,
-  UNAUTHENTICATED_CODE,
   type AccessPrincipal,
   type AccessPrincipalSource,
   type AccessRule,
 } from "../contracts/index.js";
-import { applicationFailure, type InvocationFailure } from "../invocation/index.js";
+import { accessFailure } from "../invocation/index.js";
 import { observeExecution } from "../runtime-effect/index.js";
 import { Effect } from "effect";
 import type { InvocationSource } from "./invoke-types.js";
@@ -149,16 +146,4 @@ async function passesWithoutInput(
   for (const permission of rule.permissions ?? [])
     if (user === undefined || !(await user.hasPermission(permission))) return false;
   return true;
-}
-
-function accessFailure(signedIn: boolean): InvocationFailure {
-  const id = signedIn ? ACCESS_DENIED_CODE : UNAUTHENTICATED_CODE;
-  return applicationFailure({
-    id,
-    message: signedIn
-      ? "The caller is not allowed to call this function."
-      : "This function requires a signed-in session.",
-    data: null,
-    status: ACCESS_FAILURE_STATUS[id]!,
-  });
 }

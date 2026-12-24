@@ -33,6 +33,15 @@ import { writeEventRegistryEffect } from "./check-event-registry.js";
 import { packageApplicationIdEffect } from "./check-input.js";
 import { completeCheck } from "./check-completion.js";
 import { checkBooleanDiagnostics } from "../compiler/check-levels.js";
+import {
+  exportedNotificationServices,
+  notificationExportDiagnostics,
+} from "../compiler/check-probes/notification-export-checks.js";
+import { notificationOptionDiagnostics } from "../compiler/check-probes/notification-option-checks.js";
+import {
+  notificationPrivateDiagnostics,
+  notificationServiceDiagnostics,
+} from "../compiler/check-probes/notification-service-checks.js";
 import { nameDiagnostics } from "../compiler/name-checks.js";
 import { identityMoveDiagnosticsEffect } from "./check-identity-moves.js";
 import { conventionDescriptor, evaluatorWarningDiagnostics } from "./check-support.js";
@@ -146,6 +155,7 @@ export const finishCheckEvaluation = Effect.fn("Project.finishCheck")(function* 
     projectRoot,
     normalization.outputs.runtimeIntegrations,
   );
+  const notifying = exportedNotificationServices(projectRoot, normalization.descriptors);
   const diagnostics = [
     ...untested,
     ...normalization.diagnostics,
@@ -164,6 +174,10 @@ export const finishCheckEvaluation = Effect.fn("Project.finishCheck")(function* 
       normalization.descriptors.find((entry) => entry.kind === "app")?.value,
       identities,
     ),
+    ...notificationServiceDiagnostics(extracted, normalization.descriptors, notifying),
+    ...notificationPrivateDiagnostics(normalization.descriptors),
+    ...notificationExportDiagnostics(normalization.descriptors, notifying),
+    ...notificationOptionDiagnostics(normalization.descriptors),
     ...taskOptionDiagnostics(normalization.outputs.graph),
     ...jobRoutingDiagnostics(normalization.outputs.graph),
     ...emailOutboxDiagnostics(normalization.outputs.graph, options.mode),

@@ -60,6 +60,7 @@
       "relkit/jobs": ["../../packages/relkit/src/app/jobs.ts"],
       "relkit/jobs/adapter": ["../../packages/relkit/src/jobs/adapter.ts"],
       "relkit/jobs/server": ["../../packages/relkit/src/jobs/server.ts"],
+      "relkit/notifications": ["../../packages/relkit/src/app/notifications.ts"],
       "relkit/observability": ["../../packages/relkit/src/observability/index.ts"],
       "relkit/observability/early": [
         "../../packages/relkit/src/observability/early-records.service.ts"

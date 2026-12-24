@@ -21,9 +21,14 @@ const dependencyKinds: Readonly<Record<keyof FunctionDependencyMap, DescriptorKi
 
 /**
  * Kinds only the list form has: constants and prompts are ambient in the earlier form, and hooks of an
- * exported service (Labs) are named, never imported.
+ * exported service and notifications (Labs) are named, never imported.
  */
-const listOnlyKinds: ReadonlySet<string> = new Set(["constants", "prompts", "hooks"]);
+const listOnlyKinds: ReadonlySet<string> = new Set([
+  "constants",
+  "prompts",
+  "hooks",
+  "notifications",
+]);
 
 /** Validates and freezes a dependency map through Effect.
  * @param dependencies - Optional named dependencies.

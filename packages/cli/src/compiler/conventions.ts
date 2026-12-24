@@ -43,6 +43,7 @@ const rules: Readonly<Record<DescriptorKind, KindRule>> = {
   prompt: { directory: "prompts", suffix: ".prompt.ts" },
   email: { directory: "emails", suffix: ".email.ts" },
   pdf: { directory: "pdfs", suffix: ".pdf.ts" },
+  notification: { directory: "notifications", suffix: ".notification.ts" },
 };
 
 /**

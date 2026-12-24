@@ -29,6 +29,7 @@ export {
   runWithRealtimeDispatcher,
   setActiveRealtimeDispatcher,
 } from "../realtime/internal.js";
+export { createHoldingDispatcher } from "../realtime/held-channel.js";
 export type {
   ProviderRealtimeDispatcherOptions,
   RealtimeDispatcher,

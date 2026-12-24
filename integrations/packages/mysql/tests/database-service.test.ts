@@ -117,6 +117,17 @@ describe.skipIf(!mysqlAvailable)("database service on MySQL", () => {
     ]);
   }, 60_000);
 
+  test("an upsert in a transaction returns a row that another one stored after it began", async () => {
+    const { db } = await open();
+    const args = { where: { email: "ada@x" }, create: { plan: "pro" }, update: { plan: "pro" } };
+    const [stored, found] = await db.transaction(async (tx) => {
+      // The first read fixes what the transaction's plain reads see.
+      await tx.accounts.count();
+      return [await db.accounts.upsert(args), await tx.accounts.upsert(args)];
+    });
+    expect(found).toEqual(stored);
+  }, 60_000);
+
   test("an upsert that sets a unique column outside its where key fails and changes no row", async () => {
     const { database, db } = await open();
     await db.accounts.insert({ data: { email: "ada@x", handle: "ada" } });

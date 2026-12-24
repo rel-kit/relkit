@@ -3,6 +3,7 @@
  * application without an event entry still publishes events and runs their ephemeral functions in
  * process; only a durable event function needs a Postgres `database`.
  */
+import { importProvenance } from "./imported-members.js";
 import { providerMaps } from "./normalize-graph-app.js";
 import { add } from "./normalize-pass-utils.js";
 import type { NormalizedDescriptor, NormalizationWork } from "./normalize-types.js";
@@ -98,7 +99,12 @@ function storeMessage(descriptor: NormalizedDescriptor, capability: string): str
     return `email "${id}" needs an email service in providers to send outside development. Add providers: { email: { default: resend() } } to defineApp.`;
   if (capability === "bucket")
     return `bucket "${id}" needs storage. Add storage: { default: s3() } to defineApp.`;
-  return `${descriptor.kind} "${id}" needs cache. Add ${CACHE} to defineApp.`;
+  const message = `${descriptor.kind} "${id}" needs cache. Add ${CACHE} to defineApp`;
+  // The live channel of the notifications service: its application chose the service, not a channel.
+  const mount = isRecord(descriptor.value) ? importProvenance(descriptor.value).import : undefined;
+  return mount?.builtIn === true
+    ? `${message}, or turn the live inbox off with defineNotificationsService({ inbox: { live: false } }).`
+    : `${message}.`;
 }
 
 /**

@@ -10,6 +10,27 @@ and turning it false SHALL close the one it has.
 - **WHEN** a component calls `useChannel` with `enabled: userId !== undefined` before it knows the user
 - **THEN** no subscription is opened until it does
 
+### Requirement: Only partitions in use take capacity
+
+A provider SHALL count a partition towards `maxPartitions` only while it holds an unexpired event or a live
+lease. An append SHALL remove expired partitions in bounded work. A provider SHALL still refuse a new
+partition when that many are in use.
+
+#### Scenario: Many partitions that were used once
+
+- **WHEN** `maxPartitions` partitions each had one event, all expired, and an event is appended to a new one
+- **THEN** the event is accepted
+
+#### Scenario: A real overload
+
+- **WHEN** `maxPartitions` partitions hold unexpired events and an event is appended to a new one
+- **THEN** it is refused as overloaded
+
+#### Scenario: A checkpoint of a removed partition
+
+- **WHEN** a client resumes from a checkpoint older than the last event of a partition that was removed
+- **THEN** the provider answers a gap, and not that nothing happened
+
 ### Requirement: Other partitions do not expire a checkpoint
 
 A provider SHALL answer `expired` for a checkpoint only when an event of that partition after it is gone. An

@@ -21,6 +21,7 @@
     "tests/database/**/*.ts",
     "tests/emails/**/*.ts",
     "tests/engine/**/*.ts",
+    "tests/notifications/**/*.ts",
     "tests/pdfs/**/*.ts",
     "tests/pdfs/**/*.tsx",
     "tests/graph/**/*.ts",

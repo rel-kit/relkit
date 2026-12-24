@@ -75,6 +75,13 @@ export const apiPackageDefinitions = [
   apiPackage("realtime", "Realtime", "relkit/realtime", "packages/relkit/src/realtime", "core"),
   apiPackage("emails", "Emails", "relkit/emails", "packages/relkit/src/emails", "core"),
   apiPackage("pdfs", "PDFs", "relkit/pdfs", "packages/relkit/src/pdfs", "core"),
+  apiPackage(
+    "notifications",
+    "Notifications",
+    "relkit/notifications",
+    "packages/relkit/src/notifications",
+    "core",
+  ),
   apiPackage("testing", "Testing", "@relkit/testing", "packages/testing", "core"),
   apiPackage(
     "inspector",

@@ -2,7 +2,7 @@
  * The siblings of the imports the evaluator snapshots (design D18, Labs). An import whose export
  * calls a sibling export needs the folder that imports that sibling before its members are made,
  * and candidates are evaluated one at a time. So when a module's import has siblings, the evaluator
- * loads the application's other `service.ts` files that call `importService`, as the next
+ * loads the application's other `service.ts` files that mount an import, as the next
  * candidates would load them, and binds this module's imports against all of them. Only this
  * module's imports are bound, so a sibling error of another folder is reported by that folder's own
  * candidate. A module whose imports have no sibling loads nothing more.
@@ -18,6 +18,7 @@ import {
 } from "relkit/services";
 import { candidateUrl } from "./evaluator-child-framing.js";
 import type { EvaluatorCandidate, EvaluatorRequest } from "./evaluator-protocol.types.js";
+import { namesMountingCall } from "../mounting-calls.js";
 import { isServiceFile, serviceImportsOf, type ServiceImports } from "./service-imports.js";
 
 /** The siblings of a module's import could not be bound, as `bindImportSiblings` reported. */
@@ -75,7 +76,7 @@ export const bindEvaluatedSiblingsEffect = Effect.fn("Discovery.importSiblings")
 });
 
 /**
- * A `service.ts` that names `importService`, loaded as its own candidate would be.
+ * A `service.ts` that names a mounting call, loaded as its own candidate would be.
  * @param path - The module's absolute path.
  * @param request - The evaluation, whose generation the module URL carries.
  * @returns The module's namespace; none when it cannot be read or loaded, or names no import.
@@ -90,7 +91,7 @@ const loadImporting = Effect.fn("Discovery.loadImporting")(function* (
       catch: (cause) => new ImportSiblingsError({ cause }),
     }),
   );
-  if (Option.isNone(text) || !text.value.includes("importService")) return Option.none();
+  if (Option.isNone(text) || !namesMountingCall(text.value)) return Option.none();
   return yield* Effect.option(
     Effect.tryPromise({
       try: () =>

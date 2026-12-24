@@ -13,4 +13,6 @@ export type GraphImportProvenance = {
   readonly export: string;
   /** The node's name in the package, such as `moyasar.charge`. */
   readonly packageName: string;
+  /** Set for a member of a service RelKit ships, which comes from no installed package. */
+  readonly builtIn?: true;
 };

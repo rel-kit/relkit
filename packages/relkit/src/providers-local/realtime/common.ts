@@ -1,5 +1,6 @@
 import { canonicalJson } from "../../contracts/index.js";
 import type { ChannelCheckpoint, RealtimeScope } from "../../realtime/internal.js";
+import { historyStartOf } from "./history.js";
 import type { LocalRealtimeState, StoredRealtimePartition } from "./state.js";
 
 /** Preserves the public local realtime error identity and stable error code. */
@@ -31,7 +32,8 @@ export function partitionKey(scope: RealtimeScope): string {
 
 /**
  * Creates an empty retained event and presence partition.
- * @param sequence - Monotonic durable record position.
+ * @param sequence - Sequence of the last event it may have lost, `0` when none can be. For a
+ *   partition that is not stored that is the last event of any dropped partition.
  * @returns An empty retained event/presence partition.
  */
 export function emptyPartition(sequence: number): StoredRealtimePartition {
@@ -58,12 +60,7 @@ export function prunePartition(
   now: number,
 ): StoredRealtimePartition {
   const events = partition.events.filter((event) => Date.parse(event.expiresAt) > now);
-  const previousTail = partition.events.at(-1)?.sequence;
-  return {
-    ...partition,
-    events,
-    historyStart: events[0]?.sequence ?? (previousTail ?? partition.historyStart - 1) + 1,
-  };
+  return { ...partition, events, historyStart: historyStartOf(partition, events) };
 }
 
 /**
@@ -71,7 +68,7 @@ export function prunePartition(
  * @param scope - Application, environment and caller scope.
  * @param state - Persisted domain snapshot.
  * @param sequence - Monotonic durable record position.
- * @param historyStart - First retained snapshot sequence.
+ * @param historyStart - First sequence from which the partition's history is complete.
  * @param expiresAt - Expiry time for the retained record.
  * @returns The current replay checkpoint.
  */

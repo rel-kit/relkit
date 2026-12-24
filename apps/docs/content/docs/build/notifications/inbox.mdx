@@ -1,0 +1,131 @@
+---
+title: Show the inbox and preferences
+description: Mount the inbox and preference functions on your routes, so users can read, archive and turn off notifications.
+type: how-to
+labs: true
+related:
+  - /docs/api/notifications
+  - /docs/build/realtime/react
+sidebar:
+  label: Inbox and preferences
+  icon: inbox
+---
+
+Give each user an inbox, a badge count and a settings screen.
+
+Needs: the [notifications service](/docs/build/notifications#pre-setup).
+
+The service brings functions. You write the route files that name them:
+
+<include
+  source="apps/docs/examples/notifications/routes/inbox.route.ts#routes"
+  lang="ts"
+  meta='title="src/routes/notifications/route.ts"'
+>
+  /_snippets/source/apps/docs/examples/notifications/routes/inbox.route--routes.ts
+</include>
+
+<include
+  source="apps/docs/examples/notifications/routes/preferences.route.ts#routes"
+  lang="ts"
+  meta='title="src/routes/notifications/preferences/route.ts"'
+>
+  /_snippets/source/apps/docs/examples/notifications/routes/preferences.route--routes.ts
+</include>
+
+<include
+  source="apps/docs/examples/notifications/routes/read.route.ts#routes"
+  lang="ts"
+  meta='title="src/routes/notifications/read/route.ts"'
+>
+  /_snippets/source/apps/docs/examples/notifications/routes/read.route--routes.ts
+</include>
+
+| Function         | Suggested route                  | Input                                                                       | Returns                               |
+| ---------------- | -------------------------------- | --------------------------------------------------------------------------- | ------------------------------------- |
+| `listInbox`      | `GET /notifications`             | `filter`: `all`, `unread` or `archived`. `limit`: 20, at most 100. `cursor` | `{ items, nextCursor }`, newest first |
+| `getSummary`     | `GET /notifications/summary`     | None                                                                        | `{ unseen, unread, userId, channel }` |
+| `markSeen`       | `POST /notifications/seen`       | None. Marks everything.                                                     | `{ changed }`                         |
+| `markRead`       | `POST /notifications/read`       | `{ ids }`, 1 to 500, or `{ all: true }`. Both or neither: `422`             | `{ changed }`                         |
+| `archive`        | `POST /notifications/archive`    | `{ ids }`, 1 to 500                                                         | `{ changed }`                         |
+| `getPreferences` | `GET /notifications/preferences` | None                                                                        | `{ notifications }`                   |
+| `setPreference`  | `PUT /notifications/preferences` | `{ notification, channel, enabled }`                                        | The same three fields                 |
+
+An item of `listInbox`:
+
+```json
+{
+  "id": "2c476aac-2513-4651-8f76-1960847ded2b",
+  "notification": "orders.orderShipped",
+  "title": "Your order is on its way",
+  "body": "Order ord_1042 left with DHL.",
+  "url": "/orders/ord_1042",
+  "imageUrl": null,
+  "data": null,
+  "createdAt": "2026-12-24T13:45:23.549Z",
+  "seenAt": null,
+  "readAt": null,
+  "archivedAt": null
+}
+```
+
+| Rule     | Does                                                                        |
+| -------- | --------------------------------------------------------------------------- |
+| Paging   | Pass `nextCursor` as `cursor`. A new row shifts no page. `null`: last page. |
+| Seen     | `markRead` and `archive` mark as seen too.                                  |
+| Counts   | Archived rows are left out. Both stop at 100: show `99+`.                   |
+| Archived | Listed only by the filter `archived`.                                       |
+
+## Update an open page [#live]
+
+`getSummary` gives what a subscription needs: `channel` is the name, `notifications.inbox`, and
+`{ userId }` its params. [Subscribe](/docs/build/realtime/react) as to any channel.
+
+| Event     | Payload                                                      |
+| --------- | ------------------------------------------------------------ |
+| `created` | `{ id, notification, title, body, url }`                     |
+| `updated` | `{}`. Rows were seen, read or archived. Load the list again. |
+
+Events leave after the commit. One can get lost: the routes are the truth. With
+`inbox: { live: false }` on the service, `channel` is `null`: call `getSummary` from time to time.
+
+## Let users turn it off [#preference]
+
+A choice is kept per user, notification and channel. `preference` on the notification sets the rule:
+
+| `preference` | Does                                                                                          |
+| ------------ | --------------------------------------------------------------------------------------------- |
+| Left out     | Starts on. The user can turn it off.                                                          |
+| `"required"` | Always on. The user cannot turn it off.                                                       |
+| `"optIn"`    | The inbox starts on. `push` stays off until the user turns it on. Needs `push` in `channels`. |
+
+`getPreferences` lists the app's notifications:
+
+```json
+{
+  "notifications": [
+    {
+      "notification": "orders.orderShipped",
+      "title": "Order shipped",
+      "description": "When your order leaves the warehouse.",
+      "channels": { "inbox": { "enabled": true, "changeable": true } }
+    }
+  ]
+}
+```
+
+| `setPreference` fails with         | Status | When                                                  |
+| ---------------------------------- | ------ | ----------------------------------------------------- |
+| `notifications.preferenceRequired` | `409`  | The notification is `"required"`.                     |
+| `notifications.preferenceUnknown`  | `404`  | No such notification, or it does not use the channel. |
+
+## Good to know
+
+- The user comes from the session, never from the input. No session: `401`. Another user's row ID
+  changes nothing: `changed` is `0`.
+- Labs: these functions can change in any release.
+- User ID somewhere else in the session? Set `userId` on the
+  [service](/docs/build/notifications#pre-setup).
+- `"optIn"` only records the choice today. Nothing is pushed.
+
+<include>/_snippets/generated/related/docs-build-notifications-inbox.mdx</include>

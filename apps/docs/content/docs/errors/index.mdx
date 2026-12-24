@@ -446,6 +446,15 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_NAME_COLLISION`](/docs/errors/relkit-name-collision)                                                             | Two IDs share one name                                                         |
 | [`RELKIT_NATIVE_SUSPENSION`](/docs/errors/relkit-native-suspension)                                                       | Execution paused by the provider                                               |
 | [`RELKIT_NORMALIZATION_FAILED`](/docs/errors/relkit-normalization-failed)                                                 | Checking the app failed unexpectedly                                           |
+| [`RELKIT_NOTIFICATION_AUTH`](/docs/errors/relkit-notification-auth)                                                       | The notifications service has no sign-in to read the user from                 |
+| [`RELKIT_NOTIFICATION_CHANNELS`](/docs/errors/relkit-notification-channels)                                               | A notification's channels cannot work                                          |
+| [`RELKIT_NOTIFICATION_CONTENT`](/docs/errors/relkit-notification-content)                                                 | A notification's content cannot be sent                                        |
+| [`RELKIT_NOTIFICATION_DATABASE`](/docs/errors/relkit-notification-database)                                               | The notifications service has no database it can use                           |
+| [`RELKIT_NOTIFICATION_PREFERENCE`](/docs/errors/relkit-notification-preference)                                           | A notification's preference contradicts its options                            |
+| [`RELKIT_NOTIFICATION_RECIPIENTS`](/docs/errors/relkit-notification-recipients)                                           | A notification was sent to nobody, or to too many users                        |
+| [`RELKIT_NOTIFICATION_SERVICE_DUPLICATE`](/docs/errors/relkit-notification-service-duplicate)                             | The notifications service is mounted twice                                     |
+| [`RELKIT_NOTIFICATION_SERVICE_MISSING`](/docs/errors/relkit-notification-service-missing)                                 | A notification has no service to deliver it                                    |
+| [`RELKIT_NOTIFICATION_TOO_LONG`](/docs/errors/relkit-notification-too-long)                                               | A user's ID or an idempotency key is too long                                  |
 | [`RELKIT_OBSERVABILITY_INTERNAL`](/docs/errors/relkit-observability-internal)                                             | Observability endpoint error                                                   |
 | [`RELKIT_OBSERVABILITY_NOT_FOUND`](/docs/errors/relkit-observability-not-found)                                           | Trace or record not found                                                      |
 | [`RELKIT_OBSERVABILITY_QUERY_INVALID`](/docs/errors/relkit-observability-query-invalid)                                   | Observability query is not valid                                               |
@@ -529,6 +538,7 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_SERVICE_EXPORT_HOOK_UNDECLARED`](/docs/errors/relkit-service-export-hook-undeclared)                             | A descriptor lists a hook the export does not declare                          |
 | [`RELKIT_SERVICE_EXPORT_HOOK_UNUSED`](/docs/errors/relkit-service-export-hook-unused)                                     | An export declares a hook no descriptor lists                                  |
 | [`RELKIT_SERVICE_EXPORT_MEMBER_UNPLACED`](/docs/errors/relkit-service-export-member-unplaced)                             | An exported service lists a member with no source file                         |
+| [`RELKIT_SERVICE_EXPORT_NOTIFICATION`](/docs/errors/relkit-service-export-notification)                                   | An exported service uses notifications                                         |
 | [`RELKIT_SERVICE_EXPORT_OUTSIDE_IMPORT`](/docs/errors/relkit-service-export-outside-import)                               | An exported service imports a file outside its folder                          |
 | [`RELKIT_SERVICE_EXPORT_PEER`](/docs/errors/relkit-service-export-peer)                                                   | A package that exports a service does not list relkit as a peer dependency     |
 | [`RELKIT_SERVICE_EXPORT_PROCESS_ENV`](/docs/errors/relkit-service-export-process-env)                                     | An exported service reads process.env                                          |

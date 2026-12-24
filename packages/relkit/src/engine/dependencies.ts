@@ -45,6 +45,7 @@ export const DEPENDENCY_CATEGORIES = [
   "agents",
   "emails",
   "pdfs",
+  "notifications",
 ] as const;
 
 /** Builds frozen, declared-only client maps for one invocation.

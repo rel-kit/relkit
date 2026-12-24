@@ -5,6 +5,7 @@
  * row first so it can return it. Bulk methods run one statement outside MikroORM's unit of work,
  * then clear the rows the session loaded, so a later read returns current values.
  */
+import { LockMode } from "@mikro-orm/core";
 import type { SqlEntityManager } from "@mikro-orm/sql";
 import type { EntityRuntime } from "./define-entity.types.js";
 import type { AnyField } from "./fields.types.js";
@@ -169,7 +170,9 @@ async function upsertOne(
     .merge(merge as never);
   if (session.dialect === "mysql") {
     await query.execute();
-    return toRow(await em.findOne(schema, args.where, { disableIdentityMap: true }));
+    // A transaction's plain read misses a row that another one stored since and this left as it was.
+    const current = em.isInTransaction() ? { lockMode: LockMode.PESSIMISTIC_WRITE } : {};
+    return toRow(await em.findOne(schema, args.where, { disableIdentityMap: true, ...current }));
   }
   return firstReturned(query.returning(rowFields(record) as never) as never);
 }

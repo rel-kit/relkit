@@ -3,6 +3,7 @@
  * TypeScript object declaration. This pure syntax adapter never evaluates member
  * expressions or creates a runtime service; ownership is resolved separately.
  */
+import { isMountingCall } from "../compiler/mounting-calls.js";
 import ts from "../typescript-parser.js";
 import { readFactoryObject, staticPropertyName } from "./source-edit.js";
 
@@ -25,8 +26,8 @@ export function serviceMembers(
       name: member.member,
       ...(member.targetBinding === undefined ? {} : { targetBinding: member.targetBinding }),
     }));
-  // An import's members are the package's (Labs): `importService(export, options)` lists none.
-  if (factory === "importService") return [];
+  // A mounted service's members are its export's (Labs): the call lists none.
+  if (isMountingCall(factory)) return [];
   const root = readFactoryObject(source, path, [factory]);
   return ["functions", "events", "tasks", "jobs"].flatMap((category) => {
     const item = root.properties.find((item) => staticPropertyName(item.name) === category);

@@ -11,6 +11,7 @@ import type {
   RealtimeConformanceProvider,
 } from "./realtime-conformance.types.js";
 import { check, conformanceHarness, rejects, same, SKIPPED } from "./conformance.js";
+import { capacityCases } from "./realtime-conformance-capacity.js";
 import { presenceCases } from "./realtime-conformance-presence.js";
 import { recoveryCases } from "./realtime-conformance-recovery.js";
 import { instance, READ, scopeFor, type Pair } from "./realtime-conformance-support.js";
@@ -30,7 +31,13 @@ export const REALTIME_CONFORMANCE_CASES: readonly RealtimeConformanceCase[] = Ob
   { id: "foreign-session-checkpoint", description: "a checkpoint of another session is a gap" },
   { id: "provider-reset-checkpoint", description: "a checkpoint of an earlier epoch is a gap" },
   { id: "expired-retention", description: "a checkpoint past the retention is a gap" },
+  { id: "trimmed-history", description: "a checkpoint before a removed event is a gap" },
+  { id: "other-channel-events", description: "events of another channel are never a gap" },
   { id: "replay-handoff", description: "an event appended during the handoff is read once" },
+  { id: "expired-partitions", description: "partitions whose events expired take no capacity" },
+  { id: "live-partition-capacity", description: "events and leases that live take capacity" },
+  { id: "dropped-partition-checkpoint", description: "an expired partition still answers a gap" },
+  { id: "idle-checkpoint", description: "a quiet subscriber gets no gap from other partitions" },
   { id: "presence-expiry", description: "a lease that is not renewed expires" },
   { id: "presence-one-member", description: "two connections of one member are one member" },
   { id: "presence-read-only", description: "a presence read changes nothing" },
@@ -69,6 +76,7 @@ export function createRealtimeConformanceHarness(
   };
   return conformanceHarness("realtime", REALTIME_CONFORMANCE_CASES, {
     ...recoveryCases(pair),
+    ...capacityCases(pair),
     ...presenceCases(pair),
     "wake-on-append": pair("wake", async (reader, writer) => {
       const initial = await reader.provider.readAfter({ ...reader.scope, ...READ });

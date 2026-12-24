@@ -18,6 +18,7 @@ const DECLARED_KINDS: ReadonlySet<string> = new Set([
   "agents",
   "emails",
   "pdfs",
+  "notifications",
   "databases",
   "hooks",
 ]);

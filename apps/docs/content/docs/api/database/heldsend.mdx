@@ -24,6 +24,13 @@ export interface HeldSend {
   readonly target: string;
   /** Sends it, after the commit. */
   readonly send: () => Promise<void>;
+  /**
+   * Takes a send held right after this one, so that both leave as one with one record. Only the
+   * events of a channel RelKit ships have it (Labs); every other send leaves on its own.
+   * @param next - The later send.
+   * @returns Whether it was taken.
+   */
+  readonly join?: (next: HeldSend) => boolean;
   /** Called when a rollback drops it. */
   readonly dropped?: () => void;
 }

@@ -261,6 +261,10 @@
       "types": "./dist/jobs/server.d.ts",
       "import": "./dist/jobs/server.js"
     },
+    "./notifications": {
+      "types": "./dist/app/notifications.d.ts",
+      "import": "./dist/app/notifications.js"
+    },
     "./observability": {
       "types": "./dist/observability/index.d.ts",
       "import": "./dist/observability/index.js"
@@ -434,6 +438,7 @@
     "maturity": "core",
     "labs": [
       "emails",
+      "notifications",
       "pdfs"
     ]
   },

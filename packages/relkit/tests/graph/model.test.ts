@@ -36,6 +36,7 @@ describe("graph model", () => {
       "hook",
       "email",
       "pdf",
+      "notification",
     ]);
     expect(GRAPH_EDGE_KINDS).toEqual([
       "targets-function",
@@ -65,6 +66,7 @@ describe("graph model", () => {
       "uses-hook",
       "uses-email",
       "uses-pdf",
+      "uses-notification",
     ]);
     expect(isGraphNodeKind("route")).toBe(false);
     expect(isGraphNodeKind("event-trigger")).toBe(false);

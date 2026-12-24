@@ -30,6 +30,7 @@ const KIND_WORDS: Readonly<Record<string, string>> = {
   function: "Function",
   job: "Job",
   middleware: "Middleware",
+  notification: "Notification",
   pdf: "Pdf",
   prompt: "Prompt",
   service: "Service",

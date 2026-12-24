@@ -334,11 +334,33 @@ read them and SHALL NOT write them.
 - **WHEN** the service's database is a `mongo()` entry
 - **THEN** `relkit check` fails with `RELKIT_NOTIFICATION_DATABASE` and lists the supported drivers
 
+### Requirement: User IDs and keys are compared exactly
+
+Two user IDs, or two idempotency keys, that differ in case, in an accent or in a trailing space SHALL be
+different on every database. One of more than 255 characters SHALL fail the send with
+`RELKIT_NOTIFICATION_TOO_LONG` before anything is written, and the message SHALL NOT contain the value.
+
+#### Scenario: Two users on MySQL
+
+- **WHEN** `Ada` and `ada` are each notified with the key `shipped` on MySQL
+- **THEN** each has one notification, and neither lists the other's
+
+#### Scenario: An ID that is too long
+
+- **WHEN** a notification is sent to a user ID of 256 characters
+- **THEN** the send fails with `RELKIT_NOTIFICATION_TOO_LONG` on every database
+
 ### Requirement: A user reaches only their own inbox
 
 The service SHALL offer `listInbox`, `getSummary`, `markSeen`, `markRead`, `archive`, `getPreferences` and
 `setPreference`. Each SHALL take the user from the session and SHALL fail as unauthenticated without one.
-Rows of another user SHALL be treated as absent.
+Rows of another user SHALL be treated as absent. `markRead` SHALL take `ids` or `all: true`, and SHALL refuse
+both and neither as invalid input.
+
+#### Scenario: A route for markRead
+
+- **WHEN** a route file sets `POST: "notifications.markRead"`
+- **THEN** `relkit check` passes, and the body `{ "all": true }` marks the user's inbox as read
 
 #### Scenario: Someone else's notification
 

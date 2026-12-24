@@ -7,8 +7,10 @@
  */
 import { entityRuntimeOf } from "../database/define-entity.js";
 import { setImportedEntities, type ImportedEntityEntry } from "../database/imported-entities.js";
+import { isBuiltInPackage, mountCallOf, mountLabel } from "./built-in.js";
 import { exportContractOf } from "./export-contract.js";
 import { exportMembersOf } from "./export-members.js";
+import { recordImportDatabase } from "./import-bindings.js";
 import { importEntityInstances } from "./import-entities.js";
 import { ImportConflictError } from "./import-errors.js";
 import type { ImportRequirementIssue } from "./import-requirements.js";
@@ -63,6 +65,11 @@ export function bindImportDatabases(
       issues.push(chosen);
       continue;
     }
+    const made = [...(state.made?.members.values() ?? [])];
+    recordImportDatabase(
+      made.filter((member) => !member.key.startsWith("hook:")),
+      chosen.name,
+    );
     const entries = importEntityInstances(state, entities, name);
     bound.set(chosen.service, [...(bound.get(chosen.service) ?? []), ...entries]);
   }
@@ -177,19 +184,22 @@ export function chooseImportDatabase<Candidate extends Omit<DatabaseCandidate, "
   // A package whose entities run on every driver names none.
   const every = ALL_DRIVERS.every((driver) => drivers.includes(driver));
   const on = drivers.length === 0 || every ? "" : ` on ${drivers.join(" or ")}`;
+  const self = `The ${mountLabel(service, packageName)}`;
   if (named.length === 0)
     return {
-      code: "RELKIT_SERVICE_IMPORT_REQUIREMENT",
+      code: isBuiltInPackage(packageName)
+        ? "RELKIT_NOTIFICATION_DATABASE"
+        : "RELKIT_SERVICE_IMPORT_REQUIREMENT",
       service,
       message:
         typeof given === "string"
-          ? `The import ${service} (${packageName}) names the database entry ${given}, and no database service${on} opens it. Name another entry, or add a database service on it.`
-          : `The import ${service} (${packageName}) needs a database service${on}, and the application has none. Add one with defineDatabase.`,
+          ? `${self} names the database entry ${given}, and no database service${on} opens it. Name another entry, or add a database service on it.`
+          : `${self} needs a database service${on}, and the application has none. Add one with defineDatabase.`,
     };
   return {
     code: "RELKIT_CONNECTION_REQUIRED",
     service,
-    message: `The import ${service} (${packageName}) can use the database services ${named.map((database) => database.name).join(", ")}. Pick one by its entry, such as database: "${named[0]!.entry ?? "default"}" in its importService call.`,
+    message: `${self} can use the database services ${named.map((database) => database.name).join(", ")}. Pick one by its entry, such as database: "${named[0]!.entry ?? "default"}" in its ${mountCallOf(packageName)} call.`,
   };
 }
 
@@ -217,10 +227,10 @@ function assertFree(database: DatabaseCandidate, entries: readonly ImportedEntit
       if (owner !== undefined)
         throw new ImportConflictError({
           name: `${kind} ${value}`,
-          owners: [owner, `the import ${entry.service} (${entry.packageName})`],
-          fix: `Mount the import under another folder name, such as src/services/${entry.service}Imported/service.ts.`,
+          owners: [owner, `the ${mountLabel(entry.service, entry.packageName)}`],
+          fix: `Mount it under another folder name, such as src/services/${entry.service}Imported/service.ts.`,
         });
-      taken.set(`${kind}:${value}`, `the import ${entry.service} (${entry.packageName})`);
+      taken.set(`${kind}:${value}`, `the ${mountLabel(entry.service, entry.packageName)}`);
     }
   }
 }

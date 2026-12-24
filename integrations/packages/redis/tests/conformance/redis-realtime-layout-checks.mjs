@@ -1,10 +1,12 @@
 // Checks of the Redis realtime stored layout (task 6.2 of measure-core-and-promote-realtime):
 // appends to different partitions do not retry against each other, and a subscriber whose
-// checkpoint comes from the layout of one JSON value per profile receives a gap.
+// checkpoint comes from the layout of one JSON value per profile receives a gap. So does one whose
+// partition was written before partitions recorded the last event they removed.
 import { strict as assert } from "node:assert";
 import { emptyRealtimeState } from "relkit/providers-local";
 
-const LIMITS = {
+/** The limits the checks append with. */
+export const LIMITS = {
   maxEventBytes: 65_536,
   maxRetainedBytes: 16_777_216,
   maxPartitions: 100,
@@ -13,16 +15,18 @@ const LIMITS = {
 };
 
 /**
- * Runs both checks.
+ * Runs the checks.
  * @param api - `createRedisClient` and `createRedisRealtimeProvider` from `@relkit/redis/runtime`.
  * @param options - Server URL and a unique prefix.
  */
 export async function checkRealtimeLayout(api, { url, prefix }) {
   await appendsDoNotRetry(api, url, `${prefix}-no-retry`);
   await previousLayoutIsGap(api, url, `${prefix}-previous-layout`);
+  await unknownHistoryIsGap(api, url, `${prefix}-unknown-history`);
 }
 
-function scope(profile, providerEpoch, partition) {
+/** The scope of a partition of the channel `orders`. */
+export function scope(profile, providerEpoch, partition) {
   return {
     applicationId: "relkit-conformance",
     environment: "test",
@@ -145,6 +149,46 @@ export async function previousLayoutIsGap(
       "the stream layout has its own epoch",
     );
   } finally {
+    await provider.close();
+  }
+}
+
+/**
+ * A partition written by an earlier release does not record whether it removed events, so a
+ * checkpoint before its first retained event is a gap rather than a replay with a hole.
+ */
+export async function unknownHistoryIsGap(
+  { createRedisClient, createRedisRealtimeProvider },
+  url,
+  profile,
+) {
+  const provider = createRedisRealtimeProvider({ url, profile });
+  const admin = createRedisClient({ url });
+  await Promise.all([provider.ready(), admin.connect()]);
+  try {
+    const subscriber = scope(profile, await provider.getEpoch(), "one");
+    const read = { limit: 10, maxEncodedBytes: 65_536 };
+    const before = await provider.readAfter({ ...subscriber, ...read });
+    const append = () =>
+      provider.append({
+        ...subscriber,
+        event: "changed",
+        payload: {},
+        encodedBytes: 64,
+        occurredAt: new Date().toISOString(),
+        retentionMs: 300_000,
+        maxEvents: 1,
+        limits: LIMITS,
+      });
+    await append();
+    await append();
+    const metaKeys = await admin.command("KEYS", [`*${encodeURIComponent(profile)}*:meta:*`]);
+    assert.equal(metaKeys.length, 1);
+    await admin.command("HDEL", [metaKeys[0], "l"]);
+    const page = await provider.readAfter({ ...subscriber, ...read, after: before.checkpoint });
+    assert.equal(page.gap, "expired", "an unrecorded removal is a gap");
+  } finally {
+    admin.close();
     await provider.close();
   }
 }

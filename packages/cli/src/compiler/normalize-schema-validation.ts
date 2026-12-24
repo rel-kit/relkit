@@ -135,6 +135,7 @@ function requiredSchemaFields(kind: string): readonly string[] {
         error: ["data"],
         email: ["input"],
         pdf: ["input"],
+        notification: ["input"],
       } as Readonly<Record<string, readonly string[]>>
     )[kind] ?? []
   );

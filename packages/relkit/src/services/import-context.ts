@@ -35,6 +35,36 @@ export interface PackageView {
   readonly hooks: readonly string[];
   /** The import's entities, read when a member reaches the database. */
   readonly entities?: () => readonly { readonly key: string; readonly accessor: string }[];
+  /** What the mounting call keeps for its members beside the props. */
+  readonly settings?: object | undefined;
+}
+
+/** The field of a member's context that holds its mount. */
+const MOUNT = Symbol.for("relkit.mount");
+
+/**
+ * The settings the mounting call keeps for its members.
+ * @param context - The context a member's handler received.
+ * @returns The settings; undefined for a mount without any, or a context no mount made.
+ * @experimental
+ */
+export function mountSettingsOf(context: object): object | undefined {
+  return mountOf(context)?.settings;
+}
+
+/**
+ * The application's name of the service a member is mounted in.
+ * @param context - The context a member's handler received.
+ * @returns The service's name; undefined for a context no mount with settings made.
+ * @experimental
+ */
+export function mountedServiceOf(context: object): string | undefined {
+  return mountOf(context)?.service;
+}
+
+function mountOf(context: object) {
+  return Reflect.get(context, MOUNT) as
+    { readonly service: string; readonly settings: object } | undefined;
 }
 
 /**
@@ -77,7 +107,12 @@ export function packageContext(context: unknown, view: PackageView): unknown {
   }
   if (view.hooks.length > 0)
     properties["hooks"] = { get: () => hookClients(source, view), enumerable: true };
-  return Object.freeze(Object.defineProperties({}, properties));
+  const own = Object.defineProperties({}, properties);
+  if (view.settings !== undefined)
+    Object.defineProperty(own, MOUNT, {
+      value: { service: view.service, settings: view.settings },
+    });
+  return Object.freeze(own);
 }
 
 /** A field as the package reads it: `fail` maps the error's name, a client map gains its name. */

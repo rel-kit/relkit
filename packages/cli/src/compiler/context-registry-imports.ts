@@ -13,6 +13,7 @@ import { storedIdOf } from "./context-registry-identities.js";
 import { importPath } from "./context-registry-paths.js";
 import { isRecord } from "./normalize-utils-values.js";
 import { isDatabaseService } from "./context-registry-capabilities.js";
+import { BUILT_IN_EXPORT_TYPE } from "./mounting-calls.js";
 
 /**
  * Renders `Relkit.ImportedServices` and `Relkit.ImportedFolders`.
@@ -32,7 +33,10 @@ export function importRegistry(
   const imports = descriptors.filter((entry) => {
     const metadata: unknown =
       entry.descriptor.kind === "service" ? entry.descriptor.metadata : undefined;
-    return isRecord(metadata) && isRecord(metadata["import"]);
+    // A service RelKit ships comes from no installed package.
+    return (
+      isRecord(metadata) && isRecord(metadata["import"]) && metadata["import"]["builtIn"] !== true
+    );
   });
   if (imports.length === 0) return [];
   return [
@@ -94,8 +98,12 @@ export function importedEntityRegistry(
           isRecord(node) && isRecord(node["imported"]) ? node["imported"] : undefined;
         const source = imports.get(String(imported?.["service"]));
         if (imported === undefined || source === undefined || !isRecord(node)) return [];
+        const exported =
+          imported["builtIn"] === true
+            ? BUILT_IN_EXPORT_TYPE
+            : `NonNullable<${typeOf(source)}["~imported"]>`;
         return [
-          `      readonly ${JSON.stringify(node["name"])}: { readonly entity: NonNullable<NonNullable<NonNullable<${typeOf(source)}["~imported"]>["~entities"]>[${JSON.stringify(imported["key"])}]>; readonly database: ${typeOf(database)} };`,
+          `      readonly ${JSON.stringify(node["name"])}: { readonly entity: NonNullable<NonNullable<${exported}["~entities"]>[${JSON.stringify(imported["key"])}]>; readonly database: ${typeOf(database)} };`,
         ];
       });
     });

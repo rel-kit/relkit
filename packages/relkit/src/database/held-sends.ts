@@ -39,7 +39,7 @@ export function createHeldSends(settled?: (outcome: HeldSendOutcome) => void) {
      * @returns Void; the caller already has its id.
      */
     hold: (send: HeldSend): void => {
-      queue.push(send);
+      if (queue.at(-1)?.join?.(send) !== true) queue.push(send);
     },
     /**
      * Takes every held send without sending it, for a nested call that hands them to its caller.

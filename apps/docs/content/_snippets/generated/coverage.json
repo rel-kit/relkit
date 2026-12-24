@@ -1154,6 +1154,25 @@
       "examples": ["apps/docs/examples/pdfs/invoice.pdf.ts"]
     },
     {
+      "path": "docs/build/notifications/index",
+      "api": ["notifications", "functions", "events"],
+      "examples": [
+        "apps/docs/examples/notifications/order-shipped.notification.ts",
+        "apps/docs/examples/notifications/service.ts",
+        "apps/docs/examples/notifications/ship-order.function.ts",
+        "apps/docs/examples/notifications/tell-buyer-and-seller.function.ts"
+      ]
+    },
+    {
+      "path": "docs/build/notifications/inbox",
+      "api": ["notifications", "routes"],
+      "examples": [
+        "apps/docs/examples/notifications/routes/inbox.route.ts",
+        "apps/docs/examples/notifications/routes/preferences.route.ts",
+        "apps/docs/examples/notifications/routes/read.route.ts"
+      ]
+    },
+    {
       "path": "docs/integrations/index",
       "api": [
         "integrations/redis",

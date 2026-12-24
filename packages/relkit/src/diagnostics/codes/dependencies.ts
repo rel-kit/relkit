@@ -6,8 +6,8 @@ export const dependencyCodes = [
     code: "RELKIT_DEPENDENCY_PRIVATE",
     title: "A dependency is internal to another service",
     happened:
-      "A function, task or event function lists a name of another service that the service does not list, such as `orders.priceOrder` when `orders` lists only `orders.createOrder`. A service shares only the functions, events, tasks and jobs it lists. Its caches, buckets, channels, agents, emails, PDFs, constants and prompts stay inside it, named one by one or as a whole service.",
-    fix: "Add the name to the other service's list in its `service.ts`, at the line the message gives, or call a function that service lists.",
+      "A function, task or event function lists a name of another service that the service does not list, such as `orders.priceOrder` when `orders` lists only `orders.createOrder`. A service shares only the functions, events, tasks and jobs it lists. Its caches, buckets, channels, agents, emails, PDFs, notifications, constants and prompts stay inside it, named one by one or as a whole service. A route or an agent tool that names a function the notifications service keeps to itself gets this code too.",
+    fix: "Add the name to the other service's list in its `service.ts`, at the line the message gives, or call a function that service lists. For a function of the notifications service, call one of your own functions and send the notification there.",
   },
   {
     code: "RELKIT_DEPENDENCY_CYCLE",
