@@ -1173,6 +1173,37 @@
       ]
     },
     {
+      "path": "docs/build/notifications/push",
+      "api": ["notifications", "provider", "routes"],
+      "examples": [
+        "apps/docs/examples/notifications/push.config.ts",
+        "apps/docs/examples/notifications/order-arriving.notification.ts",
+        "apps/docs/examples/notifications/routes/devices.route.ts",
+        "apps/docs/examples/notifications/routes/device.route.ts",
+        "apps/docs/examples/notifications/relkit-acme-push/src/index.ts",
+        "apps/docs/examples/notifications/relkit-acme-push/src/runtime.ts"
+      ]
+    },
+    {
+      "path": "docs/build/notifications/broadcasts",
+      "api": ["notifications", "functions"],
+      "examples": [
+        "apps/docs/examples/notifications/road-closed.notification.ts",
+        "apps/docs/examples/notifications/close-road.function.ts",
+        "apps/docs/examples/notifications/move-driver.function.ts",
+        "apps/docs/examples/notifications/languages.service.ts",
+        "apps/docs/examples/notifications/routes/push-identity.route.ts"
+      ]
+    },
+    {
+      "path": "docs/build/notifications/delivery",
+      "api": ["notifications", "functions"],
+      "examples": [
+        "apps/docs/examples/notifications/cancel-arrival.function.ts",
+        "apps/docs/examples/notifications/delete-account.function.ts"
+      ]
+    },
+    {
       "path": "docs/integrations/index",
       "api": [
         "integrations/redis",

@@ -13,15 +13,15 @@ sidebar:
 
 ## What happened
 
-`content` of a notification threw, returned a promise, or returned a field a channel cannot show: a missing or blank `title`, a `url` that is neither a path that begins with one `/` nor an `https:` address, an `imageUrl` that is not an `https:` address, or a `data` value that is not text. Nothing was stored. The message names the notification, the channel and the field, and never holds the text.
+`content` of a notification threw, returned a promise, or returned a field a channel cannot show: a missing or blank `title`, a `url` that is neither a path that begins with one `/` nor an `https:` address, an `imageUrl` that is not an `https:` address, or a `data` value that is not text. A function in `channels.push` for `collapseKey` or `provider` fails the same way. Nothing was stored. The message names the notification, the channel and the field, and never holds the text.
 
 ## What to do
 
-Fix `content` in the notification's file. Write a link into the application as a path, such as `/orders/ord_1042`.
+Fix the option the message names in the notification's file. Write a link into the application as a path, such as `/orders/ord_1042`.
 
 Reported by `relkit/diagnostics`, `relkit/notifications`.
 
 ## See also
 
-- [Build](/docs/build)
+- [Notifications](/docs/build/notifications)
 - [All error codes](/docs/errors)

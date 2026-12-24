@@ -37,7 +37,8 @@ export interface DefineNotificationsServiceOptions {
   readonly devices?: NotificationsDeviceOptions;
   /** The language of a notification sent without one. `"en"` by default. */
   readonly defaultLocale?: string;
-  /** The languages the application writes, `defaultLocale` among them; that one alone by default. */
+  /** The languages the application writes, `defaultLocale` among them; that one alone by default.
+   * A device that asks for another language gets `defaultLocale`. */
   readonly locales?: readonly string[];
   /** Reads the user's ID from the session. `session.user.id` by default. */
   readonly userId?: (session: AccessSession) => string;

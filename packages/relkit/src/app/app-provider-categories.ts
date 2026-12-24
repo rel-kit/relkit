@@ -1,6 +1,6 @@
 /**
  * Reads the `providers` key of `defineApp` in its two forms (design D24). The category form groups
- * entries under `ai`, `jobs` and `email`, each holding the adapters of one capability; the earlier
+ * entries under `ai`, `jobs`, `email` and `push`, each holding the adapters of one capability; the earlier
  * flat form keys adapters directly, a key whose value is an adapter being an entry whatever its
  * name. Both give the same list of entries, each with its key, so the entry normalization names
  * profiles and variable prefixes by the entry's key alone and never by the category. A wrong
@@ -43,7 +43,7 @@ export function providerEntries(
   const flat = keys.filter((key) => !isCategoryObject(providers[key]));
   if (flat.length > 0 && grouped.length > 0)
     throw new TypeError(
-      `${CATEGORY}: providers mixes two forms: ${flat[0]} is an entry and ${grouped[0]} is a category. Put every entry in its category: providers: { ai: { … }, jobs: { … }, email: { … } }.`,
+      `${CATEGORY}: providers mixes two forms: ${flat[0]} is an entry and ${grouped[0]} is a category. Put every entry in its category: providers: { ai: { … }, jobs: { … }, email: { … }, push: { … } }.`,
     );
   if (grouped.length === 0)
     return flat.map((key) => ({ where: `providers.${key}`, key, entry: providers[key] }));
@@ -91,7 +91,7 @@ function categoryEntries(
   const map = providers[category];
   if (!isCategoryName(category) || !isRecord(map))
     throw new TypeError(
-      `${CATEGORY}: providers.${category} is not a category. The categories are ai, jobs and email.`,
+      `${CATEGORY}: providers.${category} is not a category. The categories are ai, jobs, email and push.`,
     );
   return Object.keys(map)
     .sort((left, right) => left.localeCompare(right))

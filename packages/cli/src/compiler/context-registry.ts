@@ -8,7 +8,7 @@ import type { ContextRegistryGenerationOptions } from "./context-registry.types.
 import { identityKey } from "./context-registry-identities.js";
 import {
   hasCapability,
-  hasEmailEntry,
+  hasProviderEntry,
   isDatabaseService,
 } from "./context-registry-capabilities.js";
 import { templateNameRegistries } from "./template-files.js";
@@ -45,7 +45,8 @@ export const generateContextRegistryEffect = Effect.fn("Compiler.generateContext
     const tasks = registryEntries(descriptors, "task", typeOf);
     const jobs = registryEntries(descriptors, "job", typeOf);
     const handle = handleRegistries(descriptors, typeOf, options.identities);
-    const email = application !== undefined && hasEmailEntry(application);
+    const email = application !== undefined && hasProviderEntry(application, "email");
+    const push = application !== undefined && hasProviderEntry(application, "push");
     // Template names on disk, and each email and PDF id mapped to its descriptor's type.
     const emails = registryEntries(descriptors, "email", typeOf, undefined, options.identities);
     const pdfs = registryEntries(descriptors, "pdf", typeOf, undefined, options.identities);
@@ -74,10 +75,15 @@ export const generateContextRegistryEffect = Effect.fn("Compiler.generateContext
             // The entry names per kind of feature, so `connection` accepts only those.
             `type RelkitApplicationConnections = import("relkit/config").ApplicationConnectionsOf<${typeOf(application)}>;`,
             `type RelkitDatabaseDrivers = import("relkit/config").DatabaseDriversOf<${typeOf(application)}>;`,
-            // What each email entry's adapter declares it can do, read from its `behavior` value.
+            // What the adapter of each email and push entry declares, read from its `behavior` value.
             ...(email
               ? [
                   `type RelkitEmailEntries = import("relkit/emails/provider").EmailEntriesOf<${typeOf(application)}>;`,
+                ]
+              : []),
+            ...(push
+              ? [
+                  `type RelkitPushEntries = import("relkit/notifications/provider").PushEntriesOf<${typeOf(application)}>;`,
                 ]
               : []),
           ]),
@@ -97,6 +103,7 @@ export const generateContextRegistryEffect = Effect.fn("Compiler.generateContext
             "    interface ApplicationConnections extends RelkitApplicationConnections {}",
             "    interface DatabaseDrivers extends RelkitDatabaseDrivers {}",
             ...(email ? ["    interface EmailEntries extends RelkitEmailEntries {}"] : []),
+            ...(push ? ["    interface PushEntries extends RelkitPushEntries {}"] : []),
           ]),
       "    interface ApplicationContextRegistry {",
       ...fields,

@@ -1,10 +1,13 @@
-/** Notifications (Labs): the overview, the inbox page and the sources their examples come from. */
+/** Notifications (Labs): the overview, a page per task and the sources their examples come from. */
 import type { ApiPackage } from "./documentation-catalog.js";
 import { group, relation } from "./guide-catalog-helpers.js";
 
 export const notificationsGuideGroup = group("docs/build/notifications", "Notifications", [
   "index",
   "inbox",
+  "push",
+  "broadcasts",
+  "delivery",
 ]);
 
 const notifications = "apps/docs/examples/notifications";
@@ -28,5 +31,33 @@ export const notificationsGuideRelations = [
       `${notifications}/routes/preferences.route.ts`,
       `${notifications}/routes/read.route.ts`,
     ],
+  ),
+  relation(
+    "docs/build/notifications/push",
+    ["notifications", "provider", "routes"] satisfies readonly ApiPackage[],
+    [
+      `${notifications}/push.config.ts`,
+      `${notifications}/order-arriving.notification.ts`,
+      `${notifications}/routes/devices.route.ts`,
+      `${notifications}/routes/device.route.ts`,
+      `${notifications}/relkit-acme-push/src/index.ts`,
+      `${notifications}/relkit-acme-push/src/runtime.ts`,
+    ],
+  ),
+  relation(
+    "docs/build/notifications/broadcasts",
+    ["notifications", "functions"] satisfies readonly ApiPackage[],
+    [
+      `${notifications}/road-closed.notification.ts`,
+      `${notifications}/close-road.function.ts`,
+      `${notifications}/move-driver.function.ts`,
+      `${notifications}/languages.service.ts`,
+      `${notifications}/routes/push-identity.route.ts`,
+    ],
+  ),
+  relation(
+    "docs/build/notifications/delivery",
+    ["notifications", "functions"] satisfies readonly ApiPackage[],
+    [`${notifications}/cancel-arrival.function.ts`, `${notifications}/delete-account.function.ts`],
   ),
 ] as const;

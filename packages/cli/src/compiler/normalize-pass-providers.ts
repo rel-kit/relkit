@@ -2,7 +2,11 @@ import { Effect } from "effect";
 import { runCompilerSync } from "./compatibility.js";
 import { observeCompiler } from "./observability.js";
 import { providerProfiles } from "./normalize-compat.js";
-import { requestedProviderProfile, selectedProviderProfile } from "./normalize-graph-app.js";
+import {
+  pushOf,
+  requestedProviderProfile,
+  selectedProviderProfile,
+} from "./normalize-graph-app.js";
 import {
   validateProviderSingletonsEffect,
   validateProviderProfileEffect,
@@ -47,7 +51,7 @@ export const passProvidersEffect = Effect.fn("Compiler.passProviders")(
             (value.execution === "graph" ||
               (value.model !== undefined && typeof value.model !== "string"))
               ? undefined
-              : capabilityFor(descriptor.kind);
+              : capabilityFor(descriptor.kind, value);
           if (profileCapability !== undefined) {
             const requested = requestedProviderProfile(descriptor.kind, value);
             const selected = selectedProviderProfile(application, profileCapability, requested);
@@ -162,9 +166,11 @@ function checkDatabaseService(
 /**
  * Maps a descriptor kind to its required provider capability.
  * @param kind - Descriptor or syntax category.
+ * @param value - Declared metadata: a notification needs a provider only when it pushes.
  * @returns The kind's provider capability, or undefined.
  */
-function capabilityFor(kind: string): string | undefined {
+function capabilityFor(kind: string, value: Record<string, unknown>): string | undefined {
+  if (kind === "notification") return pushOf(value) === undefined ? undefined : "push";
   return (
     {
       bucket: "bucket",

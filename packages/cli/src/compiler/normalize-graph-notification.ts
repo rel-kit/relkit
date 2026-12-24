@@ -3,6 +3,7 @@
  * decide who gets it. The descriptor holds the defaults applied, so the graph shows what it does.
  */
 import { clean } from "./normalize-graph-utils.js";
+import { pushOf } from "./normalize-graph-app.js";
 import { orderedExamples } from "./normalize-graph-templates.js";
 import { schema, text } from "./normalize-graph-node-support.js";
 import type { NormalizedDescriptor, NormalizationWork } from "./normalize-types.js";
@@ -21,7 +22,7 @@ export function notificationNodeData(
 ): Record<string, unknown> {
   const value = isRecord(descriptor.value) ? descriptor.value : {};
   const channels = isRecord(value.channels) ? value.channels : {};
-  const push = isRecord(channels.push) ? channels.push : undefined;
+  const push = pushOf(value);
   const profile = text(push?.profile);
 
   return {

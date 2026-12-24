@@ -20,20 +20,28 @@ export function environmentMetadata(value: unknown): JsonValue {
  * @returns Provider capability names paired with their declared profile maps.
  */
 export function providerMaps(value: Record<string, unknown>): [string, unknown][] {
-  return ["bucket", "cache", "job", "event", "model", "realtime", "agent-state", "email"].flatMap(
-    (capability) => {
-      const normalized = value[capability];
-      if (
-        !isRecord(normalized) ||
-        normalized.kind !== "normalized-provider-profiles" ||
-        normalized.capability !== capability ||
-        !isRecord(normalized.profiles)
-      ) {
-        return [];
-      }
-      return [[capability, normalized.profiles]];
-    },
-  );
+  return [
+    "bucket",
+    "cache",
+    "job",
+    "event",
+    "model",
+    "realtime",
+    "agent-state",
+    "email",
+    "push",
+  ].flatMap((capability) => {
+    const normalized = value[capability];
+    if (
+      !isRecord(normalized) ||
+      normalized.kind !== "normalized-provider-profiles" ||
+      normalized.capability !== capability ||
+      !isRecord(normalized.profiles)
+    ) {
+      return [];
+    }
+    return [[capability, normalized.profiles]];
+  });
 }
 
 /**
@@ -69,13 +77,26 @@ export function requestedProviderProfile(
   descriptorKind: string,
   value: Record<string, unknown>,
 ): string | undefined {
-  const selected =
-    descriptorKind === "agent"
-      ? value.model
-      : descriptorKind === "job"
-        ? (value.service ?? value.profile)
-        : value.profile;
+  const selected = authoredProfile(descriptorKind, value);
   return typeof selected === "string" ? selected.split(":", 1)[0] : undefined;
+}
+
+/** Where each kind of descriptor keeps the entry it names. */
+function authoredProfile(descriptorKind: string, value: Record<string, unknown>): unknown {
+  if (descriptorKind === "agent") return value.model;
+  if (descriptorKind === "job") return value.service ?? value.profile;
+  if (descriptorKind === "notification") return pushOf(value)?.profile;
+  return value.profile;
+}
+
+/**
+ * Reads the push options of a notification.
+ * @param value - Its declared metadata.
+ * @returns The options with their defaults, or undefined when it does not push.
+ */
+export function pushOf(value: unknown): Record<string, unknown> | undefined {
+  const channels = isRecord(value) ? value.channels : undefined;
+  return isRecord(channels) && isRecord(channels.push) ? channels.push : undefined;
 }
 
 /**

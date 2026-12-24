@@ -169,7 +169,14 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
   labs(
     "Notifications",
     ["relkit/notifications"],
-    ["/docs/build/notifications", "/docs/build/notifications/inbox", "/docs/api/notifications"],
+    [
+      "/docs/build/notifications",
+      "/docs/build/notifications/inbox",
+      "/docs/build/notifications/push",
+      "/docs/build/notifications/broadcasts",
+      "/docs/build/notifications/delivery",
+      "/docs/api/notifications",
+    ],
   ),
   labs(
     "Exported services",

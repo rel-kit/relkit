@@ -7,6 +7,7 @@
 import { getDescriptorIdentity } from "relkit/invocation";
 import type { DescriptorAny } from "relkit/contracts";
 import { databaseEntryConnection } from "relkit/database/server";
+import { bindPushEntries } from "relkit/engine";
 import { bindApplicationDatabases, importsAmong } from "relkit/services";
 import { createTestDatabase, type TestDatabaseKind } from "./test-database.js";
 import type { TestServiceEntries } from "./application-services.types.js";
@@ -73,8 +74,9 @@ export async function openRelkitTestDatabases(
 ): Promise<RelkitTestDatabases> {
   const declarations = services.filter(isRelkitDatabase);
   // An import's entities join the service it is bound to before that service opens.
+  const imports = importsAmong(entries?.descriptors ?? []);
   const issues = bindApplicationDatabases(
-    importsAmong(entries?.descriptors ?? []),
+    imports,
     entries?.application,
     Object.fromEntries(
       declarations.map((declaration) => [getDescriptorIdentity(declaration), declaration]),
@@ -82,6 +84,7 @@ export async function openRelkitTestDatabases(
   );
   if (issues.length > 0)
     throw new Error(issues.map((issue) => `${issue.code}: ${issue.message}`).join("\n"));
+  bindPushEntries(imports, entries?.application);
   const opened: { id: string; context: object; close: () => Promise<void>; primary: boolean }[] =
     [];
   try {

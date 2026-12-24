@@ -25,6 +25,6 @@ export const Item = defineEntity(
   {
     table: "items",
     uniques: [["notification", "userId", "idempotencyKey"]],
-    indexes: [["userId", "inbox", "archivedAt", "createdAt", "id"]],
+    indexes: [["userId", "inbox", "archivedAt", "createdAt", "id"], ["createdAt"]],
   },
 );

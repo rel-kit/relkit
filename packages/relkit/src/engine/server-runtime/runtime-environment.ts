@@ -5,6 +5,11 @@ import type {
   RuntimeEnvironmentOptions,
 } from "./server-runtime.types.js";
 import type { ServerRuntimeFailure } from "./server-runtime.schemas.js";
+/** How long in-flight work gets at shutdown when `RELKIT_DRAIN_TIMEOUT_MS` is not set. */
+const DEFAULT_DRAIN_TIMEOUT_MS = 60_000;
+/** What a server needs beyond its drain to release its providers and to send its last telemetry. */
+const RELEASE_MARGIN_MS = 10_000;
+
 /** Shared environment authority; make owns the controller until the layer scope closes. */
 export class RuntimeEnvironment extends Context.Service<
   RuntimeEnvironment,
@@ -15,7 +20,9 @@ export class RuntimeEnvironment extends Context.Service<
       Effect.sync(() => new AbortController()),
       (value) => Effect.sync(() => value.abort(new Error("Runtime is stopping."))),
     );
-    const drain = yield* Config.String("RELKIT_DRAIN_TIMEOUT_MS").pipe(Config.withDefault("60000"));
+    const drain = yield* Config.String("RELKIT_DRAIN_TIMEOUT_MS").pipe(
+      Config.withDefault(String(DEFAULT_DRAIN_TIMEOUT_MS)),
+    );
     const telemetry = yield* Config.String("RELKIT_TELEMETRY_FLUSH_TIMEOUT_MS").pipe(
       Config.withDefault("1000"),
     );
@@ -34,7 +41,7 @@ export class RuntimeEnvironment extends Context.Service<
         server: false,
         ...options.ready,
       },
-      drainTimeoutMs: runtimeDuration(drain, 60_000),
+      drainTimeoutMs: runtimeDuration(drain, DEFAULT_DRAIN_TIMEOUT_MS),
       telemetryTimeoutMs: runtimeDuration(telemetry, 1_000),
       providerDelayMs: runtimeDuration(delay, 0),
       workerIntervalMs:
@@ -62,4 +69,17 @@ export function runtimeEnvironmentLayer(options: RuntimeEnvironmentOptions) {
 export function runtimeDuration(value: string, fallback: number): number {
   const parsed = Number(value);
   return Number.isSafeInteger(parsed) && parsed >= 0 ? Math.min(parsed, 300_000) : fallback;
+}
+/**
+ * Tells how long whoever stops a server waits before it kills it: the server's own drain timeout,
+ * and a margin to release what the drained work used.
+ * @param environment - The environment the server was started with.
+ * @returns The wait in milliseconds; a server that ends earlier is not waited for.
+ * @example serverStopTimeout({ RELKIT_DRAIN_TIMEOUT_MS: "20000" }); // 30_000
+ */
+export function serverStopTimeout(
+  environment: Readonly<Record<string, string | undefined>>,
+): number {
+  const configured = environment["RELKIT_DRAIN_TIMEOUT_MS"] ?? String(DEFAULT_DRAIN_TIMEOUT_MS);
+  return runtimeDuration(configured, DEFAULT_DRAIN_TIMEOUT_MS) + RELEASE_MARGIN_MS;
 }

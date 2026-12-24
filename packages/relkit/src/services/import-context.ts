@@ -221,8 +221,14 @@ function holdsEntities(
   return Object.hasOwn(importedRepositoriesOf(database), entities[0]!.accessor);
 }
 
-/** A database context reduced to the import's entities, under the package's keys. */
-function databaseView(
+/**
+ * A database context reduced to the import's entities, under the package's keys.
+ * @param database - The context of the database the import is bound to.
+ * @param entities - The import's entities.
+ * @returns Their writing repositories and `transaction`.
+ * @experimental
+ */
+export function databaseView(
   database: unknown,
   entities: readonly { readonly key: string; readonly accessor: string }[],
 ): object {

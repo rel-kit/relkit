@@ -35,6 +35,7 @@ export const relkitFacadeSubpaths = { app: "index", effect: "effect" } as const;
 export const relkitAreaLeaves = {
   "emails/provider": "emails/provider",
   "emails/runtime": "emails/runtime",
+  "notifications/provider": "notifications/provider",
   "pdfs/runtime": "pdfs/runtime",
 } as const;
 

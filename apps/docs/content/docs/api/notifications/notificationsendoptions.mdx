@@ -25,12 +25,14 @@ export interface NotificationSendOptions<
   readonly input: Input;
   /** Sends once per user for one key, such as an event's `instanceId`. */
   readonly idempotencyKey?: string;
-  /** The language to write in; the service's `defaultLocale` when left out. */
+  /** The language to write in. When left out, a push has the language of its device and the inbox
+   * that of the device the user was last seen on, where the service's `locales` list it, and
+   * `defaultLocale` otherwise. */
   readonly locale?: string;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/notifications/client.types.ts#L29)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/notifications/client.types.ts#L33)
 
 ## Example
 

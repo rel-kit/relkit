@@ -21,7 +21,8 @@ export type ConnectionName<Kind extends string> = Relkit.ApplicationConnections 
 }
   ? [Name] extends [never]
     ? string
-    : Name
+    : // The names spelled out, so that a type error lists them.
+      { readonly [Entry in Name]: Entry }[Name]
   : string;
 
 export {};

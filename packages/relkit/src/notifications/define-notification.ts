@@ -14,6 +14,7 @@ import type {
   NotificationPreference,
   NotificationUrgency,
 } from "./define-notification.types.js";
+import type { BroadcastCheck } from "./push-options.types.js";
 import { resolveChannels } from "./notification-channels.js";
 import { assertBoolean, assertChoice, copySensitiveFields } from "./notification-options.js";
 
@@ -60,7 +61,8 @@ export function defineNotification<
   const Connection extends ConnectionName<"push"> = never,
   const Broadcast extends boolean = false,
 >(
-  options: DefineNotificationOptions<Id, Input, Connection, Broadcast>,
+  options: DefineNotificationOptions<Id, Input, Connection, Broadcast> &
+    BroadcastCheck<Broadcast, Connection>,
 ): NotificationDescriptor<Id, Input, Connection, Broadcast> {
   assertTemplateOptions("defineNotification", options, OPTIONS);
   if (typeof options.content !== "function")

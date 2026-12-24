@@ -6,14 +6,21 @@
  */
 import { frameworkTrace } from "../invocation/public-trace.js";
 import { SchemaValidationError, validate } from "../schema/index.js";
-import { renderNotification, type RenderedNotification } from "./client-content.js";
-import type { NotificationReceipt, NotificationSendOptions } from "./client.types.js";
+import { renderNotification } from "./client-content.js";
+import type {
+  BroadcastSendOptions,
+  CancelClient,
+  CancelReceipt,
+  NotificationReceipt,
+  NotificationSendOptions,
+} from "./client.types.js";
 import type { NotificationDescriptorAny } from "./define-notification.types.js";
+import { receiversOf } from "./client-receivers.js";
 import {
   isTooLong,
-  MAX_RECIPIENTS,
-  NotificationRecipientsError,
   NotificationTooLongError,
+  refusedError,
+  type SendRefusal,
 } from "./runtime-errors.js";
 import type { AcceptInput } from "./service/accept-input.js";
 import { CHANNELS, usesChannel } from "./service/choices.js";
@@ -22,14 +29,24 @@ import { CHANNELS, usesChannel } from "./service/choices.js";
 export interface NotificationTarget {
   /** The language of a send that names none. */
   readonly defaultLocale: string;
-  /** Stores a send; one receipt per user, in the order given. */
-  readonly accept: (input: AcceptInput) => Promise<readonly NotificationReceipt[]>;
+  /** Stores a send: one receipt per user in the order given, or one for an audience, or why it
+   * stored nothing. */
+  readonly accept: (
+    input: AcceptInput,
+  ) => Promise<readonly NotificationReceipt[] | { readonly refused: SendRefusal }>;
+  /** Takes a notification back. */
+  readonly cancel: (input: {
+    readonly notification: string;
+    readonly id: string;
+  }) => Promise<CancelReceipt>;
 }
 
+type SendOptions = NotificationSendOptions<unknown> | BroadcastSendOptions<unknown, unknown>;
+
 /** The client before its input is typed by the registry. */
-export interface NotificationClientAny {
+export interface NotificationClientAny extends CancelClient {
   readonly send: (
-    options: NotificationSendOptions<unknown>,
+    options: SendOptions,
   ) => Promise<NotificationReceipt | readonly NotificationReceipt[]>;
 }
 
@@ -46,53 +63,57 @@ export function createNotificationClient(
   target: NotificationTarget,
 ): NotificationClientAny {
   const channels = CHANNELS.filter((channel) => usesChannel(notification, channel));
-  const send = async (options: NotificationSendOptions<unknown>) => {
-    const users = recipientsOf(name, notification, options.to);
+  const send = async (options: SendOptions) => {
+    const receivers = receiversOf(name, notification, options.to);
     if (options.idempotencyKey !== undefined && isTooLong(options.idempotencyKey))
       throw new NotificationTooLongError(name, "idempotencyKey");
     const input = await validate(notification.input, options.input as never);
     if (input.issues !== undefined) throw new SchemaValidationError(input.issues);
 
     const locale = options.locale ?? target.defaultLocale;
-    const rendered = channels.map((channel) =>
-      renderNotification(name, notification, input.value, { locale, channel }),
+    const texts = Object.fromEntries(
+      channels.map((channel) => [
+        channel,
+        renderNotification(name, notification, input.value, { locale, channel }),
+      ]),
     );
-    const receipts = await target.accept({
+    const answer = await target.accept({
       notification: name,
-      users: [...users],
-      // The row holds what the inbox shows; a push alone leaves its own text there.
-      content: rendered[0] as RenderedNotification,
+      ...receivers,
+      input: input.value,
+      texts,
+      ...(options.locale === undefined ? {} : { locale: options.locale }),
       ...(options.idempotencyKey === undefined ? {} : { idempotencyKey: options.idempotencyKey }),
     });
-    frameworkTrace.setAttributes(outcomeOf(receipts));
-    return typeof options.to === "string" ? receipts[0]! : receipts;
+    if ("refused" in answer) throw refusedError(answer.refused);
+    frameworkTrace.setAttributes(outcomeOf(answer));
+    return Array.isArray(options.to) ? answer : answer[0]!;
   };
   const attributes = {
     "relkit.notification.id": name,
     "relkit.notification.channels": channels.join(","),
   };
+  const cancel = async (id: string) => {
+    if (typeof id !== "string") throw new TypeError("cancel takes the id of a receipt.");
+    const receipt = await target.cancel({ notification: name, id });
+    const { stopped, recalling, sent } = receipt.push;
+    frameworkTrace.setAttributes({
+      "relkit.notification.stopped": stopped,
+      "relkit.notification.recalling": recalling,
+      "relkit.notification.sent": sent,
+    });
+    return receipt;
+  };
   return Object.freeze({
-    send: (options: NotificationSendOptions<unknown>) =>
+    send: (options: SendOptions) =>
       frameworkTrace.span("relkit.notification.send", { kind: "producer", attributes }, () =>
         send(options),
       ),
+    cancel: (id: string) =>
+      frameworkTrace.span("relkit.notification.cancel", { kind: "producer", attributes }, () =>
+        cancel(id),
+      ),
   });
-}
-
-/** Who is told, each once. A user without an ID is refused: a broadcast is stored under none. */
-function recipientsOf(
-  notification: string,
-  { broadcast }: NotificationDescriptorAny,
-  to: unknown,
-): readonly string[] {
-  const refuse = (found: string) => new NotificationRecipientsError(notification, found);
-  if (broadcast) throw refuse("a user although it is a broadcast");
-  const listed: readonly unknown[] = Array.isArray(to) ? to : [to];
-  if (listed.length === 0 || listed.length > MAX_RECIPIENTS) throw refuse(`${listed.length} users`);
-  if (!listed.every((user): user is string => typeof user === "string" && user !== ""))
-    throw refuse("a user without an ID");
-  if (listed.some(isTooLong)) throw new NotificationTooLongError(notification, "to");
-  return [...new Set(listed)];
 }
 
 function outcomeOf(receipts: readonly NotificationReceipt[]) {

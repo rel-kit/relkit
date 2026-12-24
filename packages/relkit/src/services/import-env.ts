@@ -97,6 +97,18 @@ export function importsAmong(descriptors: Iterable<unknown>): ReadonlyMap<Import
 }
 
 /**
+ * The mounted service that RelKit ships itself.
+ * @param descriptors - Bound descriptors, such as the runtime manifest's targets.
+ * @returns Its import; undefined for an application that mounts none.
+ * @experimental
+ */
+export function builtInAmong(descriptors: Iterable<unknown>): ImportState | undefined {
+  return [...importsAmong(descriptors).keys()].find(({ packageName }) =>
+    isBuiltInPackage(packageName),
+  );
+}
+
+/**
  * A member of a service RelKit ships, found by its name in the export.
  * @param packageName - Its name there, such as `notifications.accept`.
  * @param descriptors - Bound descriptors of its kind.

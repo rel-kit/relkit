@@ -1,6 +1,9 @@
 import type { ConnectionName, DescriptorBase, DescriptorMetadata } from "../contracts/index.js";
 import type { DurationInput } from "../jobs/duration.types.js";
 import type { InferInput, InferOutput, StandardSchemaV1 } from "../schema/index.js";
+import type { NotificationProviderFields } from "./push-options.types.js";
+
+export type { NotificationProviderFields } from "./push-options.types.js";
 
 /** A channel a notification reaches a user through.
  * @example const channel: NotificationChannel = "inbox";
@@ -36,12 +39,6 @@ export interface NotificationContentContext {
   readonly channel: NotificationChannel;
 }
 
-/** Fields of the push provider's own send request, in the provider's names.
- * @example const fields: NotificationProviderFields = { thread_id: "ord_1042" };
- * @experimental Notifications are Labs and can change in any release.
- */
-export type NotificationProviderFields = Readonly<Record<string, unknown>>;
-
 /** How soon a notification should be noticed. `"timeSensitive"` may break through a quiet mode.
  * @example const urgency: NotificationUrgency = "passive";
  * @experimental Notifications are Labs and can change in any release.
@@ -75,8 +72,10 @@ export interface NotificationPushOptions<
   /** Gives pushes one key, so that a device shows only the last of them. */
   readonly collapseKey?: (input: Input) => string;
   /** Fields of the provider's own request, laid over the ones RelKit writes: a value, or a
-   * function of the input. */
-  readonly provider?: NotificationProviderFields | ((input: Input) => NotificationProviderFields);
+   * function of the input. The entry's adapter types them, and a field RelKit sets is refused. */
+  readonly provider?:
+    | NotificationProviderFields<Connection>
+    | ((input: Input) => NotificationProviderFields<Connection>);
 }
 
 /** The channels a notification uses.
@@ -94,18 +93,23 @@ export interface NotificationChannels<
   readonly push?: boolean | NotificationPushOptions<Input, Connection>;
 }
 
+/** The provider's fields once defined: the entry typed them where they were written. */
+type ProviderRecord = Readonly<Record<string, unknown>>;
+
 /** The push of a defined notification, with its defaults filled in.
  * @example const inspect = (push: NotificationPush<{ orderId: string }>): string => push.ttl;
  * @experimental Notifications are Labs and can change in any release.
  */
 export interface NotificationPush<Input, Connection extends string = string> extends Omit<
   NotificationPushOptions<Input>,
-  "connection" | "ttl"
+  "connection" | "ttl" | "provider"
 > {
   /** The `providers.push` entry the notification names with `connection`. */
   readonly profile?: Connection;
   /** How long the push is worth delivering. */
   readonly ttl: DurationInput;
+  /** Fields of the provider's own request, or a function of the input that gives them. */
+  readonly provider?: ProviderRecord | ((input: Input) => ProviderRecord);
 }
 
 /** The channels of a defined notification, with their defaults applied.

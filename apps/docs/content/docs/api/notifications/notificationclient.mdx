@@ -15,7 +15,7 @@ Import from `relkit/notifications`. The [subpath index](/docs/api/notifications)
 ## Signature
 
 ```ts
-export interface NotificationClient<Input> {
+export interface NotificationClient<Input> extends CancelClient {
   /**
    * Tells one user, or several, in the caller's transaction when it has one.
    * @param options - Who is told, the input, and optionally a key and a language.
@@ -27,7 +27,7 @@ export interface NotificationClient<Input> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/notifications/client.types.ts#L47)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/notifications/client.types.ts#L87)
 
 ## Example
 

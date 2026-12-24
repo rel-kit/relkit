@@ -24,5 +24,8 @@ export const Delivery = defineEntity(
     createdAt: t.datetime(),
     finishedAt: t.datetime().nullable(),
   }),
-  { table: "deliveries", indexes: [["state", "nextAt"], ["itemId"]] },
+  {
+    table: "deliveries",
+    indexes: [["connection", "state", "nextAt"], ["itemId"], ["userId"], ["finishedAt"]],
+  },
 );

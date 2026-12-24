@@ -26,6 +26,8 @@ const SQLITE: Dialect = {
   query: async (root, sql) => {
     const database = new Database(join(root, ".relkit/state/app.db"));
     try {
+      // The server under test writes from its workers too, so a statement waits for its turn.
+      database.exec("pragma busy_timeout = 5000");
       return database.query(sql).all() as Record<string, unknown>[];
     } finally {
       database.close();

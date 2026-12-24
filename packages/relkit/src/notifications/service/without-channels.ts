@@ -14,7 +14,7 @@ export function withoutChannels(
     Object.entries(module).map(([word, value]) => {
       const kept =
         typeof value === "object" && value !== null ? keptDefinitionOf(value) : undefined;
-      if (kept === undefined) return [word, value];
+      if (kept?.options["dependencies"] === undefined) return [word, value];
       const { channels: _, ...dependencies } = kept.options["dependencies"] as {
         readonly channels?: unknown;
       };

@@ -126,6 +126,6 @@ A choice is kept per user, notification and channel. `preference` on the notific
 - Labs: these functions can change in any release.
 - User ID somewhere else in the session? Set `userId` on the
   [service](/docs/build/notifications#pre-setup).
-- `"optIn"` only records the choice today. Nothing is pushed.
+- Rows older than `inbox.retention` (90 days) are deleted.
 
 <include>/_snippets/generated/related/docs-build-notifications-inbox.mdx</include>

@@ -122,6 +122,19 @@ case "$suite" in
   pdfs)
     vitest --config packages/relkit/tests/pdfs/vitest.config.ts
     ;;
+  notifications)
+    vitest --config packages/relkit/tests/notifications/vitest.config.ts
+    # The served applications are `bun:test` suites; the live inbox starts its own Redis.
+    if test "$runtime" = bun; then
+      # Each starts many evaluators, which can exhaust the open files of one shared process.
+      for file in tests/integration/notifications-*.test.ts; do
+        RELKIT_TEST_DOCKER=1 bun test "$file"
+      done
+      bun test tests/compiler/notification-checks.test.ts
+      bun test tests/compiler/notification-broadcast.test.ts
+      bun test tests/compiler/notifications-discovery.test.ts
+    fi
+    ;;
   agent-conformance)
     strip_types integrations/packages/langchain/tests/conformance/agent-conformance.ts
     strip_types integrations/packages/ai-sdk/tests/conformance/agent-conformance.ts

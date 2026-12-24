@@ -4,6 +4,8 @@
 export interface HeldSend {
   /** What it is. */
   readonly kind: "publish" | "trigger";
+  /** Leaves no record: a hint inside the process, which the caller got no id for. */
+  readonly quiet?: true;
   /** The event instance id or the run id the handler received. */
   readonly id: string;
   /** The event or job it goes to. */

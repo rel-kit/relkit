@@ -16,7 +16,7 @@ export const Device = defineEntity(
     addressHash: exactString({ length: 64 }).unique(),
     locale: t.string().nullable(),
     createdAt: t.datetime(),
-    lastSeenAt: t.datetime(),
+    lastSeenAt: t.datetime().index(),
   }),
   { table: "devices" },
 );

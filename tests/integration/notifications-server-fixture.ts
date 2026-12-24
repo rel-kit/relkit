@@ -34,6 +34,9 @@ export interface Subscriber {
 /** The started server, as the tests drive it. */
 export interface NotificationsServer {
   readonly root: string;
+  readonly origin: string;
+  /** The variables it was started with. */
+  readonly environment: Readonly<Record<string, string>>;
   /** Everything the server wrote to its output. */
   readonly output: () => string;
   /** Sends a request as a user, or as a visitor with null. */
@@ -51,7 +54,7 @@ export interface NotificationsServer {
 }
 
 /** A started process, whichever way the application runs. */
-interface Running {
+export interface Running {
   readonly origin: string;
   readonly output: () => string;
   readonly stop: () => Promise<void>;
@@ -61,6 +64,8 @@ interface Running {
 export interface ServerOptions {
   readonly files?: Readonly<Record<string, string>>;
   readonly env?: Readonly<Record<string, string>>;
+  /** Flags of `relkit dev`. */
+  readonly flags?: readonly string[];
 }
 
 /** Writes the application, creates its tables and starts it; what fails leaves no folder behind. */
@@ -83,7 +88,7 @@ async function startedApplication(
       const ran = await migrate(root, environment, ...args);
       if (ran.code !== 0) throw new Error(ran.output);
     }
-    return serverOf(dialect, root, await start(root, environment));
+    return serverOf(dialect, { root, environment }, await start(root, environment));
   } catch (cause) {
     await rm(root, { recursive: true, force: true });
     throw cause;
@@ -103,25 +108,40 @@ export function notificationsServer(
   return startedApplication(dialect, options, async (root, environment) => {
     const built = await buildProject({ projectRoot: root });
     if (!built.ok) throw new Error(JSON.stringify(built.diagnostics, null, 2));
-    const output: string[] = [];
-    const started = await startProject({
-      projectRoot: root,
-      port: 0,
-      healthTimeoutMs: 30_000,
-      environment: { NODE_ENV: "production", ...environment },
-      output: {
-        stdout: (line: string) => void output.push(line),
-        stderr: (line: string) => void output.push(line),
-      },
-    }).catch((cause: unknown) => {
-      throw new Error(`The server did not start:\n${output.join("\n")}`, { cause });
-    });
-    return {
-      origin: `http://127.0.0.1:${started.port}`,
-      output: () => output.join("\n"),
-      stop: () => started.stop(),
-    };
+    return startBuilt(root, environment);
   });
+}
+
+/**
+ * Starts one more process of an application that is built, on the same database.
+ * @param root - The application.
+ * @param environment - The variables of the server.
+ * @param healthTimeoutMs - How long it may take to answer.
+ * @returns The process.
+ */
+export async function startBuilt(
+  root: string,
+  environment: Readonly<Record<string, string>>,
+  healthTimeoutMs = 30_000,
+): Promise<Running> {
+  const output: string[] = [];
+  const started = await startProject({
+    projectRoot: root,
+    port: 0,
+    healthTimeoutMs,
+    environment: { NODE_ENV: "production", ...environment },
+    output: {
+      stdout: (line: string) => void output.push(line),
+      stderr: (line: string) => void output.push(line),
+    },
+  }).catch((cause: unknown) => {
+    throw new Error(`The server did not start:\n${output.join("\n")}`, { cause });
+  });
+  return {
+    origin: `http://127.0.0.1:${started.port}`,
+    output: () => output.join("\n"),
+    stop: () => started.stop(),
+  };
 }
 
 /**
@@ -138,11 +158,13 @@ export function notificationsDevServer(
     const variables = Object.entries(environment).map(([name, value]) => `${name}=${value}\n`);
     // `bun test` sets NODE_ENV=test, which reads `.env`.
     await writeFile(join(root, ".env"), variables.join(""));
-    const dev = await startDev(root);
+    const dev = await startDev(root, true, options.flags);
     const headers = { cookie: "user=ready" };
     for (let attempt = 0; attempt < 600; attempt += 1) {
       const answer = await dev.request("/summary", { headers }).catch(() => undefined);
       if (answer?.status === 200) return dev;
+      // Without its variables the server never becomes ready.
+      if (dev.output().includes("RELKIT_PROVIDER_ENV_MISSING")) break;
       await Bun.sleep(100);
     }
     await dev.stop();
@@ -153,7 +175,7 @@ export function notificationsDevServer(
 /** What the tests drive, whichever way the application was started. */
 function serverOf(
   dialect: Dialect,
-  root: string,
+  { root, environment }: Pick<NotificationsServer, "root" | "environment">,
   { origin, output, stop }: Running,
 ): NotificationsServer {
   const headersOf = (user: string | null) => ({
@@ -162,6 +184,8 @@ function serverOf(
   });
   return {
     root,
+    origin,
+    environment,
     output,
     request: async <Body>(user: string | null, method: string, path: string, body?: object) => {
       const response = await fetch(`${origin}${path}`, {

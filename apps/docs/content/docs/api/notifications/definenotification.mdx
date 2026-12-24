@@ -22,11 +22,12 @@ declare const defineNotification: <
   const Connection extends ConnectionName<"push"> = never,
   const Broadcast extends boolean = false,
 >(
-  options: DefineNotificationOptions<Id, Input, Connection, Broadcast>,
+  options: DefineNotificationOptions<Id, Input, Connection, Broadcast> &
+    BroadcastCheck<Broadcast, Connection>,
 ) => NotificationDescriptor<Id, Input, Connection, Broadcast>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/notifications/define-notification.ts#L57)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/notifications/define-notification.ts#L58)
 
 ## Throws
 

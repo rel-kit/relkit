@@ -6,10 +6,9 @@
  * other one, since no part of a send's input is recorded.
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { readdir, readFile } from "node:fs/promises";
-import { join } from "node:path";
 import { startRedis } from "../fixtures/services/containers.ts";
 import { DIALECTS } from "./imported-service-dialects.ts";
+import { recordedWith } from "./notifications-recorded.ts";
 import { routes } from "./notifications-server-app.ts";
 import {
   notificationsDevServer,
@@ -106,42 +105,6 @@ export const alerts = defineNotificationsService();
 
 const external = process.env.REDIS_URL;
 const enabled = process.env.RELKIT_TEST_DOCKER === "1" || external !== undefined;
-
-/** Everything the inspector collects, and everything printed. */
-async function recorded(server: NotificationsServer): Promise<string> {
-  const connections = join(server.root, ".relkit/connections");
-  const [file] = await readdir(connections);
-  const { endpoint, token, projectId, sessionId } = JSON.parse(
-    await readFile(join(connections, file!), "utf8"),
-  ) as Record<string, string>;
-  const pages: string[] = [];
-  for (let after = 0; ;) {
-    const page = await fetch(`${endpoint}/_relkit/bridge/v1/records?after=${after}`, {
-      headers: {
-        authorization: `Bearer ${token}`,
-        "x-relkit-project-id": projectId!,
-        "x-relkit-session-id": sessionId!,
-      },
-    });
-    const text = await page.text();
-    const { records } = JSON.parse(text) as { readonly records: readonly { sequence: number }[] };
-    if (records.length === 0) return [...pages, server.output()].join("\n");
-    pages.push(text);
-    after = records.at(-1)!.sequence;
-  }
-}
-
-/** What was recorded, once it has each of the words. */
-async function recordedWith(server: NotificationsServer, ...words: string[]): Promise<string> {
-  let text = "";
-  for (let attempt = 0; attempt < 100; attempt += 1) {
-    text = await recorded(server);
-    if (words.every((word) => text.includes(word))) break;
-    await Bun.sleep(100);
-  }
-  for (const word of words) expect(text).toContain(word);
-  return text;
-}
 
 /** The private words in a text, by what they are. */
 const leaksIn = (text: string) =>

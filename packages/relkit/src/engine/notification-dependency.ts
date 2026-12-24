@@ -1,7 +1,7 @@
 /**
  * Builds `context.notifications.<service>.<word>`: the client of a notification a handler declared
- * (Labs). What it sends is stored by the private function of the application's notifications
- * service. A function reaches that as a nested call, which joins its transaction; middleware and a
+ * (Labs). What it sends is stored, and taken back, by private functions of the application's
+ * notifications service. A function reaches those as a nested call, which joins its transaction; middleware and a
  * raw route as the application itself. A task can call no function, so its host gives it a source.
  */
 import { descriptorsOfKind } from "../invocation/descriptor-names.js";
@@ -17,6 +17,7 @@ import type { DependencyClientBuildOptions, DependencyRefLike } from "./dependen
 import { DependencyNotConfiguredError } from "./dependency-errors.js";
 
 const ACCEPT = "notifications.accept";
+const CANCEL = "notifications.cancel";
 
 /** Calls a function of the application by its stored ID, outside every running invocation. */
 type SystemCall = (functionId: string, input: unknown) => Promise<unknown>;
@@ -31,8 +32,8 @@ interface NotificationSource {
  * @param name - The name the handler declared it under.
  * @param source - What a task's host gave, or a test's own client.
  * @param options - The invocation's declarations and how it calls a function.
- * @returns The client; where the application has no notifications service, `send` fails as not
- *   configured.
+ * @returns The client; where the application has no notifications service, each call
+ *   fails as not configured.
  */
 export function createNotificationDependencyClient(
   name: string,
@@ -42,10 +43,11 @@ export function createNotificationDependencyClient(
   if (isClient(source)) return source;
   const declaration = options.dependencies?.notifications?.[name];
   const target = declaration === undefined ? undefined : targetOf(name, source, options);
-  if (target === undefined)
-    return Object.freeze({
-      send: () => Promise.reject(new DependencyNotConfiguredError("notifications", name)),
-    });
+  if (target === undefined) {
+    const notConfigured = () =>
+      Promise.reject(new DependencyNotConfiguredError("notifications", name));
+    return Object.freeze({ send: notConfigured, cancel: notConfigured });
+  }
   return createNotificationClient(
     name,
     declaration as unknown as NotificationDescriptorAny,
@@ -54,8 +56,8 @@ export function createNotificationDependencyClient(
 }
 
 /**
- * The sources of a task's notification clients: each send is a call of its own, in a transaction of
- * its own.
+ * The sources of a task's notification clients: each send and each cancel is a call of its
+ * own, in a transaction of its own.
  * @param invoke - Calls a function of the application as `system`.
  * @returns A source for every notification of the application, by stored ID.
  * @example taskNotificationSources((functionId, input) => invoke({ functionId, input, source: "system" }));
@@ -72,31 +74,36 @@ export function taskNotificationSources(
   );
 }
 
-/** The service's private function, and the way this handler calls it. */
+/** The service's private functions, and the way this handler calls them. */
 function targetOf(
   name: string,
   source: unknown,
   options: DependencyClientBuildOptions,
 ): NotificationTarget | undefined {
-  const accept = builtInMemberOf(
-    ACCEPT,
-    descriptorsOfKind("function").map(([, descriptor]) => descriptor),
-  );
-  const call = isSource(source) ? source.invoke : nestedCall(name, accept?.descriptor, options);
-  if (accept === undefined || call === undefined) return undefined;
-  const functionId = getDescriptorIdentity(accept.descriptor as never);
+  const functions = descriptorsOfKind("function").map(([, descriptor]) => descriptor);
+  const accept = builtInMemberOf(ACCEPT, functions);
+  const cancel = builtInMemberOf(CANCEL, functions);
+  if (accept === undefined || cancel === undefined) return undefined;
+  const callOf = ({ descriptor }: { readonly descriptor: object }) => {
+    const call = isSource(source) ? source.invoke : nestedCall(name, descriptor, options);
+    const functionId = getDescriptorIdentity(descriptor as never);
+    return call && ((input: unknown) => call(functionId, input));
+  };
+  const calls = { accept: callOf(accept), cancel: callOf(cancel) };
+  if (calls.accept === undefined || calls.cancel === undefined) return undefined;
   return {
     defaultLocale: accept.props["defaultLocale"] as string,
-    accept: (input) => call(functionId, input) as ReturnType<NotificationTarget["accept"]>,
+    accept: calls.accept as NotificationTarget["accept"],
+    cancel: calls.cancel as NotificationTarget["cancel"],
   };
 }
 
 function nestedCall(
   name: string,
-  descriptor: object | undefined,
+  descriptor: object,
   { invokeFunction, signal }: DependencyClientBuildOptions,
 ): SystemCall | undefined {
-  if (invokeFunction === undefined || descriptor === undefined) return undefined;
+  if (invokeFunction === undefined) return undefined;
   return async (functionId, input) =>
     invokeFunction({
       functionId,

@@ -16,15 +16,16 @@ import { notificationEntities } from "./entities.js";
 import * as functions from "./functions.js";
 import { inbox } from "./inbox.channel.js";
 import { notificationsProps } from "./options.js";
-import * as errors from "./preference-errors.js";
+import * as errors from "./errors.js";
 import { withoutChannels } from "./without-channels.js";
 
 const SERVICE = "notifications";
 const DRIVERS = ["mysql", "postgres", "sqlite"];
-const DESCRIPTION = "The inbox and the preferences of the application's notifications.";
+const DESCRIPTION =
+  "The inbox, the preferences, the devices and the groups of the application's notifications.";
 
-/** Called by RelKit alone, with users it takes from its input. */
-const PRIVATE: ReadonlySet<string> = new Set([`${SERVICE}.accept`]);
+/** Called by the client a handler sends with, and by nothing else. */
+const PRIVATE: ReadonlySet<string> = new Set([`${SERVICE}.accept`, `${SERVICE}.cancel`]);
 
 const membersOf = (live: boolean): readonly ExportMemberEntry[] => [
   ...Object.entries(functions).map(([word, module]) => ({

@@ -33,18 +33,22 @@ export function hasCapability(
 }
 
 /**
- * Tells whether the application declares a `providers` entry that serves email.
+ * Tells whether the application declares a `providers` entry that serves a capability.
  * @param entry - Extracted application descriptor.
- * @returns True when its normalized metadata holds an email entry.
+ * @param capability - The capability, such as `push`.
+ * @returns True when its normalized metadata holds such an entry.
  */
-export function hasEmailEntry(entry: ExtractedDescriptor): boolean {
+export function hasProviderEntry(
+  entry: ExtractedDescriptor,
+  capability: "email" | "push",
+): boolean {
   const metadata = entry.descriptor.metadata;
-  const email = isRecord(metadata) ? metadata.email : undefined;
+  const normalized = isRecord(metadata) ? metadata[capability] : undefined;
   return (
-    isRecord(email) &&
-    email.kind === "normalized-provider-profiles" &&
-    isRecord(email.profiles) &&
-    Object.keys(email.profiles).length > 0
+    isRecord(normalized) &&
+    normalized.kind === "normalized-provider-profiles" &&
+    isRecord(normalized.profiles) &&
+    Object.keys(normalized.profiles).length > 0
   );
 }
 

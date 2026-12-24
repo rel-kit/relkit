@@ -112,7 +112,8 @@ export function storeConnections(input: StoreEnvironmentInput): readonly StoreCo
 
 /**
  * Names the `defineApp` key of a binding: realtime and agent state live in `cache`, buckets in
- * `storage`, Postgres jobs and events in `database`, job services and models in `providers`.
+ * `storage`, Postgres jobs and events in `database`, push services in the category `push` of
+ * `providers`, and other services and models in `providers`.
  * @param node - Provider binding. @returns The key.
  */
 function storeKey(node: ProviderBindingNode): string {
@@ -128,7 +129,7 @@ function storeKey(node: ProviderBindingNode): string {
     node.adapter.adapterId.startsWith("postgres")
   )
     return "database";
-  return "providers";
+  return node.capability === "push" ? "providers.push" : "providers";
 }
 
 /**

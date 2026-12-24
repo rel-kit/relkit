@@ -24,7 +24,7 @@ test("an entry whose category is not known leaves the map with a finding", () =>
       line: 7,
       rule: "provider-categories",
       message:
-        "the category of providers.gpt is not known (ai, jobs or email); move its entries into ai, jobs and email by hand, keeping each key.",
+        "the category of providers.gpt is not known (ai, jobs, email or push); move its entries into ai, jobs, email and push by hand, keeping each key.",
     },
   ]);
 });

@@ -202,6 +202,97 @@ export const accept = defineTool({
   60_000,
 );
 
+const route = (names: string) => `import { defineRoutes } from "relkit/routes";
+
+export const routes = defineRoutes({ ${names} });
+`;
+
+test.each([
+  ["a route", { "src/routes/groups/route.ts": route('POST: "alerts.addToGroup"') }, "addToGroup"],
+  [
+    "a route with options",
+    {
+      "src/routes/groups/route.ts": route(
+        'DELETE: { target: "alerts.removeFromGroup", success: { status: 204 } }',
+      ),
+    },
+    "removeFromGroup",
+  ],
+  [
+    "a raw route",
+    {
+      "src/routes/groups/route.ts": `import { defineRoute } from "relkit/routes";
+
+export const POST = defineRoute({
+  dependencies: { functions: ["alerts.removeUser"] },
+  handler: async () => new Response(null),
+});
+`,
+    },
+    "removeUser",
+  ],
+  [
+    "a tool",
+    {
+      "src/services/orders/tools/groups.tool.ts": `import { defineTool } from "relkit/tools";
+
+export const groups = defineTool({
+  description: "Adds a user",
+  target: "alerts.addToGroup",
+  sideEffect: "write",
+  approval: "never",
+});
+`,
+    },
+    "addToGroup",
+  ],
+  [
+    "another service",
+    {
+      "src/services/orders/service.ts": `import { defineService } from "relkit/services";
+
+export const orders = defineService({ functions: ["orders.shipOrder", "alerts.removeUser"] });
+`,
+    },
+    "removeUser",
+  ],
+])(
+  "a function that is for handlers cannot be named by %s",
+  async (_, files, word) => {
+    const { code, output } = await check(files);
+    expect(code, output).toBe(1);
+    expect(output).toContain("error RELKIT_NOTIFICATION_SERVER_ONLY");
+    expect(output).toContain(`names alerts.${word}, which takes the user from its input`);
+    expect(output).toContain(`Call alerts.${word} from a function of the application`);
+  },
+  60_000,
+);
+
+test("a function of the application may call each of them, and a route may name it", async () => {
+  const { code, output } = await check({
+    "src/services/orders/functions/leave.function.ts": `import { defineFunction } from "relkit/functions";
+import { s } from "relkit/schema";
+
+export const leave = defineFunction({
+  input: s.object({}),
+  output: s.object({}),
+  dependencies: {
+    functions: ["alerts.addToGroup", "alerts.removeFromGroup", "alerts.removeUser"],
+  },
+  handler: async (_input, context) => {
+    await context.functions.alerts.addToGroup({ group: "depot", users: "ada" });
+    await context.functions.alerts.removeFromGroup({ group: "depot", users: ["ada"] });
+    await context.functions.alerts.removeUser({ userId: "ada" });
+    return {};
+  },
+});
+`,
+    "src/routes/leave/route.ts": route('POST: "orders.leave"'),
+  });
+  expect(output).not.toContain("RELKIT_NOTIFICATION_");
+  expect(code, output).toBe(0);
+}, 60_000);
+
 const EXPORT = (service: string) => `import { exportService } from "relkit/services";
 import { ${service} } from "./service.js";
 

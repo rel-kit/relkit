@@ -118,6 +118,7 @@ function projectCommand(
               noColor: booleanFlag(path, "no-color"),
               prepare: booleanFlag(path, "prepare"),
               sendEmails: booleanFlag(path, "send-emails"),
+              sendPush: booleanFlag(path, "send-push"),
             }
           : {}),
       },
@@ -140,6 +141,7 @@ function projectCommand(
             ...("noColor" in value ? booleanArgs("no-color", value.noColor) : []),
             ...("prepare" in value ? booleanArgs("prepare", value.prepare) : []),
             ...("sendEmails" in value ? booleanArgs("send-emails", value.sendEmails) : []),
+            ...("sendPush" in value ? booleanArgs("send-push", value.sendPush) : []),
           ]),
         ),
     ),

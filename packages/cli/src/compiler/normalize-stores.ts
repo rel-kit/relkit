@@ -15,6 +15,9 @@ export const STORE_REQUIRED = "RELKIT_APP_STORE_REQUIRED";
 const CACHE = "cache: { default: redis() }";
 const POSTGRES = "database: { default: postgres() }";
 
+/** The capabilities whose entry sends something to a person, which development does not. */
+const SENT_IN_PRODUCTION: ReadonlySet<string> = new Set(["email", "push"]);
+
 /**
  * Lists the entry names of the application that serve a capability.
  * @param application - Application descriptor metadata.
@@ -55,7 +58,7 @@ export function runsInProcess(work: NormalizationWork, descriptor: NormalizedDes
 /**
  * Reports `RELKIT_APP_STORE_REQUIRED` when no entry of the application serves the capability a
  * feature needs. An event whose durable function needs the store is left to that function, and an
- * email without an entry fails only the production check: development and tests use the local outbox.
+ * email or a push without an entry fails only the production check: development and tests send none.
  * @param work - Invocation-owned normalization state and diagnostics.
  * @param descriptor - Feature that names no connection.
  * @param capability - Capability the feature needs, or `database` for a database service.
@@ -67,7 +70,7 @@ export function checkStore(
   capability: string,
 ): boolean {
   if (entryNames(application(work), capability).length > 0) return false;
-  if (capability === "email" && work.input.mode !== "production") return true;
+  if (SENT_IN_PRODUCTION.has(capability) && work.input.mode !== "production") return true;
   if (descriptor.kind !== "event")
     add(work, descriptor, STORE_REQUIRED, storeMessage(descriptor, capability));
   return true;
@@ -97,6 +100,8 @@ function storeMessage(descriptor: NormalizedDescriptor, capability: string): str
     return `database service "${id}" needs database. Add ${POSTGRES} or database: { default: sqlite() } to defineApp, or give the service a client.`;
   if (capability === "email")
     return `email "${id}" needs an email service in providers to send outside development. Add providers: { email: { default: resend() } } to defineApp.`;
+  if (capability === "push")
+    return `notification "${id}" needs a push service in providers.push to send outside development. Add providers: { push: { default: fcm() } } to defineApp, or turn push off in its channels.`;
   if (capability === "bucket")
     return `bucket "${id}" needs storage. Add storage: { default: s3() } to defineApp.`;
   const message = `${descriptor.kind} "${id}" needs cache. Add ${CACHE} to defineApp`;

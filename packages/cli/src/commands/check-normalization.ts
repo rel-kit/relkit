@@ -37,17 +37,17 @@ import {
   exportedNotificationServices,
   notificationExportDiagnostics,
 } from "../compiler/check-probes/notification-export-checks.js";
+import { notificationBroadcastDiagnostics } from "../compiler/check-probes/notification-broadcast-checks.js";
 import { notificationOptionDiagnostics } from "../compiler/check-probes/notification-option-checks.js";
-import {
-  notificationPrivateDiagnostics,
-  notificationServiceDiagnostics,
-} from "../compiler/check-probes/notification-service-checks.js";
+import { notificationProviderDiagnostics } from "../compiler/check-probes/notification-provider-checks.js";
+import { notificationCallerDiagnostics } from "../compiler/check-probes/notification-callers.js";
+import { notificationServiceDiagnostics } from "../compiler/check-probes/notification-service-checks.js";
 import { nameDiagnostics } from "../compiler/name-checks.js";
 import { identityMoveDiagnosticsEffect } from "./check-identity-moves.js";
 import { conventionDescriptor, evaluatorWarningDiagnostics } from "./check-support.js";
 import { taskOptionDiagnostics } from "./task-option-warnings.js";
 import { jobRoutingDiagnostics } from "./job-routing-note.js";
-import { emailOutboxDiagnostics } from "./email-outbox-note.js";
+import { outboxDiagnostics } from "./outbox-note.js";
 import { emailEngineDiagnostics } from "./check-email-engine.js";
 import { pdfEngineDiagnostics } from "./check-pdf-engine.js";
 import { templateDiagnostics, withTemplateSources } from "./check-templates.js";
@@ -175,12 +175,14 @@ export const finishCheckEvaluation = Effect.fn("Project.finishCheck")(function* 
       identities,
     ),
     ...notificationServiceDiagnostics(extracted, normalization.descriptors, notifying),
-    ...notificationPrivateDiagnostics(normalization.descriptors),
+    ...notificationCallerDiagnostics(normalization.descriptors),
     ...notificationExportDiagnostics(normalization.descriptors, notifying),
     ...notificationOptionDiagnostics(normalization.descriptors),
+    ...notificationBroadcastDiagnostics(normalization.descriptors),
+    ...notificationProviderDiagnostics(normalization.descriptors),
     ...taskOptionDiagnostics(normalization.outputs.graph),
     ...jobRoutingDiagnostics(normalization.outputs.graph),
-    ...emailOutboxDiagnostics(normalization.outputs.graph, options.mode),
+    ...outboxDiagnostics(normalization.outputs.graph, options.mode),
     ...emailEngineDiagnostics(projectRoot, normalization.outputs.graph),
     ...pdfEngineDiagnostics(projectRoot, normalization.outputs.graph),
     ...templateDiagnostics(projectRoot, normalization.descriptors, input.config.generatedDirectory),

@@ -12,6 +12,14 @@ import { sqlite } from "relkit/database";
 import { storeEnvironmentError } from "relkit/engine";
 import { defineEvent, defineEventFunction } from "relkit/events";
 import { defineJob, defineTask } from "relkit/jobs";
+import { defineNotification } from "relkit/notifications";
+import { definePushBehavior } from "relkit/notifications/provider";
+import {
+  defineConnectionContract,
+  defineIntegrationReference,
+  defineProviderAdapter,
+  defineProviderCapability,
+} from "relkit/provider";
 import { s } from "relkit/schema";
 import { normalizeCompilation } from "../../packages/cli/src/compiler/index.ts";
 import { defineApp } from "../../packages/relkit/src/app/define-app.ts";
@@ -173,6 +181,30 @@ describe("shared stores", () => {
       { services },
     );
     expect(error?.code).toBe("RELKIT_DATABASE_SHARED");
+  });
+
+  test("a push entry's variable is named with its category", () => {
+    const beacon = defineProviderAdapter({
+      integration: defineIntegrationReference("beacon"),
+      capability: defineProviderCapability("push"),
+      adapterId: "beacon",
+      connectionContract: defineConnectionContract({ key: { sensitive: true } }),
+      connection: {},
+      behavior: definePushBehavior({ targets: "device", addresses: ["token"] }),
+      variables: { key: { name: "BEACON_KEY", type: "secret-string" } },
+    });
+    const shipped = defineNotification({
+      id: "orders.shipped",
+      input: s.object({}),
+      content: () => ({ title: "Shipped" }),
+      channels: { push: true },
+    } as never);
+    const entries = { providers: { push: { default: beacon } } };
+    const error = check(entries, [shipped], {});
+    expect(error?.code).toBe("RELKIT_PROVIDER_ENV_MISSING");
+    expect(error?.message).toContain("providers.push.default");
+    expect(error?.message).toContain("BEACON_KEY");
+    expect(check(entries, [shipped], { BEACON_KEY: "key" })).toBeUndefined();
   });
 
   test("one database service shares its Postgres with jobs and events", () => {

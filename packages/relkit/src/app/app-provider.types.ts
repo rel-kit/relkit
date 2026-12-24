@@ -71,6 +71,7 @@ type CategoryCapability = {
   readonly ai: "model";
   readonly jobs: "job";
   readonly email: "email";
+  readonly push: "push";
 };
 
 type CategoryOfCapability<Capability> = {
@@ -105,7 +106,7 @@ export type ProvidersCheck<Map> = Map extends { readonly kind: string }
   : MixesForms<Map> extends true
     ? {
         readonly [Key in keyof Map]: IsEntry<Map[Key]> extends true
-          ? Message<"providers uses one form: put every entry in its category, ai, jobs or email">
+          ? Message<"providers uses one form: put every entry in its category, ai, jobs, email or push">
           : unknown;
       }
     : {
@@ -113,7 +114,7 @@ export type ProvidersCheck<Map> = Map extends { readonly kind: string }
           ? unknown
           : Key extends ProviderCategoryName
             ? CategoryEntriesCheck<Key, Map[Key]>
-            : Message<`${Key & string} is not a category of providers: use ai, jobs or email`>;
+            : Message<`${Key & string} is not a category of providers: use ai, jobs, email or push`>;
       };
 
 type AdapterOf<Entry> = Entry extends ProviderSourceInput<infer Adapter> ? Adapter : never;
@@ -170,6 +171,7 @@ export type ConnectionNamesOf<Entries extends AppEntries> = {
   readonly model: ProviderNames<Entries["providers"], "model">;
   readonly database: NamesFor<Entries["database"], "database">;
   readonly email: ProviderNames<Entries["providers"], "email">;
+  readonly push: ProviderNames<Entries["providers"], "push">;
 };
 
 /** The entry names of an application per kind of feature, from the type of its descriptor. The

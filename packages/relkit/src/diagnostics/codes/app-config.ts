@@ -45,6 +45,13 @@ export const appConfigCodes = [
     fix: "Nothing, if development should not send. To send for real, add an email entry such as `providers: { email: { default: resend() } }` and run `relkit dev --send-emails`.",
   },
   {
+    code: "RELKIT_PUSH_LOCAL_OUTBOX",
+    title: "Pushes go to the local outbox in development",
+    happened:
+      "The application defines a notification with `push`. `relkit dev` stores every push in the local outbox and sends none, with or without a push entry in `providers`. A push for a user without a device is stored too, marked as such. `relkit check` and startup in development print this as information, not as a warning, and name the entry `--send-push` would use.",
+    fix: "Nothing, if development should not send. To send for real, add an entry under `providers.push` in `relkit.config.ts` and run `relkit dev --send-push`.",
+  },
+  {
     code: "RELKIT_PROVIDER_ENV_MISSING",
     title: "A store has none of its variables",
     happened:

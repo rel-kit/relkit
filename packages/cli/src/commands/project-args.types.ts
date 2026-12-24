@@ -13,6 +13,8 @@ export interface ProjectArgs {
   readonly prepare?: boolean;
   /** `relkit dev --send-emails`: send through the configured email entry, not the local outbox. */
   readonly sendEmails?: boolean;
+  /** `relkit dev --send-push`: send through the push entries, not to the local outbox. */
+  readonly sendPush?: boolean;
   /** Whether `relkit check --json` carries each generated file's text. */
   readonly includeOutputs?: boolean;
   /** `--timings` on dev, check or build: the invocation prints its stage timings. */

@@ -1,5 +1,6 @@
 import { join, resolve } from "node:path";
 import { Context, Effect, Layer } from "effect";
+import { serverStopTimeout } from "relkit/engine/server-runtime";
 import { DEFAULT_CANDIDATE_HEALTH_TIMEOUT_MS } from "../supervisor/index.js";
 import { cliTry } from "../cli-errors.js";
 import { observeCli } from "../cli-runtime.js";
@@ -47,11 +48,14 @@ function makeStartLive(defaults: StartOptions) {
             const artifacts = yield* built.read(buildDirectory);
             const hostname = options.hostname ?? "127.0.0.1";
             const healthTimeoutMs = options.healthTimeoutMs ?? DEFAULT_CANDIDATE_HEALTH_TIMEOUT_MS;
-            const stopTimeoutMs = options.stopTimeoutMs ?? 1_000;
             yield* cliTry("start.settings", () => {
               if (!Number.isSafeInteger(healthTimeoutMs) || healthTimeoutMs < 1)
                 throw new RangeError("healthTimeoutMs must be a positive safe integer.");
-              if (!Number.isSafeInteger(stopTimeoutMs) || stopTimeoutMs < 0)
+              const { stopTimeoutMs } = options;
+              if (
+                stopTimeoutMs !== undefined &&
+                (!Number.isSafeInteger(stopTimeoutMs) || stopTimeoutMs < 0)
+              )
                 throw new RangeError("stopTimeoutMs must be a non-negative safe integer.");
               if (options.signal?.aborted)
                 throw options.signal.reason ?? new Error("Start was aborted.");
@@ -96,7 +100,7 @@ function makeStartLive(defaults: StartOptions) {
                 PORT: String(port),
                 RELKIT_GRAPH_HASH: artifacts.graphHash,
               },
-              stopTimeoutMs,
+              stopTimeoutMs: options.stopTimeoutMs ?? serverStopTimeout(source),
               ...(options.output === undefined ? {} : { output: options.output }),
             });
             yield* waitForStartHealthEffect(hostname, port, healthTimeoutMs, owned.child).pipe(

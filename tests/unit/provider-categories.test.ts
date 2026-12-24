@@ -1,6 +1,6 @@
 /**
- * The two forms of `providers` (design D24): entries grouped by `ai`, `jobs` and `email`, and the
- * earlier flat map. Both give the same profiles, keyed by the entry's own key, and the same
+ * The two forms of `providers` (design D24): entries grouped by `ai`, `jobs`, `email` and `push`,
+ * and the earlier flat map. Both give the same profiles, keyed by the entry's own key, and the same
  * selection; a wrong category, an unknown category and both forms in one object fail with
  * `RELKIT_PROVIDER_CATEGORY`.
  */
@@ -15,6 +15,24 @@ import { resend } from "../../integrations/packages/resend/src/index.ts";
 import { s3 } from "../../integrations/packages/s3/src/index.ts";
 import { usesend } from "../../integrations/packages/usesend/src/index.ts";
 import { langchainModel } from "@relkit/langchain";
+import { definePushBehavior } from "relkit/notifications/provider";
+import {
+  defineConnectionContract,
+  defineIntegrationReference,
+  defineProviderAdapter,
+  defineProviderCapability,
+} from "relkit/provider";
+
+const beacon = () =>
+  defineProviderAdapter({
+    integration: defineIntegrationReference("beacon"),
+    capability: defineProviderCapability("push"),
+    adapterId: "beacon",
+    connectionContract: defineConnectionContract({ key: { sensitive: true } }),
+    connection: {},
+    behavior: definePushBehavior({ targets: "device", addresses: ["token"] }),
+    variables: { key: { name: "BEACON_KEY", type: "secret-string" } },
+  });
 
 type Application = Record<string, { readonly profiles: Record<string, unknown> }> & {
   readonly defaults: Record<string, string>;
@@ -84,6 +102,29 @@ describe("providers grouped by category", () => {
     expect(application.defaults).toMatchObject({ model: "default", email: "default" });
     expect(application.entries["providers.ai"]!.default).toEqual(["model"]);
     expect(application.entries["providers.email"]!.default).toEqual(["email"]);
+  });
+
+  test("push entries select, and read their variables, as every other entry does", () => {
+    const one = app({ providers: { push: { users: beacon() } } });
+    expect(one.defaults.push).toBe("users");
+    expect(one.entries["providers.push"]).toEqual({ users: ["push"] });
+    expect(connection(one, "push", "users").key).toMatchObject({
+      name: "USERS_BEACON_KEY",
+      fallback: "BEACON_KEY",
+    });
+    const two = app({ providers: { push: { users: beacon(), drivers: beacon() } } });
+    expect(names(two, "push").sort()).toEqual(["drivers", "users"]);
+    expect(two.defaults.push).toBeUndefined();
+    const flat = app({ providers: { push: beacon() } });
+    expect(flat.entries.providers).toEqual({ push: ["push"] });
+    expect(flat.defaults.push).toBe("push");
+  });
+
+  test("a push adapter elsewhere, and push beside providers, name the category", () => {
+    expect(() => app({ providers: { email: { main: beacon() } } })).toThrow(
+      /^RELKIT_PROVIDER_CATEGORY: providers\.email\.main serves push; it goes in providers\.push\./,
+    );
+    expect(() => app({ push: { default: beacon() } })).toThrow(/^"push" is not a defineApp key\./);
   });
 
   test("an adapter in the wrong category fails and names its category", () => {

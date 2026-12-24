@@ -315,5 +315,8 @@
   "docs/build/pdfs/blocks": ["update", "concept", ""],
   "docs/build/pdfs/preview": ["update", "concept", ""],
   "docs/build/notifications/index": ["update", "concept", ""],
-  "docs/build/notifications/inbox": ["update", "concept", ""]
+  "docs/build/notifications/inbox": ["update", "concept", ""],
+  "docs/build/notifications/push": ["update", "concept", ""],
+  "docs/build/notifications/broadcasts": ["update", "concept", ""],
+  "docs/build/notifications/delivery": ["update", "concept", ""]
 }

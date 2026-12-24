@@ -1,8 +1,9 @@
 /**
  * The compiled fixture application of the notifications service with handlers that send: a function
  * that fails after its send when it is told to, an event function, middleware and a raw route. The
- * signed-in user is the one the cookie `user` names.
+ * signed-in user is the one the cookie `user` names. It pushes, so a built server has push entries.
  */
+import { PUSH_CONFIG, PUSH_PACKAGE } from "./notifications-push-adapters.ts";
 
 /** A route module that gives a function to each method. */
 export const routes = (methods: string) => `import { defineRoutes } from "relkit/routes";
@@ -10,14 +11,20 @@ export const routes = (methods: string) => `import { defineRoutes } from "relkit
 export const routes = defineRoutes({ ${methods} });
 `;
 
-/** Better Auth refuses to start without them. */
+/** Better Auth, and a server that sends pushes, refuse to start without them. */
 export const APPLICATION_ENV = {
+  BEACON_KEY: "a-key-of-the-notification-tests",
+  HERALD_KEY: "a-key-of-the-notification-tests",
+  HERALD_IDENTITY_KEY: "an-identity-key-of-the-notification-tests",
+  FLARE_KEY: "a-key-of-the-notification-tests",
   BETTER_AUTH_URL: "http://127.0.0.1:3000",
   BETTER_AUTH_SECRET: "a-secret-of-the-notification-tests",
 };
 
 /** The parts every server has beside the fixture application. */
 export const APPLICATION_FILES: Readonly<Record<string, string>> = {
+  ...PUSH_PACKAGE,
+  "relkit.config.ts": PUSH_CONFIG,
   // The server builds Better Auth from the options, and this plugin answers for the session.
   "src/services/auth/instance.ts": `import { memoryAdapter } from "better-auth/adapters/memory";
 

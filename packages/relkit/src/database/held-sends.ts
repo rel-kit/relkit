@@ -30,8 +30,10 @@ export function uuidv7(): string {
  */
 export function createHeldSends(settled?: (outcome: HeldSendOutcome) => void) {
   let queue: HeldSend[] = [];
-  const record = (send: HeldSend, outcome: HeldSendOutcome["outcome"]) =>
-    settled?.({ kind: send.kind, id: send.id, target: send.target, outcome });
+  const record = (send: HeldSend, outcome: HeldSendOutcome["outcome"]) => {
+    if (send.quiet !== true)
+      settled?.({ kind: send.kind, id: send.id, target: send.target, outcome });
+  };
   return Object.freeze({
     /**
      * Holds a send until the invocation ends.

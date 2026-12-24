@@ -13,15 +13,15 @@ sidebar:
 
 ## What happened
 
-`send` got a `to` that is not a user ID or a list of 1 to 500 of them: an empty list, a longer one, or a user without an ID. Nothing was stored for any user. The message says how many there were and names no user.
+`send` got a `to` that is not a user ID or a list of 1 to 500 of them: an empty list, a longer one, or a user without an ID. For a broadcast it was no audience, or one its push entry cannot send to. Nothing was stored for any user. The message says how many there were and names no user.
 
 ## What to do
 
-Give `to` the user's ID, or a list of 1 to 500 IDs. For more users, call `send` once per 500 users, from a job. If the ID was empty, check where the handler reads it.
+Give `to` the user's ID, or a list of 1 to 500 IDs. For more users, call `send` once per 500 users, from a job. If the ID was empty, check where the handler reads it. Give a broadcast `{ group }`, or `{ provider }` with an audience of the provider's own.
 
 Reported by `relkit/diagnostics`, `relkit/notifications`.
 
 ## See also
 
-- [Build](/docs/build)
+- [Notifications](/docs/build/notifications)
 - [All error codes](/docs/errors)

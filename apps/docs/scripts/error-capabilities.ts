@@ -13,6 +13,7 @@ export interface ErrorOverview {
   readonly title: string;
 }
 
+const NOTIFICATIONS = "/docs/build/notifications";
 const JOBS = "/docs/build/jobs";
 const CLI = "/docs/operate/cli";
 const INSPECTOR = "/docs/operate/inspector";
@@ -41,6 +42,23 @@ const PREFIXES: readonly (readonly [string, string])[] = [
   ...["agent-", "model-", "tool-", "approval-"].map(
     (prefix) => [prefix, "/docs/build/agents"] as const,
   ),
+  ["notification-", NOTIFICATIONS],
+  ["notification-preference", `${NOTIFICATIONS}/inbox`],
+  ...["notification-provider-option", "notification-payload-too-large"].map(
+    (prefix) => [prefix, `${NOTIFICATIONS}/push`] as const,
+  ),
+  ...[
+    "notification-broadcast",
+    "notification-group",
+    "notification-server-only",
+    "notification-identity",
+  ].map((prefix) => [prefix, `${NOTIFICATIONS}/broadcasts`] as const),
+  ...[
+    "notification-connection-refused",
+    "notification-sync-failed",
+    "push-local-outbox",
+    "dev-send-push-no-entry",
+  ].map((prefix) => [prefix, `${NOTIFICATIONS}/delivery`] as const),
   ["auth-", "/docs/build/auth"],
   ["deprecated-better-auth-", "/docs/build/auth"],
   ...["db-", "database-", "test-database-"].map(

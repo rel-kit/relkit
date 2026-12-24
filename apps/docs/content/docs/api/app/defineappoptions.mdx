@@ -35,8 +35,9 @@ type DefineAppOptions<
   /** Object storage by name, for buckets. The entry `default` reads `S3_*`; another key reads
    * `<KEY>_S3_*`, then `S3_*`. */
   readonly storage?: Entries["storage"] & AppEntryCheck<Entries["storage"], "storage", "s3()">;
-  /** Models, job services and email services by category and name: `ai`, such as
-   * `langchainModel()`, `jobs`, such as `inngest()`, and `email`, such as `resend()`. The entry
+  /** Models, job, email and push services by category and name: `ai`, such as
+   * `langchainModel()`, `jobs`, such as `inngest()`, `email`, such as `resend()`, and `push`, such as
+   * `fcm()`. The entry
    * `default` reads the adapter's names, such as `RESEND_API_KEY`; another key reads
    * `<KEY>_RESEND_API_KEY`, then `RESEND_API_KEY`; the category is not part of the name. The
    * earlier flat map of entries keeps working and `relkit check` reports it. */
@@ -58,6 +59,8 @@ type DefineAppOptions<
   readonly model?: RemovedOption<"model", "providers: { ai: { default: langchainModel({ … }) } }">;
   /** Not a key: email services are entries of `providers`, such as `providers: { email: { default: resend() } }`. */
   readonly email?: RemovedOption<"email", "providers: { email: { default: resend() } }">;
+  /** Not a key: push services are entries of `providers`, such as `providers: { push: { default: fcm() } }`. */
+  readonly push?: RemovedOption<"push", "providers: { push: { default: fcm() } }">;
   /** Removed: a feature uses the entry `default`, or the only one; name another with `connection`. */
   readonly defaults?: RemovedOption<"defaults", "the entry default, or connection on the feature">;
   /** Redaction, local retention, sampling and exporters of telemetry. */

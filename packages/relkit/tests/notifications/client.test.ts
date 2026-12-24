@@ -15,8 +15,13 @@ type Options = Partial<DefineNotificationOptions<string, typeof input>>;
 
 /** A client over a service that records what reaches it. */
 function clientOf(options: Options = {}) {
-  const accept = vi.fn(async ({ users }: AcceptInput) =>
-    users.map((id): NotificationReceipt => ({
+  const cancel = vi.fn(async ({ id }: { readonly id: string }) => ({
+    id,
+    inbox: "removed" as const,
+    push: { stopped: 1, recalling: 0, sent: 0 },
+  }));
+  const accept = vi.fn(async ({ users, audience }: AcceptInput) =>
+    (audience === undefined ? users : ["broadcast"]).map((id): NotificationReceipt => ({
       id,
       duplicate: false,
       channels: { inbox: "stored", push: "off" },
@@ -30,8 +35,9 @@ function clientOf(options: Options = {}) {
   const client = createNotificationClient("orders.shipped", notification, {
     defaultLocale: "en",
     accept,
+    cancel,
   });
-  return { accept, send: (given: object) => client.send(given as never) };
+  return { accept, cancel, client, send: (given: object) => client.send(given as never) };
 }
 const users = (count: number) => Array.from({ length: count }, (_, index) => `user-${index}`);
 
@@ -59,13 +65,54 @@ describe("the users", () => {
     });
     expect(accept).not.toHaveBeenCalled();
   });
+});
 
-  test("a broadcast has no user", async () => {
-    const { send } = clientOf({ broadcast: true });
-    await expect(send({ to: "ada", input: { text: "a" } })).rejects.toMatchObject({
+describe("the audience of a broadcast", () => {
+  const broadcast = () => clientOf({ broadcast: true, channels: { push: true } } as never);
+
+  test.each([[{ group: "staff" }], [{ provider: { segment: "Active", tags: ["a", "b"] } }]])(
+    "%o reaches the service as it is, and gives one receipt",
+    async (to) => {
+      const { accept, send } = broadcast();
+      expect(await send({ to, input: { text: "a" } })).toMatchObject({ id: "broadcast" });
+      expect(accept.mock.calls[0]?.[0]).toMatchObject({ users: [], audience: to });
+    },
+  );
+
+  test.each([["ada"], [["ada"]], [{}], [undefined], [{ group: "staff", provider: "x" }]])(
+    "%o is refused",
+    async (to) => {
+      const { accept, send } = broadcast();
+      const refused = send({ to, input: { text: "a" } });
+      await expect(refused).rejects.toMatchObject({ code: "RELKIT_NOTIFICATION_RECIPIENTS" });
+      await expect(refused).rejects.not.toThrow("ada");
+      expect(accept).not.toHaveBeenCalled();
+    },
+  );
+
+  test.each([[""], ["two words"], ["a/b"], ["x".repeat(101)]])(
+    "the group %o has a name no provider holds",
+    async (group) => {
+      const { accept, send } = broadcast();
+      await expect(send({ to: { group }, input: { text: "a" } })).rejects.toMatchObject({
+        code: "RELKIT_NOTIFICATION_GROUP",
+      });
+      expect(accept).not.toHaveBeenCalled();
+    },
+  );
+
+  test("is refused for a notification that goes to users", async () => {
+    const { send } = clientOf();
+    await expect(send({ to: { group: "staff" }, input: { text: "a" } })).rejects.toMatchObject({
       code: "RELKIT_NOTIFICATION_RECIPIENTS",
     });
   });
+});
+
+test("cancel names the notification, so an ID of another one finds nothing", async () => {
+  const { cancel, client } = clientOf();
+  expect(await client.cancel("ntf_1")).toMatchObject({ id: "ntf_1", inbox: "removed" });
+  expect(cancel).toHaveBeenCalledWith({ notification: "orders.shipped", id: "ntf_1" });
 });
 
 describe("an ID its column cannot hold", () => {
@@ -102,17 +149,20 @@ test("an input its schema refuses reaches neither content nor the service", asyn
 });
 
 describe("the text", () => {
-  test("is written once per channel, and the inbox's own is stored", async () => {
+  test("is written once per channel, and the service gets each", async () => {
     const content = vi.fn((_input: unknown, { channel, locale }: Record<string, string>) => ({
       title: `${channel} ${locale}`,
     }));
     const { accept, send } = clientOf({ content: content as never, channels: { push: true } });
     await send({ to: "ada", input: { text: "a" }, locale: "ar" });
     expect(content).toHaveBeenCalledTimes(2);
-    expect(accept.mock.calls[0]?.[0].content).toEqual({ title: "inbox ar" });
+    expect(accept.mock.calls[0]?.[0].texts).toEqual({
+      inbox: { title: "inbox ar" },
+      push: { title: "push ar" },
+    });
   });
 
-  test("of a push alone is stored too, in the default language", async () => {
+  test("of a push alone is given too, in the default language", async () => {
     const { accept, send } = clientOf({
       content: ((_input: unknown, { channel, locale }: Record<string, string>) => ({
         title: `${channel} ${locale}`,
@@ -120,13 +170,13 @@ describe("the text", () => {
       channels: { inbox: false, push: true },
     });
     await send({ to: "ada", input: { text: "a" } });
-    expect(accept.mock.calls[0]?.[0].content).toEqual({ title: "push en" });
+    expect(accept.mock.calls[0]?.[0].texts).toEqual({ push: { title: "push en" } });
   });
 
   test.each(["/", "/orders/1?tab=a#b", "https://example.com/a"])("may lead to %s", async (url) => {
     const { accept, send } = clientOf({ content: () => ({ title: "Text", url }) });
     await send({ to: "ada", input: { text: "a" } });
-    expect(accept.mock.calls[0]?.[0].content.url).toBe(url);
+    expect(accept.mock.calls[0]?.[0].texts.inbox?.url).toBe(url);
   });
 
   test.each([

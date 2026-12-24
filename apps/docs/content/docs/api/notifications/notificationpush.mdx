@@ -17,16 +17,18 @@ Import from `relkit/notifications`. The [subpath index](/docs/api/notifications)
 ```ts
 export interface NotificationPush<Input, Connection extends string = string> extends Omit<
   NotificationPushOptions<Input>,
-  "connection" | "ttl"
+  "connection" | "ttl" | "provider"
 > {
   /** The `providers.push` entry the notification names with `connection`. */
   readonly profile?: Connection;
   /** How long the push is worth delivering. */
   readonly ttl: DurationInput;
+  /** Fields of the provider's own request, or a function of the input that gives them. */
+  readonly provider?: ProviderRecord | ((input: Input) => ProviderRecord);
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/notifications/define-notification.types.ts#L101)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/notifications/define-notification.types.ts#L103)
 
 ## Example
 

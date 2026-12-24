@@ -6,6 +6,7 @@
 import { createDiagnostic, type Diagnostic } from "relkit/diagnostics";
 import type { NormalizedDescriptor } from "../normalize-types.js";
 import { isRecord } from "../normalize-utils-values.js";
+import { isBroadcast } from "./notification-broadcast-checks.js";
 
 /** A contradiction: its code, what is wrong and what to change. */
 interface Finding {
@@ -15,7 +16,8 @@ interface Finding {
 }
 
 /**
- * The diagnostics of contradicting options, for every notification.
+ * The diagnostics of contradicting options, for every notification that is not a broadcast, which
+ * has rules of its own.
  * @param descriptors - Normalized descriptors.
  * @returns One error per contradiction, at the notification.
  * @experimental Notifications are Labs and can change in any release.
@@ -24,7 +26,7 @@ export function notificationOptionDiagnostics(
   descriptors: readonly NormalizedDescriptor[],
 ): readonly Diagnostic[] {
   return descriptors
-    .filter((entry) => entry.kind === "notification")
+    .filter((entry) => entry.kind === "notification" && !isBroadcast(entry.value))
     .flatMap((entry) =>
       findingsOf(entry.value).map(({ code, what, suggestion }) =>
         createDiagnostic({

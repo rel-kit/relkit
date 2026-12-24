@@ -1,6 +1,6 @@
 ---
 title: Notifications
-description: Tell your users that something happened, from a function, an event function or a task, and keep it in their inbox.
+description: Tell your users that something happened, from a function, an event function or a task, keep it in their inbox and push it to their devices.
 type: overview
 labs: true
 related:
@@ -10,7 +10,7 @@ sidebar:
   icon: bell
 ---
 
-Tell a user that something happened. It lands in their inbox, in your database.
+Tell a user that something happened. It lands in their inbox, in your database, and on their devices.
 
 A `*.notification.ts` file holds the input and the text:
 
@@ -32,12 +32,15 @@ A function lists it under `dependencies.notifications` and sends it:
   /_snippets/source/apps/docs/examples/notifications/ship-order.function--send.ts
 </include>
 
-| Descriptor option      | Does                                                                       |
-| ---------------------- | -------------------------------------------------------------------------- |
-| `input`                | A schema. Types `content` and `send`.                                      |
-| `content`              | Returns the text. Synchronous. Gets the input and `{ locale, channel }`.   |
-| `title`, `description` | Name it on a settings screen.                                              |
-| `preference`           | Who may turn it off. [Values](/docs/build/notifications/inbox#preference). |
+| Descriptor option      | Does                                                                                  |
+| ---------------------- | ------------------------------------------------------------------------------------- |
+| `input`                | A schema. Types `content` and `send`.                                                 |
+| `content`              | Returns the text. Synchronous. Gets the input and `{ locale, channel }`.              |
+| `title`, `description` | Name it on a settings screen.                                                         |
+| `preference`           | Who may turn it off. [Values](/docs/build/notifications/inbox#preference).            |
+| `channels`             | `inbox`: on unless `false`. `push`: off unless [set](/docs/build/notifications/push). |
+| `urgency`              | `"passive"`, `"active"` (default) or `"timeSensitive"`, for push.                     |
+| `broadcast`            | `true`: one push to [an audience](/docs/build/notifications/broadcasts).              |
 
 | `content` returns | Must be                                                  |
 | ----------------- | -------------------------------------------------------- |
@@ -76,13 +79,15 @@ bun run relkit db migrate up
 One per app. It finds your notifications itself. The folder names it: `src/services/alerts` gives
 `alerts.listInbox` and tables that begin with `alerts_`.
 
-| Service option    | Does                                                                   | Default           |
-| ----------------- | ---------------------------------------------------------------------- | ----------------- |
-| `inbox.live`      | Tells open pages at once. `false` needs no `cache`.                    | `true`            |
-| `inbox.retention` | How long the inbox shows a notification. Older rows stay in the table. | `"90 days"`       |
-| `userId`          | Function of the session that returns the user's ID.                    | `session.user.id` |
-| `defaultLocale`   | The `locale` that `content` gets when `send` names none.               | `"en"`            |
-| `database`        | The `database` entry for the tables, when you have several.            | Your default one  |
+| Service option       | Does                                                                                              | Default               |
+| -------------------- | ------------------------------------------------------------------------------------------------- | --------------------- |
+| `inbox.live`         | Tells open pages at once. `false` needs no `cache`.                                               | `true`                |
+| `inbox.retention`    | How long the inbox keeps a notification. Older rows are deleted, with their `idempotencyKey`.     | `"90 days"`           |
+| `devices.staleAfter` | How long an unseen device is kept.                                                                | `"270 days"`          |
+| `userId`             | Function of the session that returns the user's ID.                                               | `session.user.id`     |
+| `defaultLocale`      | The language when no other fits.                                                                  | `"en"`                |
+| `locales`            | The [languages](/docs/build/notifications/broadcasts#languages) you write. Holds `defaultLocale`. | `defaultLocale` alone |
+| `database`           | The `database` entry for the tables, when you have several.                                       | Your default one      |
 
 Your database service still needs one entity of its own: `defineDatabase` refuses an empty list.
 
@@ -103,7 +108,7 @@ One call, up to 500 users:
 | `to`             | A user ID, or a list of 1 to 500. A repeated ID counts once. All stored, or none. An ID holds up to 255 characters. |
 | `input`          | Checked against the schema first.                                                                                   |
 | `idempotencyKey` | Same key, same user: stored once. In an event function, use the event's `instanceId`. Up to 255 characters.         |
-| `locale`         | Passed to `content`.                                                                                                |
+| `locale`         | One language for every user of this send.                                                                           |
 
 One ID returns one record (`NotificationReceipt`). A list returns one per user, in order:
 
@@ -116,7 +121,7 @@ One ID returns one record (`NotificationReceipt`). A list returns one per user, 
 ```
 
 `duplicate: true`: the key was used before, and `id` is the first one. `inbox: "off"`: the user
-turned it off.
+or the notification has it off. `push`: [three values](/docs/build/notifications/push).
 
 ## What commits when [#transactions]
 
@@ -129,16 +134,18 @@ turned it off.
 
 ## What you can do
 
-| Task                                | Page                                                      |
-| ----------------------------------- | --------------------------------------------------------- |
-| Show the inbox, count, mark as read | [Inbox and preferences](/docs/build/notifications/inbox)  |
-| Let users turn one off              | [Preferences](/docs/build/notifications/inbox#preference) |
+| Task                                 | Page                                                          |
+| ------------------------------------ | ------------------------------------------------------------- |
+| Show the inbox, count, mark as read  | [Inbox and preferences](/docs/build/notifications/inbox)      |
+| Let users turn one off               | [Preferences](/docs/build/notifications/inbox#preference)     |
+| Reach phones and browsers            | [Push](/docs/build/notifications/push)                        |
+| Reach a group with one push          | [Broadcasts and groups](/docs/build/notifications/broadcasts) |
+| Retry, cancel, remove a user, run it | [Delivery and operations](/docs/build/notifications/delivery) |
 
 ## Good to know [#limits]
 
 - The text is stored and shown as written. Keep secrets out of it.
 - Notifications are Labs: the API can change in any release.
-- The inbox is the only channel that delivers today. The types accept `push`; nothing is pushed.
 - Event functions, middleware and raw routes send too. A service sends only its own notifications:
   [`RELKIT_DEPENDENCY_PRIVATE`](/docs/errors/relkit-dependency-private).
 - Reference: [Notifications API](/docs/api/notifications).

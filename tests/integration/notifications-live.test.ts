@@ -7,6 +7,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { startRedis } from "../fixtures/services/containers.ts";
 import { DIALECTS } from "./imported-service-dialects.ts";
+import { PUSH_CONFIG } from "./notifications-push-adapters.ts";
 import { routes } from "./notifications-server-app.ts";
 import {
   notificationsDevServer,
@@ -21,17 +22,10 @@ const enabled = process.env.RELKIT_TEST_DOCKER === "1" || external !== undefined
 const [sqlite] = DIALECTS;
 
 const FILES = {
-  "relkit.config.ts": `import { defineApp, defineEnv } from "relkit/config";
-import { sqlite } from "relkit/database";
-import { redis } from "@relkit/redis";
-
-export default defineApp({
-  id: "notifications-app",
-  env: defineEnv({}),
-  database: { default: sqlite() },
-  cache: { default: redis() },
-});
-`,
+  "relkit.config.ts": PUSH_CONFIG.replace(
+    "\n\nexport",
+    '\nimport { redis } from "@relkit/redis";\n\nexport',
+  ).replace("  providers:", "  cache: { default: redis() },\n  providers:"),
   "src/services/alerts/service.ts": `import { defineNotificationsService } from "relkit/notifications";
 
 export const alerts = defineNotificationsService();
@@ -61,6 +55,27 @@ export const packOrder = defineFunction({
     if (fail) throw new Error("The label printer is offline.");
     return {};
   },
+});
+`,
+  "src/services/orders/functions/watch-packing.function.ts": `import { defineFunction, streamOf } from "relkit/functions";
+import { s } from "relkit/schema";
+
+/** Has no end of its own, as a feed has none. */
+export const watchPacking = defineFunction({
+  input: s.object({}),
+  output: streamOf(s.object({ beat: s.number() })),
+  handler: async function* () {
+    for (let beat = 0; ; beat += 1) {
+      yield { beat };
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+  },
+});
+`,
+  "src/routes/watch/route.ts": `import { defineRoutes } from "relkit/routes";
+
+export const routes = defineRoutes({
+  GET: { target: "orders.watchPacking", stream: { format: "sse" } },
 });
 `,
   "src/routes/pack/route.ts": routes('POST: "orders.packOrder"'),
@@ -168,6 +183,22 @@ describe.if(enabled)("the live inbox", () => {
       await expect(server.subscribe("eve", "alerts.inbox", params)).rejects.toMatchObject(refused);
       await expect(server.subscribe(null, "alerts.inbox", params)).rejects.toMatchObject(refused);
     }, 30_000);
+
+    test("the server stops at once while a browser follows an inbox and reads a stream", async () => {
+      await follow(`flo-${run}`);
+      const { body, status } = await fetch(`${server.origin}/watch`);
+      expect(status).toBe(200);
+      const reader = body!.getReader();
+      expect(new TextDecoder().decode((await reader.read()).value)).toContain("relkit-item");
+      const ended = (async () => {
+        while (!(await reader.read()).done);
+      })().catch(() => undefined);
+
+      const asked = performance.now();
+      await server.stop();
+      await ended;
+      expect(performance.now() - asked).toBeLessThan(5_000);
+    }, 100_000);
   });
 
   test("a send is stored and answered while Redis cannot be reached", async () => {

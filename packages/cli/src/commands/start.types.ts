@@ -10,6 +10,7 @@ export interface StartOptions {
   readonly hostname?: string;
   readonly port?: number;
   readonly healthTimeoutMs?: number;
+  /** Milliseconds before a server that is asked to stop is killed; its own drain timeout and a margin by default. */
   readonly stopTimeoutMs?: number;
   readonly environment?: Readonly<Record<string, string | undefined>>;
   readonly signal?: AbortSignal;

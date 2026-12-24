@@ -8,9 +8,8 @@ import { createDiagnostic, type Diagnostic } from "relkit/diagnostics";
 import { mountLabel } from "relkit/services";
 import { hasCapability } from "../context-registry-capabilities.js";
 import type { ExtractedDescriptor } from "../discovery/extract.js";
-import { importProvenance } from "../imported-members.js";
-import { NORMALIZE_CODES, type NormalizedDescriptor } from "../normalize-types.js";
-import { isRecord, refId } from "../normalize-utils.js";
+import type { NormalizedDescriptor } from "../normalize-types.js";
+import { isRecord } from "../normalize-utils.js";
 
 /**
  * The diagnostics of a missing, a second and a signed-out notifications service. What an exported
@@ -51,45 +50,6 @@ export function notificationServiceDiagnostics(
       location: locationOf(first),
     }),
   ];
-}
-
-/**
- * The diagnostics of routes and tools that name a function the notifications service keeps to
- * itself, such as the one `send` calls, which takes its users from the input. A function that lists
- * one is refused with every other private member, by the dependency lists.
- * @param descriptors - Normalized descriptors.
- * @returns One error per route and tool, at its file.
- * @experimental Notifications are Labs and can change in any release.
- */
-export function notificationPrivateDiagnostics(
-  descriptors: readonly NormalizedDescriptor[],
-): readonly Diagnostic[] {
-  const kept = new Set(descriptors.filter(isKept).map((entry) => entry.id));
-  if (kept.size === 0) return [];
-  return descriptors.flatMap((entry) => {
-    if (entry.kind !== "route" && entry.kind !== "tool") return [];
-    const target = isRecord(entry.value) ? refId(entry.value["target"]) : undefined;
-    if (target === undefined || !kept.has(target)) return [];
-    return [
-      createDiagnostic({
-        code: NORMALIZE_CODES.dependencyPrivate,
-        severity: "error",
-        message: `The ${entry.kind} ${entry.id} calls ${target}, which the notifications service keeps to itself.`,
-        suggestion: "Call one of your functions, and send the notification there.",
-        location: entry.source,
-      }),
-    ];
-  });
-}
-
-/** A function of the built-in service that its list leaves out. */
-function isKept({ kind, exposure, value }: NormalizedDescriptor): boolean {
-  return (
-    kind === "function" &&
-    exposure === "internal" &&
-    isRecord(value) &&
-    importProvenance(value).import?.builtIn === true
-  );
 }
 
 /** One error for the application, at its first notification. */

@@ -30,12 +30,14 @@ export interface NotificationPushOptions<
   /** Gives pushes one key, so that a device shows only the last of them. */
   readonly collapseKey?: (input: Input) => string;
   /** Fields of the provider's own request, laid over the ones RelKit writes: a value, or a
-   * function of the input. */
-  readonly provider?: NotificationProviderFields | ((input: Input) => NotificationProviderFields);
+   * function of the input. The entry's adapter types them, and a field RelKit sets is refused. */
+  readonly provider?:
+    | NotificationProviderFields<Connection>
+    | ((input: Input) => NotificationProviderFields<Connection>);
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/notifications/define-notification.types.ts#L63)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/notifications/define-notification.types.ts#L60)
 
 ## Example
 

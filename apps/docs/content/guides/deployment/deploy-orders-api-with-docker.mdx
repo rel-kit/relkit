@@ -95,7 +95,7 @@ curl -i -X POST http://127.0.0.1:3000/orders \
 | `/healthz`     | `{"status":"ready","live":true,"ready":true}`                                 |
 | `POST /orders` | `HTTP/1.1 201 Created`, `{"orderId":"order-1","sku":"book","totalCents":300}` |
 
-After about 30 seconds `docker ps` shows `(healthy)`. Stop with `docker stop my-app`.
+After about 30 seconds `docker ps` shows `(healthy)`. Stop with `docker stop -t 70 my-app`.
 
 ## Good to know
 

@@ -201,6 +201,7 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_DESCRIPTOR_INVALID`](/docs/errors/relkit-descriptor-invalid)                                                     | Definition is invalid                                                          |
 | [`RELKIT_DEV_COMPILE_FAILED`](/docs/errors/relkit-dev-compile-failed)                                                     | Project has errors at dev startup                                              |
 | [`RELKIT_DEV_SEND_EMAILS_NO_ENTRY`](/docs/errors/relkit-dev-send-emails-no-entry)                                         | --send-emails has no email entry to send through                               |
+| [`RELKIT_DEV_SEND_PUSH_NO_ENTRY`](/docs/errors/relkit-dev-send-push-no-entry)                                             | --send-push has no push entry to send through                                  |
 | [`RELKIT_DEV_USAGE`](/docs/errors/relkit-dev-usage)                                                                       | Invalid relkit dev arguments                                                   |
 | [`RELKIT_DOCKER_ARGUMENT_INVALID`](/docs/errors/relkit-docker-argument-invalid)                                           | Docker setting is invalid                                                      |
 | [`RELKIT_DOCKER_CANCELLED`](/docs/errors/relkit-docker-cancelled)                                                         | Docker operation was cancelled                                                 |
@@ -447,13 +448,21 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_NATIVE_SUSPENSION`](/docs/errors/relkit-native-suspension)                                                       | Execution paused by the provider                                               |
 | [`RELKIT_NORMALIZATION_FAILED`](/docs/errors/relkit-normalization-failed)                                                 | Checking the app failed unexpectedly                                           |
 | [`RELKIT_NOTIFICATION_AUTH`](/docs/errors/relkit-notification-auth)                                                       | The notifications service has no sign-in to read the user from                 |
+| [`RELKIT_NOTIFICATION_BROADCAST`](/docs/errors/relkit-notification-broadcast)                                             | A broadcast has an option it cannot have                                       |
 | [`RELKIT_NOTIFICATION_CHANNELS`](/docs/errors/relkit-notification-channels)                                               | A notification's channels cannot work                                          |
+| [`RELKIT_NOTIFICATION_CONNECTION_REFUSED`](/docs/errors/relkit-notification-connection-refused)                           | A push provider refuses the entry                                              |
 | [`RELKIT_NOTIFICATION_CONTENT`](/docs/errors/relkit-notification-content)                                                 | A notification's content cannot be sent                                        |
 | [`RELKIT_NOTIFICATION_DATABASE`](/docs/errors/relkit-notification-database)                                               | The notifications service has no database it can use                           |
+| [`RELKIT_NOTIFICATION_GROUP`](/docs/errors/relkit-notification-group)                                                     | A group's name or its users cannot be used                                     |
+| [`RELKIT_NOTIFICATION_IDENTITY`](/docs/errors/relkit-notification-identity)                                               | A push provider believes any browser that names a user                         |
+| [`RELKIT_NOTIFICATION_PAYLOAD_TOO_LARGE`](/docs/errors/relkit-notification-payload-too-large)                             | A push is larger than a push service accepts                                   |
 | [`RELKIT_NOTIFICATION_PREFERENCE`](/docs/errors/relkit-notification-preference)                                           | A notification's preference contradicts its options                            |
+| [`RELKIT_NOTIFICATION_PROVIDER_OPTION`](/docs/errors/relkit-notification-provider-option)                                 | A notification writes a provider field that RelKit sets                        |
 | [`RELKIT_NOTIFICATION_RECIPIENTS`](/docs/errors/relkit-notification-recipients)                                           | A notification was sent to nobody, or to too many users                        |
+| [`RELKIT_NOTIFICATION_SERVER_ONLY`](/docs/errors/relkit-notification-server-only)                                         | A function that is only for handlers can be called from outside                |
 | [`RELKIT_NOTIFICATION_SERVICE_DUPLICATE`](/docs/errors/relkit-notification-service-duplicate)                             | The notifications service is mounted twice                                     |
 | [`RELKIT_NOTIFICATION_SERVICE_MISSING`](/docs/errors/relkit-notification-service-missing)                                 | A notification has no service to deliver it                                    |
+| [`RELKIT_NOTIFICATION_SYNC_FAILED`](/docs/errors/relkit-notification-sync-failed)                                         | A push provider did not take a change of a group or a user                     |
 | [`RELKIT_NOTIFICATION_TOO_LONG`](/docs/errors/relkit-notification-too-long)                                               | A user's ID or an idempotency key is too long                                  |
 | [`RELKIT_OBSERVABILITY_INTERNAL`](/docs/errors/relkit-observability-internal)                                             | Observability endpoint error                                                   |
 | [`RELKIT_OBSERVABILITY_NOT_FOUND`](/docs/errors/relkit-observability-not-found)                                           | Trace or record not found                                                      |
@@ -499,6 +508,7 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_PROVIDER_READINESS_FAILED`](/docs/errors/relkit-provider-readiness-failed)                                       | Provider health check failed                                                   |
 | [`RELKIT_PROVIDER_RELEASE_FAILED`](/docs/errors/relkit-provider-release-failed)                                           | Provider failed to shut down                                                   |
 | [`RELKIT_PROVIDER_RUNTIME_INVALID`](/docs/errors/relkit-provider-runtime-invalid)                                         | Provider does not fit the job type                                             |
+| [`RELKIT_PUSH_LOCAL_OUTBOX`](/docs/errors/relkit-push-local-outbox)                                                       | Pushes go to the local outbox in development                                   |
 | [`RELKIT_RATE_LIMIT_INVALID`](/docs/errors/relkit-rate-limit-invalid)                                                     | Rate limit settings are invalid                                                |
 | [`RELKIT_RATE_LIMIT_STORE_INVALID`](/docs/errors/relkit-rate-limit-store-invalid)                                         | Rate limit store is not a usable cache                                         |
 | [`RELKIT_RATE_LIMIT_STORE_REQUIRED`](/docs/errors/relkit-rate-limit-store-required)                                       | Rate limit needs a shared store                                                |

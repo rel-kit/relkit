@@ -44,12 +44,13 @@ const importIssues = [
   ...bindApplicationDatabases(importsAmong(Object.values(executableManifest.targets)), application, Object.fromEntries(databaseNodes.filter((node) => node.capability.opensFrom === "database" && runtimeManifest.services?.[node.id] !== undefined).map((node) => [node.id, runtimeManifest.services[node.id]]))),
 ];
 if (importIssues.length > 0) throw new Error(importIssues.map((issue) => issue.code + ": " + issue.message).join("\\n"));
+bindPushEntries(importsAmong(Object.values(executableManifest.targets)), application, { outbox: !pushesAreSent() });
 // Development and production read the same store variables; an empty value counts as unset, and a
 // missing one stops the providers and database services before they open anything.
 const storeValues = Object.fromEntries(Object.entries(sourceValues).filter((entry) => typeof entry[1] === "string" && entry[1].trim() !== ""));
 const storeError = storeEnvironmentError({
-  // Emails in the local outbox need no entry's variables.
-  graph: emailRegistryGraph(graph),
+  // An entry nothing is sent through in development needs no variables.
+  graph: startedGraph(graph),
   application,
   values: storeValues,
   databaseServices: databaseNodes.filter((node) => node.capability.opensFrom === "database").map((node) => ({ id: node.id, ...(typeof node.capability.connection === "string" ? { connection: node.capability.connection } : {}) })),

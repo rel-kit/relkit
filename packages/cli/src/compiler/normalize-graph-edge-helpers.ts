@@ -3,7 +3,11 @@ export type { GraphEdgeAdder } from "./normalize-graph-edge-helpers.types.js";
 import { middlewareForRouteEffect } from "./middleware-coverage.js";
 import { Effect } from "effect";
 import { runCompilerSync } from "./compatibility.js";
-import { requestedProviderProfile, selectedProviderProfile } from "./normalize-graph-app.js";
+import {
+  pushOf,
+  requestedProviderProfile,
+  selectedProviderProfile,
+} from "./normalize-graph-app.js";
 import type { NormalizedDescriptor, NormalizationWork } from "./normalize-types.js";
 import { isRecord, refId } from "./normalize-utils.js";
 import { graphIdForDescriptor, graphIdForReference } from "./normalize-graph-id.js";
@@ -228,6 +232,8 @@ export function providerCapabilities(
   if (kind === "channel") {
     return [["realtime", typeof value.profile === "string" ? value.profile : undefined]];
   }
+  if (kind === "notification" && pushOf(value) !== undefined)
+    return [["push", requestedProviderProfile(kind, value)]];
   const capability = (
     {
       bucket: "bucket",

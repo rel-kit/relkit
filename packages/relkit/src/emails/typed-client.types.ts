@@ -6,6 +6,7 @@
  * capability, so the type error says why. With no email entry the local outbox serves, and the
  * client has everything. The types are the same for development and production.
  */
+import type { DefaultEntryKey } from "../contracts/provider-entries.types.js";
 import type { InferInput, StandardSchemaV1 } from "../schema/index.js";
 import type { EmailSendBase, RenderedEmail } from "./client.types.js";
 import type { EmailBatchResult, EmailStatus } from "./provider.types.js";
@@ -22,16 +23,9 @@ declare global {
 
 type Entries = Relkit.EmailEntries;
 type EntryKey = Extract<keyof Entries, string>;
-type IsUnion<T, U = T> = T extends unknown ? ([U] extends [T] ? false : true) : never;
 
 /** The entry an email selects when it names none. */
-type DefaultKey = [EntryKey] extends [never]
-  ? never
-  : "default" extends EntryKey
-    ? "default"
-    : true extends IsUnion<EntryKey>
-      ? never
-      : EntryKey;
+type DefaultKey = DefaultEntryKey<EntryKey>;
 
 /** The key of the entry a descriptor selects, or never for the local outbox with no entry. */
 type SelectedKey<Descriptor> = Descriptor extends { readonly profile?: infer Named }

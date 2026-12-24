@@ -265,6 +265,10 @@
       "types": "./dist/app/notifications.d.ts",
       "import": "./dist/app/notifications.js"
     },
+    "./notifications/provider": {
+      "types": "./dist/notifications/provider.d.ts",
+      "import": "./dist/notifications/provider.js"
+    },
     "./observability": {
       "types": "./dist/observability/index.d.ts",
       "import": "./dist/observability/index.js"
