@@ -24,6 +24,7 @@ export const KIND_SUFFIX: Readonly<Record<RenameKind, string>> = {
   agent: "agent",
   email: "email",
   pdf: "pdf",
+  notification: "notification",
 };
 
 /**

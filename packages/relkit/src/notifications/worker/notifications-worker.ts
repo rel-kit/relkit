@@ -39,7 +39,9 @@ export const runNotificationsWorker = Effect.fn("NotificationsWorker.run")(funct
   onWake,
 }: NotificationsWorkerOptions) {
   const program = Effect.gen(function* () {
-    const workers = yield* Effect.forEach(connections, makeConnectionWorker);
+    const workers = yield* Effect.forEach(connections, (connection) =>
+      makeConnectionWorker(connection),
+    );
     onWake(() => workers.forEach(({ wake }) => wake()));
     const keepGroups = connections.flatMap(({ entry }) =>
       entry?.behavior.groups === true ? [entry] : [],

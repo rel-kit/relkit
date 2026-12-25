@@ -50,7 +50,7 @@ export const oneSignalBehavior = {
     "excluded_segments",
     "filters",
   ],
-  audiences: { maxBytes: 3_000 },
+  audiences: { maxBytes: 3_000, addressFields: ["include_subscription_ids"] },
   groups: true,
   languages: true,
   cancel: true,

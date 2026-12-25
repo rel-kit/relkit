@@ -6,6 +6,7 @@ import { Section } from "../../components/blocks/section";
 import { Button } from "../../components/ui/button";
 import { createInspectorClient } from "../../lib/client";
 import { actionFailure, type ActionIdentity } from "../../lib/inspector-actions";
+import { createSendKey, mayHaveArrived, ranOutOfTime } from "../../lib/send-key";
 import { emailDestination, sendTestEmail, type EmailDestination } from "../../lib/template-actions";
 import { ConfirmationDialog } from "../confirmation-dialog";
 import { fieldControlClass } from "../schema-form";
@@ -33,6 +34,7 @@ export function EmailSendTest({
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
   const [failure, setFailure] = useState("");
+  const [sendKey] = useState(createSendKey);
 
   const ask = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -51,7 +53,12 @@ export function EmailSendTest({
   const confirm = async () => {
     setBusy(true);
     try {
-      const sent = await sendTestEmail(createInspectorClient(), identity, emailId, input, to);
+      const test = { input, to };
+      const sent = await sendTestEmail(createInspectorClient(), identity, emailId, {
+        ...test,
+        idempotencyKey: sendKey.of(test),
+      });
+      sendKey.settle();
       setStatus(
         sent.destination === "entry"
           ? `Sent through the ${sent.entry} entry, with a copy in the outbox (${sent.id}).`
@@ -60,7 +67,8 @@ export function EmailSendTest({
       onSent();
     } catch (error) {
       setStatus("");
-      setFailure(`The test send was refused: ${actionFailure(error)}`);
+      sendKey.settle(error);
+      setFailure(sendFailure(error));
     } finally {
       setBusy(false);
       setTarget(undefined);
@@ -116,6 +124,13 @@ export function EmailSendTest({
       />
     </Section>
   );
+}
+
+function sendFailure(error: unknown): string {
+  const check = "so the test may have been sent. Look in the outbox before you send it again.";
+  if (mayHaveArrived(error)) return `No answer came, ${check}`;
+  if (ranOutOfTime(error)) return `The send ran out of time, ${check}`;
+  return `The test send was refused: ${actionFailure(error)}`;
 }
 
 /**

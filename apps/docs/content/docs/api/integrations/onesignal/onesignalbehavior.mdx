@@ -28,7 +28,10 @@ declare const oneSignalBehavior: {
     "excluded_segments",
     "filters",
   ];
-  readonly audiences: { readonly maxBytes: 3000 };
+  readonly audiences: {
+    readonly maxBytes: 3000;
+    readonly addressFields: readonly ["include_subscription_ids"];
+  };
   readonly groups: true;
   readonly languages: true;
   readonly cancel: true;

@@ -1,0 +1,110 @@
+---
+title: Test notifications
+description: Test pushes that wait, pushes you take back and broadcasts with app.notifications, on the test's own clock, and play a provider's answers with createTestPushFake.
+type: how-to
+labs: true
+related:
+  - /docs/operate/testing
+  - /docs/api/testing/createtestpushfake
+sidebar:
+  label: Testing notifications
+  icon: flask-conical
+---
+
+Read the inbox and the pushes a test sent. No provider, no network, no keys.
+
+Needs: `@relkit/testing` and a [test application](/docs/operate/testing). Sign-in comes with Better
+Auth, so take `createTestApplication` from `@relkit/testing/better-auth`.
+
+<include
+  source="apps/docs/examples/notifications/arrival.test.ts#app"
+  lang="ts"
+  meta='title="tests/arrival.test.ts"'
+>
+  /_snippets/source/apps/docs/examples/notifications/arrival.test--app.ts
+</include>
+
+`getSession` signs Ada in for every call. The post gives her a device. Without one,
+`send` answers `noDevice` and `sent()` stays empty. OneSignal keeps the devices itself: skip the post.
+
+| `app.notifications` | Does                                                                                     |
+| ------------------- | ---------------------------------------------------------------------------------------- |
+| `deliver()`         | Sends every push that is due, and makes the due calls about groups and users.            |
+| `sent()`            | The newest 200 pushes that were sent, oldest first. `to` is the audience of a broadcast. |
+| `inbox(userId)`     | The newest 100 rows of the user's inbox, newest first. Archived ones are left out.       |
+
+No worker runs in a test. Nothing leaves before `deliver()`.
+
+## Test a push that waits [#delayed]
+
+This push has [`after: "1 minute"`](/docs/build/notifications/push). Move the test clock, then deliver:
+
+<include
+  source="apps/docs/examples/notifications/arrival.test.ts#delayed"
+  lang="ts"
+  meta='title="tests/arrival.test.ts"'
+>
+  /_snippets/source/apps/docs/examples/notifications/arrival.test--delayed.ts
+</include>
+
+## Test a cancel [#cancel]
+
+<include
+  source="apps/docs/examples/notifications/arrival.test.ts#cancel"
+  lang="ts"
+  meta='title="tests/arrival.test.ts"'
+>
+  /_snippets/source/apps/docs/examples/notifications/arrival.test--cancel.ts
+</include>
+
+## Test a broadcast [#broadcast]
+
+<include
+  source="apps/docs/examples/notifications/arrival.test.ts#broadcast"
+  lang="ts"
+  meta='title="tests/arrival.test.ts"'
+>
+  /_snippets/source/apps/docs/examples/notifications/arrival.test--broadcast.ts
+</include>
+
+## Play the provider [#fake]
+
+Put a fake in place of the entry:
+
+<include
+  source="apps/docs/examples/notifications/arrival.test.ts#fake"
+  lang="ts"
+  meta='title="tests/arrival.test.ts"'
+>
+  /_snippets/source/apps/docs/examples/notifications/arrival.test--fake.ts
+</include>
+
+It records each call, and answers what you say:
+
+<include
+  source="apps/docs/examples/notifications/arrival.test.ts#fake-calls"
+  lang="ts"
+  meta='title="tests/arrival.test.ts"'
+>
+  /_snippets/source/apps/docs/examples/notifications/arrival.test--fake-calls.ts
+</include>
+
+| `createTestPushFake()` | Does                                                                                                                     |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `calls`                | Every call, oldest first. `kind`: `send`, `join`, `leave`, `forget` or `cancel`.                                         |
+| `answer(next)`         | Sets the answer from now on: an [outcome](/docs/integrations/author-a-push-adapter#outcomes), or a function of the call. |
+| `clear()`              | Forgets the calls. Keeps the answer.                                                                                     |
+
+It accepts until you call `answer`. An accepted push gets an ID: `push_1`, `push_2`.
+
+## Good to know
+
+- `sent()` holds what a fake accepted too. A push it refused is only in `calls`.
+- An entry you did not replace makes no call about groups: use the fake to see a `join`.
+- `retry` puts the push back. Move the clock past the
+  [wait](/docs/build/notifications/delivery#outcomes) and deliver again.
+- Labs: `app.notifications` and the fake can change in any release.
+- Writing an adapter? Run the
+  [conformance suite](/docs/integrations/author-a-push-adapter#run-the-conformance-suite).
+
+<include>/_snippets/generated/related/docs-build-notifications-testing.mdx</include>

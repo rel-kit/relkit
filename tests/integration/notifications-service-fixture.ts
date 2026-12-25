@@ -11,7 +11,11 @@ import { defineFunction } from "../../packages/relkit/dist/functions/index.js";
 import { s } from "../../packages/relkit/dist/schema/index.js";
 import { openRelkitTestDatabases } from "../../packages/testing/src/application-database-services.ts";
 import { loadApplicationServices } from "../../packages/testing/src/application-service-discovery.ts";
-import { createTestApplication, type TestApplication } from "../../packages/testing/src/index.ts";
+import {
+  createTestApplication,
+  type TestApplication,
+  type TestApplicationOptions,
+} from "../../packages/testing/src/index.ts";
 import { copyProject } from "../fixtures/cli/commands-core-fixture.ts";
 import { cli, load } from "./imported-service-fixture.ts";
 
@@ -42,14 +46,21 @@ export interface NotificationsApp {
   readonly shipOrder: (input: { orderId: string; userId: string }) => Promise<unknown>;
   /** Writes rows of the inbox and returns their IDs. */
   readonly seed: (items: readonly SeededItem[]) => Promise<readonly string[]>;
+  /** The test application itself. */
+  readonly app: TestApplication;
+  /** Calls a function or a task by its file under `src/services/orders` and its export. */
+  readonly run: <Output>(file: string, word: string, input: object) => Promise<Output>;
   readonly close: () => Promise<void>;
 }
 
 /** Writes a file with the given text into the application before it is compiled. */
 export type ExtraFiles = Readonly<Record<string, string>>;
 
-/** Compiles a copy of the fixture with extra files, and starts it. */
-export async function notificationsApp(files: ExtraFiles = {}): Promise<NotificationsApp> {
+/** Compiles a copy of the fixture with extra files, and starts it with the options of the test. */
+export async function notificationsApp(
+  files: ExtraFiles = {},
+  options: Pick<TestApplicationOptions, "replace"> = {},
+): Promise<NotificationsApp> {
   const root = await copyProject("tests/compiler/fixtures/notifications");
   for (const [path, text] of Object.entries(files)) {
     await mkdir(dirname(join(root, path)), { recursive: true });
@@ -64,6 +75,7 @@ export async function notificationsApp(files: ExtraFiles = {}): Promise<Notifica
     "relkit.config.ts",
   );
   const app = await createTestApplication(config.default, {
+    ...options,
     projectRoot: root,
     fakes: "all",
     startTimeMs: NOW,
@@ -85,6 +97,11 @@ export async function notificationsApp(files: ExtraFiles = {}): Promise<Notifica
     "src/services/orders/functions/ship-order.function.ts",
   );
   return {
+    app,
+    run: async <Output>(file: string, word: string, input: object) => {
+      const members = await load<Record<string, Target>>(root, `src/services/orders/${file}`);
+      return app.runtime.invoke(members[word]!, input as never) as Promise<Output>;
+    },
     shipOrder: (input) => app.runtime.invoke(shipOrder!, input as never),
     signIn: (id) => {
       user = id;

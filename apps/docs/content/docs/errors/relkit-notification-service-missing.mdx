@@ -17,7 +17,7 @@ The application defines a notification and no service calls `defineNotifications
 
 ## What to do
 
-Create `src/services/notifications/service.ts` with `export const notifications = defineNotificationsService();`, imported from `relkit/notifications`. Then create and apply its tables with `relkit db migrate create` and `relkit db migrate up`.
+Create `src/services/notifications/service.ts` with `export const notifications = defineNotificationsService();`, imported from `relkit/notifications`. `relkit add notification <name>` writes that file and its routes beside a new notification. Then create and apply its tables with `relkit db migrate create` and `relkit db migrate up`.
 
 Reported by `@relkit/cli`, `relkit/diagnostics`.
 

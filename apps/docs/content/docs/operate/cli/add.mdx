@@ -48,11 +48,12 @@ bun run relkit add tool send-receipt --service billing \
   --target billing.send-receipt --side-effect external --approval on-write
 ```
 
-| Flag                      | Does                                             |
-| ------------------------- | ------------------------------------------------ |
-| `--service <name>`        | Use this service. Never auth or database.        |
-| `--create-service <name>` | Create the service first.                        |
-| `--internal`              | Keep a function or event out of `defineService`. |
+| Flag                      | Does                                                                                                       |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `--service <name>`        | Use this service. Never auth or database.                                                                  |
+| none                      | Your only service, or a menu. Never an [import](/docs/build/services/import) or the notifications service. |
+| `--create-service <name>` | Create the service first.                                                                                  |
+| `--internal`              | Keep a function or event out of `defineService`.                                                           |
 
 ## Add routes [#add-routes]
 
@@ -84,6 +85,23 @@ The first email or PDF installs its engine and edits `tsconfig.json`:
 [Templates](/docs/build/emails/templates#tsconfig). The first email adds `EMAIL_FROM` to the
 environment example. No `--provider`: emails stay in the local outbox. An email entry already there
 is reused. A taken template name stops the command before any write.
+
+## Add notifications [#add-notifications]
+
+Labs. Needs sign-in and a database.
+
+```sh title="Terminal — application root"
+bun run relkit add notification order-shipped --service orders --provider fcm
+```
+
+| Part                      | Writes                                                                                    |
+| ------------------------- | ----------------------------------------------------------------------------------------- |
+| `add notification <name>` | `notifications/<name>.notification.ts` in the service.                                    |
+| The first one             | Also the notifications service, its routes, and a `redis()` cache entry if you have none. |
+| `--provider <name>`       | `fcm` or `onesignal`: the push entry, its package and its variables.                      |
+| `--service-folder <name>` | Another folder for the notifications service. Default: `notifications`.                   |
+
+Then create the tables: [Notifications](/docs/build/notifications#scaffold-a-notification).
 
 ## Review and apply safely [#review-and-apply-safely]
 

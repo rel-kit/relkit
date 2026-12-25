@@ -15,7 +15,7 @@ Give each user an inbox, a badge count and a settings screen.
 
 Needs: the [notifications service](/docs/build/notifications#pre-setup).
 
-The service brings functions. You write the route files that name them:
+The service brings functions. `relkit add notification` writes the route files that name them. By hand:
 
 <include
   source="apps/docs/examples/notifications/routes/inbox.route.ts#routes"
@@ -41,7 +41,7 @@ The service brings functions. You write the route files that name them:
   /_snippets/source/apps/docs/examples/notifications/routes/read.route--routes.ts
 </include>
 
-| Function         | Suggested route                  | Input                                                                       | Returns                               |
+| Function         | Route                            | Input                                                                       | Returns                               |
 | ---------------- | -------------------------------- | --------------------------------------------------------------------------- | ------------------------------------- |
 | `listInbox`      | `GET /notifications`             | `filter`: `all`, `unread` or `archived`. `limit`: 20, at most 100. `cursor` | `{ items, nextCursor }`, newest first |
 | `getSummary`     | `GET /notifications/summary`     | None                                                                        | `{ unseen, unread, userId, channel }` |

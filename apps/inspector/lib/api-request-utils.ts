@@ -8,9 +8,10 @@ export function shouldRetry(method: string, error: unknown, attempt: number): bo
   if (!(error instanceof InspectorApiError)) return false;
   if (error.code === "RELKIT_INSPECTOR_JOBS_UNAVAILABLE" || isHistoryUnavailable(error))
     return false;
+  // 501 says the application lacks a service, which no later try changes.
   return (
     error.code === "RELKIT_INSPECTOR_INVALID_RESPONSE" ||
-    (error.status !== undefined && error.status >= 500)
+    (error.status !== undefined && error.status >= 500 && error.status !== 501)
   );
 }
 

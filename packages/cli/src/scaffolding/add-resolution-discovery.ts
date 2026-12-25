@@ -15,6 +15,7 @@ import { runGeneratorPromise } from "create-relkit/generator-runtime";
 import { normalizeArtifactName } from "./add-name.js";
 import type { AddKind } from "create-relkit/add-types";
 import { AddResolutionState, label } from "./add-resolution-state.js";
+import { ownServices } from "./own-services.js";
 import type {
   DiscoveredArtifact,
   DiscoveredProfile,
@@ -39,6 +40,7 @@ const SERVICE_KINDS = new Set<AddKind>([
   "constants",
   "email",
   "pdf",
+  "notification",
 ]);
 
 /**
@@ -57,7 +59,7 @@ export const resolveServiceEffect = Effect.fn("AddResolution.resolveService")(
     GeneratorPrompt | GeneratorFileSystem
   > {
     if (state.parsed.service || state.parsed.createService) return;
-    const services = discovery.services.filter((service) => service.capability === "generic");
+    const services = ownServices(discovery);
     if (!state.interactive) {
       if (services.length === 1) yield* state.optionEffect("service", services[0]!.domain);
       return;

@@ -7,7 +7,7 @@ export const notificationCodes = [
     title: "A notification has no service to deliver it",
     happened:
       "The application defines a notification and no service calls `defineNotificationsService`. That service holds the inbox and each user's choices, so nothing can be sent without it.",
-    fix: "Create `src/services/notifications/service.ts` with `export const notifications = defineNotificationsService();`, imported from `relkit/notifications`. Then create and apply its tables with `relkit db migrate create` and `relkit db migrate up`.",
+    fix: "Create `src/services/notifications/service.ts` with `export const notifications = defineNotificationsService();`, imported from `relkit/notifications`. `relkit add notification <name>` writes that file and its routes beside a new notification. Then create and apply its tables with `relkit db migrate create` and `relkit db migrate up`.",
   },
   {
     code: "RELKIT_NOTIFICATION_SERVICE_DUPLICATE",
@@ -126,6 +126,6 @@ export const notificationCodes = [
     title: "--send-push has no push entry to send through",
     happened:
       "`relkit dev --send-push` sends pushes through the push entry in `providers`, and the application has none. The server did not start.",
-    fix: "Add an entry under `providers.push` in `relkit.config.ts`, or run `relkit dev` without `--send-push` to keep pushes in the local outbox.",
+    fix: "Add an entry under `providers.push` in `relkit.config.ts`, or let `relkit add notification <name> --provider fcm` add it. Or run `relkit dev` without `--send-push` to keep pushes in the local outbox.",
   },
 ] as const satisfies readonly DiagnosticCodeEntry[];

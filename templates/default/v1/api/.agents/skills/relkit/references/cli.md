@@ -151,6 +151,7 @@ The next run checks from the start when one of these changes:
 | `relkit add email [name]`          | [Emails](https://relkit.dev/docs/build/emails#scaffold-an-email)                                 |
 | `relkit add pdf [name]`            | [PDFs](https://relkit.dev/docs/build/pdfs#scaffold-a-pdf)                                        |
 | `relkit add pdf-block [name]`      | [PDF blocks](https://relkit.dev/docs/build/pdfs/blocks#add-a-block)                              |
+| `relkit add notification [name]`   | [Notifications](https://relkit.dev/docs/build/notifications#scaffold-a-notification)             |
 | `relkit add database`              | [Database service](https://relkit.dev/docs/build/database/define#scaffold-the-database-baseline) |
 | `relkit add auth`                  | [Better Auth](https://relkit.dev/docs/build/auth/better-auth#scaffold-the-auth-baseline)         |
 | `relkit add inspector`             | [Inspector](https://relkit.dev/docs/operate/inspector#add-the-inspector)                         |
@@ -200,11 +201,12 @@ bun run relkit add tool send-receipt --service billing \
   --target billing.send-receipt --side-effect external --approval on-write
 ```
 
-| Flag                      | Does                                             |
-| ------------------------- | ------------------------------------------------ |
-| `--service <name>`        | Use this service. Never auth or database.        |
-| `--create-service <name>` | Create the service first.                        |
-| `--internal`              | Keep a function or event out of `defineService`. |
+| Flag                      | Does                                                                                                                         |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `--service <name>`        | Use this service. Never auth or database.                                                                                    |
+| none                      | Your only service, or a menu. Never an [import](https://relkit.dev/docs/build/services/import) or the notifications service. |
+| `--create-service <name>` | Create the service first.                                                                                                    |
+| `--internal`              | Keep a function or event out of `defineService`.                                                                             |
 
 ### Add routes
 

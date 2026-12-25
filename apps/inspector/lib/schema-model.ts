@@ -2,7 +2,19 @@ export type SchemaRecord = Record<string, unknown>;
 
 export type SchemaField = {
   readonly key: string;
+  /** The type a value has apart from null, such as `string` or `string | number`. */
   readonly type: string;
+  readonly nullable: boolean;
+  /** Whether it takes a text that is no literal. */
+  readonly takesText: boolean;
+  /** Whether the empty text is a value of the field, and not only a blank box. */
+  readonly takesEmpty: boolean;
+  /** Whether a typed value can be a text or JSON, so that a person has to say which. */
+  readonly takesJson: boolean;
+  /** The texts among its literals. */
+  readonly texts: readonly string[];
+  /** The values it is limited to, apart from null. */
+  readonly options?: readonly unknown[];
   readonly required: boolean;
   readonly description?: string;
   readonly schema: SchemaRecord;
@@ -18,7 +30,7 @@ export function schemaFields(value: unknown): readonly SchemaField[] {
     const propertySchema = schemaRecord(unwrapSchema(property)) ?? {};
     return {
       key,
-      type: schemaType(propertySchema),
+      ...fieldShape(propertySchema),
       // A field with a default is optional for the caller, even when the decoded schema lists it.
       required: required.has(key) && propertySchema.default === undefined,
       ...(schemaText(propertySchema.description)
@@ -52,28 +64,6 @@ export function fieldRequirement(field: {
     shown = String(field.defaultValue);
   }
   return `optional · default ${shown}`;
-}
-
-export function schemaInput(
-  schema: unknown,
-  values: Readonly<Record<string, unknown>>,
-): { readonly value?: unknown; readonly errors: readonly string[] } {
-  const fields = schemaFields(schema);
-  const errors = fields.flatMap((field) =>
-    field.required && (values[field.key] === undefined || values[field.key] === "")
-      ? [`${field.key} is required.`]
-      : [],
-  );
-  if (errors.length > 0) return { errors };
-  const value = Object.fromEntries(
-    fields.flatMap((field) => {
-      const input = values[field.key];
-      return input === undefined || input === ""
-        ? []
-        : [[field.key, convertInput(input, field.schema)]];
-    }),
-  );
-  return { value, errors: [] };
 }
 
 /**
@@ -163,17 +153,59 @@ export function schemaType(value: unknown): string {
   return typeof value;
 }
 
-function convertInput(value: unknown, schema: SchemaRecord): unknown {
-  if (typeof value !== "string") return value;
-  const type = schemaType(schema);
-  if (type === "number" || type === "integer") return Number(value);
-  if (type === "boolean") return value === "true";
-  if (type === "object" || type === "array") {
-    try {
-      return JSON.parse(value);
-    } catch {
-      return value;
-    }
-  }
-  return value;
+/** Reads what a field accepts from its type, its literals, or the branches of its union. */
+function fieldShape(
+  schema: SchemaRecord,
+): Omit<SchemaField, "key" | "required" | "description" | "schema" | "defaultValue"> {
+  const branches = unionBranches(schema, 0);
+  const real = branches.filter(({ type, literals }) => type !== "null" && literals?.length !== 0);
+  const types = [...new Set(real.map(({ type }) => type))];
+  const literals = real.flatMap((branch) => branch.literals ?? []);
+  const takesText = real.some((branch) => branch.type === "string" && !branch.literals);
+  const isLimited = real.length > 0 && real.every(({ literals }) => literals !== undefined);
+  return {
+    type: types.length === 0 ? "null" : types.join(" | "),
+    nullable: branches.some(({ takesNull }) => takesNull),
+    takesText,
+    takesEmpty: real.some((branch) => branch.takesEmpty),
+    takesJson: takesText && types.length > 1,
+    texts: schemaStrings(literals),
+    ...(isLimited ? { options: literals } : {}),
+  };
+}
+
+interface UnionBranch {
+  readonly type: string;
+  readonly takesNull: boolean;
+  readonly takesEmpty: boolean;
+  /** The values of a `const` or an `enum`, apart from null. */
+  readonly literals?: readonly unknown[];
+}
+
+function unionBranches(schema: SchemaRecord, depth: number): readonly UnionBranch[] {
+  const union = Array.isArray(schema.anyOf) ? schema.anyOf : schema.oneOf;
+  if (Array.isArray(union) && depth < 4)
+    return union.flatMap((branch) =>
+      unionBranches(schemaRecord(unwrapSchema(branch)) ?? {}, depth + 1),
+    );
+  if (schema.const !== undefined) return [literalBranch([schema.const])];
+  if (Array.isArray(schema.enum)) return [literalBranch(schema.enum)];
+
+  const types = schemaType(schema).split(" | ");
+  const isFree = [schema.minLength, schema.pattern, schema.format].every((rule) => !rule);
+  return types.map((type) => ({
+    type,
+    takesNull: type === "null",
+    takesEmpty: type === "string" && isFree,
+  }));
+}
+
+function literalBranch(values: readonly unknown[]): UnionBranch {
+  const literals = values.filter((value) => value !== null);
+  return {
+    type: [...new Set(literals.map((value) => typeof value))].join(" | "),
+    takesNull: literals.length < values.length,
+    takesEmpty: false,
+    literals,
+  };
 }

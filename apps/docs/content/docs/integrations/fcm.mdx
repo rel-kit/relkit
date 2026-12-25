@@ -17,6 +17,12 @@ Deliver [pushes](/docs/build/notifications/push) through Firebase Cloud Messagin
 
 ## Configure [#configure]
 
+```sh title="Terminal — application root"
+bun run relkit add notification order-shipped --service orders --provider fcm
+```
+
+Installs the package, adds the entry and lists the variables in `.env.example`:
+
 <include
   source="apps/docs/examples/push-fcm/relkit.config.ts#push"
   lang="ts"

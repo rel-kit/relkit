@@ -18,7 +18,8 @@ export type RenameKind =
   | "transform"
   | "agent"
   | "email"
-  | "pdf";
+  | "pdf"
+  | "notification";
 
 /** One rename: `relkit rename <kind> <from> <to>`. */
 export interface RenameRequest {

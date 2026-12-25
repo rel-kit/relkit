@@ -58,8 +58,9 @@ test("optional path selection matches transport boundaries without claiming sibl
       "/_relkit/v1/agents/a/workflow",
       "/_relkit/v1/emails",
       "/_relkit/v1/pdfs/hello.invoice",
+      "/_relkit/v1/notifications/orders.shipped",
     ].map(requiresDeferredTransport),
-  ).toEqual([true, true, true, true, true, true]);
+  ).toEqual([true, true, true, true, true, true, true]);
   expect(
     [
       "/hello",

@@ -23,6 +23,9 @@ export interface TestApplication {
   readonly fakes: TestApplicationFakes;
   /** Every email the application sent, kept in memory and never sent. */
   readonly emails: import("./application-emails.js").TestEmails;
+  /** Delivers the notifications that are due and reads what was sent. Labs: can change in any
+   * release. */
+  readonly notifications: import("./application-notifications.types.js").TestNotifications;
   readonly observability: TestObservability;
   readonly close: () => Promise<void>;
 }
@@ -32,4 +35,4 @@ export interface TestApplication {
 
 ## Example
 
-[A maintained usage in the repository](https://github.com/rel-kit/relkit/blob/main/apps/docs/examples/orders-tutorial/steps/tests/tests/integration/orders.route.test.ts) shows this in context.
+[A maintained usage in the repository](https://github.com/rel-kit/relkit/blob/main/apps/docs/examples/notifications/arrival.test.ts) shows this in context.

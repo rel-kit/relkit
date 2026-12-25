@@ -132,6 +132,13 @@ const SUMMARIES: Readonly<Record<string, string>> = {
   "POST /actions/emails/:id/render": "Render an email with an input",
   "POST /actions/emails/:id/send": "Send a test of an email to one recipient, once confirmed",
   "POST /actions/pdfs/:id/render": "Render a PDF with an input, at its page size or a preview size",
+  "POST /actions/notifications/:id/preview": "Write a notification's text for each channel",
+  "POST /actions/notifications/:id/send":
+    "Send a notification to one user as a test, once confirmed",
+  "GET /runtime/notifications/outbox": "Read the pushes the local outbox holds",
+  "GET /runtime/notifications/deliveries":
+    "Read the latest calls to the push providers (`?notification=`, `?limit=`)",
+  "GET /runtime/notifications/:id": "Read a notification's form and where its push goes",
   "GET /runtime/emails/outbox": "Read the emails the local outbox holds",
   "GET /runtime/emails/:id/destination": "Read where a test send of an email goes",
 };

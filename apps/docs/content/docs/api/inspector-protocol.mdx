@@ -38,6 +38,8 @@ A running `relkit dev` session writes a private descriptor to `.relkit/connectio
 | POST   | `/_relkit/v1/actions/jobs/:id/cancel`             | v1         | Application | [2]            | Cancel a job instance                                                        |
 | POST   | `/_relkit/v1/actions/jobs/:id/retry`              | v1         | Application | [2]            | Retry a dead-lettered job instance                                           |
 | POST   | `/_relkit/v1/actions/jobs/:id/trigger`            | v1         | Application | [2]            | Start a run of a job with an input                                           |
+| POST   | `/_relkit/v1/actions/notifications/:id/preview`   | v1         | Application | [2]            | Write a notification's text for each channel                                 |
+| POST   | `/_relkit/v1/actions/notifications/:id/send`      | v1         | Application | [2]            | Send a notification to one user as a test, once confirmed                    |
 | POST   | `/_relkit/v1/actions/pdfs/:id/render`             | v1         | Application | [2]            | Render a PDF with an input, at its page size or a preview size               |
 | POST   | `/_relkit/v1/actions/tools/:id/approval`          | v1         | Application | [2]            | Approve or deny a pending tool call                                          |
 | POST   | `/_relkit/v1/actions/tools/:id/approve`           | v1         | Application | [2]            | Approve a pending tool call                                                  |
@@ -90,6 +92,8 @@ A running `relkit dev` session writes a private descriptor to `.relkit/connectio
 | GET    | `/_relkit/v1/logs/:cursor`                        | v1         | Inspector   | [3]            | Read one of logs by `:cursor`                                                |
 | GET    | `/_relkit/v1/middlewares`                         | v1         | Application | [2]            | List middlewares                                                             |
 | GET    | `/_relkit/v1/middlewares/:id`                     | v1         | Application | [2]            | Read one of middlewares by `:id`                                             |
+| GET    | `/_relkit/v1/notifications`                       | v1         | Application | [2]            | List notifications                                                           |
+| GET    | `/_relkit/v1/notifications/:id`                   | v1         | Application | [2]            | Read one of notifications by `:id`                                           |
 | GET    | `/_relkit/v1/pdfs`                                | v1         | Application | [2]            | List pdfs                                                                    |
 | GET    | `/_relkit/v1/pdfs/:id`                            | v1         | Application | [2]            | Read one of pdfs by `:id`                                                    |
 | GET    | `/_relkit/v1/providers`                           | v1         | Application | [2]            | List providers                                                               |
@@ -118,6 +122,9 @@ A running `relkit dev` session writes a private descriptor to `.relkit/connectio
 | GET    | `/_relkit/v1/runtime/functions/:id`               | v1         | Application | [2]            | Read one of runtime functions by `:id`                                       |
 | GET    | `/_relkit/v1/runtime/jobs`                        | v1         | Application | [2]            | List runtime jobs                                                            |
 | GET    | `/_relkit/v1/runtime/jobs/:id`                    | v1         | Application | [2]            | Read one of runtime jobs by `:id`                                            |
+| GET    | `/_relkit/v1/runtime/notifications/:id`           | v1         | Application | [2]            | Read a notification's form and where its push goes                           |
+| GET    | `/_relkit/v1/runtime/notifications/deliveries`    | v1         | Application | [2]            | Read the latest calls to the push providers (`?notification=`, `?limit=`)    |
+| GET    | `/_relkit/v1/runtime/notifications/outbox`        | v1         | Application | [2]            | Read the pushes the local outbox holds                                       |
 | GET    | `/_relkit/v1/runtime/state`                       | v1         | Application | [2]            | Read runtime state for every collection                                      |
 | GET    | `/_relkit/v1/runtime/tools`                       | v1         | Application | [2]            | List runtime tools                                                           |
 | GET    | `/_relkit/v1/runtime/tools/:id`                   | v1         | Application | [2]            | Read one of runtime tools by `:id`                                           |

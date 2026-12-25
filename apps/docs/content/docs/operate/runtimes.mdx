@@ -125,11 +125,11 @@ service's tasks and jobs, a tool's target, an agent's tool, an error in `errors`
 
 Rename is refused with the `relkit rename` command to run when:
 
-| Case                                                                | Run                                                                       |
-| ------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| A task, job, event, event function, cache, bucket, channel or error | `relkit rename <kind> <name> <new name> --write --accept-identity-change` |
-| The word comes from the file name                                   | Rename the file, or `relkit rename <kind> <name> <new name> --write`      |
-| The new word needs two spellings, such as a kebab-case file name    | `relkit rename <kind> <name> <new name> --write`                          |
+| Case                                                                              | Run                                                                       |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| A task, job, event, event function, cache, bucket, channel, notification or error | `relkit rename <kind> <name> <new name> --write --accept-identity-change` |
+| The word comes from the file name                                                 | Rename the file, or `relkit rename <kind> <name> <new name> --write`      |
+| The new word needs two spellings, such as a kebab-case file name                  | `relkit rename <kind> <name> <new name> --write`                          |
 
 ## Good to know [#editor-plugin-good-to-know]
 

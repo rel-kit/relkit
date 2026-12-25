@@ -79,9 +79,14 @@ function assertTargets(targets: unknown, addresses: unknown): void {
 }
 
 function assertAudiences(value: unknown): void {
-  const maxBytes = value === null ? undefined : (value as { readonly maxBytes?: unknown }).maxBytes;
+  const { maxBytes, addressFields } = (value ?? {}) as {
+    readonly maxBytes?: unknown;
+    readonly addressFields?: unknown;
+  };
   if (!Number.isSafeInteger(maxBytes) || (maxBytes as number) < 1)
     throw new TypeError("Push audiences must be { maxBytes }, a positive whole number.");
+  if (addressFields !== undefined && !isNameList(addressFields))
+    throw new TypeError("Push audiences addressFields must be a list of field names.");
 }
 
 function isNameList(value: unknown): boolean {

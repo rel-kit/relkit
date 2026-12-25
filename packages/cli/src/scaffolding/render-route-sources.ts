@@ -5,14 +5,22 @@ import type { RouteMethod } from "create-relkit/add-types";
 /**
  * Renders a route map that names its functions (design D8).
  * @param maps - HTTP method to the name of the function it calls.
+ * @param queries - Methods whose generated client only reads, so its hooks can cache the answer.
  * @returns Route source exporting one `defineRoutes` map.
  */
-export function serviceRouteSource(maps: Readonly<Partial<Record<RouteMethod, string>>>): string {
+export function serviceRouteSource(
+  maps: Readonly<Partial<Record<RouteMethod, string>>>,
+  queries: readonly RouteMethod[] = [],
+): string {
   const methods = Object.keys(maps) as RouteMethod[];
+  const target = (method: RouteMethod) =>
+    queries.includes(method)
+      ? `{ target: "${maps[method]}", client: { operation: "query" } }`
+      : `"${maps[method]}"`;
   return `import { defineRoutes } from "relkit/routes";
 
 export const routes = defineRoutes({
-${methods.map((method) => `  ${method}: "${maps[method]}",`).join("\n")}
+${methods.map((method) => `  ${method}: ${target(method)},`).join("\n")}
 });
 `;
 }

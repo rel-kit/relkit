@@ -105,12 +105,13 @@ let any caller act for any user. Write a function that decides, and route to tha
 
 ## Prove who the user is [#identity]
 
-For a provider that keeps users itself. Its client asks your app for a signed proof:
+For a provider that keeps users itself. Its client asks your app for a signed proof.
+`relkit add notification` writes the route when the entry is OneSignal:
 
 <include
   source="apps/docs/examples/notifications/routes/push-identity.route.ts#routes"
   lang="ts"
-  meta='title="src/routes/notifications/push-identity/route.ts"'
+  meta='title="src/routes/notifications/push/identity/route.ts"'
 >
   /_snippets/source/apps/docs/examples/notifications/routes/push-identity.route--routes.ts
 </include>

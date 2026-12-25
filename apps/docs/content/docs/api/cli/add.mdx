@@ -68,6 +68,7 @@ relkit add inspector
 - `relkit add email [name]`: Create an email descriptor and its template; the first prepares the project
 - `relkit add pdf [name]`: Create a PDF descriptor and its template; the first prepares the project
 - `relkit add pdf-block [name]`: Copy a pdfcn block under src/templates/pdfs/blocks
+- `relkit add notification [name]`: Labs: create a notification; the first also creates the notifications service and its routes
 
 ### `relkit add service [name]`
 
@@ -799,6 +800,37 @@ Copy a pdfcn block under src/templates/pdfs/blocks.
 
 ```sh
 relkit add pdf-block
+```
+
+### `relkit add notification [name]`
+
+Labs: create a notification; the first also creates the notifications service and its routes.
+
+```sh
+relkit add notification [name]
+```
+
+| Argument | Required | Description       |
+| -------- | -------- | ----------------- |
+| name     | No       | Notification name |
+
+**Options**
+
+| Option           | Value   | Description                                                                                                  |
+| ---------------- | ------- | ------------------------------------------------------------------------------------------------------------ |
+| --project-root   | string  | Application directory (defaults to cwd)                                                                      |
+| --service        | string  | Existing generic service for domain artifacts or service routes; exclusive with --create-service             |
+| --create-service | string  | Create and use a new generic service for a domain artifact or service route                                  |
+| --no-install     | boolean | Do not install newly required packages                                                                       |
+| --provider       | string  | Push it to devices too, and add a push entry with this adapter when the application has none: fcm, onesignal |
+| --service-folder | string  | Folder of the notifications service, which names its routes and tables (default: notifications)              |
+
+**Examples**
+
+Labs: create a notification; the first also creates the notifications service and its routes.
+
+```sh
+relkit add notification
 ```
 
 ## Exit codes and `--json` shape

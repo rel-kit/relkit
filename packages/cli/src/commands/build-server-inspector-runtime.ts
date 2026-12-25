@@ -89,7 +89,8 @@ export const RESOURCE_INSPECTOR_SOURCE = `    resources: {
 
 /**
  * Email renders and test sends, the outbox read and PDF renders, through the application's own
- * bindings. An application without an email or a PDF registers neither.
+ * bindings. An application without an email or a PDF registers neither. The notification authority is
+ * undefined for an application without the notifications service.
  */
 export const TEMPLATE_ACTIONS_INSPECTOR_SOURCE = `      ...(typeof createEmailBindings !== "function" ? {} : {
         emails: module.createInspectorEmailActions({
@@ -102,4 +103,12 @@ export const TEMPLATE_ACTIONS_INSPECTOR_SOURCE = `      ...(typeof createEmailBi
       }),
       ...(typeof pdfSources !== "function" || runtimeManifest.pdfs === undefined ? {} : {
         pdfs: module.createInspectorPdfActions({ pdfs: runtimeManifest.pdfs, bindings: pdfSources }),
+      }),
+      ...(typeof inspectorPushOutbox !== "function" ? {} : {
+        notifications: module.createInspectorNotificationActions({
+          descriptors: Object.values(executableManifest.targets),
+          databases: inspectorNotificationDatabases,
+          invoke: (functionId, input) => invokeHttp({ functionId, input, source: "system" }),
+          outbox: inspectorPushOutbox,
+        }),
       }),`;

@@ -88,6 +88,7 @@ const testingPages = [
   jobsGuideGroup,
   realtimeGuideGroup,
   emailsGuideGroup,
+  notificationsGuideGroup,
   aiGuideGroup,
 ]
   .filter(({ pages }) => (pages as readonly string[]).includes("testing"))

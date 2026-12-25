@@ -35,6 +35,21 @@ function resolvePushEntries(providerRegistry) {
   const lines = bindPushIdentity?.({ descriptors: Object.values(executableManifest.targets), registry: providerRegistry, values: storeValues, entries }) ?? [];
   for (const message of lines) writeRuntimeLog(telemetry.collect({ version: 2, signal: "log", timestamp: new Date().toISOString(), level: "warn", component: "runtime.notifications", message, fields: { code: "RELKIT_NOTIFICATION_IDENTITY" }, generationId, graphHash, source: "system" }));
 }
+async function openPushOutbox() {
+  return (await import("relkit/providers-local")).createLocalPushOutbox({ root: process.cwd() + "/.relkit/state/push" });
+}
+async function notificationDatabases() {
+  const databases = await activeDatabases();
+  return { databases, ...(databaseNode === undefined ? {} : { database: databases[databaseNode.id] }) };
+}
+// What the Inspector reads of the notifications: the outbox of relkit dev, and the tables once the
+// migrations have run.
+async function inspectorPushOutbox() {
+  return pushesAreSent() ? undefined : openPushOutbox();
+}
+async function inspectorNotificationDatabases() {
+  return runtimeState().ready.database ? notificationDatabases() : undefined;
+}
 // Starts the worker of the notifications service, unless this process only answers requests. One
 // pass lasts as long as the server; the host starts another when it fails, and waits for its calls
 // at the stop.
@@ -43,11 +58,10 @@ async function startNotificationsWorker(providerRegistry) {
   await runtimeOwner.worker("notifications-worker", async () => {
     // Until the migrations have run there is no table to read.
     if (!runtimeState().ready.database) return;
-    const databases = await activeDatabases();
-    const outbox = pushesAreSent() ? undefined : (await import("relkit/providers-local")).createLocalPushOutbox({ root: process.cwd() + "/.relkit/state/push" });
+    const outbox = pushesAreSent() ? undefined : await openPushOutbox();
     const run = createNotificationsWorker({
       descriptors: Object.values(executableManifest.targets),
-      databases: { databases, ...(databaseNode === undefined ? {} : { database: databases[databaseNode.id] }) },
+      databases: await notificationDatabases(),
       registry: providerRegistry,
       values: storeValues,
       entries: usedPushEntries(),

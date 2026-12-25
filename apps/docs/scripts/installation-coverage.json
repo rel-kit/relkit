@@ -326,5 +326,6 @@
     "/_snippets/generated/installations/onesignal.mdx"
   ],
   "docs/integrations/author-a-push-adapter": ["update", "concept", ""],
-  "docs/build/notifications/browser": ["update", "concept", ""]
+  "docs/build/notifications/browser": ["update", "concept", ""],
+  "docs/build/notifications/testing": ["update", "concept", ""]
 }

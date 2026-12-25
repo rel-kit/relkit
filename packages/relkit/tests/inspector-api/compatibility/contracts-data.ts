@@ -141,6 +141,16 @@ export const graph = {
       size: "a4",
     },
     {
+      kind: "notification",
+      id: "orders.shipped",
+      domainId: "orders",
+      source: source("src/services/orders/notifications/shipped.notification.ts"),
+      input: { type: "object", properties: { orderId: { type: "string" } } },
+      channels: ["inbox", "push"],
+      urgency: "active",
+      broadcast: false,
+    },
+    {
       kind: "service",
       id: "orders",
       domainId: "orders",

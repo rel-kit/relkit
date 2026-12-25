@@ -7,20 +7,13 @@ import { Effect, type Context } from "effect";
 import type { JsonValue } from "../contracts/index.js";
 import { ExecutionSuccessLogs } from "../contracts/operation.js";
 import type { SpanRuntime } from "../invocation/span-runtime.js";
-import { LOCAL_OUTBOX, pushEntriesOf } from "../notifications/configured-push.js";
-import type { PushProvider, PushResult } from "../notifications/provider.types.js";
 import { onPushStored } from "../notifications/push-wake.js";
-import type { ServiceTables } from "../notifications/service/context.js";
 import type { NotificationsProps } from "../notifications/service/options.js";
-import type { OutgoingPush, PushConnection } from "../notifications/worker/delivery.types.js";
+import type { OutgoingPush } from "../notifications/worker/delivery.types.js";
 import { runNotificationsWorker } from "../notifications/worker/notifications-worker.js";
 import { DeliverySpans } from "../notifications/worker/provider-call.js";
-import { boundDatabaseOf } from "../services/import-bindings.js";
-import { databaseView } from "../services/import-context.js";
-import { boundEntitiesOf } from "../services/import-entities.js";
 import { builtInAmong } from "../services/import-env.js";
-import type { ImportState } from "../services/import-state.types.js";
-import { resolveProviderBindingConfiguration } from "./provider-binding-resolution.js";
+import { connectionsOf, tablesOf } from "./notifications-connections.js";
 import type { ProviderRegistry } from "./provider-registry.js";
 
 /** Where pushes go under `relkit dev` in place of a provider.
@@ -87,66 +80,6 @@ export function createNotificationsWorker(
   );
   return () => Effect.runPromiseWith(host.instrumentation)(program);
 }
-
-/** The service's tables in the database it is bound to, where each write commits on its own. */
-function tablesOf(state: ImportState, databases: NotificationsWorkerHost["databases"]) {
-  const member = [...(state.made?.members.values() ?? [])].find(
-    ({ packageName }) => packageName === "notifications.accept",
-  );
-  const { dependencies = {} } = (member?.descriptor ?? {}) as { readonly dependencies?: object };
-  const database = boundDatabaseOf(databases, {
-    id: member?.name ?? state.packageName,
-    dependencies,
-  });
-  return databaseView(database, boundEntitiesOf(state)) as ServiceTables;
-}
-
-function connectionsOf(
-  settings: object | undefined,
-  { entries, outbox, registry, values }: NotificationsWorkerHost,
-): readonly PushConnection[] {
-  const configured = pushEntriesOf(settings).filter(({ key }) => entries.includes(key));
-  if (outbox !== undefined) {
-    const kept = (key: string, entry: PushConnection["entry"]): PushConnection => ({
-      key,
-      entry,
-      appUrl: undefined,
-      outbox: true,
-      deliver: async (push) => ({
-        status: "accepted",
-        id: await outbox.store(push, entry?.key),
-      }),
-      sync: undeclared,
-      cancel: undeclared,
-    });
-    return [...configured.map((entry) => kept(entry.key, entry)), kept(LOCAL_OUTBOX, undefined)];
-  }
-  return configured.map((entry) => {
-    const { binding, value } = registry.resolve("push", entry.key);
-    const { appUrl } = resolveProviderBindingConfiguration(binding, { values }).connection;
-    const provider = value as PushProvider<never>;
-    return {
-      key: entry.key,
-      entry,
-      appUrl: typeof appUrl === "string" ? appUrl : undefined,
-      outbox: false,
-      deliver: async ({ message, target }, context) => {
-        if (target === undefined)
-          return { status: "refused", scope: "message", reason: "No device." };
-        return provider.send(message as never, target as never, context);
-      },
-      sync: async (change, context) => provider.sync?.(change, context) ?? undeclared(),
-      cancel: async (id, context) => provider.cancel?.(id, context) ?? undeclared(),
-    };
-  });
-}
-
-/** The answer for a call the entry's adapter has no method for. */
-const undeclared = async (): Promise<PushResult> => ({
-  status: "refused",
-  scope: "message",
-  reason: "The adapter declares this call and has no method for it.",
-});
 
 function aborted(signal: AbortSignal): Effect.Effect<void> {
   return Effect.callback((resume) => {

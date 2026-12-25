@@ -52,6 +52,9 @@ export interface TestApplication {
   readonly fakes: TestApplicationFakes;
   /** Every email the application sent, kept in memory and never sent. */
   readonly emails: import("./application-emails.js").TestEmails;
+  /** Delivers the notifications that are due and reads what was sent. Labs: can change in any
+   * release. */
+  readonly notifications: import("./application-notifications.types.js").TestNotifications;
   readonly observability: TestObservability;
   readonly close: () => Promise<void>;
 }

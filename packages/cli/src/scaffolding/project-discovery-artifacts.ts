@@ -6,6 +6,7 @@
 
 import { prefilterSources, type AstSourceModule } from "../compiler/index.js";
 import { serviceSource, normalizeSourcePath } from "relkit/contracts";
+import { isMountingCall } from "../compiler/mounting-calls.js";
 import { readFactoryStringProperty } from "./source-edit.js";
 import { serviceMembers } from "./project-discovery-members.js";
 import type { FactoryContext, DiscoveredCollections } from "./project-discovery-artifacts.types.js";
@@ -102,6 +103,7 @@ function serviceFor(context: FactoryContext): DiscoveredService | undefined {
     path: candidate.fileName,
     binding,
     capability,
+    ...(isMountingCall(factory.factory) ? { mounted: true as const } : {}),
     members: serviceMembers(
       candidate.facts.serviceMembers.filter((member) => member.service === factory.binding),
       source,

@@ -62,7 +62,7 @@ function missingService(descriptors: readonly NormalizedDescriptor[]): readonly 
       severity: "error",
       message: `The application defines ${first.id} and has no notifications service to deliver it.`,
       suggestion:
-        "Export `notifications = defineNotificationsService()` from `src/services/notifications/service.ts`. Then run `relkit db migrate create` and `relkit db migrate up`.",
+        "Export `notifications = defineNotificationsService()` from `src/services/notifications/service.ts`, or let `relkit add notification` write it with its routes. Then run `relkit db migrate create` and `relkit db migrate up`.",
       location: first.source,
     }),
   ];

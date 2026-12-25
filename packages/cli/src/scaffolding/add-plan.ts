@@ -34,6 +34,7 @@ import {
 import { renderServiceEffect } from "./render-service.js";
 import { renderEmailEffect, renderPdfEffect } from "./render-templates.js";
 import { renderPdfBlockEffect } from "./render-pdf-block.js";
+import { renderNotificationEffect } from "./render-notifications.js";
 
 /** Inspects a project and produces one complete, conflict-checked add plan. */
 
@@ -137,6 +138,8 @@ const planDiscoveredRequest = Effect.fn("ScaffoldPlanning.planDiscovered")(funct
       yield* renderConstantsEffect(builder, target, request.name);
     else if (request.kind === "email") yield* renderEmailEffect(builder, target, request);
     else if (request.kind === "pdf") yield* renderPdfEffect(builder, target, request);
+    else if (request.kind === "notification")
+      yield* renderNotificationEffect(builder, target, request);
   }
   return yield* builder.finishEffect();
 });

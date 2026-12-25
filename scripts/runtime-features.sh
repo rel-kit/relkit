@@ -129,6 +129,7 @@ case "$suite" in
     vitest tests/runtime-rpc/client
     vitest --config integrations/packages/fcm/vitest.config.ts
     vitest --config integrations/packages/onesignal/vitest.config.ts
+    vitest packages/cli/tests/help-examples.test.ts --exclude='**/.claude/**'
     # The served applications are `bun:test` suites; the live inbox starts its own Redis.
     if test "$runtime" = bun; then
       # Each starts many evaluators, which can exhaust the open files of one shared process.
@@ -138,6 +139,14 @@ case "$suite" in
       bun test tests/compiler/notification-checks.test.ts
       bun test tests/compiler/notification-broadcast.test.ts
       bun test tests/compiler/notifications-discovery.test.ts
+      # `relkit add notification`, the bridge, and the rename and the codemods of a notification.
+      bun test tests/generator/add-notification-acceptance.test.ts
+      bun test tests/generator/add-notification-folders.test.ts
+      bun test packages/cli/tests/push-providers-table.test.ts
+      bun test packages/cli/tests/rename/rename-dependencies.test.ts
+      bun test packages/cli/tests/migration/codemods/id-word.test.ts
+      bun test packages/cli/tests/migration/codemods/named-exports.test.ts
+      bun test packages/relkit/tests/inspector-api/compatibility/actions-notifications.test.ts
       bun test integrations/packages/fcm/tests/entry-variables.bun.test.ts
       bun test integrations/packages/onesignal/tests/entry-variables.bun.test.ts
     fi

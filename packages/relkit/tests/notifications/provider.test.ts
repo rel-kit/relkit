@@ -9,7 +9,7 @@ describe("definePushBehavior", () => {
     const declared = {
       targets: "device",
       addresses: ["token", "fid"],
-      audiences: { maxBytes: 1500 },
+      audiences: { maxBytes: 1500, addressFields: ["devices"] },
       groups: true,
       ownedFields: ["token"],
     } as const;
@@ -29,6 +29,11 @@ describe("definePushBehavior", () => {
     ["a capability set to false", { targets: "user", cancel: false }, "cancel must be true"],
     ["an audience without a size", { targets: "user", audiences: {} }, "audiences"],
     ["an audience size of zero", { targets: "user", audiences: { maxBytes: 0 } }, "audiences"],
+    [
+      "an address field without a name",
+      { targets: "user", audiences: { maxBytes: 9, addressFields: [""] } },
+      "addressFields",
+    ],
     ["an owned field without a name", { targets: "user", ownedFields: [""] }, "ownedFields"],
   ])("%s is refused", (_name, value, message) => {
     expect(() => definePushBehavior(value as never)).toThrow(TypeError);

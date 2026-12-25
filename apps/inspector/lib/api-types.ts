@@ -29,7 +29,8 @@ export type InspectorCollection =
   | "services"
   | "providers"
   | "emails"
-  | "pdfs";
+  | "pdfs"
+  | "notifications";
 export type RuntimeCollection = Exclude<
   InspectorCollection,
   | "descriptors"
@@ -40,6 +41,7 @@ export type RuntimeCollection = Exclude<
   | "channels"
   | "emails"
   | "pdfs"
+  | "notifications"
 >;
 export type SignalCollection = "requests" | "logs" | "traces";
 export type {

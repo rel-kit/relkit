@@ -1,4 +1,5 @@
 import {
+  Bell,
   BookOpen,
   Bot,
   Clock3,
@@ -54,6 +55,7 @@ export const navigationGroups = [
       { href: "/cache", label: "Cache", icon: Layers3 },
       { href: "/emails", label: "Emails", icon: Mail },
       { href: "/pdfs", label: "PDFs", icon: FileType2 },
+      { href: "/notifications", label: "Notifications", icon: Bell },
       { href: "/providers", label: "Providers", icon: Globe2 },
     ],
   },

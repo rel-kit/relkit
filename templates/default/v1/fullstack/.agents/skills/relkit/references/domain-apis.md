@@ -309,6 +309,7 @@ File names stay kebab-case with the kind as a suffix. The kind is never part of 
 | Error                             | `orders.notFound`                             | The condition, without "Error".                 |
 | Agent, prompt                     | `orders.support`                              | The role.                                       |
 | Email, PDF                        | `orders.receipt`                              | The document.                                   |
+| Notification                      | `orders.orderShipped`                         | What happened.                                  |
 | Entry key, event key, schedule ID | `marketing`, `statusChanged`, `dailyCleanup`  | camelCase.                                      |
 
 `RELKIT_CONVENTION_NAME` warns on a word that ends with its kind, such as `orderCreatedEvent`, and
@@ -322,10 +323,10 @@ a schedule ID: data is stored under them. It renames an event key only with
 `relkit migrate` moves a whole service to the name form. Words stay. Only the spelling of some
 stored IDs changes, and the preview lists each one.
 
-| Kind                                                                         | On migration                                                                                                   |
-| ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Function, constants, prompt, email, PDF                                      | Stored ID becomes the name: `orders.create-order` → `orders.createOrder`.                                      |
-| Task, job, event, event function, cache, bucket, channel, error, agent, tool | Keeps its stored ID. `orders.prices` becomes no `id` or the word; `orders.rate-limits` keeps its `id`, listed. |
+| Kind                                                                                       | On migration                                                                                                   |
+| ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| Function, constants, prompt, email, PDF                                                    | Stored ID becomes the name: `orders.create-order` → `orders.createOrder`.                                      |
+| Task, job, event, event function, cache, bucket, channel, notification, error, agent, tool | Keeps its stored ID. `orders.prices` becomes no `id` or the word; `orders.rate-limits` keeps its `id`, listed. |
 
 Steps: [upgrade to 1.3](https://relkit.dev/guides/upgrade/relkit-1-3#service-name-lists).
 
@@ -340,11 +341,11 @@ The first prints the edits. `--write` applies them: the file or `id`, the export
 lists and maps, `dependencies` lists, handler context paths, an event's `event` field and handle
 paths. A failed edit restores every file.
 
-| Refused with             | When                                                                                                     |
-| ------------------------ | -------------------------------------------------------------------------------------------------------- |
-| `RELKIT_RENAME_TAKEN`    | Another descriptor of the kind has the new name.                                                         |
-| `RELKIT_RENAME_SERVICE`  | The new name is in another service. Move the file instead.                                               |
-| `RELKIT_RENAME_IDENTITY` | A task, job, event, event function, cache, bucket, channel or error, without `--accept-identity-change`. |
+| Refused with             | When                                                                                                                   |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| `RELKIT_RENAME_TAKEN`    | Another descriptor of the kind has the new name.                                                                       |
+| `RELKIT_RENAME_SERVICE`  | The new name is in another service. Move the file instead.                                                             |
+| `RELKIT_RENAME_IDENTITY` | A task, job, event, event function, cache, bucket, channel, notification or error, without `--accept-identity-change`. |
 
 Flags: [`relkit rename`](https://relkit.dev/docs/api/cli/rename).
 

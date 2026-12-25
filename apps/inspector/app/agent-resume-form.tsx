@@ -3,7 +3,8 @@
 import { useState, type FormEvent } from "react";
 import type { AgentWaitingState } from "./application-runtime-types";
 import { Button } from "../components/ui/button";
-import { schemaInput, schemaRecord, schemaType, unwrapSchema } from "../lib/schema-model";
+import { schemaInput } from "../lib/schema-input";
+import { schemaRecord, schemaType, unwrapSchema } from "../lib/schema-model";
 import { SchemaForm } from "./schema-form";
 
 export function AgentResumeForm({

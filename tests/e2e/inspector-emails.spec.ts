@@ -147,7 +147,11 @@ test("sends a confirmed test through the stubbed entry and keeps its copy", asyn
   await expect(page.getByText(/Sent through the resend entry/)).toBeVisible();
   const sends = await (await request.get(`${backend}/__fixture__/emails/entry-sends`)).json();
   expect(sends.sends).toEqual([
-    { emailId: "orders.receipt", to: "dev@example.com", input: { orderId: "ord_100", total: 12 } },
+    {
+      emailId: "orders.receipt",
+      to: "dev@example.com",
+      input: { orderId: "ord_100", total: 12, note: null },
+    },
   ]);
 
   await page.getByRole("tab", { name: "Outbox" }).click();
@@ -174,6 +178,32 @@ test("shows the reason of a refused send", async ({ page }) => {
   await expect(
     page.getByRole("alert").filter({ hasText: "The test send was refused" }),
   ).toContainText(/request|invalid/i);
+});
+
+test("a lost answer says the test may have been sent, and keeps its key", async ({ page }) => {
+  await openReceipt(page);
+  const keys: string[] = [];
+  await page.route("**/actions/emails/orders.receipt/send", async (route) => {
+    keys.push((route.request().postDataJSON() as { idempotencyKey: string }).idempotencyKey);
+    if (keys.length > 1) return route.continue();
+    await route.fetch();
+    await route.abort();
+  });
+  await page.getByLabel("Recipient").fill("dev@example.com");
+  const dialog = page.getByRole("dialog", { name: "Send a test email?" });
+  const send = async () => {
+    await page.getByRole("button", { name: "Send test" }).click();
+    await dialog.getByRole("button", { name: "Store in outbox" }).click();
+  };
+  await send();
+  await expect(page.getByText(/the test may have been sent/)).toBeVisible();
+  await expect(page.getByText(/was refused/)).toHaveCount(0);
+  await send();
+  await expect(page.getByText(/Stored in the local outbox/)).toBeVisible();
+  expect(keys[1]).toBe(keys[0]);
+  await page.getByRole("tab", { name: "Outbox" }).click();
+  const outbox = page.getByRole("list", { name: "Outbox emails" }).getByRole("listitem");
+  await expect(outbox.filter({ hasText: "dev@example.com" })).toHaveCount(1);
 });
 
 test("renders the open preview again after a template is saved", async ({ page, request }) => {

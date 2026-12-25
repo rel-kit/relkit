@@ -9,6 +9,7 @@ import { InspectorActionError } from "./actions-errors.js";
 import { ACTION_REDACTION, projectAdmin, projectApproval } from "./actions-projection.js";
 import { assertActionState, assertProtocol, bounded, reason } from "./actions-utils.js";
 import { START_ACTIONS, dispatchStartActionEffect } from "./actions-dispatch-start.js";
+import { NOTIFICATION_ACTIONS, dispatchNotificationActionEffect } from "./notification-actions.js";
 import { TEMPLATE_ACTIONS, dispatchTemplateActionEffect } from "./template-actions.js";
 import type {
   InspectorActionRequest,
@@ -36,6 +37,8 @@ export const dispatchInspectorActionEffect = Effect.fn("Inspector.dispatchInspec
   ) {
     if (TEMPLATE_ACTIONS.has(request.action))
       return yield* dispatchTemplateActionEffect(request, actions, maxPreviewBytes);
+    if (NOTIFICATION_ACTIONS.has(request.action))
+      return yield* dispatchNotificationActionEffect(request, actions);
     if (request.action === "function.invoke") {
       const service = actions.functions;
       const invoke = service?.invoke ?? actions.invokeFunction;

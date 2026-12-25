@@ -9,6 +9,7 @@ export const notificationsGuideGroup = group("docs/build/notifications", "Notifi
   "browser",
   "broadcasts",
   "delivery",
+  "testing",
 ]);
 
 const notifications = "apps/docs/examples/notifications";
@@ -73,5 +74,10 @@ export const notificationsGuideRelations = [
     "docs/build/notifications/delivery",
     ["notifications", "functions"] satisfies readonly ApiPackage[],
     [`${notifications}/cancel-arrival.function.ts`, `${notifications}/delete-account.function.ts`],
+  ),
+  relation(
+    "docs/build/notifications/testing",
+    ["testing", "notifications"] satisfies readonly ApiPackage[],
+    [`${notifications}/arrival.test.ts`, `${notifications}/announce-arrival.function.ts`],
   ),
 ] as const;

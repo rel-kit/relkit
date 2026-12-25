@@ -14,6 +14,7 @@ import { createAcmePush } from "../examples/notifications/relkit-acme-push/src/r
 const docs = join(import.meta.dir, "..");
 const example = join(docs, "examples/notifications");
 const browser = join(docs, "examples/notifications-browser");
+const AUTH_ENTITIES = "src/services/database/entities/auth.entities.ts";
 const PACKAGE = "relkit-acme-push";
 
 /** Where each file of the example goes, as its page says. */
@@ -28,8 +29,10 @@ const PLACES: Readonly<Record<string, string>> = {
   "routes/archive.route.ts": "src/routes/notifications/archive/route.ts",
   "routes/devices.route.ts": "src/routes/notifications/devices/route.ts",
   "routes/device.route.ts": "src/routes/notifications/devices/[installationId]/route.ts",
-  "routes/push-identity.route.ts": "src/routes/notifications/push-identity/route.ts",
+  "routes/push-identity.route.ts": "src/routes/notifications/push/identity/route.ts",
 };
+/** The test of the example, whose imports name the files where the application has them. */
+const APP_TEST = "arrival.test.ts";
 const FOLDERS = { event: "events", function: "functions", notification: "notifications" } as const;
 
 /** What the pages take from other setups: a table and a service of the application's own, and sign-in. */
@@ -50,8 +53,9 @@ const SETUP: Readonly<Record<string, string>> = {
     include: ["**/*.ts"],
   }),
   "src/services/database/service.ts": `import { defineDatabase } from "relkit/database";
+import { authEntities } from "./entities/auth.entities.js";
 import { Order } from "./entities/order.entity.js";
-export const database = defineDatabase({ entities: { orders: Order } });
+export const database = defineDatabase({ entities: { ...authEntities, orders: Order } });
 `,
   "src/services/database/entities/order.entity.ts": `import { defineEntity } from "relkit/database";
 export const Order = defineEntity("Order", (t) => ({ id: t.id() }));
@@ -79,6 +83,8 @@ beforeAll(async () => {
     await writeFile(join(root, path), text);
   };
   for (const [path, text] of Object.entries(SETUP)) await write(path, text);
+  const authEntities = Bun.file(join(docs, "../../examples/auth", AUTH_ENTITIES));
+  await write(AUTH_ENTITIES, await authEntities.text());
   for (const file of await readdir(example, { recursive: true })) {
     const kind = /^[^/]+\.(event|function|notification)\.ts$/u.exec(file)?.[1];
     const place =
@@ -89,6 +95,13 @@ beforeAll(async () => {
     const source = await Bun.file(join(example, file)).text();
     await write(place, source.replace(`./${PACKAGE}/src/index.js`, PACKAGE));
   }
+  const appTest = await Bun.file(join(example, APP_TEST)).text();
+  await write(
+    `tests/${APP_TEST}`,
+    appTest
+      .replace("./push.config.js", "../relkit.config.js")
+      .replace(/"\.\/([\w-]+\.function\.js)"/gu, '"../src/services/orders/functions/$1"'),
+  );
 
   const installed = `node_modules/${PACKAGE}`;
   await cp(join(example, PACKAGE), join(root, installed), { recursive: true });
@@ -105,17 +118,17 @@ const formatted = (source: string): Promise<string> =>
   format(source, { parser: "typescript", printWidth: 100 });
 
 /** Runs `relkit check` on the application. */
-async function check(): Promise<{ readonly code: number; readonly output: string }> {
-  const cli = join(docs, "../../packages/cli/dist/bin.js");
-  const ran = Bun.spawn(["bun", cli, "check", "--project-root", root], {
-    stdout: "pipe",
-    stderr: "pipe",
-  });
+const check = () =>
+  bun(join(docs, "../../packages/cli/dist/bin.js"), "check", "--project-root", root);
+
+/** Runs Bun in the application. */
+async function bun(...args: readonly string[]) {
+  const ran = Bun.spawn(["bun", ...args], { cwd: root, stdout: "pipe", stderr: "pipe" });
   const output = (await new Response(ran.stdout).text()) + (await new Response(ran.stderr).text());
   return { code: await ran.exited, output };
 }
 
-test("the example passes relkit check, and a route to addToGroup does not", async () => {
+test("the example passes relkit check and its own test, and a route to addToGroup does not", async () => {
   const passed = await check();
   expect(passed.output).toContain("RELKIT_PUSH_LOCAL_OUTBOX");
   expect(passed).toMatchObject({ code: 0 });
@@ -124,6 +137,10 @@ test("the example passes relkit check, and a route to addToGroup does not", asyn
   expect(await formatted(generated)).toBe(
     await Bun.file(join(browser, "client-registry.d.ts")).text(),
   );
+
+  const tested = await bun("test", `tests/${APP_TEST}`);
+  expect(tested.output).toContain("4 pass");
+  expect(tested.code).toBe(0);
 
   const route = join(root, "src/routes/groups/route.ts");
   await mkdir(dirname(route), { recursive: true });

@@ -25,21 +25,31 @@ import { finishingWrite, waitingForDatabase } from "./database-outage.js";
 /** The kinds of call the worker makes. A row of another kind waits for a version that makes it. */
 const KINDS: readonly DeliveryRow["kind"][] = ["push", "join", "leave", "forget", "cancel"];
 
+/** How a connection is worked on. */
+interface ConnectionWorkerOptions {
+  /** The calls that run at the same time. With one, no call meets another about the same member, so
+   * none is put back for later. */
+  readonly maxCalls?: number;
+}
+
 /** The deliveries of one connection. */
 export type ConnectionWorker = Effect.Success<ReturnType<typeof makeConnectionWorker>>;
 
 /**
  * Makes the worker of one connection.
  * @param connection - The entry.
- * @returns `run`, which delivers until it is interrupted; `drain`, which delivers what is due now;
+ * @param options - How many calls run at the same time.
+ * @returns `run`, which delivers until it is interrupted; `drain`, which delivers what is due now, and
+ *   what that puts in its place;
  *   `wake`, which makes `run` look at once; and `settled`, which waits for the calls that run.
  *   Interrupting `run` ends no call.
  */
 export const makeConnectionWorker = Effect.fn("NotificationsWorker.connection")(function* (
   connection: PushConnection,
+  { maxCalls = MAX_CALLS }: ConnectionWorkerOptions = {},
 ) {
   const store = yield* DeliveryStore;
-  const slots = yield* Semaphore.make(MAX_CALLS);
+  const slots = yield* Semaphore.make(maxCalls);
   const calls = yield* FiberSet.make<void>();
   const work = yield* Latch.make(false);
   const pausedUntil = yield* Ref.make(0);
@@ -90,7 +100,12 @@ export const makeConnectionWorker = Effect.fn("NotificationsWorker.connection")(
   const rest = Effect.raceFirst(Effect.sleep(POLL_MS), work.await);
   return {
     run: look.pipe(Effect.andThen(rest), Effect.forever),
-    drain: passes.pipe(Effect.andThen(settled), Effect.asVoid),
+    // A call can put others in its place, so it looks again once those that run have ended.
+    drain: pass.pipe(
+      Effect.tap(() => settled),
+      Effect.repeat({ while: (found) => found }),
+      Effect.asVoid,
+    ),
     wake: () => void Latch.openUnsafe(work),
     settled,
   };

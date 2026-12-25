@@ -12,7 +12,37 @@ sidebar:
 
 Tell a user that something happened. It lands in their inbox, in your database, and on their devices.
 
-A `*.notification.ts` file holds the input and the text:
+## Scaffold a notification [#scaffold-a-notification]
+
+Needs: [sign-in](/docs/build/auth#pre-setup) and a Postgres, MySQL or SQLite
+[database](/docs/build/database#pre-setup). Without them the first run stops and writes nothing.
+
+```sh title="Terminal — application root"
+bun run relkit add notification order-shipped --service orders
+bun run relkit add notification order-arriving --service orders --provider fcm
+```
+
+| Run                       | Writes                                                                                                                                                                                                                  |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The first                 | The notification, `src/services/notifications/service.ts`, eight route files under `src/routes/notifications`, and `cache: { default: redis() }` when the app has no `cache` entry.                                     |
+| Each later one            | The notification.                                                                                                                                                                                                       |
+| `--provider <name>`       | `push: true` in the notification, and a [push entry](/docs/build/notifications/push) when there is none: `fcm` or `onesignal`. OneSignal also gets its [identity route](/docs/build/notifications/broadcasts#identity). |
+| `--service-folder alerts` | On the first run: the service in `src/services/alerts`. Names its routes and tables too. For when `notifications` is taken.                                                                                             |
+
+Then create the tables:
+
+```sh title="Terminal — application root"
+bun run relkit db migrate create
+bun run relkit db migrate up
+```
+
+Set `REDIS_URL` for the new `cache` entry; [start Redis](/docs/operate/local-services). No Redis? Remove
+the entry and [turn the live inbox off](#pre-setup) with `inbox: { live: false }`. Flags:
+[`relkit add notification`](/docs/api/cli#relkit-add-notification-name).
+
+## Write it and send it [#write]
+
+The `*.notification.ts` file holds the input and the text:
 
 <include
   source="apps/docs/examples/notifications/order-shipped.notification.ts#descriptor"
@@ -55,11 +85,8 @@ stored.
 
 ## Set up [#pre-setup]
 
-Needs: [sign-in](/docs/build/auth#pre-setup), a Postgres, MySQL or SQLite
-[database](/docs/build/database#pre-setup), and a [`cache` entry](/docs/build/realtime#pre-setup)
-for the live inbox.
-
-Mount the service:
+The first `relkit add notification` does this. By hand: add a
+[`cache` entry](/docs/build/realtime#pre-setup) for the live inbox, then mount the service:
 
 <include
   source="apps/docs/examples/notifications/service.ts#service"
@@ -69,19 +96,14 @@ Mount the service:
   /_snippets/source/apps/docs/examples/notifications/service--service.ts
 </include>
 
-Create its tables:
-
-```sh title="Terminal — application root"
-bun run relkit db migrate create
-bun run relkit db migrate up
-```
+Create the [tables](#scaffold-a-notification) and the [routes](/docs/build/notifications/inbox).
 
 One per app. It finds your notifications itself. The folder names it: `src/services/alerts` gives
 `alerts.listInbox` and tables that begin with `alerts_`.
 
 | Service option       | Does                                                                                              | Default               |
 | -------------------- | ------------------------------------------------------------------------------------------------- | --------------------- |
-| `inbox.live`         | Tells open pages at once. `false` needs no `cache`.                                               | `true`                |
+| `inbox.live`         | Tells open pages at once. `inbox: { live: false }` needs no `cache`.                              | `true`                |
 | `inbox.retention`    | How long the inbox keeps a notification. Older rows are deleted, with their `idempotencyKey`.     | `"90 days"`           |
 | `devices.staleAfter` | How long an unseen device is kept.                                                                | `"270 days"`          |
 | `userId`             | Function of the session that returns the user's ID.                                               | `session.user.id`     |
@@ -142,6 +164,8 @@ or the notification has it off. `push`: [three values](/docs/build/notifications
 | Reach phones and browsers            | [Push](/docs/build/notifications/push)                        |
 | Reach a group with one push          | [Broadcasts and groups](/docs/build/notifications/broadcasts) |
 | Retry, cancel, remove a user, run it | [Delivery and operations](/docs/build/notifications/delivery) |
+| See it in the Inspector              | [Inspector](/docs/build/notifications/delivery#inspector)     |
+| Test it                              | [Test notifications](/docs/build/notifications/testing)       |
 
 ## Good to know [#limits]
 

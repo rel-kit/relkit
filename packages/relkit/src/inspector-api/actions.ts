@@ -22,6 +22,7 @@ export type {
   InspectorActionRequest,
 } from "./actions.types.js";
 export type * from "./template-actions.types.js";
+export type * from "./notification-actions.types.js";
 export { createInspectorEventActions } from "./event-actions.js";
 import { API_BASE_PATH } from "relkit/contracts";
 import { errorResponse, json, negotiate } from "./router-utils.js";
@@ -50,6 +51,8 @@ export const INSPECTOR_ACTION_PATHS = Object.freeze([
   `${API_BASE_PATH}/actions/emails/:id/render`,
   `${API_BASE_PATH}/actions/emails/:id/send`,
   `${API_BASE_PATH}/actions/pdfs/:id/render`,
+  `${API_BASE_PATH}/actions/notifications/:id/preview`,
+  `${API_BASE_PATH}/actions/notifications/:id/send`,
 ] as const);
 
 /**
@@ -88,6 +91,8 @@ export function installInspectorActionEndpoints(
   bind(INSPECTOR_ACTION_PATHS[11], "email.render");
   bind(INSPECTOR_ACTION_PATHS[12], "email.send");
   bind(INSPECTOR_ACTION_PATHS[13], "pdf.render");
+  bind(INSPECTOR_ACTION_PATHS[14], "notification.preview");
+  bind(INSPECTOR_ACTION_PATHS[15], "notification.send");
 }
 
 /**

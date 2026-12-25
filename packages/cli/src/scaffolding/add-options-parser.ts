@@ -39,6 +39,7 @@ const VALUE_OPTIONS = new Set([
   "database-dialect",
   "base-path",
   "template",
+  "service-folder",
   // The import flags of `add service --from` (Labs, imports/import-request.ts).
   ...["from", "database", "cache", "storage", "jobs", "events", "email", "prop"],
   ...["middleware", "routes"],
@@ -102,6 +103,8 @@ export function parseAddArguments(
     const [rawName, inline] = argument.slice(2).split(/=(.*)/s, 2);
     const name = rawName ?? "";
     if (kindValue !== "service" && IMPORT_OPTIONS.has(name)) usage(`Unknown add option: --${name}`);
+    if (kindValue !== "notification" && name === "service-folder")
+      usage(`Unknown add option: --${name}`);
     if (BOOLEAN_OPTIONS.has(name) && !(importing && name === "export")) {
       if (inline !== undefined) usage(`--${name} does not accept a value.`);
       flags.add(name);

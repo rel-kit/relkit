@@ -16,8 +16,13 @@ Import from `relkit/notifications/provider`. The [subpath index](/docs/api/notif
 
 ```ts
 type PushAbilities = {
-  /** A message to an audience, and how many bytes such a message may have. */
-  readonly audiences?: { readonly maxBytes: number };
+  /** A message to an audience, and how many bytes such a message may have. `addressFields` names the
+   * fields of the provider's own audience that hold addresses of single devices: the Inspector shows
+   * `[REDACTED]` in their place. */
+  readonly audiences?: {
+    readonly maxBytes: number;
+    readonly addressFields?: readonly string[];
+  };
   /** Groups kept at the provider. Needs the operation `sync`. */
   readonly groups?: true;
   /** One message with its text in several languages, given as `localized`. */

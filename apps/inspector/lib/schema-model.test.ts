@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
+import { schemaInput } from "./schema-input";
 import {
   asInputSchema,
   fieldRequirement,
   requiredKeys,
   schemaFields,
-  schemaInput,
   schemaTemplate,
 } from "./schema-model";
 

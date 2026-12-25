@@ -16,7 +16,10 @@ Send a notification to the user's phones and browsers.
 Needs: the [notifications service](/docs/build/notifications#pre-setup) and an adapter:
 [Firebase](/docs/integrations/fcm), [OneSignal](/docs/integrations/onesignal) or [your own](#adapter).
 
-Add the entry. `acmePush` comes from the package `relkit-acme-push`, [below](#adapter):
+`relkit add notification <name> --provider fcm` or `onesignal` adds the entry, its package and its
+variable names, and turns push on in the new notification.
+
+Or add the entry yourself. `acmePush` comes from the package `relkit-acme-push`, [below](#adapter):
 
 <include
   source="apps/docs/examples/notifications/push.config.ts#push"
@@ -57,6 +60,8 @@ Turn push on:
 or `"timeSensitive"`.
 
 ## Register devices [#devices]
+
+The routes, which `relkit add notification` writes:
 
 <include
   source="apps/docs/examples/notifications/routes/devices.route.ts#routes"

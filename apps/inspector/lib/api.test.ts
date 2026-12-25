@@ -90,6 +90,20 @@ describe("inspector API client", () => {
     expect(attempts).toBe(2);
   });
 
+  test("a missing service is not asked for again", async () => {
+    let attempts = 0;
+    const client = createInspectorApiClient({
+      cacheTtlMs: 0,
+      fetch: async () => {
+        attempts += 1;
+        return envelope({ error: "RELKIT_INSPECTOR_ACTION_UNSUPPORTED" }, 501);
+      },
+    });
+
+    await expect(client.list("routes")).rejects.toMatchObject({ status: 501 });
+    expect(attempts).toBe(1);
+  });
+
   test("an unmounted jobs route keeps its 404 instead of retrying as invalid JSON", async () => {
     let attempts = 0;
     const client = createInspectorApiClient({

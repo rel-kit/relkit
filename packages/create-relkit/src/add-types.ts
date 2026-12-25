@@ -1,3 +1,5 @@
+export { ADD_FAILURE_CODES, AddScaffoldError, type AddFailureCode } from "./add-errors.js";
+
 /** Supported artifact kinds accepted by relkit add. */
 export const ADD_KINDS = [
   "service",
@@ -24,6 +26,7 @@ export const ADD_KINDS = [
   "email",
   "pdf",
   "pdf-block",
+  "notification",
 ] as const;
 /** Supported relkit add artifact discriminant. */
 export type AddKind = (typeof ADD_KINDS)[number];
@@ -41,6 +44,7 @@ export type ServiceInclude = Exclude<
   | "email"
   | "pdf"
   | "pdf-block"
+  | "notification"
 >;
 /** Provider a `relkit add jobs` or `relkit add events` request selects. */
 export type DurableProvider = "postgres";
@@ -153,7 +157,14 @@ export type AddRequest =
    * A pdfcn block copied under `src/templates/pdfs/blocks/`; `overwrite` replaces files that exist.
    * @experimental PDFs are Labs and can change in any release.
    */
-  | NamedRequest<"pdf-block", { overwrite: boolean }>;
+  | NamedRequest<"pdf-block", { overwrite: boolean }>
+  /**
+   * A notification descriptor and, the first time, the notifications service with its routes.
+   * `provider` adds the push entry when none exists and turns push on; `serviceFolder` names the
+   * folder of the service, `notifications` when left out.
+   * @experimental Notifications are Labs and can change in any release.
+   */
+  | NamedRequest<"notification", { provider?: string; serviceFolder?: string }>;
 /**
  * How an email or a PDF gets its template when the file of its name exists: `template` names
  * another file to create, and `shareTemplate` uses the existing one.
@@ -190,7 +201,7 @@ export interface ScaffoldPlan {
   readonly profiles: readonly Readonly<{ capability: string; name: string }>[];
   readonly warnings: readonly ScaffoldWarning[];
   readonly nextSteps: readonly string[];
-  /** Lines the result states beside its changes, such as which email entry is used. */
+  /** Lines the result states beside its changes, such as which provider entry is used. */
   readonly notes?: readonly string[];
 }
 /** Public result of the requested post-mutation project check. */
@@ -209,41 +220,6 @@ export interface AddResult {
   readonly warnings: readonly ScaffoldWarning[];
   readonly verification: ScaffoldVerification;
   readonly nextSteps: readonly string[];
-  /** Lines the result states beside its changes, such as which email entry is used. */
+  /** Lines the result states beside its changes, such as which provider entry is used. */
   readonly notes?: readonly string[];
-}
-/** Stable public diagnostic codes for scaffold failure categories. */
-export const ADD_FAILURE_CODES = Object.freeze({
-  usage: "RELKIT_ADD_USAGE",
-  invalidProject: "RELKIT_ADD_INVALID_PROJECT",
-  collision: "RELKIT_ADD_COLLISION",
-  unsupportedSourceShape: "RELKIT_ADD_UNSUPPORTED_SOURCE_SHAPE",
-  installation: "RELKIT_ADD_INSTALLATION_FAILED",
-  validation: "RELKIT_ADD_VALIDATION_FAILED",
-  cancellation: "RELKIT_ADD_CANCELLED",
-  /** A flat-layout service at `src/templates` holds the folder emails and PDFs need. */
-  templatesFolderTaken: "RELKIT_TEMPLATES_FOLDER_TAKEN",
-  /** The pdfcn registry could not be read at the revision the CLI records. */
-  pdfBlockRegistry: "RELKIT_PDF_BLOCK_REGISTRY_UNREACHABLE",
-} as const);
-/** Stable public diagnostic category of AddScaffoldError. */
-export type AddFailureCode = (typeof ADD_FAILURE_CODES)[keyof typeof ADD_FAILURE_CODES];
-/** Public scaffold failure retaining its stable code, name and category-specific exit status. */
-export class AddScaffoldError extends Error {
-  readonly exitCode: 1 | 2 | 130;
-  /**
-   * Creates a canonical add failure with its category-specific exit code.
-   * @param code - Stable add failure category.
-   * @param message - User-facing failure diagnostic.
-   * @returns The canonical public error instance.
-   */
-  constructor(
-    readonly code: AddFailureCode,
-    message: string,
-  ) {
-    super(message);
-    this.name = "AddScaffoldError";
-    this.exitCode =
-      code === ADD_FAILURE_CODES.usage ? 2 : code === ADD_FAILURE_CODES.cancellation ? 130 : 1;
-  }
 }

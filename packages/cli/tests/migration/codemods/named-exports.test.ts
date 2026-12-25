@@ -82,6 +82,16 @@ describe("named-exports", () => {
     );
   });
 
+  test("gives a notification's default export its word", () => {
+    const notification = "src/services/orders/notifications/order-shipped.notification.ts";
+    const { out } = migrate({
+      [`${root}/service.ts`]: nameForm,
+      [notification]:
+        'import { defineNotification } from "relkit/notifications";\nexport default defineNotification({ input, content });\n',
+    });
+    expect(out[notification]).toContain("export const orderShipped = defineNotification({");
+  });
+
   test("renames an export that is not its word and rewrites named imports and re-exports", () => {
     const fn = `${root}/functions/get-order.function.ts`;
     const { out } = migrate({

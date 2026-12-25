@@ -20,6 +20,8 @@ export interface DiscoveredService {
   readonly path: string;
   readonly binding: string;
   readonly capability: "generic" | "database" | "auth";
+  /** Whether the call mounts an export (Labs), so the folder holds no descriptors of its own. */
+  readonly mounted?: true;
   readonly members: readonly DiscoveredServiceMember[];
 }
 ```

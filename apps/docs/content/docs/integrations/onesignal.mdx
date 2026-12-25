@@ -16,6 +16,13 @@ Deliver [pushes](/docs/build/notifications/push) through OneSignal. It holds the
 
 ## Configure [#configure]
 
+```sh title="Terminal — application root"
+bun run relkit add notification order-shipped --service orders --provider onesignal
+```
+
+Installs the package, adds the entry and the [identity route](#identity), and lists the variables in
+`.env.example`:
+
 <include
   source="apps/docs/examples/push-onesignal/relkit.config.ts#push"
   lang="ts"
@@ -74,7 +81,7 @@ Run `bun run start`. A missing variable stops the start with
 [`RELKIT_PROVIDER_CONFIGURATION_INVALID`](/docs/errors/relkit-provider-configuration-invalid). Both name the
 variable.
 
-RelKit stores no device, so skip the device routes. OneSignal's `external_id` is your user's ID,
+RelKit stores no device: the device routes are not used, and you can delete them. OneSignal's `external_id` is your user's ID,
 128 characters at most.
 
 ## Get pushes in the browser [#browser]
@@ -126,7 +133,7 @@ Until step 4, OneSignal believes any browser that names a user, and gives it tha
 this order. Do step 4 early and clients without a token stop getting pushes.
 
 1. In OneSignal: **Identity Verification** > **Generate New Keys**. Set `ONESIGNAL_IDENTITY_KEY` and deploy.
-2. Add the [push identity route](/docs/build/notifications/broadcasts#identity). It signs a token for the
+2. Check that you have the [push identity route](/docs/build/notifications/broadcasts#identity). It signs a token for the
    session's user, good for ten minutes.
 3. Make every client pass that token to OneSignal's `login`. `usePush` does. Wait until most users have
    that version.

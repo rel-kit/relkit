@@ -40,6 +40,40 @@ const rejected = (cause?: Record<string, unknown>) => ({
   ...(cause === undefined ? {} : { cause }),
 });
 
+test("an invocation sends the type a union asks for", async ({ page }) => {
+  await patch(page, "**/_relkit/v1/functions/orders.get", (payload) => {
+    payload.node.input = {
+      type: "object",
+      properties: {
+        limit: { anyOf: [{ const: "auto" }, { type: "number" }] },
+        tags: { anyOf: [{ type: "string" }, { type: "array", items: { type: "string" } }] },
+      },
+      required: ["limit", "tags"],
+    };
+  });
+  const inputs: unknown[] = [];
+  await page.route("**/_relkit/v1/actions/functions/orders.get/invoke", (route) => {
+    inputs.push((route.request().postDataJSON() as { input: unknown }).input);
+    return route.fulfill({ status: 409, json: rejected({ status: 403, code: "access-denied" }) });
+  });
+  await page.goto("/functions/orders.get");
+  const invoke = page.getByRole("button", { name: "Invoke locally" });
+  const tags = page.getByRole("textbox", { name: /^tags/ });
+  await page.getByRole("textbox", { name: /^limit/ }).fill("5");
+  await tags.fill('["a","b"]');
+  await invoke.click();
+  await expect.poll(() => inputs).toEqual([{ limit: 5, tags: '["a","b"]' }]);
+
+  await page.getByRole("checkbox", { name: "Send tags as JSON" }).check();
+  await invoke.click();
+  await expect.poll(() => inputs.at(-1)).toEqual({ limit: 5, tags: ["a", "b"] });
+
+  await tags.fill("[");
+  await invoke.click();
+  await expect(page.locator("#schema-field-tags-error")).toHaveText("tags is not valid JSON.");
+  expect(inputs).toHaveLength(2);
+});
+
 test("a refused invocation shows the application's answer and says no session is attached", async ({
   page,
 }) => {
@@ -81,7 +115,7 @@ test("a refused invocation shows the application's answer and says no session is
   await expect(page.getByText("(string) · required")).toBeVisible();
   await expect(page.getByText("seen 12 times")).toBeVisible();
 
-  await page.getByLabel(/orderId/).fill("order-100");
+  await page.getByLabel(/^orderId/).fill("order-100");
   const invoke = page.getByRole("button", { name: "Invoke locally" });
   const answer = page.locator("#function-invocation-answer");
   await invoke.click();

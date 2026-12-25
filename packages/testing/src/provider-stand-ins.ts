@@ -25,6 +25,15 @@ export function hasStandIn(capability: string): boolean {
 }
 
 /**
+ * Tells a stand-in from a provider the test gave.
+ * @param value - The started value of an entry.
+ * @returns True for a stand-in.
+ */
+export function isStandIn(value: unknown): boolean {
+  return Object.values(STAND_INS).some((standIn) => standIn === value);
+}
+
+/**
  * Adds a stand-in for every email and push entry the test supplies no replacement for.
  * @param nodes - Compiled graph nodes.
  * @param replacements - The capability and profile replacements so far.

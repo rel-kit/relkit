@@ -22,6 +22,8 @@ export { installJobsAdministrationEndpoints } from "./jobs-administration.js";
 export { InspectorEndpointError, negotiateHeaders } from "./router-utils.js";
 export * from "./actions.js";
 export * from "./template-authority.js";
+export * from "./notification-authority.js";
+export { NOTIFICATION_READ_PATHS } from "./notification-routes.js";
 export { NO_OUTBOX_REASON, TEMPLATE_READ_PATHS } from "./template-routes.js";
 export * from "./protocol-reference.js";
 export * from "./resource-explorer.js";

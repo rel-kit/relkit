@@ -120,11 +120,30 @@ The worker takes no new push and waits for the running calls. `relkit start` wai
 ## Read the local outbox [#outbox]
 
 `relkit dev` keeps the newest 200 pushes in `.relkit/state/push/outbox.json`. No provider, no
-variables. A user without a device is there too, with `"noDevice": true`. Broadcasts and group changes
-are kept the same way.
+variables. A user without a device is there too, with `"noDevice": true`. Broadcasts are
+there too. A group change is not kept and asks no provider.
 
 `--send-push` without an entry stops with
 [`RELKIT_DEV_SEND_PUSH_NO_ENTRY`](/docs/errors/relkit-dev-send-push-no-entry).
+
+## Watch it in the Inspector [#inspector]
+
+Needs: the [Inspector](/docs/operate/inspector#add-the-inspector) and `bun run dev`. Open
+**Runtime > Notifications** and pick one.
+
+| Part       | Does                                                                                                      |
+| ---------- | --------------------------------------------------------------------------------------------------------- |
+| Input      | A form from `input`, filled from `examples`.                                                              |
+| Preview    | The inbox item and the push, in one of your languages. Stores nothing.                                    |
+| Send test  | Sends to one user ID, after you confirm. A real send: it stores the inbox item and follows their choices. |
+| Deliveries | The newest calls to the provider: kind, state, tries and why one failed. Never an address.                |
+| Outbox     | The [local outbox](#outbox), for every notification.                                                      |
+
+The push of a test goes where every push goes: to the outbox, or with `--send-push` to the user's
+devices. A [broadcast](/docs/build/notifications/broadcasts) has a preview and no test send: it would
+reach the whole audience.
+
+Changes of groups name no notification. Find them in the list under all notifications.
 
 ## Good to know
 

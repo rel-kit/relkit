@@ -9,6 +9,8 @@ const KEYED_BY: Partial<Readonly<Record<RenameKind, string>>> = {
   cache: "Cache entries are keyed by the cache's ID",
   bucket: "Stored objects are keyed by the bucket's ID",
   channel: "Its stored messages are keyed by the channel's ID",
+  notification:
+    "Inbox items, idempotency keys and the users' choices are keyed by the notification's ID",
   error: "Clients match the error's public code, which is its ID",
 };
 

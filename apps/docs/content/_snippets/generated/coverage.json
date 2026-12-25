@@ -1216,6 +1216,14 @@
       ]
     },
     {
+      "path": "docs/build/notifications/testing",
+      "api": ["testing", "notifications"],
+      "examples": [
+        "apps/docs/examples/notifications/arrival.test.ts",
+        "apps/docs/examples/notifications/announce-arrival.function.ts"
+      ]
+    },
+    {
       "path": "docs/integrations/index",
       "api": [
         "integrations/redis",

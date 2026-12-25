@@ -29,6 +29,7 @@ const DURABLE: Readonly<Record<string, RenameKind>> = {
   bucket: "bucket",
   channel: "channel",
   error: "error",
+  notification: "notification",
 };
 
 /** One durable descriptor; its definition omits its identity, so a renamed file matches itself. */

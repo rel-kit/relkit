@@ -100,13 +100,14 @@ Infer the kind of request; do not ask the user to classify it.
      `export const routes = defineRoutes({ GET: "orders.getOrder" })`. A handler raises a
      declared error with `context.fail("orders.notFound", data)` after listing it in
      `errors: ["orders.notFound"]`.
-   - `relkit.config.ts` groups `providers` by category (`ai`, `jobs`, `email`), and a feature
+   - `relkit.config.ts` groups `providers` by category (`ai`, `jobs`, `email`, `push`), and a feature
      names its entry with `connection`, such as an agent's `connection: "smart"`. Read variables
      with `envVar` from `relkit/config`. `check: { deprecated: "error" }` fails on an older form.
    - Rename with `bun run relkit rename <kind> <old> <new>`, then `--write`; never rename a
      descriptor file by hand. Without `id`, a task, job, event, event function, cache, bucket,
-     channel or error takes its stored ID from its file name, and its runs, entries or objects stay
-     under the old ID. Pass `--accept-identity-change` only after the user agrees to that.
+     channel, notification or error takes its stored ID from its file name, and its runs, entries,
+     inbox items or objects stay under the old ID. Pass `--accept-identity-change` only after the
+     user agrees to that.
      The editor plugin renames a name only where no file moves and no stored ID changes; it
      refuses the rest with the `relkit rename` command to run.
    - A flat `src/<name>/service.ts` app keeps its layout; `relkit add` follows the layout it
@@ -156,6 +157,36 @@ Auth needs a database service; add one first when the app has none. Read
    session and ownership inside a protected stream too. See
    [Protect routes](https://relkit.dev/docs/build/auth/protect-routes).
 6. Test sign-in and denial with `@relkit/testing/better-auth`, then through real HTTP.
+
+## Add notifications
+
+Labs. An inbox in the application's database, and pushes to devices. Read
+[Notifications](https://relkit.dev/docs/build/notifications) first. The application needs sign-in and a
+Postgres, MySQL or SQLite database.
+
+1. Run `bun run relkit add notification <name> --service <service>`. The first run also writes
+   `src/services/notifications/service.ts`, its routes, and a `redis()` cache entry when there is none.
+   No Redis: remove that entry and write `defineNotificationsService({ inbox: { live: false } })`.
+   `--provider fcm|onesignal` turns push on and adds the entry; `--service-folder` picks another folder
+   when `notifications` is taken. Then run `bun run relkit db migrate create`, review the migration, and
+   run `bun run relkit db migrate up`.
+2. Edit `notifications/<name>.notification.ts`: `input` and a synchronous `content` that returns the text.
+3. Send from a handler that lists it under `dependencies.notifications`:
+   `context.notifications.orders.orderShipped.send({ to: userId, input, idempotencyKey })`. `to` takes one
+   user ID or up to 500. `cancel(id)` takes it back.
+4. In React use `useNotifications`, `useNotificationPreferences` and `usePush` from the generated client.
+   Mount `usePush` in the root layout, and call `enable()` from a click.
+5. Test with `app.notifications`: `deliver()` sends what is due, `sent()` and `inbox(userId)` read it back.
+   `createTestPushFake` from `@relkit/testing` plays the provider.
+   Take `createTestApplication` from `@relkit/testing/better-auth`.
+
+Never do these:
+
+- Put a secret in the text: it is stored and shown as written.
+- Mount a route or a tool for `addToGroup`, `removeFromGroup` or `removeUser`. Write a function that
+  checks the caller and calls them.
+- Set `identityKey: false` on `onesignal()` to get past an error: any browser can then claim any user.
+- Run `relkit dev --send-push` or a broadcast without the user's word: it reaches real devices.
 
 ## Upgrade RelKit
 

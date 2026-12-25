@@ -117,6 +117,9 @@ pushes.
 | `cancel: true`            | `cancel`              | Calls it with the `id` that `send` returned.                                                        |
 | `identity: true`          | `identify`            | Asks it for a [signed token](/docs/build/notifications/broadcasts#identity) for the session's user. |
 
+Can your audience list single devices? Name those fields in `audiences.addressFields`, as
+`onesignal()` does with `["include_subscription_ids"]`. The Inspector shows `[REDACTED]` in their place.
+
 The template's groups:
 
 <include

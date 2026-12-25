@@ -57,8 +57,15 @@ export const listInbox = defineServiceFunction({
   },
 });
 
-/** A row as the caller gets it: without its user and key, and with its times as text. */
-function shownItem(row: Row<typeof Item>) {
+/** A notification as its user gets it. */
+export type ShownItem = ReturnType<typeof shownItem>;
+
+/**
+ * A row as the caller gets it: without its user and key, and with its times as text.
+ * @param row - The row.
+ * @returns The item.
+ */
+export function shownItem(row: Row<typeof Item>) {
   return {
     id: row.id,
     notification: row.notification,
