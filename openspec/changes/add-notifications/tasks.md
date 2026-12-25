@@ -129,7 +129,7 @@
 - [x] 7.3 Add changesets for every changed package. Verify the changelog check of `bun run check`.
 - [x] 7.4 Create a project from the packed packages, add a notification with `--provider fcm`, and run it on Bun and Node. Verify check, build, start and one stored push.
 - [x] 7.5 Validate with `openspec validate add-notifications --strict` and read every scenario of the deltas against the test that proves it.
-- [ ] 7.6 Refresh the Linux screenshots in the Playwright Linux image, commit, and run `bun scripts/ci-local.ts --full` on that commit. Verify it passes.
+- [x] 7.6 Refresh the Linux screenshots in the Playwright Linux image, commit, and run `bun scripts/ci-local.ts --full` on that commit. Verify it passes.
 - [ ] 7.7 Push, open the pull request and bring its CI to green. Failures are collected from the whole run and fixed locally before a second push.
 - [ ] 7.8 Sync the specs, validate them with `openspec validate --specs --strict`, and archive the change as the last commit of the pull request. Verify CI is green on it. Merging and publishing are the owner's.
 
@@ -285,3 +285,4 @@
 - **Scenarios (7.5).** Each of the 218 scenarios was read against its test. The 5 without one have tests now, and so have the new scenarios that were proven in part, among them `tests/integration/notifications-reach.test.ts`. Scenarios that a delta only copies from an older specification keep the tests they had. Not proven: a push of OneSignal to a group for a later sign-in, which needs a real account.
 - **CI of phase 7.** The suite `notifications` also runs the tests of the push entries, the outbox lines and the store environment, and its job builds the FCM, OneSignal and Resend adapters, which those tests load from `dist`.
 - **Linux pictures (7.6).** All seven are new, not only the three this change touches: the old ones were older than the Inspector's redesign, and no workflow compares them. They were made from this branch in `mcr.microsoft.com/playwright:v1.63.0-noble` on arm64 and show what the macOS ones show.
+- **Local CI (7.6).** `bun scripts/ci-local.ts --full` passed every job except the MySQL one, which ran out of Docker disk space beside the other jobs and passed when it ran alone on the same commit. The feature suites, the read replicas and the inspector container run only on GitHub.
