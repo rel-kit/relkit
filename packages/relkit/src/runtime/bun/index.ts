@@ -6,6 +6,7 @@
 import { upgradeWebSocket, websocket } from "hono/bun";
 import type { BunWebSocketData } from "hono/bun";
 import { processEnvironment } from "../process-environment.js";
+import { safeAnswer } from "./answer-body.js";
 import { bunModules, bunProcesses } from "./processes.js";
 import { acceptedRequest, internalErrorResponse } from "./request-target.js";
 import type {
@@ -33,9 +34,10 @@ async function serve(options: RuntimeServeOptions): Promise<RuntimeServer> {
       console.error(error);
       return internalErrorResponse();
     },
-    fetch: (request, bunServer) => {
+    fetch: async (request, bunServer) => {
       const accepted = acceptedRequest(request, bunServer.url.host);
-      return accepted instanceof Response ? accepted : options.fetch(accepted, bunServer);
+      if (accepted instanceof Response) return accepted;
+      return safeAnswer(accepted, await options.fetch(accepted, bunServer));
     },
   });
   return Object.freeze({
@@ -65,6 +67,6 @@ export const bunRuntime: RuntimeAdapter = Object.freeze({
   modules: bunModules,
 });
 
-export { upgradeWebSocket };
+export { safeAnswer, upgradeWebSocket };
 /** Hono's Bun WebSocket handler, for callers that start `Bun.serve` themselves. */
 export const honoWebSocket = websocket;

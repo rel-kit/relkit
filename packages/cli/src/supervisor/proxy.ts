@@ -73,9 +73,11 @@ export class SupervisorProxy {
 
   /** Opens or reopens the stable listener. @returns This proxy once listening. */
   async listen(): Promise<this> {
+    // Bun's adapter makes Bun calls as it loads, so Node must not import it.
+    const adapter = runtime.name === "node" ? undefined : await import("relkit/runtime/bun");
     if (this.server !== undefined || this.nodeServer !== undefined) return this;
     if (this.stopping !== undefined) await this.stopping;
-    if (runtime.name === "node") {
+    if (adapter === undefined) {
       this.nodeServer = await listenNodeProxy(runtime, this.hostname, this.configuredPort, {
         handle: (request) => this.handle(request),
         upgrade: (request, accept) => this.upgradeWith(request, accept),
@@ -99,10 +101,10 @@ export class SupervisorProxy {
           proxyWebSocketHandler.close!(socket, code, reason);
         },
       },
-      fetch: (request, server) =>
+      fetch: async (request, server) =>
         request.headers.get("upgrade")?.toLowerCase() === "websocket"
           ? this.upgrade(request, server)
-          : this.handle(request),
+          : adapter.safeAnswer(request, await this.handle(request)),
     });
     return this;
   }

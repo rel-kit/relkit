@@ -34,7 +34,7 @@ export async function createTestHttpListener(
   const closeTimeoutMs = options.closeTimeoutMs ?? 1_000;
   validateTimeout(closeTimeoutMs);
   const fetch = (request: Request) => dispatchFetch(app, request);
-  const native = onBun ? serveBun(fetch, options) : await serveNode(fetch, options);
+  const native = await (onBun ? serveBun(fetch, options) : serveNode(fetch, options));
   let closing: Promise<void> | undefined;
   const request: TestHttpRequest = async <Body, Json>(
     input: TestHttpInput,
@@ -60,12 +60,13 @@ export async function createTestHttpListener(
  * @param options - Hostname, port and idle timeout.
  * @returns The server, its URL and its stop function.
  */
-function serveBun(fetch: NodeFetchHandler, options: TestHttpListenerOptions) {
+async function serveBun(fetch: NodeFetchHandler, options: TestHttpListenerOptions) {
+  const { safeAnswer } = await import("relkit/runtime/bun");
   const server = Bun.serve({
     hostname: options.hostname ?? "127.0.0.1",
     port: options.port ?? 0,
     ...(options.idleTimeout === undefined ? {} : { idleTimeout: options.idleTimeout }),
-    fetch,
+    fetch: async (request) => safeAnswer(request, await fetch(request)),
   });
   return {
     url: server.url,

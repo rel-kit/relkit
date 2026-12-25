@@ -22,6 +22,9 @@ Create, develop and build on Bun or Node LTS. Pick the server's runtime when you
 Each package's `engines` field lists its runtimes. `@relkit/testing` runs on both: a Bun project
 tests with `bun test`, an npm or pnpm project with Vitest on Node.
 
+Bun before 1.4.0 can stop the server when a client leaves mid-answer. Bun 1.4.0 corrects it; RelKit
+1.6.0 and later protect older versions.
+
 ## Integrations on Node [#integrations-on-node]
 
 | Integration                          | Bun             | Node           |
