@@ -80,6 +80,8 @@ Then `retry` on the function, and a handler that fails with that error:
 | Fails with a `retry: "later"` error, no tries left | Ends as `dead-lettered`.                          |
 | Throws anything else, or a time limit ends it      | Ends as `dead-lettered`, after its first try too. |
 
+`context.trigger.delivery.attempt` is the try number, from `1`. A try cut short by a crash counts.
+
 | `retry` option   | Does                                                           | Default  |
 | ---------------- | -------------------------------------------------------------- | -------- |
 | `maxAttempts`    | Most tries, the first one counted.                             | `1`      |

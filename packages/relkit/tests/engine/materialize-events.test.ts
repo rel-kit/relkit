@@ -90,7 +90,11 @@ describe("event materialization", () => {
       links: [envelope.propagation.producer],
       signal: controller.signal,
       deadlineMs: 500,
+      trigger: { delivery: { attempt: 1, replayed: false } },
     });
+
+    await materialized.invoke("orders.listener", envelope, { attempt: 2 });
+    expect(invocation).toMatchObject({ trigger: { delivery: { attempt: 2, replayed: false } } });
   });
 
   test("validates functions before resolving or binding providers", async () => {

@@ -31,7 +31,14 @@ export interface EventFunctionTrigger<Event extends EventReference = EventName> 
     readonly key?: string;
     readonly attributes: Readonly<Record<string, string | number | boolean>>;
   };
-  readonly delivery: { readonly attempt: number; readonly replayed: boolean };
+  readonly delivery: {
+    /**
+     * Which try of this delivery it is, counted from 1. A replay, or a dead letter you run again,
+     * starts at 1. Always 1 with `delivery: "ephemeral"`.
+     */
+    readonly attempt: number;
+    readonly replayed: boolean;
+  };
   readonly trace: {
     readonly traceId: string;
     readonly correlationId?: string;
