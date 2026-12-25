@@ -29,12 +29,17 @@ bun run relkit add notification order-arriving --service orders --provider fcm
 | `--provider <name>`       | `push: true` in the notification, and a [push entry](/docs/build/notifications/push) when there is none: `fcm` or `onesignal`. OneSignal also gets its [identity route](/docs/build/notifications/broadcasts#identity). |
 | `--service-folder alerts` | On the first run: the service in `src/services/alerts`. Names its routes and tables too. For when `notifications` is taken.                                                                                             |
 
-Then create the tables:
+Then create the tables, and check:
 
 ```sh title="Terminal — application root"
 bun run relkit db migrate create
 bun run relkit db migrate up
+bun run check
 ```
+
+`Verification: skipped. The new tables have no migration yet.` means your app already has migrations.
+The files are kept. The three commands finish the job. Any other failed check takes the files back.
+With `--no-install`, run `bun install` first.
 
 Set `REDIS_URL` for the new `cache` entry; [start Redis](/docs/operate/local-services). No Redis? Remove
 the entry and [turn the live inbox off](#pre-setup) with `inbox: { live: false }`. Flags:

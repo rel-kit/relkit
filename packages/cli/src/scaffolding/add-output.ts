@@ -43,6 +43,9 @@ export function formatScaffoldPlan(plan: ScaffoldPlan): string {
  * @returns Human-readable file/package changes, warnings and next steps.
  */
 export function formatAddResult(result: AddResult): string {
+  const { verification } = result;
+  const reason = verification.status === "skipped" ? `. ${verification.reason}` : "";
+
   return [
     `Added ${result.kind}.`,
     ...section("Created", result.createdFiles),
@@ -53,7 +56,7 @@ export function formatAddResult(result: AddResult): string {
       result.warnings.map((warning) => warning.message),
     ),
     ...section("Notes", result.notes ?? []),
-    `Verification: ${result.verification.status}`,
+    `Verification: ${verification.status}${reason}`,
     ...section("Next", result.nextSteps),
   ].join("\n");
 }

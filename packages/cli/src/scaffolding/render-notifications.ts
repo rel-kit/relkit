@@ -87,6 +87,9 @@ const planPushEffect = Effect.fn("Scaffold.notificationPush")(function* (
     yield* builder.noteEffect(
       `Pushes use the new entry ${entry} (${row.factory}) with relkit dev --send-push and relkit start; set ${row.variables.join(", ")} first. Without the flag, relkit dev stores them in the local outbox.`,
     );
+    yield* builder.noteEffect(
+      `If a notification's url is a path, write ${row.factory}({ appUrl: "https://your-app.example" }) in relkit.config.ts: without appUrl the push has no link.`,
+    );
   }
   if (used !== undefined) {
     const adapter = used.adapter === undefined ? "" : ` (${used.adapter})`;

@@ -162,6 +162,7 @@
         "@langchain/langgraph": "catalog:",
         "@relkit/better-auth": "workspace:*",
         "@relkit/client": "workspace:*",
+        "@relkit/fcm": "workspace:*",
         "@relkit/inngest": "workspace:*",
         "@relkit/langchain": "workspace:*",
         "@relkit/otlp": "workspace:*",

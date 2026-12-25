@@ -109,6 +109,43 @@ it.each([
   await hook.unmount();
 });
 
+it("catches up once for each connection, and again when that read failed", async () => {
+  const opened = channels();
+  const server = inboxServer([item(1)]);
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const hook = await render({}, { queryClient });
+  const channel = await subscribed(opened);
+  const caughtUp = () => channel.frame({ kind: "caught-up", checkpoint: checkpoint("1") });
+  const before = server.count("listInbox");
+  const reads = (count: number) =>
+    until(() => expect(server.count("listInbox")).toBe(before + count));
+  await caughtUp();
+  await reads(1);
+  await until(() => expect(queryClient.isFetching()).toBe(0));
+  // The server repeats its frame while the channel is quiet.
+  await caughtUp();
+  await caughtUp();
+  expect(server.count("listInbox")).toBe(before + 1);
+
+  await channel.status("stale");
+  await channel.status("connected");
+  server.items = [item(2), ...server.items];
+  server.before = () => Promise.reject(new Error("offline"));
+  await caughtUp();
+  await reads(2);
+  await until(() => expect(hook.current().error).toBeDefined());
+  await until(() => expect(queryClient.isFetching()).toBe(0));
+  expect(titles(hook.current())).toEqual(["Order 1"]);
+  server.before = () => undefined;
+  await caughtUp();
+  await until(() => expect(titles(hook.current())).toEqual(["Order 2", "Order 1"]));
+  await until(() => expect(queryClient.isFetching()).toBe(0));
+  await caughtUp();
+  await until(() => expect(queryClient.isFetching()).toBe(0));
+  expect(server.count("listInbox")).toBe(before + 3);
+  await hook.unmount();
+});
+
 it("reads the inbox again when the window is back in front", async () => {
   const opened = channels();
   const server = inboxServer([item(1)]);

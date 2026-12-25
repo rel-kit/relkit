@@ -224,6 +224,14 @@ Creates `src/routes/users/[id]/details/route.ts`. `*parts` becomes `[...parts]`;
 One transaction: a failed install or check restores files and `bun.lock`. Other dirty files stay.
 A prompted command asks first.
 
+`Verification: skipped`? Files are kept. Run the printed steps, top to bottom.
+
+| Reason printed                             | Next step that answers it                                                                                          |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| `New packages are not installed: <names>`  | `bun install`. You passed `--no-install`.                                                                          |
+| `The auth entities are not generated yet.` | `relkit auth generate`, after `add auth`.                                                                          |
+| `The new tables have no migration yet.`    | `relkit db migrate create`, after [`add notification`](https://relkit.dev/docs/operate/cli/add#add-notifications). |
+
 ```sh title="Terminal — application root"
 bun run relkit --json add function send-receipt --service billing
 bun run check

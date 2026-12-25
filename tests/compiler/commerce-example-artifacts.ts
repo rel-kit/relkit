@@ -46,6 +46,7 @@ function assertRuntimeIntegrations(run: FixtureCompilation): void {
     ["cache", "redis", "@relkit/redis"],
     ["email", "resend", "@relkit/resend"],
     ["job", "inngest", "@relkit/inngest"],
+    ["push", "fcm", "@relkit/fcm"],
     ["realtime", "redis-realtime", "@relkit/redis"],
     ["telemetry", "otlp", "@relkit/otlp"],
     ["telemetry", "sentry", "@relkit/sentry"],

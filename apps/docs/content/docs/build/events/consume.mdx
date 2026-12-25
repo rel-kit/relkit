@@ -48,11 +48,47 @@ reactions: more event functions, each with its own `id`.
 
 ## 3. Choose the delivery [#choose-the-delivery]
 
-No `delivery` = `durable`: stored in Postgres, failed tries retried. `delivery: "ephemeral"` only for
-work you can lose, like cache clears. Compare:
+No `delivery` = `durable`: stored in Postgres, and [retried if you ask](#retry). `delivery: "ephemeral"`
+only for work you can lose, like cache clears. Compare:
 [delivery table](/docs/build/events#understand-delivery-guarantees).
 
-## 4. Make the handler idempotent [#make-the-handler-idempotent]
+## 4. Retry a failed delivery [#retry]
+
+One try is the default. More takes two things. First, an error that says `retry: "later"`:
+
+<include
+  source="apps/docs/examples/events/mail-unavailable.error.ts"
+  lang="ts"
+  meta='title="src/services/orders/errors/mail-unavailable.error.ts"'
+>
+  /_snippets/source/apps/docs/examples/events/mail-unavailable.error.ts
+</include>
+
+Then `retry` on the function, and a handler that fails with that error:
+
+<include
+  source="apps/docs/examples/events/idempotent-confirmation.function.ts#retry"
+  lang="ts"
+  meta='title="src/services/orders/functions/idempotent-confirmation.function.ts"'
+>
+  /_snippets/source/apps/docs/examples/events/idempotent-confirmation.function--retry.ts
+</include>
+
+| The handler                                        | The delivery                                      |
+| -------------------------------------------------- | ------------------------------------------------- |
+| Fails with a `retry: "later"` error, tries left    | Runs again, after the wait.                       |
+| Fails with a `retry: "later"` error, no tries left | Ends as `dead-lettered`.                          |
+| Throws anything else, or a time limit ends it      | Ends as `dead-lettered`, after its first try too. |
+
+| `retry` option   | Does                                                           | Default  |
+| ---------------- | -------------------------------------------------------------- | -------- |
+| `maxAttempts`    | Most tries, the first one counted.                             | `1`      |
+| `initialDelayMs` | Wait before the second try. An error's `afterMs` can raise it. | `0`      |
+| `maxDelayMs`     | Longest wait. At least `initialDelayMs`.                       | `0`      |
+| `multiplier`     | Growth of the wait per try.                                    | `1`      |
+| `jitter`         | Random spread on the wait: `"none"`, `"full"` or `"equal"`.    | `"none"` |
+
+## 5. Make the handler idempotent [#make-the-handler-idempotent]
 
 Durable delivery is at least once. `context.trigger.event.instanceId` is the same on every
 redelivery. Use it as the key:
@@ -74,6 +110,8 @@ Passes when the graph, with the new function, is valid. To see it run:
 
 ## Good to know
 
+- A plain `throw`, such as from `fetch` or a database call, is never retried: the work is lost. Catch it
+  and fail with a `retry: "later"` error.
 - The same event can reach the handler more than once. Charges, emails: skip work already done.
 - Must survive the process or show progress? Trigger a [job](/docs/build/jobs) from the handler.
   Event delivery and job accept are separate: pass a stable idempotency key.

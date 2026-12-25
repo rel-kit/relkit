@@ -48,6 +48,7 @@ export function assertCommerceProviders(graph: ApplicationGraph): void {
     "provider.cache.timeline": "connected",
     "provider.email.email": "connected",
     "provider.job.default": "connected",
+    "provider.push.default": "connected",
     "provider.realtime.default": "connected",
   });
   expect(providers.find(({ id }) => id === "provider.bucket.receipts")).toMatchObject({
@@ -99,14 +100,19 @@ export function assertCommerceEdges(graph: ApplicationGraph): void {
     ["assets.objects", "provider.bucket.assets"],
     ["job.orders.cleanup", "provider.job.default"],
     ["job.orders.export-orders", "provider.job.default"],
+    ["notifications.inbox", "provider.realtime.default"],
     ["orders.agent-workspace", "provider.bucket.assets"],
+    ["orders.checkouts", "provider.cache.requests"],
     ["orders.order-deep", "provider.agent-state.agents"],
     ["orders.order-review", "provider.agent-state.agents"],
     ["orders.order-support", "provider.agent-state.agents"],
+    ["orders.orderShipped", "provider.push.default"],
     ["orders.prices", "provider.cache.requests"],
     ["orders.rate-limits", "provider.cache.timeline"],
     ["orders.receipt", "provider.email.email"],
     ["orders.updates", "provider.realtime.default"],
+    ["payments.idempotency", "provider.cache.requests"],
+    ["payments.receipts", "provider.bucket.receipts"],
     ["receipts.objects", "provider.bucket.receipts"],
   ]);
   expect(graph.nodes.find((node) => node.id === "route.post.orders")).toMatchObject({

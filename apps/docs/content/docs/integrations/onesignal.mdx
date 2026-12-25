@@ -12,6 +12,9 @@ sidebar:
 
 Deliver [pushes](/docs/build/notifications/push) through OneSignal. It holds the devices of each user.
 
+Labs. Tested against the documented OneSignal API with a local stand-in, and in a real browser. Not yet
+tested against a live OneSignal project: try yours before you ship.
+
 <include>/_snippets/generated/installations/onesignal.mdx</include>
 
 ## Configure [#configure]
@@ -57,7 +60,8 @@ ONESIGNAL_IDENTITY_KEY="<private key of Identity Verification, line ends as \n, 
     },
     appUrl: {
       type: "string",
-      description: "Your app's address. A path in `url` opens under it.",
+      description:
+        "Your app's address. A path in `url` opens under it. Left out: the push arrives without that link, and the server warns once.",
     },
     groupPrefix: {
       type: "string",

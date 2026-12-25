@@ -13,6 +13,9 @@ sidebar:
 
 Deliver [pushes](/docs/build/notifications/push) through Firebase Cloud Messaging (FCM).
 
+Labs. Tested against the documented Firebase API with a local stand-in, and in a real browser. Not yet
+tested against a live Firebase project: try yours before you ship.
+
 <include>/_snippets/generated/installations/fcm.mdx</include>
 
 ## Configure [#configure]
@@ -57,7 +60,8 @@ FCM_PRIVATE_KEY="<private_key, on one line, with each \n as the file has it>"
     },
     appUrl: {
       type: "string",
-      description: "Your app's address. A path in `url` opens under it.",
+      description:
+        "Your app's address. A path in `url` opens under it. Left out: the push arrives without that link, and the server warns once.",
     },
     groupPrefix: {
       type: "string",

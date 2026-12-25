@@ -69,12 +69,15 @@ for (const { name, field } of MANAGERS) {
     const added = await result;
     expect(commands).toEqual([]);
     expect(added.nextSteps).toEqual([
+      manager.installText,
       manager.run("dev"),
       manager.run("inspector"),
-      manager.installText,
       manager.run("check"),
     ]);
     expect(added.verification).toMatchObject({ status: "skipped", command: manager.run("check") });
+    expect(formatAddResult(added)).toContain(
+      "Verification: skipped. New packages are not installed: @relkit/inspector",
+    );
     expect(formatAddResult(added)).not.toMatch(/\bbun\b/);
   }, 60_000);
 
@@ -90,9 +93,15 @@ for (const { name, field } of MANAGERS) {
   test(`relkit add auth without a database and an install prints ${name} commands`, async () => {
     const root = await projectFor(field);
     const added = await run(root, ["auth", "--database-dialect", "sqlite", "--no-install"]).result;
-    expect(added.nextSteps).toContain(manager.run("db:migrate"));
-    expect(added.nextSteps).toContain(manager.installText);
-    expect(added.nextSteps).toContain(manager.run("check"));
+    // Each step needs what the one before it made.
+    expect(added.nextSteps).toEqual([
+      manager.installText,
+      "relkit auth generate",
+      manager.run("db:generate"),
+      manager.run("db:migrate"),
+      "Set BETTER_AUTH_SECRET and BETTER_AUTH_URL in your environment.",
+      manager.run("check"),
+    ]);
     expect(added.nextSteps.join("\n")).not.toMatch(/\bbun\b/);
   }, 60_000);
 

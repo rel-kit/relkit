@@ -15,6 +15,7 @@ import {
 } from "create-relkit/generator-errors";
 import { routePathToFilePath } from "../compiler/index.js";
 import { normalizeArtifactName, type NormalizedArtifactName } from "./add-name.js";
+import { CREATE_MIGRATION } from "./add-transaction-process.js";
 import type { DomainTarget } from "./domain-planning.js";
 import { PlanBuilder } from "./plan-builder.js";
 import { ensureProviderProfileEffect } from "./provider-planning.js";
@@ -130,7 +131,7 @@ const createServiceEffect = Effect.fn("Scaffold.createNotificationsService")(fun
   ).pipe(Effect.mapError(namingTheFolderFlag));
   yield* ensureCacheEffect(builder);
 
-  yield* builder.nextStepEffect("relkit db migrate create");
+  yield* builder.nextStepEffect(CREATE_MIGRATION);
   yield* builder.nextStepEffect("relkit db migrate up");
 });
 

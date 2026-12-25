@@ -134,7 +134,7 @@ docker compose up -d --wait
 
 ## `RELKIT_AUTH_ENTITIES_STALE` [#auth-entities-stale]
 
-**Cause:** the Better Auth file changed after its entities were generated.
+**Cause:** the entities were never generated, or the Better Auth file changed after that.
 
 **Fix:** `bun run relkit auth generate`, then `bun run check`.
 

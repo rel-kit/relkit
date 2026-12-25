@@ -14,6 +14,7 @@ import {
   type RuntimeIntegrationPackage,
 } from "../../packages/cli/src/compiler/index.ts";
 import { workspacePackageDirectories } from "../../scripts/workspace-packages.ts";
+import { isImportedMember } from "../../packages/cli/src/compiler/imported-members.ts";
 import type { ExtractedDescriptor } from "../../packages/cli/src/compiler/discovery/extract.ts";
 import type { EvaluatorResponse } from "../../packages/cli/src/compiler/discovery/evaluator-protocol.ts";
 import type { Diagnostic } from "relkit/diagnostics";
@@ -123,23 +124,22 @@ export async function compileProject(
       projectRoot: temporaryRoot,
       sources: discoverySources,
     });
-    // Conventions name the stored ID, as `relkit check` does.
+    // Conventions name the stored ID and skip what a package ships, as `relkit check` does.
     const identities = resolvedIdentities(normalization.descriptors);
     const diagnostics = sortDiagnostics([
       ...normalization.diagnostics,
-      ...extracted.flatMap((descriptor) =>
-        checkConventions({
-          descriptor: conventionDescriptor(
-            descriptor.descriptor.kind,
-            storedIdOf(identities, descriptor),
-          ),
-          sourcePath: descriptor.reference.module,
-          projectRoot: temporaryRoot,
-          location: descriptor.source,
-          exportKind: descriptor.exportKind,
-          exportName: descriptor.exportName,
-        }),
-      ),
+      ...extracted
+        .filter((entry) => !isImportedMember(entry.descriptor.kind, entry.reference))
+        .flatMap((entry) =>
+          checkConventions({
+            descriptor: conventionDescriptor(entry.descriptor.kind, storedIdOf(identities, entry)),
+            sourcePath: entry.reference.module,
+            projectRoot: temporaryRoot,
+            location: entry.source,
+            exportKind: entry.exportKind,
+            exportName: entry.exportName,
+          }),
+        ),
     ]) as readonly Diagnostic[];
     const stableDiagnostics = stabilizeUnbound(diagnostics) as readonly Diagnostic[];
     const stableGraph = stabilizeUnbound(normalization.graph);

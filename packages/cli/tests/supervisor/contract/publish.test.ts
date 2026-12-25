@@ -89,3 +89,26 @@ test("each stream's response names its own request", async () => {
   second.controller.abort();
   expect(contracts.connections()).toBe(0);
 });
+
+test("an idle stream outlives the listener's idle timeout", async () => {
+  const contracts = createContractPublisher();
+  // The supervisor's listener keeps Bun's default, which ends a connection silent for 10 seconds.
+  const server = Bun.serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    fetch: (request) => contracts.intercept(request)!,
+  });
+  try {
+    const response = await fetch(new URL(CLIENT_CONTRACT_EVENTS_PATH, server.url));
+    const reading = readEvents(response, 2);
+    await Bun.sleep(13_000);
+    contracts.publish(1);
+    expect(await reading).toEqual([
+      'event: ready\ndata: {"generation":0}',
+      'event: contract\ndata: {"generation":1}',
+    ]);
+  } finally {
+    contracts.close();
+    await server.stop(true);
+  }
+}, 20_000);

@@ -13,6 +13,7 @@ export const orders = defineService({
     "orders.sendReceipt",
     "orders.checkout",
     "orders.checkoutCustomer",
+    "orders.shipOrder",
   ],
   tasks: ["orders.cleanup", "orders.exportOrders"],
   jobs: ["orders.cleanup", "orders.exportOrders"],

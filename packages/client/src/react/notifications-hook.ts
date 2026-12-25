@@ -87,8 +87,9 @@ export function useNotifications<Service extends NotificationsRoutes>(
   });
   const { changes, inbox, actions, error } = useInboxMarks(routes, cache);
 
-  const refetch = useCallback(async () => cache?.reads.refresh(), [cache]);
-  useInboxChannel(enabled ? summary.data : undefined, refetch, options.onCreated);
+  const refresh = useCallback(async () => (await cache?.reads.refresh()) ?? false, [cache]);
+  const refetch = useCallback(async () => void (await refresh()), [refresh]);
+  useInboxChannel(enabled ? summary.data : undefined, refresh, options.onCreated);
 
   const { fetchNextPage } = list;
   const loading = useRef<Promise<void>>(undefined);

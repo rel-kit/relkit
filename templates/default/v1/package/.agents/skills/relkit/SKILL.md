@@ -143,7 +143,9 @@ Auth needs a database service; add one first when the app has none. Read
 
 1. Run `bun run relkit add auth --adapter better-auth` once. It adds the Better Auth file
    `src/services/auth/better-auth.ts` and its service, and installs the packages. It creates no
-   secret, tables or migration. If it stops with `RELKIT_ADD_VALIDATION_FAILED` and leaves no
+   secret, tables or migration. In a new application it prints
+   `Verification: skipped. The auth entities are not generated yet.` and keeps its files: go on with
+   step 2. If it stops with `RELKIT_ADD_VALIDATION_FAILED` and leaves no
    files, follow the Manual tab of the Set up Better Auth page, then continue.
 2. Ask the user to set `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL`. Do not invent or commit secrets.
 3. Run `bun run relkit auth generate`, review the migration it creates, then run

@@ -94,14 +94,15 @@ export interface DefineEventFunctionOptions<
   readonly id?: Id;
   /** The event to consume: its name, such as `orders.orderCreated`, or its stored ID. */
   readonly event: Event;
-  /** `"durable"` (default) stores and retries each delivery; `"ephemeral"` keeps nothing. */
+  /** `"durable"` (default) stores each delivery and can retry it; `"ephemeral"` keeps nothing. */
   readonly delivery?: EventDelivery;
   /** The \`database\` entry that serves this feature: the entry \`default\`, or the only one, when
    * omitted. */
   readonly connection?: ConnectionName<"event">;
   /** Removed: name the entry with \`connection\`. */
   readonly profile?: RemovedOption<"profile", "connection">;
-  /** Retry policy for failed durable deliveries. Defaults to one attempt, so no retry. */
+  /** Retry policy for durable deliveries that failed with a declared error whose `retry` is
+   * `"later"`; any other failure ends the delivery. Defaults to one attempt, so no retry. */
   readonly retry?: Partial<EventRetryPolicy>;
   /** Most deliveries of the event that this function handles at once. */
   readonly concurrency?: number;

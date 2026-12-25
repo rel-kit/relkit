@@ -283,7 +283,8 @@ SHALL NOT reach a response, a log or a span.
 ### Requirement: A token names the caller alone
 
 `getPushIdentity` SHALL take the user from the session and SHALL return the user's ID with a token for that
-user alone, valid for at most ten minutes. With identity turned off it SHALL return the ID without a token.
+user alone, valid for at most ten minutes. With identity turned off, and under `relkit dev` without
+`--send-push`, it SHALL return the ID without a token.
 
 #### Scenario: A token for the caller only
 
@@ -468,8 +469,8 @@ adapter declares for an audience.
 ### Requirement: Old rows are removed
 
 The server SHALL remove, at least once an hour under the worker role, devices unseen for the configured time,
-inbox rows past the retention and finished deliveries older than 30 days. A finished delivery SHALL keep no
-rendered text.
+inbox rows past the retention and finished deliveries older than 30 days. An inbox row whose push is not
+finished SHALL stay until it is. A finished delivery SHALL keep no rendered text.
 
 #### Scenario: A forgotten browser
 

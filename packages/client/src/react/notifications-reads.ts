@@ -3,8 +3,9 @@ import { hashKey, type QueryClient, type QueryKey } from "@tanstack/react-query"
 
 /** The reads of one inbox, shared by every component that shows it. */
 export interface InboxReads {
-  /** Reads what is on screen again. Calls made before the read starts share it. */
-  readonly refresh: () => Promise<void>;
+  /** Reads what is on screen again and tells whether that worked; it never rejects. Calls made
+   * before the read starts share it. */
+  readonly refresh: () => Promise<boolean>;
   /** Runs another read of the inbox after those that wait. */
   readonly run: (read: () => Promise<unknown>) => Promise<void>;
 }
@@ -28,7 +29,7 @@ export function inboxReads(queryClient: QueryClient, keys: readonly QueryKey[]):
 
 function createReads(queryClient: QueryClient, keys: readonly QueryKey[]): InboxReads {
   let last = Promise.resolve();
-  let waiting: Promise<void> | undefined;
+  let waiting: Promise<boolean> | undefined;
 
   const run: InboxReads["run"] = (read) => {
     last = last.then(read).then(
@@ -44,5 +45,13 @@ function createReads(queryClient: QueryClient, keys: readonly QueryKey[]): Inbox
     await Promise.all(keys.map((queryKey) => queryClient.cancelQueries({ queryKey })));
     await Promise.all(keys.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
   };
-  return { run, refresh: () => (waiting ??= run(readAgain)) };
+  // A query stays invalidated until it was read again, so also when that failed or waits offline.
+  const isRead = (): boolean =>
+    keys.every((queryKey) =>
+      queryClient
+        .getQueryCache()
+        .findAll({ queryKey, type: "active" })
+        .every(({ state }) => !state.isInvalidated),
+    );
+  return { run, refresh: () => (waiting ??= run(readAgain).then(isRead)) };
 }

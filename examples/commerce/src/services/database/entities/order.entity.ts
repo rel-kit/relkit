@@ -13,6 +13,8 @@ export const Order = defineEntity(
     storeId: t.string().index(),
     status: t.enum(["pending", "paid", "cancelled"]).default("pending"),
     totalCents: t.integer(),
+    // Shipping keeps the status: a shipped order still counts as paid in the sales reports.
+    shippedAt: t.datetime().nullable(),
     customer: () => t.belongsTo(Customer),
   }),
   {

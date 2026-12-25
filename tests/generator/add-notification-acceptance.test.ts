@@ -130,7 +130,12 @@ test("--provider adds the entry, turns push on and, for OneSignal, writes the id
     const root = await signedIn();
     const result = await add(root, [...SHIPPED, "--provider", provider]);
     expect(result.installedPackages).toContain(`@relkit/${provider}`);
-    expect(result.notes).toEqual([LIVE_INBOX, expect.stringContaining("the new entry providers.push.default")]);
+    expect(result.notes).toEqual([
+      LIVE_INBOX,
+      expect.stringContaining("the new entry providers.push.default"),
+      // The entry is written without appUrl, and a push whose url is a path then has no link.
+      expect.stringContaining(`${factory}({ appUrl: "https://`),
+    ]);
     const config = await read(root, "relkit.config.ts");
     expect(config).toContain(`import { ${factory} } from "@relkit/${provider}";`);
     expect(config).toContain(`providers: { push: { default: ${factory}() } }`);

@@ -33,8 +33,9 @@ partition when that many are in use.
 
 ### Requirement: Other partitions do not expire a checkpoint
 
-A provider SHALL answer `expired` for a checkpoint only when an event of that partition after it is gone. An
-event of another partition SHALL NOT change what a subscriber of an empty partition receives.
+A provider SHALL answer `expired` for a checkpoint only when an event of that partition after it is gone, or
+when the partition itself was removed because all its events had expired. An event of another partition SHALL
+NOT change what a subscriber of an empty partition receives.
 
 #### Scenario: A quiet partition
 

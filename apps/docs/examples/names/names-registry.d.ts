@@ -91,6 +91,8 @@ declare global {
       }
       interface Errors {
         "orders.notFound": (typeof import("./orders/errors/not-found.error.js"))["notFound"];
+        // The error the events pages retry.
+        "orders.mailUnavailable": (typeof import("../events/mail-unavailable.error.js"))["mailUnavailable"];
       }
       // The emails and PDFs pages' descriptors.
       interface Emails {

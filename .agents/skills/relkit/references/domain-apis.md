@@ -30,6 +30,7 @@ export const orders = defineService({
     "orders.sendReceipt",
     "orders.checkout",
     "orders.checkoutCustomer",
+    "orders.shipOrder",
   ],
   tasks: ["orders.cleanup", "orders.exportOrders"],
   jobs: ["orders.cleanup", "orders.exportOrders"],
@@ -410,15 +411,16 @@ export const created = defineEvent({
 
 ### Good to know
 
-- A durable event can reach a handler more than once: a failed try is retried by `retry`, and a
-  run cut by a stop runs again.
+- By default a failed handler is not tried again: the delivery ends as `dead-lettered`, and its work is
+  not done. A retry takes `retry` on the function and a declared error with `retry: "later"`:
+  [Retry a failed delivery](https://relkit.dev/docs/build/events/consume#retry).
+- A durable event can reach a handler more than once: a retry, or a run cut by a stop.
 - `ephemeral` keeps nothing. A throw is not retried; a restart loses a running event. Only for work
   you can lose, like cache clears or live notices.
 - Durable needs the Postgres `database` entry. It stores the event and one delivery per function
   before any handler runs. All servers share them, one lease at a time.
 - Publish waits for the event to be accepted, not for consumers. Publishing and accepting a job are
-  two writes, not one.
-- Events have no generated browser API. A frontend learns of a change through a route or a
+  two writes, not one. Events have no generated browser API. A frontend learns of a change through a route or a
   [realtime channel](https://relkit.dev/docs/build/realtime). Reference: [Events API](https://relkit.dev/docs/api/events).
 
 ## Define and publish an event
