@@ -1,5 +1,5 @@
 # @relkit/ses
 
-## 1.5.0
+## 1.6.0
 
 See the root CHANGELOG.md for this release batch.
