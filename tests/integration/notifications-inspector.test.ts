@@ -5,9 +5,8 @@
  */
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
-import { readdir, readFile } from "node:fs/promises";
-import { join } from "node:path";
 import { DIALECTS } from "./imported-service-dialects.ts";
+import { callBridge } from "./notifications-bridge.ts";
 import { GROUP_FILES, groupsClient } from "./notifications-groups-app.ts";
 import { PUSH_CONFIG } from "./notifications-push-adapters.ts";
 import { eventually, startPushStub, type PushStub } from "./notifications-push-stub.ts";
@@ -63,34 +62,11 @@ const register = async (server: NotificationsServer) => {
   expect(status, server.output().slice(-2_000)).toBe(200);
 };
 
-/** Calls the application through the private bridge, as the Inspector does. */
+/** Calls the application through the private bridge, and keeps the answer for the last test. */
 async function bridge(server: NotificationsServer, path: string, body?: object) {
-  const folder = join(server.root, ".relkit/connections");
-  const [file] = await readdir(folder);
-  const session = JSON.parse(await readFile(join(folder, file!), "utf8")) as Record<string, string>;
-  const headers = {
-    authorization: `Bearer ${session["token"]}`,
-    "content-type": "application/json",
-    "x-relkit-project-id": session["projectId"]!,
-    "x-relkit-session-id": session["sessionId"]!,
-  };
-  const url = `${session["endpoint"]}/_relkit/v1`;
-  const call = async (target: string, init: RequestInit = {}) => {
-    const response = await fetch(`${url}${target}`, {
-      ...init,
-      headers: { ...headers, ...(init.headers as Record<string, string>) },
-    });
-    const text = await response.text();
-    answered.push(text);
-    return { status: response.status, body: JSON.parse(text) as Record<string, any> };
-  };
-  if (body === undefined) return call(path);
-  const { generationId, graphHash } = (await call("/graph")).body;
-  return call(path, {
-    method: "POST",
-    headers: { "x-relkit-generation-id": generationId },
-    body: JSON.stringify({ generationId, graphHash, idempotencyKey: crypto.randomUUID(), ...body }),
-  });
+  const answer = await callBridge(server, path, body);
+  answered.push(answer.text);
+  return answer;
 }
 
 const rowsOf = async (server: NotificationsServer) =>
@@ -191,6 +167,23 @@ test("a confirmed one takes the way of a handler's send, to the outbox or the pr
     available: false,
     reason: expect.stringContaining("--send-push"),
   });
+});
+
+test("a confirmed one follows the choices of its user", async () => {
+  const user = "user-without-pushes";
+  const choice = { notification: "orders.herald", channel: "push", enabled: false };
+  expect((await sending.request(user, "POST", "/preference", choice)).status).toBe(200);
+  const send = async (userId: string) =>
+    (
+      await bridge(sending, "/actions/notifications/orders.herald/send", {
+        input,
+        userId,
+        confirmed: true,
+      })
+    ).body.sent;
+  expect(await send(user)).toMatchObject({ inbox: "stored", push: "off" });
+  expect(await deliveries(sending, "?notification=orders.herald")).toEqual([]);
+  expect(await send("user-with-pushes")).toMatchObject({ push: "queued" });
 });
 
 test("a refused join is listed with its reason, and one that waits with its group", async () => {

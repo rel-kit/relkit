@@ -5,7 +5,7 @@
  * two forms in one object fail with `RELKIT_PROVIDER_CATEGORY`.
  */
 import { expect, test } from "bun:test";
-import { writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Effect } from "effect";
 import { checkProjectEffect } from "../src/commands/check.js";
@@ -62,6 +62,20 @@ test("the flat map warns once with the category form of the same entries", async
       file: "relkit.config.ts",
       message:
         "providers is a flat map. Group its entries by category, keeping each key: providers: { email: { marketing: … } }.",
+    }),
+  ]);
+});
+
+test("a push adapter written as the flat map is told the category form", async () => {
+  const root = await project("{ push: fcm() }");
+  const config = join(root, "relkit.config.ts");
+  const text = await readFile(config, "utf8");
+  await writeFile(config, `import { fcm } from "@relkit/fcm";\n${text}`);
+  const result = await check(root);
+  expect(result.ok, JSON.stringify(result.diagnostics)).toBe(true);
+  expect(coded(result, "RELKIT_DEPRECATED_PROVIDER_MAP")).toEqual([
+    expect.objectContaining({
+      message: expect.stringContaining("providers: { push: { push: … } }"),
     }),
   ]);
 });

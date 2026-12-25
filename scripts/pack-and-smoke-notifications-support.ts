@@ -31,8 +31,7 @@ export function smokeSteps(
 }
 
 /**
- * Adds a database, sign-in and the given files to the created app, and migrates it. It sets Better
- * Auth's variables in this process, for the commands and the server.
+ * Adds a database, sign-in and the given files to the created app, and migrates it.
  * @param app - App root.
  * @param step - Runs a command in the app.
  * @param registry - The packed registry.
@@ -44,17 +43,40 @@ export async function addNotificationsApp(
   registry: string,
   files: Readonly<Record<string, string>>,
 ): Promise<void> {
+  await addSignIn(step, registry);
+  await finishNotificationsApp(app, step, files);
+}
+
+/**
+ * Adds a database and sign-in to the created app. It sets Better Auth's variables in this process,
+ * for the commands and the server.
+ * @param step - Runs a command in the app.
+ * @param registry - The packed registry.
+ */
+export async function addSignIn(step: SmokeStep, registry: string): Promise<void> {
   // Made for this run and kept in this process: the app is a throwaway on 127.0.0.1.
   process.env["BETTER_AUTH_SECRET"] = crypto.randomUUID() + crypto.randomUUID();
   process.env["BETTER_AUTH_URL"] = "http://127.0.0.1:3000";
-  const relkit = (...args: string[]) =>
-    step(`relkit ${args.join(" ")}`, "x", "--no-install", "relkit", ...args);
-
+  const relkit = relkitSteps(step);
   await relkit("add", "database");
-  // With an install, `add auth` checks the project before its entities are generated, and fails.
+  // The install is a step of its own, from the packed registry.
   await relkit("add", "auth", "--no-install");
   await step("install sign-in", "install", "--registry", registry);
   await relkit("auth", "generate");
+}
+
+/**
+ * Writes the given files, creates and applies the migration, and checks the app.
+ * @param app - App root.
+ * @param step - Runs a command in the app.
+ * @param files - The app's files by path.
+ */
+export async function finishNotificationsApp(
+  app: string,
+  step: SmokeStep,
+  files: Readonly<Record<string, string>>,
+): Promise<void> {
+  const relkit = relkitSteps(step);
   for (const [path, text] of Object.entries(files)) {
     await mkdir(dirname(join(app, path)), { recursive: true });
     await writeFile(join(app, path), text);
@@ -63,6 +85,15 @@ export async function addNotificationsApp(
   await relkit("db", "migrate", "up");
   await relkit("check");
   await step("app typecheck", "run", "typecheck");
+}
+
+/**
+ * Runs the app's own `relkit` commands.
+ * @param step - Runs a command in the app.
+ * @returns The runner, which takes the command's arguments.
+ */
+export function relkitSteps(step: SmokeStep): (...args: string[]) => Promise<void> {
+  return (...args) => step(`relkit ${args.join(" ")}`, "x", "--no-install", "relkit", ...args);
 }
 
 /**

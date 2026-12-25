@@ -12,8 +12,10 @@ import {
   defineProviderCapability,
 } from "relkit/provider";
 import { s } from "relkit/schema";
+import { fcm } from "../../integrations/packages/fcm/src/index.ts";
 import { notificationBroadcastDiagnostics } from "../../packages/cli/src/compiler/check-probes/notification-broadcast-checks.ts";
 import { notificationOptionDiagnostics } from "../../packages/cli/src/compiler/check-probes/notification-option-checks.ts";
+import { normalizeCompilation } from "../../packages/cli/src/compiler/index.ts";
 import { defineApp } from "../../packages/relkit/src/app/define-app.ts";
 import { defineNotification } from "../../packages/relkit/src/app/notifications.ts";
 
@@ -64,6 +66,39 @@ const refused = (why: string) => [`RELKIT_NOTIFICATION_BROADCAST: blog.newPost $
 test("a broadcast with its input, its text and an entry with audiences passes", () => {
   expect(found()).toEqual([]);
   expect(found({ channels: { push: { ttl: "1 hour" } }, urgency: "passive" })).toEqual([]);
+});
+
+test("the smallest broadcast through fcm() compiles, with the inbox off and push on", () => {
+  const { diagnostics, outputs } = normalizeCompilation({
+    descriptors: [
+      defineApp({
+        id: "fcm-app",
+        env: defineEnv({}),
+        providers: { push: { default: fcm() } },
+      }),
+      defineNotification({
+        id: "blog.newPost",
+        input: s.object({}),
+        content: () => ({ title: "A new post" }),
+        broadcast: true,
+      }),
+    ],
+    mode: "production",
+    runtimeIntegrationPackages: [
+      {
+        integrationId: "fcm",
+        packageName: "@relkit/fcm",
+        packageVersion: "1.5.0",
+        exportName: "./runtime",
+        registrations: [{ capability: "push", adapterId: "fcm", protocolVersion: 1 }],
+      },
+    ],
+  });
+  expect(diagnostics).toEqual([]);
+  const { nodes } = JSON.parse(outputs.graph) as { nodes: readonly { kind: string }[] };
+  expect(nodes.filter(({ kind }) => kind === "notification")).toMatchObject([
+    { id: "blog.newPost", broadcast: true, channels: ["push"] },
+  ]);
 });
 
 test("an application without a push entry is not asked for audiences", () => {

@@ -85,6 +85,14 @@ async function findings(root: string) {
 
 test("the first notification writes the service, its routes and the descriptor", async () => {
   const root = await signedIn();
+  const preview = await plan(root, SHIPPED);
+  expect(preview.artifacts).toContainEqual({
+    kind: "notification",
+    path: NOTIFICATION,
+    id: "hello.orderShipped",
+    binding: "orderShipped",
+  });
+  await expect(read(root, NOTIFICATION)).rejects.toThrow("ENOENT");
   const result = await add(root, SHIPPED);
   expect(result.createdFiles).toEqual(FIRST_FILES);
   expect(result.nextSteps.join("\n")).toContain("relkit db migrate create");

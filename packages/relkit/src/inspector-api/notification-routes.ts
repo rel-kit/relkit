@@ -14,7 +14,10 @@ import type { Guard } from "./resource-routes.types.js";
 import { json, requiredParam } from "./router-utils.js";
 import { isRecord } from "./shared.js";
 
-/** Read paths of the notification pages. A notification's ID has a dot, so no name hides one. */
+/**
+ * Read paths of the notification pages. A notification's ID has a dot, so no name hides one.
+ * @experimental Notifications are Labs and can change in any release.
+ */
 export const NOTIFICATION_READ_PATHS = Object.freeze([
   `${API_BASE_PATH}/runtime/notifications/outbox`,
   `${API_BASE_PATH}/runtime/notifications/deliveries`,

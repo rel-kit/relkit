@@ -23,6 +23,7 @@ import {
   withBuiltServer,
   type SmokeFixture,
 } from "./pack-and-smoke-notifications-support.js";
+import { fcmKeys, privateKeyPem } from "./pack-and-smoke-push-keys.js";
 import { assertStarterPins } from "./release-templates.js";
 
 const root = resolve(import.meta.dir, "..");
@@ -166,26 +167,12 @@ import { starterPush } from "${NAME}";`,
 
 /** Values the FCM and OneSignal entries can read at startup, made for this run: no account has them. */
 async function throwawayKeys(): Promise<Record<string, string>> {
-  const rsa = {
-    name: "RSASSA-PKCS1-v1_5",
-    modulusLength: 2048,
-    publicExponent: new Uint8Array([1, 0, 1]),
-    hash: "SHA-256",
-  };
   return {
-    MOBILE_FCM_PROJECT_ID: "relkit-smoke",
-    MOBILE_FCM_CLIENT_EMAIL: "smoke@relkit-smoke.iam.gserviceaccount.com",
-    MOBILE_FCM_PRIVATE_KEY: await privateKeyPem(rsa),
+    ...(await fcmKeys("MOBILE_FCM")),
     DESKTOP_ONESIGNAL_APP_ID: crypto.randomUUID(),
     DESKTOP_ONESIGNAL_API_KEY: crypto.randomUUID(),
     DESKTOP_ONESIGNAL_IDENTITY_KEY: await privateKeyPem({ name: "ECDSA", namedCurve: "P-256" }),
   };
-}
-
-async function privateKeyPem(algorithm: RsaHashedKeyGenParams | EcKeyGenParams): Promise<string> {
-  const { privateKey } = await crypto.subtle.generateKey(algorithm, true, ["sign", "verify"]);
-  const der = Buffer.from(await crypto.subtle.exportKey("pkcs8", privateKey));
-  return `-----BEGIN PRIVATE KEY-----\n${der.toString("base64")}\n-----END PRIVATE KEY-----`;
 }
 
 /** Registers a device, sends its user a push and waits for the ID the starter gives it. */

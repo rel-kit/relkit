@@ -146,6 +146,11 @@ export function groupsClient(server: NotificationsServer, dialect: string) {
       );
       return Number(row!["n"]);
     },
+    /** Makes the pushes that wait due at once, so that a test does not sit out their delay. */
+    pushesDue: () =>
+      server.query(
+        `update alerts_deliveries set next_at = ${past} where state = 'pending' and kind = 'push'`,
+      ),
   };
 }
 

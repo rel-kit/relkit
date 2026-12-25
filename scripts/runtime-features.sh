@@ -139,6 +139,13 @@ case "$suite" in
       bun test tests/compiler/notification-checks.test.ts
       bun test tests/compiler/notification-broadcast.test.ts
       bun test tests/compiler/notifications-discovery.test.ts
+      # The entries of a push, the outbox lines of `relkit check`, and the store of durable work.
+      bun test tests/compiler/push-selection.test.ts
+      bun test tests/compiler/store-required.test.ts
+      bun test tests/integration/store-environment.test.ts
+      bun test packages/cli/tests/check-push-outbox.test.ts
+      bun test packages/cli/tests/check-email-outbox.test.ts
+      bun test packages/cli/tests/check-provider-categories.test.ts
       # `relkit add notification`, the bridge, and the rename and the codemods of a notification.
       bun test tests/generator/add-notification-acceptance.test.ts
       bun test tests/generator/add-notification-folders.test.ts

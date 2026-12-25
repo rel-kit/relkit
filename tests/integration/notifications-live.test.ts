@@ -7,8 +7,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { startRedis } from "../fixtures/services/containers.ts";
 import { DIALECTS } from "./imported-service-dialects.ts";
-import { LIVE_CONFIG } from "./notifications-live-config.ts";
-import { routes } from "./notifications-server-app.ts";
+import { LIVE_FILES } from "./notifications-live-config.ts";
 import {
   notificationsDevServer,
   notificationsServer,
@@ -20,59 +19,6 @@ import { proxyOf } from "./redis-proxy.ts";
 const external = process.env.REDIS_URL;
 const enabled = process.env.RELKIT_TEST_DOCKER === "1" || external !== undefined;
 const [sqlite] = DIALECTS;
-
-const FILES = {
-  ...LIVE_CONFIG,
-  "src/services/orders/channels/packing.channel.ts": `import { defineChannel } from "relkit/realtime";
-import { s } from "relkit/schema";
-
-export const packing = defineChannel({
-  params: s.object({ orderId: s.string() }),
-  events: { packed: s.object({}) },
-  client: { public: true },
-});
-`,
-  "src/services/orders/functions/pack-order.function.ts": `import { defineFunction } from "relkit/functions";
-import { s } from "relkit/schema";
-
-/** Sends the notification first and then its own event, and stays open after both. */
-export const packOrder = defineFunction({
-  input: s.object({ to: s.string(), orderId: s.string(), fail: s.boolean() }),
-  output: s.object({}),
-  dependencies: { notifications: ["orders.orderShipped"], channels: ["orders.packing"] },
-  handler: async ({ to, orderId, fail }, context) => {
-    const input = { orderId, carrier: "Falcon Freight" };
-    await context.notifications.orders.orderShipped.send({ to, input });
-    await context.channels.orders.packing.trigger({ orderId }, "packed", {});
-    await new Promise((resolve) => setTimeout(resolve, 1_000));
-    if (fail) throw new Error("The label printer is offline.");
-    return {};
-  },
-});
-`,
-  "src/services/orders/functions/watch-packing.function.ts": `import { defineFunction, streamOf } from "relkit/functions";
-import { s } from "relkit/schema";
-
-/** Has no end of its own, as a feed has none. */
-export const watchPacking = defineFunction({
-  input: s.object({}),
-  output: streamOf(s.object({ beat: s.number() })),
-  handler: async function* () {
-    for (let beat = 0; ; beat += 1) {
-      yield { beat };
-      await new Promise((resolve) => setTimeout(resolve, 100));
-    }
-  },
-});
-`,
-  "src/routes/watch/route.ts": `import { defineRoutes } from "relkit/routes";
-
-export const routes = defineRoutes({
-  GET: { target: "orders.watchPacking", stream: { format: "sse" } },
-});
-`,
-  "src/routes/pack/route.ts": routes('POST: "orders.packOrder"'),
-};
 
 /** Waits until a subscriber has a number of events. */
 async function received({ events }: Subscriber, count: number) {
@@ -92,7 +38,7 @@ describe.if(enabled)("the live inbox", () => {
     let server: NotificationsServer;
     const open: Subscriber[] = [];
     beforeAll(async () => {
-      server = await start(sqlite!, { files: FILES, env: { REDIS_URL: redis.url } });
+      server = await start(sqlite!, { files: LIVE_FILES, env: { REDIS_URL: redis.url } });
     }, 300_000);
     afterAll(async () => {
       for (const subscriber of open) subscriber.close();
@@ -115,7 +61,7 @@ describe.if(enabled)("the live inbox", () => {
       const { inbox, packing } = await follow(user);
       let answered = false;
       const answer = server
-        .request("ada", "POST", "/pack", { to: user, orderId: user, fail: false })
+        .request("ada", "POST", "/pack", { to: user, orderId: user, fail: "no" })
         .finally(() => {
           answered = true;
         });
@@ -138,21 +84,28 @@ describe.if(enabled)("the live inbox", () => {
       ]);
     }, 30_000);
 
-    test("a rollback sends nothing, and the application's own event has left", async () => {
-      const user = `bo-${run}`;
-      const { inbox, packing } = await follow(user);
-      const body = { to: user, orderId: user, fail: true };
-      expect((await server.request("ada", "POST", "/pack", body)).status).toBe(500);
-      expect(await received(packing, 1)).toHaveLength(1);
-      expect(await rowsOf(user)).toEqual([]);
+    test.each([
+      ["throw", 500],
+      ["declared", 409],
+    ])(
+      "a rollback by %s sends nothing, and the application's own event has left",
+      async (fail, status) => {
+        const user = `bo-${fail}-${run}`;
+        const { inbox, packing } = await follow(user);
+        const body = { to: user, orderId: user, fail };
+        expect((await server.request("ada", "POST", "/pack", body)).status).toBe(status);
+        expect(await received(packing, 1)).toHaveLength(1);
+        expect(await rowsOf(user)).toEqual([]);
 
-      // The next event is the first to arrive, so nothing of the failed send is on its way.
-      const sent = { to: user, orderId: "ord_after" };
-      expect((await server.request("ada", "POST", "/ship", sent)).status).toBe(200);
-      expect(await received(inbox, 1)).toMatchObject([
-        { payload: { body: "Order ord_after left with Falcon Freight." } },
-      ]);
-    }, 30_000);
+        // The next event is the first to arrive, so nothing of the failed send is on its way.
+        const sent = { to: user, orderId: "ord_after" };
+        expect((await server.request("ada", "POST", "/ship", sent)).status).toBe(200);
+        expect(await received(inbox, 1)).toMatchObject([
+          { payload: { body: "Order ord_after left with Falcon Freight." } },
+        ]);
+      },
+      30_000,
+    );
 
     test("a change in one page tells the user's other pages", async () => {
       const user = `cy-${run}`;
@@ -197,7 +150,7 @@ describe.if(enabled)("the live inbox", () => {
   test("a send is stored and answered while Redis cannot be reached", async () => {
     const proxy = proxyOf(redis.url);
     const server = await notificationsServer(sqlite!, {
-      files: FILES,
+      files: LIVE_FILES,
       env: { REDIS_URL: proxy.url },
     });
     try {
@@ -219,7 +172,7 @@ describe.if(enabled)("the live inbox", () => {
   test("500 users are told at once, and a Redis that stops answering holds one response for a moment", async () => {
     const proxy = proxyOf(redis.url);
     const server = await notificationsServer(sqlite!, {
-      files: FILES,
+      files: LIVE_FILES,
       env: { REDIS_URL: proxy.url },
     });
     const records = () =>

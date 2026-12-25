@@ -124,11 +124,11 @@
 
 ## 7. Gate
 
-- [ ] 7.1 Verify every new export carries `@experimental`, `bun scripts/maturity.ts`, `bun run konsistent -- validate`, the catalog and error pages, and `bun run test:docs`.
-- [ ] 7.2 Measure `start-unchanged` and `build-unchanged` with `scripts/benchmark-dev-loop.ts`. Verify both stay within one second and an application without notifications is no slower.
-- [ ] 7.3 Add changesets for every changed package. Verify the changelog check of `bun run check`.
-- [ ] 7.4 Create a project from the packed packages, add a notification with `--provider fcm`, and run it on Bun and Node. Verify check, build, start and one stored push.
-- [ ] 7.5 Validate with `openspec validate add-notifications --strict` and read every scenario of the deltas against the test that proves it.
+- [x] 7.1 Verify every new export carries `@experimental`, `bun scripts/maturity.ts`, `bun run konsistent -- validate`, the catalog and error pages, and `bun run test:docs`.
+- [x] 7.2 Measure `start-unchanged` and `build-unchanged` with `scripts/benchmark-dev-loop.ts`. Verify both stay within one second and an application without notifications is no slower.
+- [x] 7.3 Add changesets for every changed package. Verify the changelog check of `bun run check`.
+- [x] 7.4 Create a project from the packed packages, add a notification with `--provider fcm`, and run it on Bun and Node. Verify check, build, start and one stored push.
+- [x] 7.5 Validate with `openspec validate add-notifications --strict` and read every scenario of the deltas against the test that proves it.
 - [ ] 7.6 Refresh the Linux screenshots in the Playwright Linux image, commit, and run `bun scripts/ci-local.ts --full` on that commit. Verify it passes.
 - [ ] 7.7 Push, open the pull request and bring its CI to green. Failures are collected from the whole run and fixed locally before a second push.
 - [ ] 7.8 Sync the specs, validate them with `openspec validate --specs --strict`, and archive the change as the last commit of the pull request. Verify CI is green on it. Merging and publishing are the owner's.
@@ -278,3 +278,9 @@
 - **Shipping in the commerce example (6.1, after the review).** The update has the condition that the order is not shipped, so of two requests at once one gets 404. The message goes only to an account with the order's address when that address is verified.
 - **Not proven in phase 6.** Delivery by the real Firebase and OneSignal, a click on a push on a device, OneSignal on Node, and the scratch application on MySQL.
 - **Bun and a client that leaves (6.4).** Bun before 1.4.0 ends the whole process when a client leaves while a ready streamed answer is written, with or without notifications. `safeAnswer` (`packages/relkit/src/runtime/bun/answer-body.ts`) avoids it in the server, the `relkit dev` proxy and the test listener, and costs small answers 5 to 7% on those versions; from 1.4.0 it does nothing. Its first version wrote the last bytes of a live channel to a connection that was closing, which also ended the process; now nothing is written once the client has left. The fault is in Bun, so only 1.4.0 rules it out. It is a commit of its own, so it can be released by itself.
+- **Tags of the new exports (7.1).** Of 276 names that are new in the entry points of the seven packages, one of the notifications had no `@experimental` and has it now. The others without it are moves of older code, or belong to Core files, where `bun scripts/maturity.ts` refuses the tag.
+- **Timings (7.2, 2026-12-25, Apple M1 Pro).** An application of 10 functions without notifications starts unchanged in 501 ms and builds unchanged in 262 ms, against 503 and 265 ms on the same machine before this change; with 100 functions 628 and 310 ms. With 500 functions an unchanged start takes 1113 ms, which the archived change `fast-start-and-build` already reports as above one second by design.
+- **Memory of `relkit check` (7.2).** On this machine it adds 286 MiB (median of five) to `tsc` at 100 functions, above the budget of 260, and 302 MiB (median of three) at the commit this branch started from, so the miss is older than this change. The check itself peaks at 606 MiB against 597. The budget was set from the Linux container, where the release gate measures it again.
+- **The packed project (7.4).** `scripts/pack-and-smoke-add-notification.ts` adds a notification with `--provider fcm` from the packed packages, and passes the check, the typecheck, the migrations and the build; the server on Bun and on Node keeps the item and one push that waits an hour, so nothing is sent. `pack-and-smoke-notifications.ts` and `pack-and-smoke-push-provider-starter.ts` pass too. No workflow runs these three.
+- **Scenarios (7.5).** Each of the 218 scenarios was read against its test. The 5 without one have tests now, and so have the new scenarios that were proven in part, among them `tests/integration/notifications-reach.test.ts`. Scenarios that a delta only copies from an older specification keep the tests they had. Not proven: a push of OneSignal to a group for a later sign-in, which needs a real account.
+- **CI of phase 7.** The suite `notifications` also runs the tests of the push entries, the outbox lines and the store environment, and its job builds the FCM, OneSignal and Resend adapters, which those tests load from `dist`.

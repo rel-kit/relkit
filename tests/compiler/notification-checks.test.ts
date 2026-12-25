@@ -64,7 +64,7 @@ test("a notification without the service", async () => {
   expect(output).toContain(
     "RELKIT_NOTIFICATION_SERVICE_MISSING: The application defines notifications.welcome and has no notifications service",
   );
-  expect(output).toContain("relkit db migrate create");
+  expect(output).toMatch(/let `relkit add notification` write it.*relkit db migrate create/u);
   // One error, however many notifications there are.
   expect(output.split("error RELKIT_NOTIFICATION_SERVICE_MISSING")).toHaveLength(2);
 }, 60_000);

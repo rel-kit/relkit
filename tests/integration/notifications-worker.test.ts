@@ -66,18 +66,25 @@ for (const dialect of [...DIALECTS, ...MYSQL]) {
       expect(rows).toMatchObject([
         { state: "sent", provider_id: "message-1", attempts: 1, message: null },
       ]);
-      expect(stub.calls).toMatchObject([
+      // The whole call: an adapter gets nothing else of the application.
+      expect<unknown>(stub.calls).toEqual([
         {
           entry: "default",
           idempotencyKey: String(rows[0]!["id"]),
+          process: expect.any(Number),
           target: {
             kind: "device",
             platform: "web",
             address: { kind: "token", token: "token-of-ben" },
           },
           message: {
+            id: String(rows[0]!["id"]),
             title: "Order placed",
+            body: "push 2026",
             url: `${APP_URL}/orders/1`,
+            data: {},
+            notification: "orders.arrived",
+            urgency: "active",
             ttlSeconds: expect.any(Number),
           },
         },
@@ -113,6 +120,25 @@ for (const dialect of [...DIALECTS, ...MYSQL]) {
       expect(
         await server.query("select address from alerts_devices where user_id = 'cleo'"),
       ).toEqual([{ address: "token-alive" }]);
+    }, 30_000);
+
+    test("a field the provider refuses ends that push alone, and keeps its device", async () => {
+      await register("finn", "token-refused");
+      await register("finn", "token-taken");
+      stub.answerWith(({ target }) =>
+        JSON.stringify(target).includes("token-refused")
+          ? { status: "refused", scope: "message", reason: "Unknown field android.colour" }
+          : { status: "accepted" },
+      );
+      await place("arrived", "finn");
+      const rows = await ended("finn");
+      expect(rows.map(({ state, last_error }) => [state, last_error]).sort()).toEqual([
+        ["failed", "Unknown field android.colour"],
+        ["sent", null],
+      ]);
+      expect(
+        await server.query("select id from alerts_devices where user_id = 'finn'"),
+      ).toHaveLength(2);
     }, 30_000);
 
     test("nothing of a request that an adapter throws is kept or printed", async () => {

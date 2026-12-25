@@ -177,6 +177,9 @@ export const uses = defineFunction({
     const read: Date | null | undefined = row?.readAt;
     // @ts-expect-error The application only reads the service's entities.
     await context.database.alertsPreferences.deleteMany({ where: {} });
+    const written = { userId: "ada", notification: "orders.orderShipped", title: "Text", inbox: true };
+    // @ts-expect-error Nor may it write a row of the inbox.
+    await context.database.alertsItems.insert({ data: { ...written, createdAt: new Date() } });
     void [title, read];
     return {};
   },

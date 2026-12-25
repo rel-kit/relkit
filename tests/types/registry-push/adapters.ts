@@ -1,4 +1,4 @@
-/** Two push adapters that declare different things, as an integration package writes them. */
+/** Push adapters that declare different things, as an integration package writes them. */
 import { definePushBehavior, type PushExtras } from "relkit/notifications/provider";
 import {
   defineConnectionContract,
@@ -34,6 +34,18 @@ export function fullPush() {
     }),
   });
   return adapter as typeof adapter & PushExtras<FullFields, { readonly segment: string }>;
+}
+
+/** Sends to an audience of the provider's own, and holds no groups. */
+export function widePush() {
+  return defineProviderAdapter({
+    integration: defineIntegrationReference("wide-push"),
+    capability: defineProviderCapability("push"),
+    adapterId: "wide-push",
+    connectionContract: defineConnectionContract({}),
+    connection: {},
+    behavior: definePushBehavior({ targets: "user", audiences: { maxBytes: 3000 } }),
+  });
 }
 
 /** Sends to one device and declares nothing else. */

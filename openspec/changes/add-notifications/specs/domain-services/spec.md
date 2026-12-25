@@ -8,7 +8,7 @@ SHALL NOT appear among installed packages.
 
 #### Scenario: The application writes a notification row
 
-- **WHEN** a function of the application calls `create` on one of the service's entities
+- **WHEN** a function of the application calls `insert` on one of the service's entities
 - **THEN** it is refused, as for an imported service
 
 #### Scenario: The application reads the rows

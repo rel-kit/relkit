@@ -1,6 +1,6 @@
 /** Not run by `test:types`: `push-entry-type-errors.test.ts` compiles it and reads the errors. */
 import { defineApp, defineEnv } from "relkit/config";
-import { defineNotification } from "relkit/notifications";
+import { defineNotification, type NotificationClientFor } from "relkit/notifications";
 import { z } from "zod";
 import type { PushAbilityOf } from "../../../packages/relkit/src/notifications/push-options.types.js";
 import { fullPush } from "../registry-push/adapters.js";
@@ -16,6 +16,14 @@ export const audiences = defineNotification({
   channels: { push: { connection: "plain" } },
 });
 export const groups: PushAbilityOf<"plain", "groups"> = true;
+const toWide = defineNotification({
+  input,
+  content,
+  broadcast: true,
+  channels: { push: { connection: "wide" } },
+});
+declare const wide: NotificationClientFor<typeof toWide>;
+export const groupOfWide = wide.send({ to: { group: "staff" }, input: { orderId: "ord_1" } });
 export const languages: PushAbilityOf<"plain", "languages"> = true;
 export const cancel: PushAbilityOf<"plain", "cancel"> = true;
 export const forget: PushAbilityOf<"plain", "forget"> = true;
