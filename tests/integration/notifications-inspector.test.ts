@@ -184,6 +184,11 @@ test("a confirmed one follows the choices of its user", async () => {
   expect(await send(user)).toMatchObject({ inbox: "stored", push: "off" });
   expect(await deliveries(sending, "?notification=orders.herald")).toEqual([]);
   expect(await send("user-with-pushes")).toMatchObject({ push: "queued" });
+  // Left on its way, it would meet the refusals of the next test and be listed there too.
+  await eventually(
+    () => deliveries(sending, "?notification=orders.herald"),
+    ([row]) => row?.state === "sent",
+  );
 });
 
 test("a refused join is listed with its reason, and one that waits with its group", async () => {
