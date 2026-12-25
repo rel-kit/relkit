@@ -85,7 +85,7 @@ The standalone inspector SHALL consume versioned bridge APIs/streams and own its
 
 ### Requirement: Complete inspector navigation
 
-The inspector SHALL provide overview, graph, routes, middleware, functions, jobs, events/listeners, buckets, cache, emails, PDFs, tools, agents, requests, logs, traces, environment metadata, diagnostics, and API reference list/detail destinations. Emails and PDFs SHALL be entries under Runtime.
+The inspector SHALL provide overview, graph, routes, middleware, functions, jobs, events/listeners, buckets, cache, emails, PDFs, notifications, tools, agents, requests, logs, traces, environment metadata, diagnostics, and API reference list/detail destinations. Emails, PDFs and Notifications SHALL be entries under Runtime.
 
 #### Scenario: Full fixture is inspected
 
@@ -999,3 +999,46 @@ middleware file mounts it at, or "not mounted".
 
 - **WHEN** the import `analytics` has `track` and no middleware file mounts it
 - **THEN** its service page lists `analytics.track` as not mounted
+
+### Requirement: Notifications page
+
+The Inspector SHALL list the application's notifications with their channels and preference, and SHALL mark a
+broadcast. A notification's page SHALL preview each channel from an example or a form, offer a test send
+unless it is a broadcast, and show the local outbox and the latest deliveries with kind, state, attempts and
+last error. It SHALL NOT show a device address.
+
+#### Scenario: A broadcast
+
+- **WHEN** a developer opens a notification with `broadcast: true`
+- **THEN** the page previews its push and offers no test send
+
+#### Scenario: A preview
+
+- **WHEN** a developer picks the example `dhl` of `orders.orderShipped`
+- **THEN** the page shows the inbox row and the push it would produce, and nothing is stored
+
+#### Scenario: Nothing yet
+
+- **WHEN** the application has no notification
+- **THEN** the page says so and names the command that adds one
+
+### Requirement: Notification bridge actions
+
+The action vocabulary SHALL gain `notification.preview` and `notification.send`. `notification.send` SHALL
+take a user ID and an input, SHALL be refused without a confirmation, and SHALL be refused for a broadcast.
+Both SHALL validate the input and appear in the action history.
+
+#### Scenario: A test send of a broadcast
+
+- **WHEN** a client sends `notification.send` for a notification with `broadcast: true`
+- **THEN** the bridge refuses it with a code and no provider is called
+
+#### Scenario: An unconfirmed send
+
+- **WHEN** a client sends `notification.send` without a confirmation
+- **THEN** the bridge refuses it with a code and nothing is stored
+
+#### Scenario: A confirmed send
+
+- **WHEN** a developer confirms a test send to a user
+- **THEN** it follows the same path as a handler's send, with that user's preferences

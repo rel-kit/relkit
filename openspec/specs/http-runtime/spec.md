@@ -778,3 +778,13 @@ the Inspector, matched by path-scoped middleware and covered by the existing rou
 
 - **WHEN** no route file names a function of `payments`
 - **THEN** the server answers no request with it
+
+### Requirement: Paged queries are cached by their input
+
+`useInfiniteRoute` SHALL key its cache by the route and by the input of the first page, so two lists of one
+route with different inputs do not share an entry.
+
+#### Scenario: Two filters of one route
+
+- **WHEN** a page shows the list of all rows and the list of unread rows of one route
+- **THEN** each shows its own rows

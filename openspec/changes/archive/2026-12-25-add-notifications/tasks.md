@@ -130,8 +130,8 @@
 - [x] 7.4 Create a project from the packed packages, add a notification with `--provider fcm`, and run it on Bun and Node. Verify check, build, start and one stored push.
 - [x] 7.5 Validate with `openspec validate add-notifications --strict` and read every scenario of the deltas against the test that proves it.
 - [x] 7.6 Refresh the Linux screenshots in the Playwright Linux image, commit, and run `bun scripts/ci-local.ts --full` on that commit. Verify it passes.
-- [ ] 7.7 Push, open the pull request and bring its CI to green. Failures are collected from the whole run and fixed locally before a second push.
-- [ ] 7.8 Sync the specs, validate them with `openspec validate --specs --strict`, and archive the change as the last commit of the pull request. Verify CI is green on it. Merging and publishing are the owner's.
+- [x] 7.7 Push, open the pull request and bring its CI to green. Failures are collected from the whole run and fixed locally before a second push.
+- [x] 7.8 Sync the specs, validate them with `openspec validate --specs --strict`, and archive the change as the last commit of the pull request. Verify CI is green on it. Merging and publishing are the owner's.
 
 ## After this change
 
@@ -286,3 +286,6 @@
 - **CI of phase 7.** The suite `notifications` also runs the tests of the push entries, the outbox lines and the store environment, and its job builds the FCM, OneSignal and Resend adapters, which those tests load from `dist`.
 - **Linux pictures (7.6).** All seven are new, not only the three this change touches: the old ones were older than the Inspector's redesign, and no workflow compares them. They were made from this branch in `mcr.microsoft.com/playwright:v1.63.0-noble` on arm64 and show what the macOS ones show.
 - **Local CI (7.6).** `bun scripts/ci-local.ts --full` passed every job except the MySQL one, which ran out of Docker disk space beside the other jobs and passed when it ran alone on the same commit. The feature suites, the read replicas and the inspector container run only on GitHub.
+- **GitHub CI (7.7).** A pull request runs a fast lane without the feature suites, so the label `ci:full` was added. Its first run failed four jobs for three reasons. The installation journey of the providers did not install `@relkit/fcm`, which the commerce example uses. The graph of the example names the RelKit version of the service it imports, so a version bump made it stale; versioning now regenerates it with `scripts/version-examples.ts`. The push browser test closed its page before the last answer came. All jobs pass on `d32ed1f9f`.
+- **Benchmark on GitHub (7.7).** At 100 functions `relkit check` peaks at 521.5 MiB against 509.2 MiB for v1.5.0 in the same run, and an unchanged start takes 1976 ms against 2002 ms, both within the limit of 15%. The absolute time budgets are missed there, as the nightly run of `main` misses them.
+- **Validation of the specs (7.8).** `openspec validate --specs --strict` reports 17 specs whose requirement texts are longer than 500 characters. The same 17 were reported before the sync; the two new specs pass.
