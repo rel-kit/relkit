@@ -1,4 +1,5 @@
 ---
+"@relkit/mysql": patch
 "relkit": patch
 ---
 
