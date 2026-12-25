@@ -13,8 +13,8 @@ sidebar:
 
 Send a notification to the user's phones and browsers.
 
-Needs: the [notifications service](/docs/build/notifications#pre-setup) and an
-[adapter](#adapter) for your push provider.
+Needs: the [notifications service](/docs/build/notifications#pre-setup) and an adapter:
+[Firebase](/docs/integrations/fcm), [OneSignal](/docs/integrations/onesignal) or [your own](#adapter).
 
 Add the entry. `acmePush` comes from the package `relkit-acme-push`, [below](#adapter):
 
@@ -44,14 +44,14 @@ Turn push on:
 | `noDevice`      | The user has no device, or the app has no push entry.              |
 | `off`           | The user or the notification has push off.                         |
 
-| `push` option | Does                                                                                        | Default                    |
-| ------------- | ------------------------------------------------------------------------------------------- | -------------------------- |
-| `connection`  | The entry under `providers.push`.                                                           | `default`, or the only one |
-| `after`       | Waits before it sends, such as `"1 minute"`.                                                | No wait                    |
-| `unless`      | `"seen"` or `"read"`: skips the push when the inbox shows that. Needs `inbox`.              | Sends                      |
-| `ttl`         | Drops the push when it could not leave in this time. Counts from the end of `after`.        | `"1 day"`                  |
-| `collapseKey` | Function of the input. A newer push with the same key replaces the older one on the device. | None                       |
-| `provider`    | Fields of the provider's own request. A value, or a function of the input.                  | None                       |
+| `push` option | Does                                                                                                                                           | Default                    |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| `connection`  | The entry under `providers.push`.                                                                                                              | `default`, or the only one |
+| `after`       | Waits before it sends, such as `"1 minute"`.                                                                                                   | No wait                    |
+| `unless`      | `"seen"` or `"read"`: skips the push when the inbox shows that. Needs `inbox`.                                                                 | Sends                      |
+| `ttl`         | Drops the push when it could not leave in this time. Counts from the end of `after`.                                                           | `"1 day"`                  |
+| `collapseKey` | Function of the input. A newer push with the same key replaces the older one. What is on screen: [by provider](/docs/integrations/fcm#fields). | None                       |
+| `provider`    | Fields of the provider's own request. A value, or a function of the input.                                                                     | None                       |
 
 `push: true` takes every default. `urgency` on the notification is `"passive"`, `"active"` (default)
 or `"timeSensitive"`.
@@ -155,8 +155,8 @@ The package names both files:
   /_snippets/source/apps/docs/examples/notifications/relkit-acme-push/package.json
 </include>
 
-Name it `relkit-<name>` or `@scope/relkit-<name>`. More:
-[Author a provider](/docs/integrations/author-a-provider).
+Name it `relkit-<name>` or `@scope/relkit-<name>`. A template and the tests:
+[Author a push adapter](/docs/integrations/author-a-push-adapter).
 
 ## Good to know
 

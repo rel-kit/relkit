@@ -90,7 +90,7 @@ describe("the audience of a broadcast", () => {
     },
   );
 
-  test.each([[""], ["two words"], ["a/b"], ["x".repeat(101)]])(
+  test.each([[""], ["two words"], ["a/b"], ["x".repeat(101)], ["."], [".."]])(
     "the group %o has a name no provider holds",
     async (group) => {
       const { accept, send } = broadcast();
@@ -98,6 +98,15 @@ describe("the audience of a broadcast", () => {
         code: "RELKIT_NOTIFICATION_GROUP",
       });
       expect(accept).not.toHaveBeenCalled();
+    },
+  );
+
+  test.each(["...", ".a", "a..b"])(
+    "the group %o is sent to: only . and .. are refused",
+    async (group) => {
+      const { accept, send } = broadcast();
+      await send({ to: { group }, input: { text: "a" } });
+      expect(accept).toHaveBeenCalledOnce();
     },
   );
 

@@ -1,11 +1,12 @@
 /**
  * Verifies the email provider starter (`templates/email-provider-starter`) the way an author uses
  * it: packs this checkout, creates an `api` app from the packed generator, copies the starter
- * beside it with the packed RelKit versions, installs it, runs its tests (the email conformance
- * suite), type-checks, builds and packs it, then installs the packed starter into the app, adds it
- * to `providers` with one email, its template and a route that sends it, and runs `relkit check`,
- * the typecheck and a production build. Last it starts the built server and calls the route: the
- * email goes out through the starter's runtime entry, whose ids begin with `starter_`.
+ * beside it with the RelKit versions it pins, which have to be the packed ones, installs it, runs
+ * its tests (the email conformance suite), type-checks, builds and packs it, then installs the
+ * packed starter into the app, adds it to `providers` with one email, its template and a route that
+ * sends it, and runs `relkit check`, the typecheck and a production build. Last it starts the built
+ * server and calls the route: the email goes out through the starter's runtime entry, whose ids
+ * begin with `starter_`.
  *
  *   bun scripts/pack-and-smoke-email-provider-starter.ts [--artifacts <packed release directory>]
  */
@@ -15,6 +16,7 @@ import { Effect } from "effect";
 import { preparePackedFixture } from "./dev-readiness/packed-fixture.js";
 import { readPackedManifest } from "./pack-and-smoke-create-relkit-pack.js";
 import { runCommand } from "./pack-and-smoke-create-relkit-support.js";
+import { assertStarterPins } from "./release-templates.js";
 
 const root = resolve(import.meta.dir, "..");
 const index = process.argv.indexOf("--artifacts");
@@ -55,15 +57,7 @@ async function verifyStarter(fixture: {
     versions.set(artifact.name, String(manifest.version));
     if (artifact.name === "relkit") peers = manifest.peerDependencies ?? {};
   }
-  const manifestPath = join(starter, "package.json");
-  const manifest = JSON.parse(await readFile(manifestPath, "utf8")) as Record<
-    string,
-    Record<string, string>
-  >;
-  for (const field of ["peerDependencies", "devDependencies"])
-    for (const name of Object.keys(manifest[field] ?? {}))
-      if (versions.has(name)) manifest[field]![name] = versions.get(name)!;
-  await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+  assertStarterPins(JSON.parse(await readFile(join(starter, "package.json"), "utf8")), versions);
   const step = async (label: string, args: string[], cwd: string) => {
     const started = Date.now();
     const output = await runCommand(args, cwd, registry, cache);

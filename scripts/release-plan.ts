@@ -24,6 +24,8 @@ export const generatorProviders = [
   "@relkit/resend",
   "@relkit/usesend",
   "@relkit/ses",
+  "@relkit/fcm",
+  "@relkit/onesignal",
   "@relkit/inspector",
 ] as const;
 

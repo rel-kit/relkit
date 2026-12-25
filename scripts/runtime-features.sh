@@ -124,6 +124,9 @@ case "$suite" in
     ;;
   notifications)
     vitest --config packages/relkit/tests/notifications/vitest.config.ts
+    vitest --config packages/testing/vitest.config.ts tests/push
+    vitest --config integrations/packages/fcm/vitest.config.ts
+    vitest --config integrations/packages/onesignal/vitest.config.ts
     # The served applications are `bun:test` suites; the live inbox starts its own Redis.
     if test "$runtime" = bun; then
       # Each starts many evaluators, which can exhaust the open files of one shared process.
@@ -133,6 +136,8 @@ case "$suite" in
       bun test tests/compiler/notification-checks.test.ts
       bun test tests/compiler/notification-broadcast.test.ts
       bun test tests/compiler/notifications-discovery.test.ts
+      bun test integrations/packages/fcm/tests/entry-variables.bun.test.ts
+      bun test integrations/packages/onesignal/tests/entry-variables.bun.test.ts
     fi
     ;;
   agent-conformance)

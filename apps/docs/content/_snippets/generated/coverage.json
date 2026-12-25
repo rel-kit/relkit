@@ -1219,7 +1219,9 @@
         "integrations/otlp",
         "integrations/resend",
         "integrations/usesend",
-        "integrations/ses"
+        "integrations/ses",
+        "integrations/fcm",
+        "integrations/onesignal"
       ],
       "examples": ["apps/docs/examples/landing/catalog.ts"]
     },
@@ -1332,6 +1334,36 @@
         "templates/email-provider-starter/tests/conformance.test.ts",
         "integrations/packages/resend/src/resend.ts",
         "packages/testing/src/emails-conformance.ts"
+      ]
+    },
+    {
+      "path": "docs/integrations/fcm",
+      "api": ["integrations/fcm", "notifications"],
+      "examples": [
+        "apps/docs/examples/push-fcm/relkit.config.ts",
+        "apps/docs/examples/push-fcm/src/services/orders/notifications/order-shipped.notification.ts",
+        "apps/docs/examples/push-fcm/src/services/orders/notifications/new-offer.notification.ts",
+        "apps/docs/examples/push-fcm/src/services/orders/functions/announce-offer.function.ts"
+      ]
+    },
+    {
+      "path": "docs/integrations/onesignal",
+      "api": ["integrations/onesignal", "notifications"],
+      "examples": [
+        "apps/docs/examples/push-onesignal/relkit.config.ts",
+        "apps/docs/examples/push-onesignal/src/services/orders/notifications/order-shipped.notification.ts",
+        "apps/docs/examples/push-onesignal/src/services/orders/notifications/new-offer.notification.ts",
+        "apps/docs/examples/push-onesignal/src/services/orders/functions/announce-offer.function.ts"
+      ]
+    },
+    {
+      "path": "docs/integrations/author-a-push-adapter",
+      "api": ["notifications", "testing", "provider"],
+      "examples": [
+        "templates/push-provider-starter/src/index.ts",
+        "templates/push-provider-starter/src/runtime.ts",
+        "templates/push-provider-starter/tests/conformance.test.ts",
+        "packages/testing/src/push-conformance.ts"
       ]
     },
     {

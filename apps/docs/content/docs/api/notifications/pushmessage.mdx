@@ -37,6 +37,8 @@ export interface PushMessage<Extras = never> {
   readonly collapseKey?: string;
   /** How many seconds the push is still worth delivering. */
   readonly ttlSeconds: number;
+  /** The locale `title` and `body` are written in, given beside `localized`. */
+  readonly locale?: string;
   /** The text in every other language, by locale, for an adapter that declares `languages`. */
   readonly localized?: Readonly<Record<string, { readonly title: string; readonly body?: string }>>;
   /** Fields of the provider's own request, laid over the ones the adapter writes. */

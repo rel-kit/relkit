@@ -64,9 +64,9 @@ describe("a provider that picks the language", () => {
     });
   });
 
-  test("gets another default language as the one without a name", () => {
+  test("gets another default language with its locale, or nobody could be given it", () => {
     const { own } = messagesOf({ defaultLocale: "ar" }).messages;
-    expect(own.title).toBe("تم الشحن");
+    expect(own).toMatchObject({ title: "تم الشحن", locale: "ar" });
     expect(Object.keys(own.localized ?? {})).toEqual(["en", "fr"]);
   });
 
@@ -74,6 +74,7 @@ describe("a provider that picks the language", () => {
     const { messages, texts } = messagesOf({ locale: "ar" });
     expect(messages.own.title).toBe("تم الشحن");
     expect(messages.own).not.toHaveProperty("localized");
+    expect(messages.own).not.toHaveProperty("locale");
     expect(new Set(texts.mock.calls.map(([, locale]) => locale))).toEqual(new Set(["ar"]));
   });
 

@@ -99,11 +99,11 @@ where the pages are silent:
 | A topic call without the permission     | Silent                                                                                                                                                                                                  | A 403 without an FCM code is `refused`, scope `message`, and names the role                                                     |
 | A topic call for a dead registration    | Silent                                                                                                                                                                                                  | `gone` only with the code `UNREGISTERED`; any other 404 is `refused`, scope `message`, and the next push finds the dead address |
 | Leaving a topic twice                   | `allowMissing=true` makes the delete succeed ([topics](https://firebase.google.com/docs/cloud-messaging/manage-topics))                                                                                 | A `leave` always sends it                                                                                                       |
-| A wrong OneSignal app key               | 403, which is also the answer to a field the plan lacks ([send](https://documentation.onesignal.com/reference/push-notification.md))                                                                    | 401 and 403 are scope `connection`; a 403 whose text names the plan is scope `message`                                          |
+| A wrong OneSignal app key               | 403, which is also the answer to a field the plan lacks ([send](https://documentation.onesignal.com/reference/push-notification.md))                                                                    | 401 and a 403 of the key check are scope `connection`; a 403 that names the plan is scope `message`; any other is `retry`       |
 | `template_id` with `contents`           | `contents` and `headings` win ([templates](https://documentation.onesignal.com/docs/en/templates.md))                                                                                                   | The adapter leaves both out beside a `template_id`, as D21 says                                                                 |
 | Removing a tag                          | An empty string, on older pages only                                                                                                                                                                    | Send `""`; a group filters on the value `1`, so an empty tag never matches                                                      |
 | The app key on user endpoints           | Refused only while verification is on ([verification](https://documentation.onesignal.com/docs/en/identity-verification.md)); silent on a token while it is off                                         | The token first, then the app key once (D25)                                                                                    |
-| A tag for a user OneSignal may not know | Silent on update-user for an unknown ID and on whether create-user merges tags                                                                                                                          | A `join` views the user first: 404 creates it with the tag, else the tag is updated. A 409 or a 404 after that is `retry`       |
+| A tag for a user OneSignal may not know | Silent on update-user for an unknown ID and on whether create-user merges tags                                                                                                                          | A `join` updates the tag; a 404 creates the user with it. A 202 or a 409 to that is `retry`, so the next update sets the tag    |
 | Characters and length of a tag key      | Silent                                                                                                                                                                                                  | A key outside `A-Z a-z 0-9 _` or over 64 characters is made readable and unique (D14)                                           |
 
 ### What the owner's review changed
@@ -640,7 +640,8 @@ export type PushResult =
   plan's category, for an adapter that maps it to a channel or a tag of its provider.
 - The capability is named `push`, not `notification`: it sends pushes, and the inbox does not use it.
 - Three optional methods ship, each behind declared data: `sync`, `cancel` and `identify`. An adapter that
-  declares none is the first draft's adapter, and the starter is one. Batches, receipts (Expo) and a
+  declares none is the first draft's adapter. The starter declares groups and audiences, so it has `sync`
+  and shows an author one optional method. Batches, receipts (Expo) and a
   provider that writes the whole text itself (Novu) are each an addition later, added the same way, and
   their sheets say what they need.
 - The conformance suite is `createPushConformanceHarness` in `@relkit/testing/push-conformance`. The author
@@ -696,17 +697,20 @@ const push = usePush(api.notifications, fcmWeb({ firebaseConfig, vapidKey }));
 
 **`@relkit/fcm`**: `fcm({ projectId, clientEmail, privateKey, appUrl, timeout, validateOnly, groupPrefix })`, reading
 `FCM_PROJECT_ID`, `FCM_CLIENT_EMAIL` and `FCM_PRIVATE_KEY`. One request per device to the v1 API, or one
-for an audience. The access token is signed with WebCrypto and cached until five minutes before it ends,
-with one refresh at a time. `UNREGISTERED` is `gone`; `QUOTA_EXCEEDED` is `retry` after at least a minute;
-5xx is `retry`; `SENDER_ID_MISMATCH`, the `THIRD_PARTY_*` codes and a refused token exchange are `refused`
-with scope `connection`; `INVALID_ARGUMENT` is `refused` with scope `message` and never removes a device.
+for an audience. The access token is signed with WebCrypto and renewed five minutes before it ends, with
+one refresh at a time; the old one serves until its end when Google gives no new one. `UNREGISTERED` is `gone`; `QUOTA_EXCEEDED` is `retry` after at least a minute;
+5xx is `retry`, and so are `SENDER_ID_MISMATCH` and the `THIRD_PARTY_*` codes, which depend on the device: a
+user can register a token of another project, and a refused connection would let that one device hold up
+every push. A refused token exchange is `refused` with scope `connection`, and so are Google's own 401 `UNAUTHENTICATED`
+and, for a send, its 403 `PERMISSION_DENIED`. Any other 401 or 403, such as the page of a proxy, a 404 without
+FCM's code and a 200 without the name of a message are `retry`. `INVALID_ARGUMENT` is `refused` with scope `message` and never removes a device.
 `validateOnly: true` sends FCM's `validate_only`: FCM checks each message and delivers none.
 `@relkit/fcm/client` exports `fcmWeb()`, over the optional peer `firebase`. The service worker file is the
 application's; the integration page gives it.
 
 A group is the topic named by the entry's `groupPrefix` and the group's name (D23). `join` and `leave` are the v1 topic subscription calls, one per device.
 409 on a `join` is `accepted`, a `leave` asks for `allowMissing`, and the code `UNREGISTERED` is `gone`; another
-404 is `refused` with scope `message` and removes no device. A call that FCM refuses for a missing permission is
+404 of Google is `refused` with scope `message` and removes no device. A call that FCM refuses for a missing permission is
 `refused` with scope `message`, not `connection`: a service account that may only send keeps sending, and
 the reason names the role `roles/firebasecloudmessaging.admin`.
 
@@ -714,15 +718,18 @@ the reason names the role `roles/firebasecloudmessaging.admin`.
 `ONESIGNAL_APP_ID`, `ONESIGNAL_API_KEY` and `ONESIGNAL_IDENTITY_KEY` (D25). `targets: "user"`, by
 `external_id`. A 200 with an empty or a missing `id` is `gone`: nobody was subscribed. 429 is `retry`
 after the `Retry-After` header, which OneSignal always sends, and 5xx is `retry`, also when its body is
-not JSON. 401 and 403 are `refused` with scope `connection`, since 403 is the answer to a wrong key. 400, and
-a 403 whose text names the app's plan, are `refused` with scope `message`. `@relkit/onesignal/client` exports
+not JSON. 401, and a 403 that OneSignal's own key check wrote, are `refused` with scope `connection`. 400, and
+a 403 whose text names the app's plan, are `refused` with scope `message`. Any other 403, such as the page of a
+proxy, is `retry`. `@relkit/onesignal/client` exports
 `oneSignalWeb({ appId, locale })`, which signs the browser in with `login(userId, token)` and out with
 `logout()` over OneSignal's page script, and registers no device with RelKit.
 
 A group is the tag named by the entry's `groupPrefix` and the group's name, with the value `1`. OneSignal
 does not say which characters a tag key takes. A key that has any but letters, digits and `_`, or more than
-64 characters, gets `_` in their place, is cut, and ends in `_` and eight characters of the SHA-256 hash of
-the whole name: `relkit_depot-cairo` is `relkit_depot_cairo_` and the hash. Two groups never share a tag. It is set
+64 characters, gets `_` in their place, is cut to 31, and ends in `_` and 32 characters (128 bits) of the
+SHA-256 hash of the whole name: `relkit_depot-cairo` is `relkit_depot_cairo_` and the hash. A shorter hash
+would let a user who chooses a part of a name search for the tag of another group. Two groups never share a
+tag. It is set
 and removed with the update-user call, and a send to the group is a `filters` entry on that tag. When
 OneSignal does not know the user yet, the `join` creates the user with the external ID and the tag and no
 subscription, and OneSignal ties a browser to that user at its first sign-in. OneSignal caps the tags of
@@ -750,8 +757,8 @@ What RelKit's fields become. `provider` is laid over the result (D21):
 | a group                 | `topic`, under the prefix                                                                        | `filters`, on the group's tag under the prefix                                    |
 
 Sheets under `docs/specs/push-adapters/` prepare Novu and Web Push. Novu's says which contract additions it
-needs, that its own inbox and preferences would compete with RelKit's, and that it cannot report a dead
-device. Web Push's says that it needs a third address kind, an allow-list of push hosts against request
+needs, that its own inbox and preferences would compete with RelKit's, and that the answer to its trigger never names
+a dead device: Novu tells of one only by its `message.failed` webhook. Web Push's says that it needs a third address kind, an allow-list of push hosts against request
 forgery, and a key pair that must be backed up.
 
 ### D15. Web first; React Native waits
@@ -953,7 +960,8 @@ lost when its FID or token changes, and cannot be made from a web page. Only the
 user's devices can subscribe them, and subscribe the next device again.
 
 - `users` is a user ID or a list of up to 500. A name has 1 to 100 of the characters `a-z`, `A-Z`, `0-9`,
-  `-`, `_`, `.` and `~`, which is what an FCM topic may hold. Anything else fails with
+  `-`, `_`, `.` and `~`, which is what an FCM topic may hold, and is not `.` or `..`, which `fetch` resolves
+  in a path. Anything else fails with
   `RELKIT_NOTIFICATION_GROUP`.
 - At the provider the group is the entry's `groupPrefix` followed by the name: `relkit_depot-cairo` by
   default. The prefix keeps a group apart from a topic or a tag the application already has, from the
@@ -1156,7 +1164,7 @@ declares as data, and one call or option of RelKit that only the adapters declar
   `join` is logged with a code and shown in the Inspector with its reason; adding the member again
   repairs it (D23).
 - **OneSignal caps the tags of one user by plan.** A user in more groups than the cap cannot join the
-  next one. → The `join` fails with OneSignal's reason and is logged; the integration page says that
+  next one. → The `join` fails with a reason that names the cap and is logged; the integration page says that
   `onesignal()` fits few groups per user.
 - **`onesignal()` creates users who have no subscription.** A user who is added to a group before they
   turn push on exists at OneSignal from then on. → The integration page says so; whether a plan counts

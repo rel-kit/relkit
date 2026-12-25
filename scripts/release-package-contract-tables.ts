@@ -83,6 +83,8 @@ export const integrationSubpaths: Readonly<Record<string, readonly string[]>> = 
   "@relkit/s3": ["runtime"],
   "@relkit/resend": ["runtime"],
   "@relkit/usesend": ["runtime"],
+  "@relkit/fcm": ["runtime"],
+  "@relkit/onesignal": ["runtime"],
   "@relkit/ses": ["runtime"],
   "@relkit/sentry": ["runtime"],
   "@relkit/inngest": ["runtime", "deployment"],

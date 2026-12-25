@@ -318,5 +318,12 @@
   "docs/build/notifications/inbox": ["update", "concept", ""],
   "docs/build/notifications/push": ["update", "concept", ""],
   "docs/build/notifications/broadcasts": ["update", "concept", ""],
-  "docs/build/notifications/delivery": ["update", "concept", ""]
+  "docs/build/notifications/delivery": ["update", "concept", ""],
+  "docs/integrations/fcm": ["update", "installation", "/_snippets/generated/installations/fcm.mdx"],
+  "docs/integrations/onesignal": [
+    "update",
+    "installation",
+    "/_snippets/generated/installations/onesignal.mdx"
+  ],
+  "docs/integrations/author-a-push-adapter": ["update", "concept", ""]
 }

@@ -76,7 +76,7 @@ export function outboxEntryKeys(graphText: string, { capability }: LocalOutbox):
 export function outboxNote(graphText: string, outbox: LocalOutbox): string | undefined {
   if (!nodesOf(graphText).some(outbox.filledBy)) return undefined;
   const stored = `${outbox.items} go to the local outbox and are not sent; relkit dev ${outbox.flag}`;
-  const entries = outboxEntryKeys(graphText, outbox).map((key) => `providers.${key}`);
+  const entries = outboxEntryKeys(graphText, outbox).map((key) => entryPath(key, outbox));
   return entries.length === 0
     ? `${stored} needs ${outbox.entry} in providers`
     : `${stored} sends them through ${entries.join(", ")}`;
@@ -106,6 +106,12 @@ export function outboxDiagnostics(
       }),
     ];
   });
+}
+
+/** Where an entry is written. The graph does not tell the flat form of `providers`, where the entry
+ * `email` is `providers.email`, from the form with categories. */
+function entryPath(key: string, { capability }: LocalOutbox): string {
+  return key === capability ? `providers.${key}` : `providers.${capability}.${key}`;
 }
 
 function nodesOf(graphText: string): readonly GraphNode[] {

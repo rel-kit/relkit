@@ -1,0 +1,68 @@
+{
+  "name": "@relkit/fcm",
+  "version": "1.5.0",
+  "description": "Firebase Cloud Messaging push integration for RelKit.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/rel-kit/relkit.git",
+    "directory": "integrations/packages/fcm"
+  },
+  "homepage": "https://github.com/rel-kit/relkit#readme",
+  "bugs": {
+    "url": "https://github.com/rel-kit/relkit/issues"
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "bun": ">=1.3.10",
+    "node": ">=22.17.0"
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./runtime": {
+      "types": "./dist/runtime/index.d.ts",
+      "import": "./dist/runtime/index.js"
+    }
+  },
+  "relkit": {
+    "maturity": "labs",
+    "integration": {
+      "id": "fcm",
+      "exports": {
+        "authoring": ".",
+        "runtime": {
+          "export": "./runtime",
+          "registrations": [
+            {
+              "capability": "push",
+              "adapterId": "fcm",
+              "protocolVersion": 1
+            }
+          ]
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "check": "tsc -b --pretty false",
+    "typecheck": "tsc -b --pretty false && tsc -p tsconfig.tests.json --pretty false",
+    "test": "vitest run --config vitest.config.ts"
+  },
+  "dependencies": {
+    "relkit": "workspace:*"
+  },
+  "devDependencies": {
+    "@relkit/testing": "workspace:*",
+    "vitest": "catalog:"
+  }
+}

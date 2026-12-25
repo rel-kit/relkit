@@ -3,9 +3,11 @@ import { expect, test } from "bun:test";
 import { copyFile, cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { packedTemplates } from "../../scripts/release-templates.ts";
+import { assertStarterPins, packedTemplates } from "../../scripts/release-templates.ts";
 
 const root = resolve(import.meta.dir, "../..");
+/** The adapters an author copies, which install the published RelKit. */
+const STARTERS = ["email-provider-starter", "push-provider-starter"];
 
 /** Copies real source producers and contracts without any contributor build output. */
 async function prepareProducers(fixture: string) {
@@ -56,7 +58,7 @@ async function prepareProducers(fixture: string) {
 
 /** Produces independent package versions and every supported template manifest. */
 async function prepareManifests(fixture: string) {
-  for (const name of ["cli"]) {
+  for (const name of ["cli", "testing"]) {
     const directory = join(fixture, "packages", name);
     await mkdir(directory, { recursive: true });
     await copyFile(join(root, "packages", name, "package.json"), join(directory, "package.json"));
@@ -73,6 +75,17 @@ async function prepareManifests(fixture: string) {
       JSON.stringify({
         dependencies: { relkit: "0.0.0" },
         devDependencies: { typescript: "0.0.0", "@types/bun": "catalog:" },
+      }),
+    );
+  }
+  for (const starter of STARTERS) {
+    const directory = join(fixture, "templates", starter);
+    await mkdir(directory, { recursive: true });
+    await writeFile(
+      join(directory, "package.json"),
+      JSON.stringify({
+        peerDependencies: { relkit: "0.0.0" },
+        devDependencies: { "@relkit/testing": "0.0.0", relkit: "0.0.0", typescript: "5.9.3" },
       }),
     );
   }
@@ -108,6 +121,20 @@ async function assertReleaseMetadata(fixture: string) {
     "@types/bun": "1.3.10",
   });
   expect(template.dependencies.relkit).toBe("0.8.1");
+  const testing = JSON.parse(
+    await readFile(join(fixture, "packages/testing/package.json"), "utf8"),
+  );
+  for (const starter of STARTERS)
+    expect(
+      JSON.parse(await readFile(join(fixture, "templates", starter, "package.json"), "utf8")),
+    ).toEqual({
+      peerDependencies: { relkit: "0.8.1" },
+      devDependencies: {
+        "@relkit/testing": testing.version,
+        relkit: "0.8.1",
+        typescript: "5.9.3",
+      },
+    });
 }
 
 /** Joins all output and exit from one finite metadata producer invocation. */
@@ -155,3 +182,19 @@ test("release sync bootstraps real contracts from source and remains idempotent"
     else console.error("Failed release synchronization fixture retained: " + fixture);
   }
 }, 120_000);
+
+test("a starter that pins another RelKit than the packed one is refused", () => {
+  const versions = new Map([
+    ["relkit", "1.6.0"],
+    ["@relkit/testing", "1.6.0"],
+  ]);
+  const pinning = (relkit: string, testing: string) => ({
+    peerDependencies: { relkit },
+    devDependencies: { relkit, "@relkit/testing": testing, typescript: "5.9.3" },
+  });
+
+  expect(() => assertStarterPins(pinning("1.6.0", "1.6.0"), versions)).not.toThrow();
+  expect(() => assertStarterPins(pinning("1.6.0", "1.5.0"), versions)).toThrow(
+    "devDependencies.@relkit/testing is 1.5.0, not 1.6.0",
+  );
+});

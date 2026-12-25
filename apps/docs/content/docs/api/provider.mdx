@@ -16,7 +16,7 @@ relkit/provider exports 78 public APIs, each on its own page.
 
 - `relkit/provider`: 78 exports
 
-For configuration and examples, read [Push to devices](/docs/build/notifications/push), [Author a provider](/docs/integrations/author-a-provider).
+For configuration and examples, read [Push to devices](/docs/build/notifications/push), [Author a provider](/docs/integrations/author-a-provider), [Author a push adapter](/docs/integrations/author-a-push-adapter).
 
 ## All exported APIs
 
@@ -59,8 +59,8 @@ The most-used APIs come first, then the rest by name. Each name opens its own pa
 | <a id="provider_protocol_version"></a>[PROVIDER_PROTOCOL_VERSION](/docs/api/provider/provider_protocol_version) | Current provider descriptor protocol version. |
 | <a id="provideradapter-type-alias"></a>[ProviderAdapter](/docs/api/provider/provideradapter) | Immutable adapter descriptor for one integration capability. |
 | <a id="providerbehavior-type-alias"></a>[ProviderBehavior](/docs/api/provider/providerbehavior) | Immutable behavioral metadata separate from connection values. |
-| <a id="providerbindingresolutioncode"></a><a id="providerbindingresolutioncode-1"></a><a id="providerbindingresolutioncode-type-alias"></a>[ProviderBindingResolutionCode](/docs/api/provider/providerbindingresolutioncode) | Stable codes for connection resolution failures. |
-| <a id="providerbindingresolutionerror"></a><a id="providerbindingresolutionerror-class"></a>[ProviderBindingResolutionError](/docs/api/provider/providerbindingresolutionerror) | Synchronous connection error retained for compatibility. |
+| <a id="providerbindingresolutioncode"></a><a id="providerbindingresolutioncode-1"></a><a id="providerbindingresolutioncode-type-alias"></a>[ProviderBindingResolutionCode](/docs/api/provider/providerbindingresolutioncode) | Stable codes for connection failures: a required value that no option or variable gives, or one that the adapter's runtime cannot use. |
+| <a id="providerbindingresolutionerror"></a><a id="providerbindingresolutionerror-class"></a>[ProviderBindingResolutionError](/docs/api/provider/providerbindingresolutionerror) | A connection field that has no value, or one that cannot be used. |
 | <a id="providerbindingresolutionfailure"></a><a id="providerbindingresolutionfailure-class"></a>[ProviderBindingResolutionFailure](/docs/api/provider/providerbindingresolutionfailure) | Tagged connection failure in the Effect error channel. |
 | <a id="providerbindingsource-type-alias"></a>[ProviderBindingSource](/docs/api/provider/providerbindingsource) | Source mode selected for a normalized provider binding. |
 | <a id="providercalculation"></a>[providerCalculation](/docs/api/provider/providercalculation) | Runs synchronous provider logic inside Effect and tags known validation failures. |

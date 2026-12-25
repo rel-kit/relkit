@@ -219,6 +219,8 @@
       "@relkit/resend": "1.5.0",
       "@relkit/usesend": "1.5.0",
       "@relkit/ses": "1.5.0",
+      "@relkit/fcm": "1.5.0",
+      "@relkit/onesignal": "1.5.0",
       "@relkit/inspector": "1.5.0"
     },
     "integrations": [
@@ -231,6 +233,11 @@
         "id": "better-auth",
         "package": "@relkit/better-auth",
         "maturity": "core"
+      },
+      {
+        "id": "fcm",
+        "package": "@relkit/fcm",
+        "maturity": "labs"
       },
       {
         "id": "inngest",
@@ -251,6 +258,11 @@
         "id": "mysql",
         "package": "@relkit/mysql",
         "maturity": "core"
+      },
+      {
+        "id": "onesignal",
+        "package": "@relkit/onesignal",
+        "maturity": "labs"
       },
       {
         "id": "otlp",

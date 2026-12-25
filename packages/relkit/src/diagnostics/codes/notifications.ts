@@ -41,7 +41,7 @@ export const notificationCodes = [
     code: "RELKIT_NOTIFICATION_GROUP",
     title: "A group's name or its users cannot be used",
     happened:
-      "`addToGroup`, `removeFromGroup` or `to: { group }` of a broadcast got a name that a push provider cannot hold: a group's name has 1 to 100 of the characters `a-z`, `A-Z`, `0-9`, `-`, `_`, `.` and `~`. Or `addToGroup` or `removeFromGroup` got no user, more than 500, or one without a usable ID. Nothing was stored. The message says which it was and names neither the group nor a user. From `addToGroup` and `removeFromGroup` a handler gets it as the error `groupNotAccepted` of the notifications service, with status 422.",
+      "`addToGroup`, `removeFromGroup` or `to: { group }` of a broadcast got a name that a push provider cannot hold: a group's name has 1 to 100 of the characters `a-z`, `A-Z`, `0-9`, `-`, `_`, `.` and `~`, and is not `.` or `..`. Or `addToGroup` or `removeFromGroup` got no user, more than 500, or one without a usable ID. Nothing was stored. The message says which it was and names neither the group nor a user. From `addToGroup` and `removeFromGroup` a handler gets it as the error `groupNotAccepted` of the notifications service, with status 422.",
     fix: "Name the group with those characters, such as `depot-cairo`. Take each user's ID from your auth service: one has at most 255 characters. For more than 500 users, call the function once per 500.",
   },
   {

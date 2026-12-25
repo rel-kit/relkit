@@ -125,6 +125,7 @@ for (const dialect of [...DIALECTS, ...MYSQL]) {
       for (const [group, users, problem] of [
         ["depot/cairo", "ada", "name"],
         ["", "ada", "name"],
+        ["..", "ada", "name"],
         ["crowd", crowd, "501 users"],
         ["crowd", [], "0 users"],
         ["crowd", ["ada", ""], "a user without an ID"],

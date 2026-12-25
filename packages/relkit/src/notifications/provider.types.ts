@@ -72,6 +72,8 @@ export interface PushMessage<Extras = never> {
   readonly collapseKey?: string;
   /** How many seconds the push is still worth delivering. */
   readonly ttlSeconds: number;
+  /** The locale `title` and `body` are written in, given beside `localized`. */
+  readonly locale?: string;
   /** The text in every other language, by locale, for an adapter that declares `languages`. */
   readonly localized?: Readonly<Record<string, { readonly title: string; readonly body?: string }>>;
   /** Fields of the provider's own request, laid over the ones the adapter writes. */
@@ -83,7 +85,8 @@ export interface PushMessage<Extras = never> {
  * @experimental Notifications are Labs and can change in any release.
  */
 export interface PushContext {
-  /** Aborts the provider request; RelKit aborts it when the call times out. */
+  /** Aborts the provider request; RelKit aborts it when the call times out. An aborted call rejects or
+   * answers `retry`, and RelKit makes it again. */
   readonly signal: AbortSignal;
   /** The key of the `providers.push` entry, such as `default`. */
   readonly entry: string;
@@ -98,6 +101,8 @@ export interface PushContext {
  * - `gone`: the address no longer exists, and RelKit removes the device.
  * - `retry`: the provider is busy or down; RelKit waits at least `retryAfterMs`.
  * - `refused`: it will never be accepted, because of this message or because of the connection.
+ *   The scope `connection` rests every push of the entry for five minutes, so give it only for an
+ *   answer that no message, device or user can cause, such as a wrong key.
  * @example const result: PushResult = { status: "retry", reason: "429", retryAfterMs: 5_000 };
  * @experimental Notifications are Labs and can change in any release.
  */

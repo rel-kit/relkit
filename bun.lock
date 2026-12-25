@@ -73,10 +73,12 @@
         "@relkit/ai-sdk": "workspace:*",
         "@relkit/better-auth": "workspace:*",
         "@relkit/client": "workspace:*",
+        "@relkit/fcm": "workspace:*",
         "@relkit/inngest": "workspace:*",
         "@relkit/langchain": "workspace:*",
         "@relkit/mongodb": "workspace:*",
         "@relkit/mysql": "workspace:*",
+        "@relkit/onesignal": "workspace:*",
         "@relkit/otlp": "workspace:*",
         "@relkit/postgres": "workspace:*",
         "@relkit/redis": "workspace:*",
@@ -272,6 +274,17 @@
         "ai": "catalog:peer",
       },
     },
+    "integrations/packages/fcm": {
+      "name": "@relkit/fcm",
+      "version": "1.5.0",
+      "dependencies": {
+        "relkit": "workspace:*",
+      },
+      "devDependencies": {
+        "@relkit/testing": "workspace:*",
+        "vitest": "catalog:",
+      },
+    },
     "integrations/packages/inngest": {
       "name": "@relkit/inngest",
       "version": "1.5.0",
@@ -360,6 +373,17 @@
       "devDependencies": {
         "mysql2": "catalog:",
         "typescript": "catalog:workspace",
+      },
+    },
+    "integrations/packages/onesignal": {
+      "name": "@relkit/onesignal",
+      "version": "1.5.0",
+      "dependencies": {
+        "relkit": "workspace:*",
+      },
+      "devDependencies": {
+        "@relkit/testing": "workspace:*",
+        "vitest": "catalog:",
       },
     },
     "integrations/packages/otlp": {
@@ -1988,6 +2012,8 @@
 
     "@relkit/example-schema-libraries": ["@relkit/example-schema-libraries@workspace:examples/schema-libraries"],
 
+    "@relkit/fcm": ["@relkit/fcm@workspace:integrations/packages/fcm"],
+
     "@relkit/inngest": ["@relkit/inngest@workspace:integrations/packages/inngest"],
 
     "@relkit/inspector": ["@relkit/inspector@workspace:packages/inspector"],
@@ -1999,6 +2025,8 @@
     "@relkit/mongodb": ["@relkit/mongodb@workspace:integrations/packages/mongodb"],
 
     "@relkit/mysql": ["@relkit/mysql@workspace:integrations/packages/mysql"],
+
+    "@relkit/onesignal": ["@relkit/onesignal@workspace:integrations/packages/onesignal"],
 
     "@relkit/otlp": ["@relkit/otlp@workspace:integrations/packages/otlp"],
 

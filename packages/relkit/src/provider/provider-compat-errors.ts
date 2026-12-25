@@ -69,7 +69,10 @@ export class ProviderFeatureMismatchError extends TypeError {
     this.features = features;
   }
 }
-/** Synchronous connection error retained for compatibility.
+/** A connection field that has no value, or one that cannot be used. An adapter's runtime throws it
+ * with `INVALID_CONNECTION_VALUE` from `create`, for example for a key it cannot read. Startup then
+ * fails with `RELKIT_PROVIDER_CONFIGURATION_INVALID`, the field's variable and `reason`, so the
+ * reason must not repeat the value. Startup hides the text of any other error.
  * @example throw new ProviderBindingResolutionError("MISSING_CONNECTION_VALUE", "cache.default", "url", "is required");
  */
 export class ProviderBindingResolutionError extends TypeError {
@@ -81,7 +84,7 @@ export class ProviderBindingResolutionError extends TypeError {
    * @param code - Stable resolution code.
    * @param bindingId - Logical binding identity.
    * @param field - Connection field name.
-   * @param reason - Safe failure reason.
+   * @param reason - Why, without the value; it follows the field's name in the message.
    */
   constructor(
     code: ProviderBindingResolutionCode,

@@ -431,8 +431,8 @@ SHALL NOT hold a device address.
 #### Scenario: OneSignal's cap on tags
 
 - **WHEN** OneSignal refuses a tag because the user is at the plan's cap
-- **THEN** the `join` ends as `failed`, the server logs `RELKIT_NOTIFICATION_SYNC_FAILED` with OneSignal's
-  reason, and the user's pushes are still delivered
+- **THEN** the `join` ends as `failed`, the server logs `RELKIT_NOTIFICATION_SYNC_FAILED` with a reason
+  that names the cap, and the user's pushes are still delivered
 
 #### Scenario: Repair
 
@@ -567,6 +567,16 @@ each message and deliver none. `./client` SHALL export `fcmWeb`.
 
 - **WHEN** Firebase answers `INVALID_ARGUMENT`
 - **THEN** the delivery fails and the device is kept
+
+#### Scenario: An answer that is not Google's
+
+- **WHEN** a proxy answers a send with 401, 403 or 200 and a page of its own
+- **THEN** the result is `retry`, and the other pushes of the entry are still sent
+
+#### Scenario: A registration Firebase does not find
+
+- **WHEN** Firebase answers a send with 404 and without its code `UNREGISTERED`
+- **THEN** the result is `retry`, the device is kept, and the other pushes of the entry are still sent
 
 ### Requirement: The OneSignal adapter
 

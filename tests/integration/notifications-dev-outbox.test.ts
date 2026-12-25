@@ -75,7 +75,7 @@ describe("without the flag", () => {
   });
 
   test("the server starts without the keys and says where pushes go", () => {
-    expect(server.output()).toContain(`${LINE} sends them through providers.default`);
+    expect(server.output()).toContain(`${LINE} sends them through providers.push.default`);
   });
 
   test("a push to a device is stored with what it shows, and without the address", async () => {

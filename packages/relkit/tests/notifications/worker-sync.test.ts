@@ -414,6 +414,35 @@ describe("a removed user", () => {
     }),
   );
 
+  it.effect(
+    "a join older than the forget waits for it too, and goes back when it does not end",
+    () =>
+      Effect.gen(function* () {
+        const tables = yield* openTables;
+        yield* addMembership(tables, "depot");
+        const join = yield* addCall(tables, "join", member(USER as never), { connection: "users" });
+        const forget = yield* addCall(
+          tables,
+          "forget",
+          { step: "forget", userId: PRIVATE.user },
+          { connection: "users", ...LEFT_BEHIND },
+        );
+        const { connection, synced } = yield* syncing(undefined, users);
+        yield* clockUntil(
+          Effect.orDie((yield* workerOf(lookedEarlier(tables), connection)).drain),
+          100,
+        );
+        expect(synced).toEqual([]);
+        expect(yield* deliveryOf(tables, join)).toMatchObject({ state: "pending", attempts: 0 });
+
+        const running = yield* Effect.forkChild((yield* workerOf(tables, connection)).run);
+        yield* ended(tables, forget);
+        yield* ended(tables, join);
+        yield* Fiber.interrupt(running);
+        expect(synced.map((call) => (call as PushChange).kind)).toEqual(["forget", "join"]);
+      }),
+  );
+
   it.effect("the calls of a change whose user is removed while it is read name no user", () =>
     Effect.gen(function* () {
       const tables = yield* openTables;

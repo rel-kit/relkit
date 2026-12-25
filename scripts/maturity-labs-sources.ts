@@ -34,6 +34,8 @@ export const LABS_SOURCES_BY_FEATURE: Readonly<Record<string, readonly string[]>
     "packages/relkit/src/providers-local/push/outbox.types.ts",
     "packages/relkit/src/invocation/unrecorded-functions.ts",
     "packages/relkit/src/realtime/held-channel.ts",
+    "packages/testing/src/push-conformance.ts",
+    "packages/testing/src/push-conformance.types.ts",
   ],
   "Exported services": [
     "packages/relkit/src/services/imported-member.types.ts",

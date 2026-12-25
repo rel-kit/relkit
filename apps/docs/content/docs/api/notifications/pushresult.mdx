@@ -15,6 +15,8 @@ dead device inside a successful answer. An adapter that throws is called again, 
 - `gone`: the address no longer exists, and RelKit removes the device.
 - `retry`: the provider is busy or down; RelKit waits at least `retryAfterMs`.
 - `refused`: it will never be accepted, because of this message or because of the connection.
+  The scope `connection` rests every push of the entry for five minutes, so give it only for an
+  answer that no message, device or user can cause, such as a wrong key.
 
 Import from `relkit/notifications/provider`. The [subpath index](/docs/api/notifications) lists the other exports.
 
@@ -36,7 +38,7 @@ type PushResult =
     };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/notifications/provider.types.ts#L104)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/notifications/provider.types.ts#L109)
 
 ## Example
 

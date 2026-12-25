@@ -26,6 +26,8 @@ const labs = (
   packages: readonly string[],
   docs: readonly string[],
 ): MaturityFeature => ({ name, tier: "labs", packages, docs });
+const pushAdapter = (name: string, id: string): MaturityFeature =>
+  labs(name, [`@relkit/${id}`], [`/docs/integrations/${id}`, `/docs/api/integrations/${id}`]);
 
 export const MATURITY_FEATURES: readonly MaturityFeature[] = [
   core(
@@ -175,6 +177,7 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
       "/docs/build/notifications/push",
       "/docs/build/notifications/broadcasts",
       "/docs/build/notifications/delivery",
+      "/docs/integrations/author-a-push-adapter",
       "/docs/api/notifications",
     ],
   ),
@@ -202,6 +205,8 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
     ["@relkit/ses"],
     ["/docs/integrations/ses", "/docs/api/integrations/ses"],
   ),
+  pushAdapter("Firebase Cloud Messaging push adapter", "fcm"),
+  pushAdapter("OneSignal push adapter", "onesignal"),
   labs(
     "Inngest job adapter",
     ["@relkit/inngest"],

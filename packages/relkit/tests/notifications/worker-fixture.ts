@@ -78,8 +78,6 @@ export interface Call {
   readonly context: PushContext;
 }
 
-type Rows = Partial<DeliveryRow>;
-
 /** The dialect of the runtime the suite runs on: CI runs it on Node and on Bun. */
 const openDialect = async (path: string): Promise<object> => {
   const { sqliteDialect } =
@@ -155,12 +153,16 @@ export const messageOf = (name = "plain", given: object = {}) => ({
   ...given,
 });
 
+let written = 0;
+/** An ID above every one before it: two of `uuidv7` within a millisecond sort by chance. */
+const nextId = () => `01900000-0000-7000-8000-${String(++written).padStart(12, "0")}`;
+
 /** Writes a waiting push that is due now and worth a day. */
-export const addDelivery = (tables: ServiceTables, given: Rows = {}) =>
+export const addDelivery = (tables: ServiceTables, given: Partial<DeliveryRow> = {}) =>
   Effect.promise(() =>
     tables.deliveries.insert({
       data: {
-        id: uuidv7(),
+        id: nextId(),
         kind: "push",
         itemId: null,
         userId: PRIVATE.user,

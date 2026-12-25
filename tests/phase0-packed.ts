@@ -13,9 +13,9 @@ describe.serial("Phase 0 guardrails", () => {
         540_000,
       );
       expect(result.exitCode, `${result.stdout}\n${result.stderr}`).toBe(0);
-      expect(result.stdout).toContain("13 authoring entries loaded without selected SDKs");
+      expect(result.stdout).toContain("15 authoring entries loaded without selected SDKs");
       expect(result.stdout).toContain(
-        "14 integrations' public entries loaded with declared peers and without unrelated integrations",
+        "16 integrations' public entries loaded with declared peers and without unrelated integrations",
       );
       expect(result.stdout).toContain("packed entries resolved; internal paths rejected");
       expect(result.stdout).toContain("Bun-only public entries resolved");

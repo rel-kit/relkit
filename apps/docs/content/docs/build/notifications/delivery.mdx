@@ -49,10 +49,10 @@ bun run dev --send-push
 Delivery is at least once. The server can stop after the provider accepts and before the row says so;
 then the push is sent again. Two things help:
 
-| Use                      | Does                                                       |
-| ------------------------ | ---------------------------------------------------------- |
-| `context.idempotencyKey` | The same on each try. An adapter hands it to the provider. |
-| `collapseKey`            | The second replaces the first on the device.               |
+| Use                      | Does                                                                                                                   |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| `context.idempotencyKey` | The same on each try. An adapter hands it to the provider.                                                             |
+| `collapseKey`            | The second replaces the first. In a browser through Firebase, only one still [waiting](/docs/integrations/fcm#fields). |
 
 ## Take one back [#cancel]
 

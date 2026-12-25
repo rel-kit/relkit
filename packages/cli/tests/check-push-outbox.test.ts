@@ -57,8 +57,25 @@ test("check passes with the line, its code and the next step for a push without 
 test("the line names the entries that --send-push would use", async () => {
   const { code, text } = await run("check", "--project-root", await application(true));
   expect(code, text).toBe(0);
-  expect(text).toContain(`${STORED} sends them through providers.default, providers.users`);
+  expect(text).toContain(
+    `${STORED} sends them through providers.push.default, providers.push.plain, providers.push.users`,
+  );
 }, 60_000);
+
+test("each outbox names its entries in their category, and a flat entry by its key alone", () => {
+  const graph = JSON.stringify({
+    nodes: [
+      { kind: "email", id: "orders.receipt" },
+      { kind: "notification", id: "orders.placed", channels: ["push"] },
+      { kind: "provider", capability: "email", profile: "marketing" },
+      { kind: "provider", capability: "email", profile: "email" },
+      { kind: "provider", capability: "push", profile: "default" },
+    ],
+  });
+  const [emails, pushes] = outboxDiagnostics(graph);
+  expect(emails?.message).toEndWith("through providers.email, providers.email.marketing");
+  expect(pushes?.message).toEndWith("through providers.push.default");
+});
 
 test("a notification without push, and a production check, print no line", () => {
   const graph = (channels: string[]) =>

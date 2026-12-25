@@ -69,10 +69,10 @@ check with [`RELKIT_NOTIFICATION_BROADCAST`](/docs/errors/relkit-notification-br
   /_snippets/source/apps/docs/examples/notifications/move-driver.function--group.ts
 </include>
 
-| Input   | Takes                                                   |
-| ------- | ------------------------------------------------------- |
-| `group` | 1 to 100 of `a-z`, `A-Z`, `0-9`, `-`, `_`, `.` and `~`. |
-| `users` | A user ID, or a list of up to 500.                      |
+| Input   | Takes                                                                                   |
+| ------- | --------------------------------------------------------------------------------------- |
+| `group` | 1 to 100 of `a-z`, `A-Z`, `0-9`, `-`, `_`, `.` and `~`. `.` and `..` alone are refused. |
+| `users` | A user ID, or a list of up to 500.                                                      |
 
 Bad input fails with `notifications.groupNotAccepted`, `422`; the message begins with
 [`RELKIT_NOTIFICATION_GROUP`](/docs/errors/relkit-notification-group). The first part is your service's name.

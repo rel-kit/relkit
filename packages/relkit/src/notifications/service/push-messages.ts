@@ -68,6 +68,9 @@ export function pushMessagesOf(source: MessageSource): PushMessages {
       write(locale, { ...shared, ...text });
       return [locale, text] as const;
     });
-  const localized = others.length === 0 ? {} : { localized: Object.fromEntries(others) };
+  const localized =
+    others.length === 0
+      ? {}
+      : { locale: props.defaultLocale, localized: Object.fromEntries(others) };
   return { own: { ...own, ...localized }, inLocale };
 }

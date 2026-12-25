@@ -394,12 +394,17 @@ a route file that names one SHALL fail `relkit check` with `RELKIT_NOTIFICATION_
 
 `addToGroup` and `removeFromGroup` SHALL take a group's name and a user ID or a list of 1 to 500, and SHALL
 store the memberships in the caller's transaction. A name outside 1 to 100 of the characters `a-z`, `A-Z`,
-`0-9`, `-`, `_`, `.` and `~`, or a longer list, SHALL fail with `RELKIT_NOTIFICATION_GROUP`.
+`0-9`, `-`, `_`, `.` and `~`, the names `.` and `..`, or a longer list, SHALL fail with `RELKIT_NOTIFICATION_GROUP`.
 
 #### Scenario: A name FCM cannot hold
 
 - **WHEN** `addToGroup` gets the group `depot/cairo`
 - **THEN** it fails with `RELKIT_NOTIFICATION_GROUP` and stores nothing
+
+#### Scenario: A name that a path resolves
+
+- **WHEN** `addToGroup` gets the group `..`
+- **THEN** it fails with `RELKIT_NOTIFICATION_GROUP` and stores nothing, for every adapter
 
 #### Scenario: Too many users
 

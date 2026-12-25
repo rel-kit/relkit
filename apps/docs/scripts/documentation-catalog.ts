@@ -1,4 +1,6 @@
 /** Maps public package identities and feature entrypoints to generated documentation. */
+import { apiPackage } from "./api-package.js";
+
 export const apiPackageDefinitions = [
   apiPackage("app", "Application", "relkit", "packages/relkit/src/app", "core"),
   apiPackage("config", "Configuration", "relkit/config", "packages/relkit/src/config", "core"),
@@ -127,6 +129,20 @@ export const apiPackageDefinitions = [
     "integrations",
   ),
   apiPackage(
+    "integrations/fcm",
+    "Firebase Cloud Messaging",
+    "@relkit/fcm",
+    "integrations/packages/fcm",
+    "integrations",
+  ),
+  apiPackage(
+    "integrations/onesignal",
+    "OneSignal",
+    "@relkit/onesignal",
+    "integrations/packages/onesignal",
+    "integrations",
+  ),
+  apiPackage(
     "integrations/sentry",
     "Sentry",
     "@relkit/sentry",
@@ -226,14 +242,4 @@ export function feature(
     entrypoints: entrypoints.map(([source, name]) => ({ source, name })),
     examples,
   };
-}
-
-function apiPackage<
-  const Slug extends string,
-  const Title extends string,
-  const PackageName extends string,
-  const Directory extends string,
-  const Group extends "core" | "integrations",
->(slug: Slug, title: Title, packageName: PackageName, directory: Directory, group: Group) {
-  return { slug, title, packageName, directory, group } as const;
 }

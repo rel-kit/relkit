@@ -23,6 +23,7 @@
       "@relkit/testing/agents-conformance": ["../../packages/testing/src/agents-conformance.ts"],
       "@relkit/testing/conformance": ["../../packages/testing/src/conformance.ts"],
       "@relkit/testing/emails-conformance": ["../../packages/testing/src/emails-conformance.ts"],
+      "@relkit/testing/push-conformance": ["../../packages/testing/src/push-conformance.ts"],
       "@relkit/testing/cache-conformance": ["../../packages/testing/src/cache-conformance.ts"],
       "@relkit/testing/buckets-conformance": ["../../packages/testing/src/buckets-conformance.ts"],
       "@relkit/testing/realtime-conformance": [
@@ -32,6 +33,8 @@
       "@relkit/testing/jobs-conformance": ["../../packages/testing/src/jobs-conformance.ts"],
       "@relkit/testing/runtime-conformance": ["../../packages/testing/src/runtime-conformance.ts"],
       "@relkit/ai-sdk": ["../../integrations/packages/ai-sdk/src/index.ts"],
+      "@relkit/fcm": ["../../integrations/packages/fcm/src/index.ts"],
+      "@relkit/onesignal": ["../../integrations/packages/onesignal/src/index.ts"],
       "@relkit/resend": ["../../integrations/packages/resend/src/index.ts"],
       "@relkit/ses": ["../../integrations/packages/ses/src/index.ts"],
       "@relkit/usesend": ["../../integrations/packages/usesend/src/index.ts"],

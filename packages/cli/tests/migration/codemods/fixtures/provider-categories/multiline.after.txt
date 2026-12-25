@@ -3,6 +3,7 @@ import { langchainModel } from "@relkit/langchain";
 import { trigger as triggerJobs } from "@relkit/trigger";
 import { usesend } from "@relkit/usesend";
 import { resend } from "@relkit/resend";
+import { onesignal } from "@relkit/onesignal";
 
 const marketing = usesend({ apiKey: envVar.secret("NEWS_KEY") });
 
@@ -19,6 +20,9 @@ export const app = defineApp({
     email: {
       transactional: resend(),
       marketing,
+    },
+    push: {
+      browsers: onesignal(),
     },
   },
 });

@@ -33,6 +33,8 @@ const CATEGORY_OF_MODULE: Readonly<Record<string, string>> = {
   "@relkit/resend": "email",
   "@relkit/usesend": "email",
   "@relkit/ses": "email",
+  "@relkit/fcm": "push",
+  "@relkit/onesignal": "push",
 };
 const ORDER = ["ai", "jobs", "email", "push"];
 

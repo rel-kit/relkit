@@ -39,6 +39,11 @@ export const SCAFFOLD_DEPENDENCIES = Object.freeze({
   "@relkit/resend": { version: buildCatalogProvider("@relkit/resend"), section: "dependencies" },
   "@relkit/usesend": { version: buildCatalogProvider("@relkit/usesend"), section: "dependencies" },
   "@relkit/ses": { version: buildCatalogProvider("@relkit/ses"), section: "dependencies" },
+  "@relkit/fcm": { version: buildCatalogProvider("@relkit/fcm"), section: "dependencies" },
+  "@relkit/onesignal": {
+    version: buildCatalogProvider("@relkit/onesignal"),
+    section: "dependencies",
+  },
   "@relkit/trigger": { version: buildCatalogProvider("@relkit/trigger"), section: "dependencies" },
   "better-auth": { version: buildCatalogDependency("better-auth"), section: "dependencies" },
   langchain: { version: buildCatalogDependency("langchain"), section: "dependencies" },

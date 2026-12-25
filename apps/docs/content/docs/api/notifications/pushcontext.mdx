@@ -16,7 +16,8 @@ Import from `relkit/notifications/provider`. The [subpath index](/docs/api/notif
 
 ```ts
 export interface PushContext {
-  /** Aborts the provider request; RelKit aborts it when the call times out. */
+  /** Aborts the provider request; RelKit aborts it when the call times out. An aborted call rejects or
+   * answers `retry`, and RelKit makes it again. */
   readonly signal: AbortSignal;
   /** The key of the `providers.push` entry, such as `default`. */
   readonly entry: string;
@@ -25,7 +26,7 @@ export interface PushContext {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/notifications/provider.types.ts#L85)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/notifications/provider.types.ts#L87)
 
 ## Example
 

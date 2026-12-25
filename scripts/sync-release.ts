@@ -3,7 +3,7 @@ import { packageEngines } from "./package-engines.js";
 import { readFile, writeFile } from "node:fs/promises";
 import { join, relative, resolve } from "node:path";
 import { workspacePackageDirectories } from "./workspace-packages.js";
-import { packedTemplates } from "./release-templates.js";
+import { adapterStarters, packedTemplates } from "./release-templates.js";
 import { buildCatalog, patchRegistrations } from "./build-catalog.js";
 import { dependencyFields, resolveCatalogVersion } from "./catalog-manifest.js";
 import { generatorProviders } from "./release-plan.js";
@@ -117,8 +117,14 @@ for (const directory of workspacePackageDirectories(root)) {
 
 const version = versions.get("create-relkit");
 if (version === undefined) throw new Error("Generator version is absent");
-for (const template of packedTemplates) {
-  const path = join(root, "templates", "default", "v1", template, "package.json");
+for (const template of packedTemplates)
+  // The package template's peer accepts every later 1.x RelKit an application has installed.
+  await syncTemplate(join("templates", "default", "v1", template), "^");
+for (const starter of adapterStarters) await syncTemplate(join("templates", starter), "");
+
+/** Writes the RelKit and catalog versions into the manifest of one template. */
+async function syncTemplate(directory: string, peerRange: "^" | ""): Promise<void> {
+  const path = join(root, directory, "package.json");
   const manifest = JSON.parse(await readFile(path, "utf8")) as TemplateManifest;
   for (const field of dependencyFields) {
     const dependencies = manifest[field];
@@ -128,9 +134,8 @@ for (const template of packedTemplates) {
         const dependencyVersion = versions.get(name);
         if (dependencyVersion === undefined)
           throw new Error(`Unknown template dependency: ${name}`);
-        // The package template's peer accepts every later 1.x RelKit an application has installed.
         dependencies[name] =
-          field === "peerDependencies" ? `^${dependencyVersion}` : dependencyVersion;
+          field === "peerDependencies" ? `${peerRange}${dependencyVersion}` : dependencyVersion;
       } else
         dependencies[name] =
           catalog.dependencies[name] ??

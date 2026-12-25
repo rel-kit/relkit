@@ -24,10 +24,13 @@ running service.
 | Agents    | [`@relkit/ai-sdk`](/docs/integrations/ai-sdk)                         | Agents and models to the Vercel AI SDK                       | `runtime: aiSdk()` on an agent; `aiSdkModel()` under `providers.ai`         | Core     |
 | Jobs      | [`@relkit/inngest`](/docs/integrations/inngest)                       | Tasks and jobs to Inngest                                    | `providers: { jobs: { default: inngest() } }`                               | Labs     |
 | Jobs      | [`@relkit/trigger`](/docs/integrations/trigger)                       | Tasks and jobs to Trigger.dev                                | `providers: { jobs: { default: trigger() } }`                               | Labs     |
+| Push      | [`@relkit/fcm`](/docs/integrations/fcm)                               | Pushes to Firebase Cloud Messaging                           | `providers: { push: { default: fcm() } }`                                   | Labs     |
+| Push      | [`@relkit/onesignal`](/docs/integrations/onesignal)                   | Pushes to OneSignal                                          | `providers: { push: { default: onesignal() } }`                             | Labs     |
 | Telemetry | [`@relkit/sentry`](/docs/integrations/sentry)                         | Telemetry to Sentry                                          | `telemetry.exporters: { errors: sentry({ dsn }) }`                          | Labs     |
 | Telemetry | [`@relkit/otlp`](/docs/integrations/otlp)                             | Telemetry to an OTLP/HTTP endpoint                           | `telemetry.exporters: { traces: otlp({ endpoint }) }`                       | Labs     |
 | Your own  | [Author a provider](/docs/integrations/author-a-provider)             | A store or service, with the conformance suites              | Your descriptor                                                             | Core     |
 | Your own  | [Author an agent adapter](/docs/integrations/author-an-agent-adapter) | Agents to another model SDK                                  | `runtime:` on an agent                                                      | Core     |
+| Your own  | [Author a push adapter](/docs/integrations/author-a-push-adapter)     | Pushes to another provider                                   | `providers.push`                                                            | Labs     |
 
 ## Who runs what [#what-relkit-manages]
 
