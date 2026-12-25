@@ -18,7 +18,9 @@ their implementation files directly assumes those prerequisites already exist.
 `.changeset/release.json` after applying Changesets and synchronizing template
 pins. It then builds the documentation's CLI and creator inputs and regenerates
 version-derived install instructions, source snippets and CLI reference before
-the release PR is committed. Use `bun run version:docs` to refresh those outputs
+the release PR is committed. Next it regenerates the graph of `examples/commerce`,
+which names the RelKit version of the service it imports. Use
+`bun run version:docs` and `bun scripts/version-examples.ts` to refresh those outputs
 on an already versioned candidate without applying Changesets again.
 Changesets uses one `fixed` group (`relkit`, `create-relkit`, `@relkit/*`), so
 every release gives every published package the same version; the root changelog

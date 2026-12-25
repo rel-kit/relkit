@@ -138,6 +138,10 @@ test("a dry-run version bump gives every package the same version", async () => 
       join(fixture, "scripts/version-docs.ts"),
       'await Bun.write("documented", await Bun.file("packages/create-relkit/package.json").text());',
     );
+    await writeFile(
+      join(fixture, "scripts/version-examples.ts"),
+      'await Bun.write("graphed", await Bun.file("packages/relkit/package.json").text());',
+    );
     const lock = Bun.spawn([process.execPath, "install", "--lockfile-only", "--ignore-scripts"], {
       cwd: fixture,
       stdout: "pipe",
@@ -227,6 +231,7 @@ test("a dry-run version bump gives every package the same version", async () => 
     expect(await readFile(join(fixture, "CHANGELOG.md"), "utf8")).toContain("## 0.8.1");
     expect(await readFile(join(fixture, "certified"), "utf8")).toBe("yes");
     expect(JSON.parse(await readFile(join(fixture, "documented"), "utf8")).version).toBe("0.8.1");
+    expect(JSON.parse(await readFile(join(fixture, "graphed"), "utf8")).version).toBe("0.8.1");
   } finally {
     await rm(fixture, { recursive: true, force: true });
   }

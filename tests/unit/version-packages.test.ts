@@ -75,7 +75,7 @@ test("the Changesets action receives an untracked package changelog", () => {
   );
 });
 
-test.each(["certification", "documentation"])(
+test.each(["documentation", "examples", "certification"])(
   "versioning stops before release notes when %s fails",
   async (stage) => {
     const fixture = await mkdtemp(join(tmpdir(), "relkit-version-certification-"));
@@ -146,6 +146,10 @@ test.each(["certification", "documentation"])(
         `await Bun.write("documented", await Bun.file("synced").text()); process.exit(${stage === "documentation" ? 1 : 0});`,
       );
       await writeFile(
+        join(fixture, "scripts/version-examples.ts"),
+        `await Bun.write("graphed", await Bun.file("synced").text()); process.exit(${stage === "examples" ? 1 : 0});`,
+      );
+      await writeFile(
         join(fixture, "scripts/release-check.ts"),
         'await Bun.write("RELEASE_NOTES.md", "must not run");',
       );
@@ -162,10 +166,16 @@ test.each(["certification", "documentation"])(
       ]);
       expect(code).not.toBe(0);
       expect(stderr).toContain(
-        stage === "certification" ? "scripts/certify-create.ts" : "version:docs",
+        {
+          documentation: "version:docs",
+          examples: "scripts/version-examples.ts",
+          certification: "scripts/certify-create.ts",
+        }[stage]!,
       );
       // Docs run first: certification pins template bytes that docs generation writes.
       expect(await readFile(join(fixture, "documented"), "utf8")).toBe("yes");
+      // Examples run after docs, which build the CLI that checks them.
+      expect(await Bun.file(join(fixture, "graphed")).exists()).toBe(stage !== "documentation");
       expect(await Bun.file(join(fixture, "certified")).exists()).toBe(stage === "certification");
       expect(await Bun.file(join(fixture, "RELEASE_NOTES.md")).exists()).toBe(false);
     } finally {

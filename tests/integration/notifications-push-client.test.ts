@@ -141,6 +141,8 @@ test("a browser registers, follows the next user and is taken back after a sign-
     ({ length }) => length === 3,
   );
 
+  const held = () => [...stored.values()].filter((record) => record.includes('"holder"')).length;
+  expect(held()).toBe(2);
   await become(null);
   await eventually(devices, ({ length }) => length === 0);
   await eventually(
@@ -151,5 +153,8 @@ test("a browser registers, follows the next user and is taken back after a sign-
   expect(tree.renders.flatMap(({ devices, users }) => [devices.error, users.error])).toEqual(
     tree.renders.flatMap(() => [null, null]),
   );
+  // The device's row is gone before the page has the response, and the page reads `localStorage` and
+  // `Notification` when it comes, which `afterAll` takes away.
+  await eventually(held, (count) => count === 0);
   await tree.unmount();
 }, 60_000);

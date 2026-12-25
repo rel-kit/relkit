@@ -22,6 +22,8 @@ const derived = [
   "apps/docs/content/_snippets/generated/installations/redis.mdx",
   "apps/docs/content/_snippets/source/templates/default/v1/minimal/package.json",
   "apps/docs/content/docs/api/cli.mdx",
+  "examples/commerce/.relkit/generated/application.graph.json",
+  "examples/commerce/.relkit/generated/runtime.manifest.ts",
 ];
 
 test("the release branch with only version-derived paths is version-only", () => {
@@ -39,6 +41,7 @@ test("any other path, branch or repository keeps the full suite", () => {
     "apps/docs/content/docs/api/other.mdx",
     "docs/evidence/README.md",
     "integrations/redis/package.json",
+    "examples/commerce/.relkit/generated/openapi.json",
   ])
     expect(versionOnlyRelease({ ...release, paths: [...derived, path] })).toBe(false);
   expect(versionOnlyRelease({ ...release, paths: [] })).toBe(false);
