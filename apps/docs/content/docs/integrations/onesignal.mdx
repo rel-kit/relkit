@@ -77,6 +77,49 @@ variable.
 RelKit stores no device, so skip the device routes. OneSignal's `external_id` is your user's ID,
 128 characters at most.
 
+## Get pushes in the browser [#browser]
+
+Install `@relkit/onesignal` in the frontend too. Serve OneSignal's service worker at the root of the
+domain:
+
+<include
+  source="apps/docs/examples/notifications-browser/public/OneSignalSDKWorker.js"
+  lang="js"
+  meta='title="public/OneSignalSDKWorker.js"'
+>
+  /_snippets/source/apps/docs/examples/notifications-browser/public/OneSignalSDKWorker.js
+</include>
+
+Give [`usePush`](/docs/build/notifications/browser#push) this adapter:
+
+<include
+  source="apps/docs/examples/notifications-browser/src/push-onesignal.ts#push"
+  lang="ts"
+  meta='title="src/push.ts"'
+>
+  /_snippets/source/apps/docs/examples/notifications-browser/src/push-onesignal--push.ts
+</include>
+
+| `oneSignalWeb` option | Is                                                                                                         |
+| --------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `appId`               | The same App ID as on the server. Public.                                                                  |
+| `locale`              | The user's language. Default: the browser's.                                                               |
+| `connection`          | The entry's key, when you have two `onesignal()` entries.                                                  |
+| `serviceWorkerPath`   | The worker's path when the root is taken, such as `/push/OneSignalSDKWorker.js`. Its scope is that folder. |
+
+| Needs       | Is                                                                                                                                                                                 |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Route       | [`getPushIdentity`](/docs/build/notifications/broadcasts#identity). `usePush` signs in with its token before it asks for permission, and gets a new one when OneSignal refuses it. |
+| Prompts off | **Settings** > **Push & in-app setup** > **Web Settings** > **Permission Prompt Setup**: turn each **Auto Prompt** off. Otherwise OneSignal asks on load.                          |
+| HTTPS       | Everywhere but `localhost`.                                                                                                                                                        |
+| `localhost` | A separate OneSignal app, with its own App ID.                                                                                                                                     |
+| One script  | `usePush` loads OneSignal's page script once a user is signed in. Your app loads it itself: do not use both.                                                                       |
+
+A push that arrives while the page is open shows in the browser and runs `onMessage`.
+
+After a sign-out only OneSignal's `logout` ends the pushes; [see when](/docs/build/notifications/browser#sign-out).
+Identity verification off: the browser stays subscribed, without a user, and can get a push to everybody.
+
 ## Turn identity verification on [#identity]
 
 Until step 4, OneSignal believes any browser that names a user, and gives it that user's pushes. Keep
@@ -85,8 +128,10 @@ this order. Do step 4 early and clients without a token stop getting pushes.
 1. In OneSignal: **Identity Verification** > **Generate New Keys**. Set `ONESIGNAL_IDENTITY_KEY` and deploy.
 2. Add the [push identity route](/docs/build/notifications/broadcasts#identity). It signs a token for the
    session's user, good for ten minutes.
-3. Make every client pass that token to OneSignal's `login`. Wait until most users have that version.
+3. Make every client pass that token to OneSignal's `login`. `usePush` does. Wait until most users have
+   that version.
 4. Turn on **Token Identity Verification** in OneSignal. It covers the whole app, on every platform.
+   Web pages can take an hour to notice.
 
 | With it on                                                                            | Then                                        |
 | ------------------------------------------------------------------------------------- | ------------------------------------------- |

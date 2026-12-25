@@ -17,6 +17,8 @@ Import from `@relkit/client/react`. The [subpath index](/docs/api/client) lists 
 ```ts
 export interface UseChannelOptions<Name extends ChannelSelector> {
   readonly params: ParamsFor<Name>;
+  /** False closes the subscription and opens none. The default is true. */
+  readonly enabled?: boolean;
   readonly on?: ChannelHandlers<Name>;
   readonly onCaughtUp?: () => void | Promise<void>;
   readonly onGap?: (reason: string) => void | Promise<void>;

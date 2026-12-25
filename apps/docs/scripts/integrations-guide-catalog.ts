@@ -58,6 +58,8 @@ const pushExamples = (name: "fcm" | "onesignal") =>
     "src/services/orders/notifications/new-offer.notification.ts",
     "src/services/orders/functions/announce-offer.function.ts",
   ].map((file) => `apps/docs/examples/push-${name}/${file}`);
+const browserExamples = (...files: readonly string[]) =>
+  files.map((file) => `apps/docs/examples/notifications-browser/src/${file}.ts`);
 const jobsEvidence = "tests/jobs/compatibility/evidence/capability-matrix.json";
 
 export const integrationsGuideRelations = [
@@ -133,8 +135,19 @@ export const integrationsGuideRelations = [
       "packages/testing/src/emails-conformance.ts",
     ],
   ),
-  page("fcm", ["integrations/fcm", "notifications"], pushExamples("fcm")),
-  page("onesignal", ["integrations/onesignal", "notifications"], pushExamples("onesignal")),
+  page(
+    "fcm",
+    ["integrations/fcm", "notifications"],
+    [
+      ...pushExamples("fcm"),
+      ...browserExamples("firebase-config", "firebase-messaging-sw", "push"),
+    ],
+  ),
+  page(
+    "onesignal",
+    ["integrations/onesignal", "notifications"],
+    [...pushExamples("onesignal"), ...browserExamples("push-onesignal")],
+  ),
   page(
     "author-a-push-adapter",
     ["notifications", "testing", "provider"],

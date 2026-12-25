@@ -35,6 +35,7 @@ export interface RelkitClientProviderProps {
  * Provider-owned client and identity state shared by React boundary adapters.
  */
 export interface RelkitClientRuntime {
+  readonly baseUrl: string;
   readonly client: ReturnType<typeof createClient>;
   readonly streamClient: ReturnType<typeof createClient>;
   readonly queryClient: QueryClient;

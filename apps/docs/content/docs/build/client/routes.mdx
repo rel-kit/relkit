@@ -57,6 +57,30 @@ Undeclared failures get a code named for the status, such as `NOT_FOUND` or `UNA
 | [`useRouteUtils`](/docs/api/client#userouteutils)                | You need the raw query and mutation option builders.                                 |
 | [`createTanstackQueryUtils`](/docs/api/client#all-exported-apis) | Your own QueryClient, outside the hooks. From `@relkit/client/tanstack-query`.       |
 
+## Load more pages [#pages]
+
+<include
+  source="apps/docs/examples/notifications-browser/src/archived.tsx#pages"
+  lang="tsx"
+  meta='title="src/archived.tsx — component body"'
+>
+  /_snippets/source/apps/docs/examples/notifications-browser/src/archived--pages.tsx
+</include>
+
+`fetchNextPage()` adds the next page while `hasNextPage` is `true`.
+
+| The first page's input | Does                                                                                   |
+| ---------------------- | -------------------------------------------------------------------------------------- |
+| Is part of the key     | Each filter has its own pages: `[...relkitKey(scope, "query", name), firstPageInput]`. |
+| Changes                | Fetches at once and shows loading, unless you set `placeholderData`.                   |
+| Must stay the same     | Between renders. `new Date()` inside it gives a new key, and a new fetch, each time.   |
+
+`invalidateQueries` with `relkitKey(scope, "query", name)` still matches every filter. `getQueryData`,
+`setQueryData` and `prefetchInfiniteQuery` need the whole key. Pages persisted under the old key, without
+the input, are not found.
+
+## Use the query helpers elsewhere
+
 Query helpers outside React need their own peers:
 
 <include>/_snippets/generated/installations/client-query.mdx</include>

@@ -1185,6 +1185,18 @@
       ]
     },
     {
+      "path": "docs/build/notifications/browser",
+      "api": ["client", "notifications"],
+      "examples": [
+        "apps/docs/examples/notifications-browser/src/inbox.tsx",
+        "apps/docs/examples/notifications-browser/src/preferences.tsx",
+        "apps/docs/examples/notifications-browser/src/push.ts",
+        "apps/docs/examples/notifications-browser/src/app.tsx",
+        "apps/docs/examples/notifications-browser/src/push-switch.tsx",
+        "apps/docs/examples/notifications/routes/summary.route.ts"
+      ]
+    },
+    {
       "path": "docs/build/notifications/broadcasts",
       "api": ["notifications", "functions"],
       "examples": [
@@ -1343,7 +1355,10 @@
         "apps/docs/examples/push-fcm/relkit.config.ts",
         "apps/docs/examples/push-fcm/src/services/orders/notifications/order-shipped.notification.ts",
         "apps/docs/examples/push-fcm/src/services/orders/notifications/new-offer.notification.ts",
-        "apps/docs/examples/push-fcm/src/services/orders/functions/announce-offer.function.ts"
+        "apps/docs/examples/push-fcm/src/services/orders/functions/announce-offer.function.ts",
+        "apps/docs/examples/notifications-browser/src/firebase-config.ts",
+        "apps/docs/examples/notifications-browser/src/firebase-messaging-sw.ts",
+        "apps/docs/examples/notifications-browser/src/push.ts"
       ]
     },
     {
@@ -1353,7 +1368,8 @@
         "apps/docs/examples/push-onesignal/relkit.config.ts",
         "apps/docs/examples/push-onesignal/src/services/orders/notifications/order-shipped.notification.ts",
         "apps/docs/examples/push-onesignal/src/services/orders/notifications/new-offer.notification.ts",
-        "apps/docs/examples/push-onesignal/src/services/orders/functions/announce-offer.function.ts"
+        "apps/docs/examples/push-onesignal/src/services/orders/functions/announce-offer.function.ts",
+        "apps/docs/examples/notifications-browser/src/push-onesignal.ts"
       ]
     },
     {

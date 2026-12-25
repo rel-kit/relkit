@@ -19,10 +19,10 @@ Import from `relkit/notifications/provider`. The [subpath index](/docs/api/notif
 ```ts
 declare const definePushBehavior: <const Behavior extends PushBehavior>(
   behavior: Behavior,
-) => ProviderBehavior<Behavior>;
+) => ProviderBehavior<Extract<Behavior, JsonValue>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/notifications/provider.ts#L42)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/notifications/provider.ts#L43)
 
 ## Throws
 

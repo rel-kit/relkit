@@ -53,7 +53,11 @@ export const schemaTypeCalculation: (value: unknown) => Effect.Effect<string> = 
       for (const item of unions) variants.push(yield* schemaTypeCalculation(item));
       return variants.join(" | ") || "unknown";
     }
-    if (schema.type === "array") return `readonly ${yield* schemaTypeCalculation(schema.items)}[]`;
+    if (schema.type === "array") {
+      const item = yield* schemaTypeCalculation(schema.items);
+      const isCompound = yield* unionOrArrayCalculation(schema.items);
+      return `readonly ${isCompound ? `(${item})` : item}[]`;
+    }
     if (schema.type === "object" || schema.properties !== undefined) {
       const properties = (yield* recordCalculation(schema.properties)) ?? {};
       const required = new Set(Array.isArray(schema.required) ? schema.required : []);
@@ -62,12 +66,25 @@ export const schemaTypeCalculation: (value: unknown) => Effect.Effect<string> = 
         const item = yield* schemaTypeCalculation(properties[key]);
         entries.push(`${JSON.stringify(key)}${required.has(key) ? "" : "?"}: ${item}`);
       }
-      return entries.length === 0 ? "Record<string, unknown>" : `{ ${entries.join("; ")} }`;
+      if (entries.length > 0) return `{ ${entries.join("; ")} }`;
+      return `Record<string, ${yield* schemaTypeCalculation(schema.additionalProperties)}>`;
     }
     if (schema.type === "string") return "string";
     if (schema.type === "integer" || schema.type === "number") return "number";
     if (schema.type === "boolean") return "boolean";
     if (schema.type === "null") return "null";
     return "unknown";
+  },
+);
+
+/** Whether `[]` after the type of a schema would bind to its last part only. */
+const unionOrArrayCalculation: (value: unknown) => Effect.Effect<boolean> = Effect.fnUntraced(
+  function* (value: unknown) {
+    const schema = yield* schemaDocumentCalculation(value);
+    if (schema === undefined || Object.hasOwn(schema, "const")) return false;
+    if (Array.isArray(schema.enum)) return schema.enum.length > 1;
+    const choices = schema.oneOf ?? schema.anyOf;
+    if (!Array.isArray(choices)) return schema.type === "array";
+    return choices.length === 1 ? yield* unionOrArrayCalculation(choices[0]) : choices.length > 1;
   },
 );

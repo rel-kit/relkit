@@ -175,6 +175,7 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
       "/docs/build/notifications",
       "/docs/build/notifications/inbox",
       "/docs/build/notifications/push",
+      "/docs/build/notifications/browser",
       "/docs/build/notifications/broadcasts",
       "/docs/build/notifications/delivery",
       "/docs/integrations/author-a-push-adapter",

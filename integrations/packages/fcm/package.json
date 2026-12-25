@@ -31,6 +31,10 @@
     "./runtime": {
       "types": "./dist/runtime/index.d.ts",
       "import": "./dist/runtime/index.js"
+    },
+    "./client": {
+      "types": "./dist/client/index.d.ts",
+      "import": "./dist/client/index.js"
     }
   },
   "relkit": {
@@ -61,8 +65,17 @@
   "dependencies": {
     "relkit": "workspace:*"
   },
+  "peerDependencies": {
+    "firebase": "^12.14.0 || ^13.0.0"
+  },
+  "peerDependenciesMeta": {
+    "firebase": {
+      "optional": true
+    }
+  },
   "devDependencies": {
     "@relkit/testing": "workspace:*",
+    "firebase": "12.14.0",
     "vitest": "catalog:"
   }
 }

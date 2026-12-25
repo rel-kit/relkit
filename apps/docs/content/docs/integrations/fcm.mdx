@@ -80,8 +80,65 @@ Run `bun run start`. A missing variable stops the start with
 [`RELKIT_PROVIDER_CONFIGURATION_INVALID`](/docs/errors/relkit-provider-configuration-invalid). Both name the
 variable.
 
-[Register each device](/docs/build/notifications/push#devices) with `"adapter": "fcm"`. The address is a
+In a browser, [`usePush`](#browser) registers the device. Another client
+[registers it itself](/docs/build/notifications/push#devices) with `"adapter": "fcm"`. The address is a
 registration token (`token`) or a Firebase installation ID (`fid`).
+
+## Get pushes in the browser [#browser]
+
+Install in the frontend:
+
+<include>/_snippets/generated/installations/fcm-client.mdx</include>
+
+Copy your web app's settings from the Firebase console:
+
+<include
+  source="apps/docs/examples/notifications-browser/src/firebase-config.ts#config"
+  lang="ts"
+  meta='title="src/firebase-config.ts"'
+>
+  /_snippets/source/apps/docs/examples/notifications-browser/src/firebase-config--config.ts
+</include>
+
+`vapidKey` is under **Settings** > **General** > **Cloud Messaging** > **Web configuration** > **Web Push
+certificates**. None yet: **Generate Key Pair**. Both values are public.
+
+Write the service worker. It receives the pushes:
+
+<include
+  source="apps/docs/examples/notifications-browser/src/firebase-messaging-sw.ts#worker"
+  lang="ts"
+  meta='title="src/firebase-messaging-sw.ts"'
+>
+  /_snippets/source/apps/docs/examples/notifications-browser/src/firebase-messaging-sw--worker.ts
+</include>
+
+Bundle it into the folder your site serves at `/`, on each build:
+
+```sh title="Terminal — frontend root"
+bun build src/firebase-messaging-sw.ts --outfile=public/firebase-messaging-sw.js --minify
+```
+
+Give [`usePush`](/docs/build/notifications/browser#push) this adapter:
+
+<include
+  source="apps/docs/examples/notifications-browser/src/push.ts#push"
+  lang="ts"
+  meta='title="src/push.ts"'
+>
+  /_snippets/source/apps/docs/examples/notifications-browser/src/push--push.ts
+</include>
+
+| Needs                       | Is                                                                                                                            |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `/firebase-messaging-sw.js` | At the root of the domain. It has its own scope, beside a service worker you have. An empty file registers and shows nothing. |
+| HTTPS                       | Everywhere but `localhost`.                                                                                                   |
+| `firebase`                  | 12.14 or later.                                                                                                               |
+| Routes                      | [`registerDevice` and `unregisterDevice`](/docs/build/notifications/push#devices). `usePush` sends a `fid`.                   |
+| `locale` in `fcmWeb`        | Optional. The language of this browser's pushes. Default: the browser's.                                                      |
+
+A page of your app is on screen: Firebase shows nothing, and `onMessage` gets the push. After a sign-out:
+[what ends the pushes](/docs/build/notifications/browser#sign-out).
 
 ## Grant the role groups need [#role]
 

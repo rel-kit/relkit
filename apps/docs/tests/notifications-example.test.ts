@@ -5,12 +5,15 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { cp, mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
+import { runInNewContext } from "node:vm";
+import { format } from "prettier";
 import type { PushContext, PushMessage, PushTarget } from "relkit/notifications/provider";
 import type { AcmeAudience } from "../examples/notifications/relkit-acme-push/src/index.js";
 import { createAcmePush } from "../examples/notifications/relkit-acme-push/src/runtime.js";
 
 const docs = join(import.meta.dir, "..");
 const example = join(docs, "examples/notifications");
+const browser = join(docs, "examples/notifications-browser");
 const PACKAGE = "relkit-acme-push";
 
 /** Where each file of the example goes, as its page says. */
@@ -20,6 +23,9 @@ const PLACES: Readonly<Record<string, string>> = {
   "routes/inbox.route.ts": "src/routes/notifications/route.ts",
   "routes/preferences.route.ts": "src/routes/notifications/preferences/route.ts",
   "routes/read.route.ts": "src/routes/notifications/read/route.ts",
+  "routes/summary.route.ts": "src/routes/notifications/summary/route.ts",
+  "routes/seen.route.ts": "src/routes/notifications/seen/route.ts",
+  "routes/archive.route.ts": "src/routes/notifications/archive/route.ts",
   "routes/devices.route.ts": "src/routes/notifications/devices/route.ts",
   "routes/device.route.ts": "src/routes/notifications/devices/[installationId]/route.ts",
   "routes/push-identity.route.ts": "src/routes/notifications/push-identity/route.ts",
@@ -95,6 +101,9 @@ beforeAll(async () => {
 });
 afterAll(() => rm(root, { recursive: true, force: true }));
 
+const formatted = (source: string): Promise<string> =>
+  format(source, { parser: "typescript", printWidth: 100 });
+
 /** Runs `relkit check` on the application. */
 async function check(): Promise<{ readonly code: number; readonly output: string }> {
   const cli = join(docs, "../../packages/cli/dist/bin.js");
@@ -110,6 +119,11 @@ test("the example passes relkit check, and a route to addToGroup does not", asyn
   const passed = await check();
   expect(passed.output).toContain("RELKIT_PUSH_LOCAL_OUTBOX");
   expect(passed).toMatchObject({ code: 0 });
+  // The browser's files are compiled against what the application generates.
+  const generated = await Bun.file(join(root, ".relkit/generated/client-registry.d.ts")).text();
+  expect(await formatted(generated)).toBe(
+    await Bun.file(join(browser, "client-registry.d.ts")).text(),
+  );
 
   const route = join(root, "src/routes/groups/route.ts");
   await mkdir(dirname(route), { recursive: true });
@@ -180,4 +194,25 @@ test.each([
   });
   const result = await createAcmePush(server.url.href, "key").send(message, device, context);
   expect(result).toMatchObject(outcome);
+});
+
+test("Firebase's service worker is one classic script that listens for pushes", async () => {
+  const built = await Bun.build({
+    entrypoints: [join(browser, "src/firebase-messaging-sw.ts")],
+    target: "browser",
+  });
+  const script = await built.outputs[0]!.text();
+  const events: string[] = [];
+  const worker: Record<string, unknown> = {
+    navigator: { cookieEnabled: true, serviceWorker: {} },
+    addEventListener: (event: string) => void events.push(event),
+    setTimeout,
+  };
+  worker.indexedDB = { open: () => ({}) };
+  for (const name of ["PushManager", "Notification", "registration"]) worker[name] = {};
+  for (const name of ["ServiceWorkerRegistration", "PushSubscription"])
+    worker[name] = { prototype: { showNotification: 1, getKey: 1 } };
+  worker.self = worker;
+  runInNewContext(script, worker);
+  expect(events).toContain("push");
 });

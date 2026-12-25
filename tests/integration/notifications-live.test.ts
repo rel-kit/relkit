@@ -7,7 +7,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { startRedis } from "../fixtures/services/containers.ts";
 import { DIALECTS } from "./imported-service-dialects.ts";
-import { PUSH_CONFIG } from "./notifications-push-adapters.ts";
+import { LIVE_CONFIG } from "./notifications-live-config.ts";
 import { routes } from "./notifications-server-app.ts";
 import {
   notificationsDevServer,
@@ -22,14 +22,7 @@ const enabled = process.env.RELKIT_TEST_DOCKER === "1" || external !== undefined
 const [sqlite] = DIALECTS;
 
 const FILES = {
-  "relkit.config.ts": PUSH_CONFIG.replace(
-    "\n\nexport",
-    '\nimport { redis } from "@relkit/redis";\n\nexport',
-  ).replace("  providers:", "  cache: { default: redis() },\n  providers:"),
-  "src/services/alerts/service.ts": `import { defineNotificationsService } from "relkit/notifications";
-
-export const alerts = defineNotificationsService();
-`,
+  ...LIVE_CONFIG,
   "src/services/orders/channels/packing.channel.ts": `import { defineChannel } from "relkit/realtime";
 import { s } from "relkit/schema";
 

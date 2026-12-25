@@ -22,6 +22,7 @@
   "/docs/build/emails/testing",
   "/docs/build/notifications",
   "/docs/build/notifications/broadcasts",
+  "/docs/build/notifications/browser",
   "/docs/build/notifications/delivery",
   "/docs/build/notifications/inbox",
   "/docs/build/notifications/push",

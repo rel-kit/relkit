@@ -325,5 +325,6 @@
     "installation",
     "/_snippets/generated/installations/onesignal.mdx"
   ],
-  "docs/integrations/author-a-push-adapter": ["update", "concept", ""]
+  "docs/integrations/author-a-push-adapter": ["update", "concept", ""],
+  "docs/build/notifications/browser": ["update", "concept", ""]
 }

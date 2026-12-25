@@ -36,7 +36,7 @@ case "$suite" in
       packages/relkit/tests/runtime-hono/websocket-origin.test.ts
     ;;
   client-realtime)
-    vitest --config packages/client/vitest.config.ts tests/realtime
+    vitest --config packages/client/vitest.config.ts tests/realtime tests/react
     if test "$runtime" = bun; then bun test packages/client/tests/compatibility/realtime-manager.test.ts; fi
     ;;
   runtime-rpc-realtime)
@@ -125,6 +125,8 @@ case "$suite" in
   notifications)
     vitest --config packages/relkit/tests/notifications/vitest.config.ts
     vitest --config packages/testing/vitest.config.ts tests/push
+    vitest --config packages/client/vitest.config.ts tests/react/notification tests/react/push
+    vitest tests/runtime-rpc/client
     vitest --config integrations/packages/fcm/vitest.config.ts
     vitest --config integrations/packages/onesignal/vitest.config.ts
     # The served applications are `bun:test` suites; the live inbox starts its own Redis.

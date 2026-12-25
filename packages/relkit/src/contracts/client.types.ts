@@ -26,6 +26,8 @@ export interface ClientIdentityDocument extends ExpectedClientIdentity {
   readonly applicationId: string;
   readonly publicFingerprint: string;
   readonly issuedAt: string;
+  /** Whether the request had a session. A server from before this field does not say. */
+  readonly signedIn?: boolean;
   readonly jobs?: JobsClientProtocol;
 }
 

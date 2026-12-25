@@ -172,6 +172,7 @@ export function RelkitClientProvider(props: RelkitClientProviderProps): ReactNod
   );
   const runtime = useMemo<RelkitClientRuntime>(
     () => ({
+      baseUrl,
       client,
       streamClient,
       queryClient,
@@ -186,6 +187,7 @@ export function RelkitClientProvider(props: RelkitClientProviderProps): ReactNod
       realtime,
     }),
     [
+      baseUrl,
       client,
       streamClient,
       queryClient,

@@ -62,6 +62,18 @@ for (const fixture of ["registry-push", "registry-push-choice"])
   ]);
 console.log("Push registry fixtures passed (connection, provider fields, broadcast).");
 
+// A consumer that checks declarations reads this file with its own options, not this repository's.
+await step("Push adapter types without exactOptionalPropertyTypes", [
+  process.execPath,
+  "x",
+  "tsc",
+  "-p",
+  "tests/types/inexact-optional/tsconfig.json",
+  "--pretty",
+  "false",
+]);
+console.log("Push adapter types passed without exactOptionalPropertyTypes.");
+
 // A program whose stand-in registry declares model entries, so an agent's `connection` is checked.
 await step("Agent connection registry fixture", [
   process.execPath,

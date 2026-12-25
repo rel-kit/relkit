@@ -164,7 +164,12 @@ export function useRouteMutation<Route extends ApiMutationRoute, Context = unkno
 }
 
 /**
- * Reads one paginated `api` query route while retaining page and scope inference.
+ * Reads one paginated `api` query route while retaining page and scope inference. The input of
+ * the first page is the last element of the query key, so each filter has its own pages, and
+ * `relkitKey(scope, "query", name)` still matches all of them. As with `useRoute`, the input must
+ * stay the same between renders: one that differs each time, such as `{ before: new Date() }`,
+ * requests without end. A changed input fetches at once and shows as loading unless
+ * `placeholderData` is set.
  * @typeParam Route - A query route from the generated `api` object.
  * @typeParam PageParam - Declared pagination cursor.
  * @typeParam Selected - Caller-selected query result.
@@ -199,7 +204,9 @@ export function useInfiniteRoute<
     ...options,
     enabled:
       runtime.status === "ready" && runtime.identityKey !== null && options.enabled !== false,
-    queryKey: runtime.scope ? relkitKey(runtime.scope, "query", name) : ["relkit", "blocked", name],
+    queryKey: runtime.scope
+      ? [...relkitKey(runtime.scope, "query", name), options.input(options.initialPageParam)]
+      : ["relkit", "blocked", name],
   } as UseInfiniteQueryOptions<
     RouteOutput<Route>,
     RouteError<Route>,

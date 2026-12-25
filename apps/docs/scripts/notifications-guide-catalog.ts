@@ -6,11 +6,13 @@ export const notificationsGuideGroup = group("docs/build/notifications", "Notifi
   "index",
   "inbox",
   "push",
+  "browser",
   "broadcasts",
   "delivery",
 ]);
 
 const notifications = "apps/docs/examples/notifications";
+const browser = "apps/docs/examples/notifications-browser/src";
 
 export const notificationsGuideRelations = [
   relation(
@@ -42,6 +44,18 @@ export const notificationsGuideRelations = [
       `${notifications}/routes/device.route.ts`,
       `${notifications}/relkit-acme-push/src/index.ts`,
       `${notifications}/relkit-acme-push/src/runtime.ts`,
+    ],
+  ),
+  relation(
+    "docs/build/notifications/browser",
+    ["client", "notifications"] satisfies readonly ApiPackage[],
+    [
+      `${browser}/inbox.tsx`,
+      `${browser}/preferences.tsx`,
+      `${browser}/push.ts`,
+      `${browser}/app.tsx`,
+      `${browser}/push-switch.tsx`,
+      `${notifications}/routes/summary.route.ts`,
     ],
   ),
   relation(

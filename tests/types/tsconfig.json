@@ -170,6 +170,8 @@
       "better-auth/plugins/organization/access": [
         "../../packages/better-auth/node_modules/better-auth/dist/plugins/organization/access/index.d.mts"
       ],
+      "@relkit/fcm/client": ["../../integrations/packages/fcm/src/client/index.ts"],
+      "@relkit/onesignal/client": ["../../integrations/packages/onesignal/src/client/index.ts"],
       "@relkit/s3": ["../../integrations/packages/s3/src/index.ts"],
       "@orpc/contract": ["../../packages/client/node_modules/@orpc/contract/dist/index.d.ts"],
       "effect": ["../../packages/relkit/node_modules/effect/dist/index.d.ts"],

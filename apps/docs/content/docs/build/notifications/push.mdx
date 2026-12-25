@@ -74,7 +74,8 @@ or `"timeSensitive"`.
   /_snippets/source/apps/docs/examples/notifications/routes/device.route--routes.ts
 </include>
 
-After sign-in, and each time the app starts, post the device. The user comes from the session:
+In React, [`usePush`](/docs/build/notifications/browser#push) calls both routes. Your own client:
+after sign-in, and each time the app starts, post the device. The user comes from the session:
 
 ```json
 {

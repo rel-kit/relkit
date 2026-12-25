@@ -57,6 +57,8 @@ export type ChannelHandlers<Name extends ChannelSelector> = Partial<{
  */
 export interface UseChannelOptions<Name extends ChannelSelector> {
   readonly params: ParamsFor<Name>;
+  /** False closes the subscription and opens none. The default is true. */
+  readonly enabled?: boolean;
   readonly on?: ChannelHandlers<Name>;
   readonly onCaughtUp?: () => void | Promise<void>;
   readonly onGap?: (reason: string) => void | Promise<void>;

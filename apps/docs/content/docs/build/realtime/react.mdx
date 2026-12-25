@@ -28,12 +28,13 @@ Needs: [client setup](/docs/build/client) with a pulled contract, and a
 Render under the [React provider](/guides/frontend/connect-react). `messages` is the
 `GET /announcements` route query.
 
-| Option       | Does                                                          |
-| ------------ | ------------------------------------------------------------- |
-| `params`     | Picks the partition.                                          |
-| `on`         | One callback per declared event.                              |
-| `onCaughtUp` | Runs once the handoff is done. Last refetch point.            |
-| `onGap`      | Runs when events were lost. Restore fully before it resolves. |
+| Option       | Does                                                              |
+| ------------ | ----------------------------------------------------------------- |
+| `params`     | Picks the partition.                                              |
+| `enabled`    | `false`: no subscription, and `status` is `idle`. Default `true`. |
+| `on`         | One callback per declared event.                                  |
+| `onCaughtUp` | Runs once the handoff is done. Last refetch point.                |
+| `onGap`      | Runs when events were lost. Restore fully before it resolves.     |
 
 Returns `status`, `checkpoint`, `caughtUp`, `gap` and `presence`. `caughtUp` = handoff done, not
 "query loaded". Full list: [`useChannel`](/docs/api/client#usechannel).

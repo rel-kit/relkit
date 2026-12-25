@@ -7,6 +7,7 @@ import { defineProviderBehavior, type ProviderBehavior } from "../provider/index
 import type { PushAbilities, PushBehavior } from "./provider.types.js";
 
 export type * from "./provider.types.js";
+export type * from "./push-client.types.js";
 export type * from "./push-entries.types.js";
 
 /** A type-only mark an adapter factory adds to its adapter. It types `channels.push.provider` with
@@ -41,7 +42,7 @@ const ADDRESS_KINDS: ReadonlySet<unknown> = new Set(["token", "fid"]);
  */
 export function definePushBehavior<const Behavior extends PushBehavior>(
   behavior: Behavior,
-): ProviderBehavior<Behavior> {
+): ProviderBehavior<Extract<Behavior, JsonValue>> {
   if (behavior === null || typeof behavior !== "object" || Array.isArray(behavior))
     throw new TypeError("A push behavior must be an object.");
   const { targets, addresses, audiences, ownedFields, ...flags } = behavior as PushBehavior;
@@ -56,9 +57,7 @@ export function definePushBehavior<const Behavior extends PushBehavior>(
       );
     if (value !== true) throw new TypeError(`Push ability ${name} must be true, or left out.`);
   }
-  return defineProviderBehavior(
-    behavior as unknown as JsonValue,
-  ) as unknown as ProviderBehavior<Behavior>;
+  return defineProviderBehavior(behavior as Extract<Behavior, JsonValue>);
 }
 
 function assertTargets(targets: unknown, addresses: unknown): void {

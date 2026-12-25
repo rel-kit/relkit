@@ -50,7 +50,10 @@ declare global {
         "notifications.listInbox": NotificationsFunction<"listInbox">;
         "notifications.getPreferences": NotificationsFunction<"getPreferences">;
         "notifications.setPreference": NotificationsFunction<"setPreference">;
+        "notifications.getSummary": NotificationsFunction<"getSummary">;
+        "notifications.markSeen": NotificationsFunction<"markSeen">;
         "notifications.markRead": NotificationsFunction<"markRead">;
+        "notifications.archive": NotificationsFunction<"archive">;
         "notifications.registerDevice": NotificationsFunction<"registerDevice">;
         "notifications.unregisterDevice": NotificationsFunction<"unregisterDevice">;
         "notifications.getPushIdentity": NotificationsFunction<"getPushIdentity">;

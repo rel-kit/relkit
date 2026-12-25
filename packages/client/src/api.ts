@@ -1,4 +1,4 @@
-import type { ApiClient, ApiRoute, AnyRouteContract } from "./api.types.js";
+import type { AnyRouteContract, ApiCallOptions, ApiClient, ApiRoute } from "./api.types.js";
 import type { ClientApi } from "./index.js";
 import type { CreateClientOptions } from "./index.types.js";
 import { createClient } from "./transport.js";
@@ -37,16 +37,35 @@ export const api: ClientApi = branch([], () => undefined) as ClientApi;
  */
 export function createApi(options: CreateClientOptions): ApiClient<ClientApi> {
   const client = createClient(options);
-  return branch([], (path) => async (input: unknown, call?: { signal?: AbortSignal }) => {
-    const procedure = resolve(client, [API_ROOT, ...path]);
-    if (typeof procedure !== "function")
-      throw new TypeError(`Unknown RelKit API route "${path.join(".")}"`);
-    try {
-      return await procedure(input, call?.signal === undefined ? {} : { signal: call.signal });
-    } catch (error) {
-      throw normalizeClientError(error);
-    }
-  }) as ApiClient<ClientApi>;
+  return branch(
+    [],
+    (path) => (input: unknown, call?: ApiCallOptions) => callRoute(client, path, input, call),
+  ) as ApiClient<ClientApi>;
+}
+
+/**
+ * Calls one route by its path below the API root.
+ * @param client - Client of one backend.
+ * @param path - The route's path, such as `["orders", "getOrder"]`.
+ * @param input - The route's input.
+ * @param options - Cancellation of this call.
+ * @returns The route's output.
+ * @throws TypeError for an unknown route, or the route's normalized error.
+ */
+export async function callRoute(
+  client: unknown,
+  path: readonly string[],
+  input: unknown,
+  options: ApiCallOptions = {},
+): Promise<unknown> {
+  const procedure = resolve(client, [API_ROOT, ...path]);
+  if (typeof procedure !== "function")
+    throw new TypeError(`Unknown RelKit API route "${path.join(".")}"`);
+  try {
+    return await procedure(input, options.signal === undefined ? {} : { signal: options.signal });
+  } catch (error) {
+    throw normalizeClientError(error);
+  }
 }
 
 /**
