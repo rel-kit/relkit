@@ -118,6 +118,8 @@ export interface DatabaseEntityNode {
     readonly key: string;
     /** The columns of its plain fields, which the check compares to the migration snapshot. */
     readonly columns: readonly string[];
+    /** Set for an entity of a service RelKit ships, which comes from no installed package. */
+    readonly builtIn?: true;
   };
 }
 

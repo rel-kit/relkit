@@ -30,6 +30,9 @@ const integrationAreas: ReadonlyMap<string, ReadonlySet<string>> = new Map([
   ["@relkit/resend", new Set(["emails"])],
   ["@relkit/usesend", new Set(["emails"])],
   ["@relkit/ses", new Set(["emails"])],
+  // A push adapter implements the provider contract of `relkit/notifications/provider`.
+  ["@relkit/fcm", new Set(["notifications"])],
+  ["@relkit/onesignal", new Set(["notifications"])],
 ]);
 
 /** The email engine's packages, which only `relkit/emails` loads (lazily) and `relkit/pdfs` may

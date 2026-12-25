@@ -62,7 +62,7 @@ test("sets the theme field and renders again when the schema has one", async ({
   await page.getByRole("group", { name: "Theme" }).getByText("Dark").click();
   await expect
     .poll(async () => (await renders(request)).at(-1)?.input)
-    .toEqual({ orderId: "ord_100", theme: "dark" });
+    .toEqual({ orderId: "ord_100", theme: "dark", note: null });
   await expect(page.getByText("Theme sets the input's theme field")).toBeVisible();
 });
 

@@ -1,3 +1,4 @@
+import type { ProvidersOf } from "../contracts/provider-entries.types.js";
 import type { EmailCapabilities } from "./provider.types.js";
 
 declare global {
@@ -35,12 +36,6 @@ type EntryOf<Adapter> = Adapter extends {
         : {},
       Adapter extends { readonly "~emailExtras"?: infer Extras } ? NonNullable<Extras> : never
     >
-  : never;
-
-type ProvidersOf<Application> = Application extends { readonly "~entries"?: infer Entries }
-  ? NonNullable<Entries> extends { readonly providers: infer Providers }
-    ? NonNullable<Providers>
-    : never
   : never;
 
 type EmailsOf<Entries> = {

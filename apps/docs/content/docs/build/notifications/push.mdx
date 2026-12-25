@@ -1,0 +1,178 @@
+---
+title: Push to devices
+description: Send a notification to phones and browsers, register devices, and write the adapter for your push provider.
+type: how-to
+labs: true
+related:
+  - /docs/api/notifications/definepushbehavior
+  - /docs/build/notifications/delivery
+sidebar:
+  label: Push
+  icon: smartphone
+---
+
+Send a notification to the user's phones and browsers.
+
+Needs: the [notifications service](/docs/build/notifications#pre-setup) and an adapter:
+[Firebase](/docs/integrations/fcm), [OneSignal](/docs/integrations/onesignal) or [your own](#adapter).
+
+`relkit add notification <name> --provider fcm` or `onesignal` adds the entry, its package and its
+variable names, and turns push on in the new notification.
+
+Or add the entry yourself. `acmePush` comes from the package `relkit-acme-push`, [below](#adapter):
+
+<include
+  source="apps/docs/examples/notifications/push.config.ts#push"
+  lang="ts"
+  meta='title="relkit.config.ts"'
+>
+  /_snippets/source/apps/docs/examples/notifications/push.config--push.ts
+</include>
+
+Turn push on:
+
+<include
+  source="apps/docs/examples/notifications/order-arriving.notification.ts#descriptor"
+  lang="ts"
+  meta='title="src/services/orders/notifications/order-arriving.notification.ts"'
+>
+  /_snippets/source/apps/docs/examples/notifications/order-arriving.notification--descriptor.ts
+</include>
+
+`send` stays the same. Its record says what happened to the push:
+
+| `channels.push` | Means                                                              |
+| --------------- | ------------------------------------------------------------------ |
+| `queued`        | Stored. The [worker](/docs/build/notifications/delivery) sends it. |
+| `noDevice`      | The user has no device, or the app has no push entry.              |
+| `off`           | The user or the notification has push off.                         |
+
+| `push` option | Does                                                                                                                                           | Default                    |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| `connection`  | The entry under `providers.push`.                                                                                                              | `default`, or the only one |
+| `after`       | Waits before it sends, such as `"1 minute"`.                                                                                                   | No wait                    |
+| `unless`      | `"seen"` or `"read"`: skips the push when the inbox shows that. Needs `inbox`.                                                                 | Sends                      |
+| `ttl`         | Drops the push when it could not leave in this time. Counts from the end of `after`.                                                           | `"1 day"`                  |
+| `collapseKey` | Function of the input. A newer push with the same key replaces the older one. What is on screen: [by provider](/docs/integrations/fcm#fields). | None                       |
+| `provider`    | Fields of the provider's own request. A value, or a function of the input.                                                                     | None                       |
+
+`push: true` takes every default. `urgency` on the notification is `"passive"`, `"active"` (default)
+or `"timeSensitive"`.
+
+## Register devices [#devices]
+
+The routes, which `relkit add notification` writes:
+
+<include
+  source="apps/docs/examples/notifications/routes/devices.route.ts#routes"
+  lang="ts"
+  meta='title="src/routes/notifications/devices/route.ts"'
+>
+  /_snippets/source/apps/docs/examples/notifications/routes/devices.route--routes.ts
+</include>
+
+<include
+  source="apps/docs/examples/notifications/routes/device.route.ts#routes"
+  lang="ts"
+  meta='title="src/routes/notifications/devices/[installationId]/route.ts"'
+>
+  /_snippets/source/apps/docs/examples/notifications/routes/device.route--routes.ts
+</include>
+
+In React, [`usePush`](/docs/build/notifications/browser#push) calls both routes. Your own client:
+after sign-in, and each time the app starts, post the device. The user comes from the session:
+
+```json
+{
+  "installationId": "0b5f7c1e-6a0f-4c39-9a55-3f0c1f0a7a10",
+  "adapter": "acme-push",
+  "platform": "web",
+  "address": { "kind": "token", "token": "the provider's token" },
+  "locale": "en"
+}
+```
+
+| Field            | Holds                                                                           |
+| ---------------- | ------------------------------------------------------------------------------- |
+| `installationId` | A random UUID the client makes once and keeps.                                  |
+| `adapter`        | The adapter's ID, not the entry's key.                                          |
+| `platform`       | `web`, `ios` or `android`.                                                      |
+| `address`        | `{ kind: "token", token }` or `{ kind: "fid", fid }`, as the adapter takes.     |
+| `locale`         | Optional. Picks the [language](/docs/build/notifications/broadcasts#languages). |
+
+Before sign-out, call the `DELETE` route. It needs no session, only the `installationId`.
+
+| Rule                     | Does                                                 |
+| ------------------------ | ---------------------------------------------------- |
+| Another user signs in    | The device moves to them. It belongs to one user.    |
+| More than 20 devices     | The one unseen for longest is dropped.               |
+| No entry for the adapter | Fails with `notifications.deviceNotAccepted`, `409`. |
+| The provider says "gone" | The device is removed.                               |
+
+## Write an adapter [#adapter]
+
+An adapter is a package. It says what your provider can do, and makes the calls. This one is for a
+made-up provider, Acme.
+
+<include
+  source="apps/docs/examples/notifications/relkit-acme-push/src/index.ts#adapter"
+  lang="ts"
+  meta='title="relkit-acme-push/src/index.ts"'
+>
+  /_snippets/source/apps/docs/examples/notifications/relkit-acme-push/src/index--adapter.ts
+</include>
+
+| `definePushBehavior` | Declares                                                                                                                  |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `targets`            | `"device"`: one call per device. `"user"`: one per user; the provider knows the devices.                                  |
+| `addresses`          | For devices: `"token"`, `"fid"` or both.                                                                                  |
+| `audiences`          | It takes [broadcasts](/docs/build/notifications/broadcasts), up to `maxBytes`.                                            |
+| `groups`             | It keeps groups. `sync` gets each `join` and `leave`.                                                                     |
+| `languages`          | One call can hold every language, in `localized`.                                                                         |
+| `cancel`             | It can take a sent message back.                                                                                          |
+| `forget`             | It can delete a user. `sync` gets `forget`.                                                                               |
+| `identity`           | It checks who a browser is. See [identity](/docs/build/notifications/broadcasts#identity).                                |
+| `ownedFields`        | Fields `provider` may not set: [`RELKIT_NOTIFICATION_PROVIDER_OPTION`](/docs/errors/relkit-notification-provider-option). |
+
+The calls:
+
+<include
+  source="apps/docs/examples/notifications/relkit-acme-push/src/runtime.ts#runtime"
+  lang="ts"
+  meta='title="relkit-acme-push/src/runtime.ts"'
+>
+  /_snippets/source/apps/docs/examples/notifications/relkit-acme-push/src/runtime--runtime.ts
+</include>
+
+| Return     | The worker                                                                             |
+| ---------- | -------------------------------------------------------------------------------------- |
+| `accepted` | Marks it `sent`. Keeps `id`.                                                           |
+| `gone`     | Removes the device.                                                                    |
+| `retry`    | Tries again, after `retryAfterMs` at the earliest. A throw does this too.              |
+| `refused`  | `scope: "message"`: fails this push. `"connection"`: rests the entry for five minutes. |
+
+The package names both files:
+
+<include
+  source="apps/docs/examples/notifications/relkit-acme-push/package.json"
+  lang="json"
+  meta='title="relkit-acme-push/package.json"'
+>
+  /_snippets/source/apps/docs/examples/notifications/relkit-acme-push/package.json
+</include>
+
+Name it `relkit-<name>` or `@scope/relkit-<name>`. A template and the tests:
+[Author a push adapter](/docs/integrations/author-a-push-adapter).
+
+## Good to know
+
+- Keep the `installationId` secret: whoever has it can remove that device.
+- A push can arrive twice. [Why](/docs/build/notifications/delivery#twice).
+- Title, body, link, `data` and `provider` hold 3,000 bytes together. More:
+  [`RELKIT_NOTIFICATION_PAYLOAD_TOO_LARGE`](/docs/errors/relkit-notification-payload-too-large), and nothing is
+  stored.
+- MySQL: many registrations of one device at the same moment can deadlock and answer `500`. The
+  stored device stays right. Let the client try again.
+- A path in `url` needs the entry's `appUrl`. Without it the link is dropped, and the log says so once.
+
+<include>/_snippets/generated/related/docs-build-notifications-push.mdx</include>

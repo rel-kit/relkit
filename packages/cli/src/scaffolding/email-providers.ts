@@ -3,19 +3,10 @@
  * the prompt and the error for an unknown value all read this table, so a new adapter is one row.
  */
 
-import type { ScaffoldDependencyName } from "create-relkit/scaffold-catalog";
+import type { ProviderEntryRow } from "./render-provider-entry.js";
 
 /** One shipped email adapter. */
-export interface EmailProviderRow {
-  /** The value of `--provider`. */
-  readonly value: string;
-  /** The adapter's package. */
-  readonly package: ScaffoldDependencyName;
-  /** The factory the entry calls, imported from the package. */
-  readonly factory: string;
-  /** The variables the adapter reads, listed blank in the environment example. */
-  readonly variables: readonly string[];
-}
+export type EmailProviderRow = ProviderEntryRow;
 
 /** The shipped email adapters, in the order the help and the prompt list them. */
 export const EMAIL_PROVIDERS: readonly EmailProviderRow[] = Object.freeze([

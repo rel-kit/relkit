@@ -79,4 +79,5 @@ export type GraphEdge =
   | UsesMiddlewareEdge
   | UsesHookEdge
   | GraphEdgeBase<"uses-email">
-  | GraphEdgeBase<"uses-pdf">;
+  | GraphEdgeBase<"uses-pdf">
+  | GraphEdgeBase<"uses-notification">;

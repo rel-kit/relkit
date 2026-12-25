@@ -36,7 +36,13 @@ export type RealtimeConformanceCaseId =
   | "foreign-session-checkpoint"
   | "provider-reset-checkpoint"
   | "expired-retention"
+  | "trimmed-history"
+  | "other-channel-events"
   | "replay-handoff"
+  | "expired-partitions"
+  | "live-partition-capacity"
+  | "dropped-partition-checkpoint"
+  | "idle-checkpoint"
   | "presence-expiry"
   | "presence-one-member"
   | "presence-read-only";

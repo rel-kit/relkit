@@ -6,6 +6,8 @@
  */
 import type { EntitySchema } from "@mikro-orm/core";
 import type { EntityRuntime } from "./define-entity.types.js";
+import { exactColumn } from "./dialect-capabilities.js";
+import type { DatabaseDialect } from "./session.types.js";
 import { entityRuntimeOf } from "./define-entity.js";
 import type { AnyField, BelongsTo, FieldKind, FieldSpec, HasMany } from "./fields.types.js";
 import { ormFilters } from "./entity-filters.js";
@@ -42,7 +44,7 @@ const COLUMN_TYPES: Readonly<Record<FieldKind, string>> = {
  * @param Schema - MikroORM's `EntitySchema` class.
  * @param entities - The registered entities.
  * @param Base - MikroORM's `Type`, for vector fields on Postgres.
- * @param document - Whether the service opens a `mongo()` entry: ObjectId keys and array vectors.
+ * @param dialect - The driver of the service's entry: `mongo` takes ObjectId keys and array vectors.
  * @returns The schemas, keyed by entity record.
  * @throws TypeError when a relation names an entity the service does not register.
  */
@@ -50,8 +52,9 @@ export function buildEntitySchemas(
   Schema: EntitySchemaClass,
   entities: readonly object[],
   Base?: TypeBase,
-  document = false,
+  dialect: DatabaseDialect = "sqlite",
 ): ReadonlyMap<EntityRuntime, EntitySchema> {
+  const document = dialect === "mongo";
   const records = entities.map((entity) => entityRuntimeOf(entity));
   const byEntity = new Map(entities.map((entity, index) => [entity, records[index]!]));
   const schemas = new Map<EntityRuntime, EntitySchema>();
@@ -91,7 +94,7 @@ export function buildEntitySchemas(
             )
           : document && spec.kind === "vector"
             ? { type: "json", ...(spec.nullable ? { nullable: true } : {}) }
-            : fieldProperty(record, key, spec, Base);
+            : { ...fieldProperty(record, key, spec, Base), ...exactColumn(spec, dialect) };
     }
     schemas.set(
       record,

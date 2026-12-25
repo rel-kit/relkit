@@ -1,11 +1,5 @@
 import type { InspectorGraph, InspectorObject } from "./api-types";
-import {
-  schemaFields,
-  schemaRecord,
-  schemaType,
-  unwrapSchema,
-  asInputSchema,
-} from "./schema-model";
+import { schemaFields, schemaRecord, unwrapSchema, asInputSchema } from "./schema-model";
 
 /** The kind of a template descriptor: an email or a PDF. */
 export type TemplateKind = "email" | "pdf";
@@ -16,13 +10,18 @@ export interface TemplateExample {
   readonly input: unknown;
 }
 
+/** What the input pane needs of a descriptor: its kind, input schema and examples. */
+export interface TemplateInputNode {
+  readonly kind: TemplateKind | "notification";
+  readonly input: unknown;
+  readonly examples: readonly TemplateExample[];
+}
+
 /** What the detail pages read from an email or a PDF node of the graph. */
-export interface TemplateNode {
+export interface TemplateNode extends TemplateInputNode {
   readonly id: string;
   readonly kind: TemplateKind;
   readonly domainId: string;
-  readonly input: unknown;
-  readonly examples: readonly TemplateExample[];
   /** Project-relative template file, such as `src/templates/emails/order-receipt.tsx`. */
   readonly template: string;
   readonly source: unknown;
@@ -85,7 +84,8 @@ export function templateFields(node: InspectorObject, kind: TemplateKind): Templ
 
 /**
  * Turns an example input into the values `SchemaForm` edits: objects and arrays as JSON text,
- * other values as they are.
+ * other values as they are, null among them. A field that also takes text keeps its object, and
+ * the form shows it as JSON.
  * @param schema - The descriptor's input schema.
  * @param input - The example's input.
  * @returns Values by field key.
@@ -94,9 +94,11 @@ export function formValues(schema: unknown, input: unknown): Record<string, unkn
   const value = schemaRecord(input) ?? {};
   return Object.fromEntries(
     schemaFields(schema).flatMap((field) => {
-      const entry = value[field.key] ?? field.defaultValue;
+      const given = value[field.key];
+      const entry = given === undefined ? field.defaultValue : given;
       if (entry === undefined) return [];
-      return [[field.key, typeof entry === "object" ? JSON.stringify(entry, null, 2) : entry]];
+      const isJson = entry !== null && typeof entry === "object" && !field.takesJson;
+      return [[field.key, isJson ? JSON.stringify(entry, null, 2) : entry]];
     }),
   );
 }
@@ -111,14 +113,13 @@ export function themeField(
 ): { readonly light: unknown; readonly dark: unknown } | undefined {
   const field = schemaFields(schema).find((item) => item.key === "theme");
   if (field === undefined) return undefined;
-  const allowed = Array.isArray(field.schema.enum) ? field.schema.enum : undefined;
-  if (allowed !== undefined)
-    return allowed.includes("light") && allowed.includes("dark")
+  const { options, type } = field;
+  if (options !== undefined)
+    return options.includes("light") && options.includes("dark")
       ? { light: "light", dark: "dark" }
       : undefined;
-  const type = schemaType(field.schema);
   if (type === "boolean") return { light: false, dark: true };
-  return type === "string" || type === "" ? { light: "light", dark: "dark" } : undefined;
+  return type === "string" ? { light: "light", dark: "dark" } : undefined;
 }
 
 /**

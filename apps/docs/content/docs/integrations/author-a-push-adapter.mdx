@@ -1,0 +1,192 @@
+---
+title: Author a push adapter
+description: Write a push adapter for a provider RelKit does not ship, declare what it can do, run the push conformance suite against it, and add it to an app.
+type: how-to
+labs: true
+prerequisites:
+  - A package named `relkit-<name>` or `@<scope>/relkit-<name>`
+related:
+  - /docs/build/notifications/push
+  - /docs/api/testing
+sidebar:
+  label: Authoring push adapters
+  icon: smartphone
+---
+
+Send RelKit pushes through another provider. Prove it with the suite Firebase and OneSignal pass.
+Needs: a Bun package with `relkit` at the version you test against.
+
+The contract, `relkit/notifications/provider`, is Labs: it can change in any release.
+
+## 1. Copy the template [#copy-the-template]
+
+Copy [`templates/push-provider-starter`](https://github.com/rel-kit/relkit/tree/main/templates/push-provider-starter)
+and rename it. It works as it is, in memory.
+
+| File                        | Role                                                                   |
+| --------------------------- | ---------------------------------------------------------------------- |
+| `src/index.ts`              | Authoring entry: `starterPush()` returns the descriptor. Data only.    |
+| `src/runtime.ts`            | Runtime entry: the adapter, and `runtimeIntegration` that creates it.  |
+| `src/http.ts`               | Calls over `fetch`. Drops the provider's error text.                   |
+| `src/service.ts`            | The provider in memory. Delete it once `src/http.ts` makes your calls. |
+| `package.json`              | Both entries under `relkit.integration`, found without running them.   |
+| `tests/conformance.test.ts` | The push conformance suite, one test per case.                         |
+
+An app imports the authoring entry only. An import of `/runtime` fails `relkit check`.
+
+Check: `bun install && bun test` passes before you change anything.
+
+## 2. Declare what it can do [#behavior]
+
+<include
+  source="templates/push-provider-starter/src/index.ts#behavior"
+  lang="ts"
+  meta='title="src/index.ts"'
+>
+  /_snippets/source/templates/push-provider-starter/src/index--behavior.ts
+</include>
+
+Who holds the devices?
+
+| `targets`  | Devices are kept by | `send` gets                                          |
+| ---------- | ------------------- | ---------------------------------------------------- |
+| `"device"` | RelKit              | One device. `addresses`: `"token"`, `"fid"` or both. |
+| `"user"`   | The provider        | One user ID.                                         |
+
+Fields and audiences only your provider has are two types:
+
+<include
+  source="templates/push-provider-starter/src/index.ts#extras"
+  lang="ts"
+  meta='title="src/index.ts"'
+>
+  /_snippets/source/templates/push-provider-starter/src/index--extras.ts
+</include>
+
+The first is `channels.push.provider` of a notification, the second `to: { provider }` of a broadcast.
+
+## 3. Build the request [#request]
+
+RelKit checks the input, writes the text, makes the link absolute, and gives `send` one finished message.
+
+<include
+  source="templates/push-provider-starter/src/runtime.ts#request"
+  lang="ts"
+  meta='title="src/runtime.ts"'
+>
+  /_snippets/source/templates/push-provider-starter/src/runtime--request.ts
+</include>
+
+- `message.provider` goes over your fields. The receiver goes over everything: a field never changes who
+  gets the push.
+- `idempotencyKey` is the same on every try. Send it if the provider takes one.
+- Pass `context.signal` to `fetch`. RelKit aborts a call after 30 seconds. An aborted call rejects or
+  returns `retry`.
+
+## 4. Read the answer [#outcomes]
+
+<include
+  source="templates/push-provider-starter/src/runtime.ts#outcome"
+  lang="ts"
+  meta='title="src/runtime.ts"'
+>
+  /_snippets/source/templates/push-provider-starter/src/runtime--outcome.ts
+</include>
+
+| Return                           | RelKit                                                          | Use it for                                                |
+| -------------------------------- | --------------------------------------------------------------- | --------------------------------------------------------- |
+| `accepted`                       | Marks the push `sent`. Keeps `id`, which `cancel` gets later.   | The provider took it.                                     |
+| `gone`                           | Removes the device. The push is `skipped`.                      | Proof that the address is dead. A plain `404` is none.    |
+| `retry`                          | Tries again, six tries in all, `retryAfterMs` apart at least.   | Busy, broken, no answer. A throw counts as this.          |
+| `refused`, `scope: "message"`    | Fails this push.                                                | A bad field, text that is too long.                       |
+| `refused`, `scope: "connection"` | Rests every push of the entry for five minutes. No try is used. | A refused key: what no message, device or user can cause. |
+
+In doubt, `retry`. A wrong `gone` loses a device; a wrong `connection` lets one user stop everyone's
+pushes.
+
+## 5. Declare an optional operation [#optional]
+
+`send` is all an adapter must have. For more, declare it and write its operation:
+
+| Declare                   | Write                 | RelKit then                                                                                         |
+| ------------------------- | --------------------- | --------------------------------------------------------------------------------------------------- |
+| `audiences: { maxBytes }` | an audience in `send` | Takes [broadcasts](/docs/build/notifications/broadcasts), up to that size.                          |
+| `groups: true`            | `sync`                | Calls it with `join` and `leave`. To send to one, declare `audiences` too.                          |
+| `forget: true`            | `sync`                | Calls it with `forget` for [a removed user](/docs/build/notifications/delivery#remove-user).        |
+| `languages: true`         | `localized` in `send` | Puts every language in one broadcast.                                                               |
+| `cancel: true`            | `cancel`              | Calls it with the `id` that `send` returned.                                                        |
+| `identity: true`          | `identify`            | Asks it for a [signed token](/docs/build/notifications/broadcasts#identity) for the session's user. |
+
+Can your audience list single devices? Name those fields in `audiences.addressFields`, as
+`onesignal()` does with `["include_subscription_ids"]`. The Inspector shows `[REDACTED]` in their place.
+
+The template's groups:
+
+<include
+  source="templates/push-provider-starter/src/runtime.ts#sync"
+  lang="ts"
+  meta='title="src/runtime.ts"'
+>
+  /_snippets/source/templates/push-provider-starter/src/runtime--sync.ts
+</include>
+
+- RelKit can make one change twice. "Already a member" and "not a member" are `accepted`.
+- Two groups must never share a name at the provider. If it takes fewer characters than RelKit, add a
+  hash.
+- `identity` needs a connection field named `identityKey`.
+
+## 6. Run the conformance suite [#run-the-conformance-suite]
+
+The test plays the provider. No account, no network.
+
+<include
+  source="templates/push-provider-starter/tests/conformance.test.ts#harness"
+  lang="ts"
+  meta='title="tests/conformance.test.ts"'
+>
+  /_snippets/source/templates/push-provider-starter/tests/conformance.test--harness.ts
+</include>
+
+| Option     | Takes                                                                                                                 |
+| ---------- | --------------------------------------------------------------------------------------------------------------------- |
+| `create`   | Makes the adapter, with your stub in place of the provider.                                                           |
+| `behavior` | What you declared.                                                                                                    |
+| `answer`   | Tells the stub how to answer next. On `silent` it keeps the request open: the suite aborts it.                        |
+| `received` | The calls so far, in the suite's words.                                                                               |
+| `secrets`  | Every key the adapter is created with. The suite looks for them in reasons, errors and logs. An empty one is refused. |
+| `audience` | One audience of the provider's own, and the receiver it must reach.                                                   |
+| `lacks`    | What the provider has no field for, such as `"idempotencyKey"`.                                                       |
+
+A case for something you did not declare is skipped. Declared and not written fails, and so does written
+and not declared.
+
+Check: `bun test`, then `bun run build` and `bun pm pack`.
+
+## 7. Add it to an app [#add-to-an-app]
+
+```ts illustrative="true" title="relkit.config.ts"
+import { defineApp, defineEnv } from "relkit/config";
+import { myPush } from "relkit-my-push";
+
+export default defineApp({
+  env: defineEnv({}),
+  providers: { push: { default: myPush({ appUrl: "https://shop.example" }) } },
+});
+```
+
+`relkit dev` keeps pushes in the local outbox. `relkit dev --send-push` and `relkit start` send through
+the adapter.
+
+## Good to know
+
+- A reason is stored and logged. Write your own words and the status, never the provider's text: it can
+  repeat a token or the message.
+- Encode each name in a path, and refuse `.` and `..`: `fetch` resolves them, and the call reaches
+  something else.
+- A key gets an option that takes `envVar.secret(...)` only.
+  [Give every variable an option](/docs/integrations/author-an-email-adapter#variables).
+- Novu and Web Push have a sheet with every field:
+  [`docs/specs/push-adapters`](https://github.com/rel-kit/relkit/tree/main/docs/specs/push-adapters).
+- Store or service instead: [Author a provider](/docs/integrations/author-a-provider).
+
+<include>/_snippets/generated/related/docs-integrations-author-a-push-adapter.mdx</include>

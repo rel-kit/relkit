@@ -26,6 +26,7 @@ import {
   type RealtimeRedis,
   type StreamEntry,
 } from "./realtime-layout.js";
+import { appendAndRetire } from "./realtime-partitions.js";
 import { APPEND_SCRIPT, READ_SCRIPT } from "./realtime-scripts.js";
 
 const DEFAULT_RETENTION_MS = 300_000;
@@ -70,42 +71,42 @@ export async function appendEvent(
   };
   const receiptExpiresAt = request.receiptExpiresAt ?? new Date(now + RECEIPT_MS).toISOString();
   const keyed = request.operationId !== undefined;
-  const reply = await runScript(
-    redis,
-    APPEND_SCRIPT,
-    [
-      redis.keys.epoch,
-      redis.keys.sequence,
-      redis.keys.revision,
-      redis.keys.bytes,
-      redis.keys.partitions,
-      redis.keys.events(key),
-      redis.keys.meta(key),
-      redis.keys.receipt(request.operationId ?? "none"),
-    ],
-    [
-      crypto.randomUUID(),
-      now,
-      key,
-      request.limits.maxPartitions,
-      request.maxEvents ?? Number.MAX_SAFE_INTEGER,
-      baseBytes,
-      request.limits.maxEventBytes,
-      request.limits.maxRetainedBytes,
-      Date.parse(expiresAt),
-      JSON.stringify({
-        event: request.event,
-        payload: request.payload,
-        createdAt: request.occurredAt,
-        expiresAt,
-      }),
-      keyed ? "1" : "0",
-      unmark(JSON.stringify(receipt), nonce),
-      `{"semanticDigest":${JSON.stringify(request.semanticDigest ?? "")},"expiresAt":${JSON.stringify(receiptExpiresAt)},"receipt":`,
-      Math.max(1, Date.parse(receiptExpiresAt) - now),
-    ],
+  const keys = [
+    redis.keys.epoch,
+    redis.keys.sequence,
+    redis.keys.revision,
+    redis.keys.bytes,
+    redis.keys.partitions,
+    redis.keys.events(key),
+    redis.keys.meta(key),
+    redis.keys.receipt(request.operationId ?? "none"),
+    redis.keys.expiry,
+    redis.keys.removed,
+  ];
+  const values = [
+    crypto.randomUUID(),
+    now,
+    key,
+    request.limits.maxPartitions,
+    request.maxEvents ?? Number.MAX_SAFE_INTEGER,
+    baseBytes,
+    request.limits.maxEventBytes,
+    request.limits.maxRetainedBytes,
+    Date.parse(expiresAt),
+    JSON.stringify({
+      event: request.event,
+      payload: request.payload,
+      createdAt: request.occurredAt,
+      expiresAt,
+    }),
+    keyed ? "1" : "0",
+    unmark(JSON.stringify(receipt), nonce),
+    `{"semanticDigest":${JSON.stringify(request.semanticDigest ?? "")},"expiresAt":${JSON.stringify(receiptExpiresAt)},"receipt":`,
+    Math.max(1, Date.parse(receiptExpiresAt) - now),
+  ];
+  const [status, first, message] = await appendAndRetire(redis, now, () =>
+    runScript(redis, APPEND_SCRIPT, keys, values),
   );
-  const [status, first, message] = reply.map(String);
   if (status === "error") throw new LocalRealtimeError(String(first), String(message));
   if (status === "duplicate") {
     const prior = JSON.parse(String(first)) as ReceiptRecord;
@@ -141,22 +142,21 @@ export async function readEvents(
   const reply = await runScript(
     redis,
     READ_SCRIPT,
-    [redis.keys.epoch, redis.keys.sequence, redis.keys.events(key), redis.keys.meta(key)],
+    [
+      redis.keys.epoch,
+      redis.keys.sequence,
+      redis.keys.events(key),
+      redis.keys.meta(key),
+      redis.keys.removed,
+    ],
     [crypto.randomUUID(), now, request.after?.sequence ?? "", request.limit],
   );
-  const [epoch, sequenceText, tailText, startText, firstEntry, newestEntry, pageEntries] = reply;
+  const [epoch, sequenceText, startText, newestEntry, pageEntries, live] = reply;
   const state = { providerEpoch: String(epoch) } as LocalRealtimeState;
   const sequence = Number(sequenceText);
-  const first = entry(firstEntry);
   const newest = entry(newestEntry);
   const last = newest !== undefined && newest.expiresMs > now ? newest : undefined;
-  const historyStart =
-    first?.sequence ??
-    (tailText !== null && tailText !== undefined
-      ? Number(tailText) + 1
-      : startText !== null && startText !== undefined
-        ? Number(startText)
-        : sequence + 1);
+  const historyStart = Number(startText);
   const tail = last?.sequence ?? sequence;
   const expiresAt = last?.expiresAt ?? new Date(now + DEFAULT_RETENTION_MS).toISOString();
   const at = (position: number) => checkpoint(request, state, position, historyStart, expiresAt);
@@ -182,7 +182,9 @@ export async function readEvents(
       bytes += event.encodedBytes;
       return true;
     });
-  const position = selected.at(-1)?.sequence ?? after;
+  // With nothing retained the reader has missed nothing, so it moves on with the shared sequence: a
+  // checkpoint that stayed behind would become a gap once another partition is dropped.
+  const position = selected.at(-1)?.sequence ?? (Number(live) === 0 ? tail : after);
   return {
     events: selected.map((event) => ({
       sequence: event.sequence,

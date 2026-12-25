@@ -33,11 +33,11 @@ export function PageHeader({
   return (
     <header
       className={cn(
-        "page-heading flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between",
+        "page-heading flex min-w-0 flex-col gap-3 sm:flex-row sm:items-start sm:justify-between",
         className,
       )}
     >
-      <div className="flex min-w-0 items-start gap-3">
+      <div className="flex max-w-full min-w-0 items-start gap-3">
         {icon ? (
           <span
             aria-hidden="true"

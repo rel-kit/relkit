@@ -1,9 +1,10 @@
 import { GRAPH_VERSION } from "../../src/contracts/index.js";
 import type { ApplicationGraph, GraphNode, ProviderBindingNode } from "../../src/graph/index.js";
-import type {
-  RuntimeProviderContext,
-  RuntimeProviderGeneration,
-  RuntimeProviderRegistration,
+import {
+  ProviderBindingResolutionError,
+  type RuntimeProviderContext,
+  type RuntimeProviderGeneration,
+  type RuntimeProviderRegistration,
 } from "../../src/provider/index.js";
 import { expect, test } from "vitest";
 import { createProviderRegistry } from "../../src/engine/provider-registry.js";
@@ -313,6 +314,49 @@ test("cleans up a readiness failure without exposing its cause", async () => {
   expect(released).toEqual([second.id, first.id]);
 });
 
+test("names the variable of a connection value the provider cannot use, and not the value", async () => {
+  const binding = provider("cache", "malformed", true);
+
+  const failure: unknown = await createProviderRegistry({
+    generationId: "generation.malformed",
+    graph: graph([binding], [binding]),
+    runtimeIntegrationModules: modules([
+      registration("cache", "redis", ({ bindingId }) => {
+        throw new ProviderBindingResolutionError(
+          "INVALID_CONNECTION_VALUE",
+          bindingId,
+          "url",
+          "is not a Redis address",
+        );
+      }),
+    ]),
+    bindingValues: { CACHE_URL: "synthetic-secret-url" },
+  }).catch((error: unknown) => error);
+
+  expect(failure).toMatchObject({ code: "RELKIT_PROVIDER_CONFIGURATION_INVALID" });
+  expect(String(failure)).toContain("CACHE_URL is not usable: ");
+  expect(String(failure)).toContain('connection field "url" is not a Redis address');
+  expect(String(failure)).not.toContain("synthetic-secret-url");
+});
+
+test("keeps what else a provider throws while it is created to itself", async () => {
+  const binding = provider("cache", "throwing", true);
+
+  const failure: unknown = await createProviderRegistry({
+    generationId: "generation.throwing",
+    graph: graph([binding], [binding]),
+    runtimeIntegrationModules: modules([
+      registration("cache", "redis", ({ connection }) => {
+        throw new TypeError(`Bad address ${String(connection.url)}`);
+      }),
+    ]),
+    bindingValues: { CACHE_URL: "synthetic-secret-url" },
+  }).catch((error: unknown) => error);
+
+  expect(failure).toMatchObject({ code: "RELKIT_PROVIDER_CONSTRUCTION_FAILED" });
+  expect(String(failure)).not.toContain("synthetic-secret-url");
+});
+
 test("reports release failure without exposing integration details", async () => {
   const binding = provider("cache", "release");
   const registry = await createProviderRegistry({
@@ -445,6 +489,7 @@ function logicalNode(binding: ProviderBindingNode, index: number): GraphNode {
     case "realtime":
     case "agent-state":
     case "email":
+    case "push":
       throw new Error("Observability has no logical profile consumer in this runtime cohort");
   }
 }

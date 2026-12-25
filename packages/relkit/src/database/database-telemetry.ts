@@ -16,10 +16,11 @@
  *   on the span of a write whose hook failed.
  */
 import { Context, Effect } from "effect";
-import { observeExecution } from "../contracts/operation-observer.js";
+import { ExecutionSuccessLogs, observeExecution } from "../contracts/operation-observer.js";
 import type { ExecutionWorkload } from "../contracts/operation.types.js";
 import { currentExecutionContext } from "../invocation/dispatcher-scope.js";
 import { frameworkTrace } from "../invocation/public-trace.js";
+import { currentNativeEffectContext } from "../runtime-effect/index.js";
 import type {
   DatabaseCall,
   DatabaseTelemetry,
@@ -221,11 +222,27 @@ export async function observeDatabaseCall<Value>(
     () => ({ operations: 1 }),
   );
   try {
-    await Effect.runPromise(Effect.provideContext(observed, telemetry.instrumentation));
+    await Effect.runPromise(Effect.provideContext(observed, instrumentationOf(telemetry)));
   } catch (cause) {
     if (failure !== undefined) throw failure.cause;
     throw cause;
   }
   if (result === undefined) throw new TypeError("The database call did not complete");
   return result.value;
+}
+
+/**
+ * The instrumentation of a call. A worker of the runtime polls without an invocation, and its own
+ * setting decides whether a call that succeeds is logged; an invocation logs as it always did.
+ */
+function instrumentationOf({
+  instrumentation,
+}: DatabaseTelemetry): DatabaseTelemetry["instrumentation"] {
+  const worker = currentExecutionContext() === undefined ? currentNativeEffectContext() : undefined;
+  if (worker === undefined) return instrumentation;
+  return Context.add(
+    instrumentation,
+    ExecutionSuccessLogs,
+    Context.get(worker, ExecutionSuccessLogs),
+  );
 }

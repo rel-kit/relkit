@@ -23,6 +23,7 @@ export function parseProjectArgs(args: readonly string[], command: string): Proj
   let noColor = false;
   let prepare = false;
   let sendEmails = false;
+  let sendPush = false;
   let includeOutputs = false;
   let timings = false;
   let noCache = false;
@@ -38,6 +39,7 @@ export function parseProjectArgs(args: readonly string[], command: string): Proj
     else if (argument === "--no-color" && command === "dev") noColor = true;
     else if (argument === "--prepare" && command === "dev") prepare = true;
     else if (argument === "--send-emails" && command === "dev") sendEmails = true;
+    else if (argument === "--send-push" && command === "dev") sendPush = true;
     else if (argument === "--include-outputs" && command === "check") includeOutputs = true;
     else if (timingsOptionFormat(argument) !== undefined && TIMED_COMMANDS.has(command))
       timings = true;
@@ -68,6 +70,7 @@ export function parseProjectArgs(args: readonly string[], command: string): Proj
     noColor,
     ...(prepare ? { prepare } : {}),
     ...(sendEmails ? { sendEmails } : {}),
+    ...(sendPush ? { sendPush } : {}),
     ...(includeOutputs ? { includeOutputs } : {}),
     ...(timings ? { timings } : {}),
     ...(noCache ? { noCache } : {}),

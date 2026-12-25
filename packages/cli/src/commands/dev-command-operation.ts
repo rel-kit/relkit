@@ -16,8 +16,9 @@ import { telemetryConfigurationFromGraphEffect } from "./dev-telemetry-config.js
 import { checkInitialDevProjectEffect } from "./dev-initial-check.js";
 import { runDevCommandSession } from "./dev-command-session.js";
 import { CliDevEnvironment } from "../services/dev-environment.service.js";
-import { emailEntryKeys } from "./email-outbox-note.js";
+import { EMAIL_OUTBOX, outboxEntryKeys, PUSH_OUTBOX } from "./outbox-note.js";
 import { SEND_EMAILS_VARIABLE } from "./build-server-emails.js";
+import { SEND_PUSH_VARIABLE } from "./build-server-push.js";
 
 /**
  * Composes retention, compiler/local services, generated stage, stable session and watcher.
@@ -54,11 +55,24 @@ export const devCommandOperationEffect = Effect.fn("Dev.command")(
           formatDevDiagnostics(projectRoot, checked.diagnostics, terminal.color),
         ),
       );
-    if (options.sendEmails === true && emailEntryKeys(checked.outputs.graph).length === 0)
+    if (
+      options.sendEmails === true &&
+      outboxEntryKeys(checked.outputs.graph, EMAIL_OUTBOX).length === 0
+    )
       return yield* Effect.fail(
         fail(
           "RELKIT_DEV_SEND_EMAILS_NO_ENTRY",
           "relkit dev --send-emails needs an email entry in providers, such as providers: { email: { default: resend() } }.",
+        ),
+      );
+    if (
+      options.sendPush === true &&
+      outboxEntryKeys(checked.outputs.graph, PUSH_OUTBOX).length === 0
+    )
+      return yield* Effect.fail(
+        fail(
+          "RELKIT_DEV_SEND_PUSH_NO_ENTRY",
+          "relkit dev --send-push needs a push entry in providers, such as providers: { push: { default: fcm() } }.",
         ),
       );
     // The check holds the loaded configuration, cached or fresh: the CLI does not import it again.
@@ -73,9 +87,11 @@ export const devCommandOperationEffect = Effect.fn("Dev.command")(
               source: process.env,
             }),
           );
-    // The server reads it: every email goes to the local outbox unless the flag is given.
+    // The server reads them: emails and pushes go to a local outbox unless their flag is given.
     if (options.sendEmails === true) process.env[SEND_EMAILS_VARIABLE] = "1";
     else delete process.env[SEND_EMAILS_VARIABLE];
+    if (options.sendPush === true) process.env[SEND_PUSH_VARIABLE] = "1";
+    else delete process.env[SEND_PUSH_VARIABLE];
     const configuration = yield* Ref.make(
       yield* telemetryConfigurationFromGraphEffect(checked.outputs.graph),
     );

@@ -52,6 +52,10 @@
       "types": "./dist/emails-conformance.d.ts",
       "import": "./dist/emails-conformance.js"
     },
+    "./push-conformance": {
+      "types": "./dist/push-conformance.d.ts",
+      "import": "./dist/push-conformance.js"
+    },
     "./realtime-conformance": {
       "types": "./dist/realtime-conformance.d.ts",
       "import": "./dist/realtime-conformance.js"

@@ -7,6 +7,7 @@ import { buildDependencyClientsEffect, DEPENDENCY_CATEGORIES } from "./dependenc
 import { DependencyNotConfiguredError } from "./dependency-errors.js";
 import { runEngineSync } from "./engine-runtime.js";
 import { withExportProps } from "../services/export-runtime.js";
+import { boundDatabaseOf } from "../services/import-bindings.js";
 import {
   flattenSources,
   isListForm,
@@ -79,7 +80,12 @@ export const createContextEffect = Effect.fn("Engine.createContext")(
         const clients = lists === undefined ? built : nestClients(built, lists.declarations);
         const fail = contextFail(options.declaredErrors);
         const context = {
-          ...(lists === undefined ? base : listBase(base, lists)),
+          ...(lists === undefined
+            ? base
+            : listBase(base, lists, {
+                id: options.listOwnerId ?? options.ownerId,
+                dependencies: options.dependencies ?? {},
+              })),
           ...clients,
           ...(lists === undefined || lists.hooks.length === 0
             ? {}
@@ -118,9 +124,13 @@ function listSources(
 }
 
 /** The base context of the list form: no ambient database, constants or prompts but those listed. */
-function listBase<Context extends object>(base: Context, lists: ResolvedLists): Context {
+function listBase<Context extends object>(
+  base: Context,
+  lists: ResolvedLists,
+  owner: Parameters<typeof boundDatabaseOf>[1],
+): Context {
   const {
-    database,
+    database: _database,
     constants,
     prompts: _prompts,
     ...rest
@@ -131,7 +141,7 @@ function listBase<Context extends object>(base: Context, lists: ResolvedLists): 
   };
   return {
     ...rest,
-    ...(lists.database ? { database } : {}),
+    ...(lists.database ? { database: boundDatabaseOf(base, owner) } : {}),
     ...nestValues(lists, constants ?? {}),
   } as unknown as Context;
 }

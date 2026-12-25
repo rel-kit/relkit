@@ -88,8 +88,8 @@ jobs:
         run: >-
           bun x turbo run build --filter=relkit-core-app^... --filter=@relkit/testing...
           --filter=@relkit/ai-sdk... --filter=@relkit/sentry... --filter=create-relkit...
-          --filter=@relkit/mysql... --filter=@relkit/mongodb...
-          --output-logs=errors-only
+          --filter=@relkit/mysql... --filter=@relkit/mongodb... --filter=@relkit/resend...
+          --filter=@relkit/fcm... --filter=@relkit/onesignal... --output-logs=errors-only
       # Each suite is one step, so the log shows its time. scripts/runtime-features.sh picks the
       # runner for the leg: Vitest on Node, `bun x --bun vitest` and `bun:test` on Bun.
       - name: Realtime unit suites of relkit
@@ -127,6 +127,11 @@ jobs:
         env:
           RUNTIME: ${{ matrix.runtime.kind }}
         run: scripts/runtime-features.sh pdfs
+      - name: Notifications, their inbox and push on this runtime
+        if: contains(fromJSON(inputs.suites), 'notifications')
+        env:
+          RUNTIME: ${{ matrix.runtime.kind }}
+        run: scripts/runtime-features.sh notifications
       - name: Postgres runtime conformance on this runtime
         if: contains(fromJSON(inputs.suites), 'postgres-conformance')
         env:

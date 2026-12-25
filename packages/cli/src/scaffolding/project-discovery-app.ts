@@ -101,7 +101,8 @@ function readProfiles(object: ts.ObjectLiteralExpression): DiscoveredProfile[] {
  * Names the feature kinds one entry serves.
  * @param store - The `defineApp` key holding the entry.
  * @param adapter - The entry function, such as `postgres` or `inngest`.
- * @param name - The entry key: a third-party adapter under `email` serves emails.
+ * @param name - The entry key: an adapter under `push` serves push, a third-party one under
+ *   `email` emails.
  * @returns The kinds whose features may use the entry.
  */
 function capabilities(
@@ -113,6 +114,7 @@ function capabilities(
     return adapter === "postgres" ? ["database", "job", "event"] : ["database"];
   if (store === "cache") return ["cache"];
   if (store === "storage") return ["bucket"];
+  if (name === "push") return ["push"];
   if (name === "email" || EMAIL_PROVIDERS.some((row) => row.factory === adapter)) return ["email"];
   return adapter !== undefined && JOB_SERVICES.has(adapter) ? ["job"] : ["model"];
 }
@@ -122,6 +124,7 @@ const CATEGORY_CAPABILITY: Readonly<Record<string, DiscoveredProfile["capability
   ai: "model",
   jobs: "job",
   email: "email",
+  push: "push",
 };
 
 /**

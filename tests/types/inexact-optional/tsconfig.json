@@ -1,0 +1,6 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": { "exactOptionalPropertyTypes": false },
+  "files": ["../../../packages/relkit/src/notifications/provider.ts"],
+  "include": []
+}

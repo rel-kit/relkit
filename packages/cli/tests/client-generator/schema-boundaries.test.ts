@@ -19,7 +19,33 @@ test("renders empty unions, malformed fields, and scalar schema boundaries", () 
     [{ type: "unsupported" }, "unknown"],
     [{ type: "object", properties: null }, "Record<string, unknown>"],
     [{ properties: { optional: { type: "string" } } }, '{ "optional"?: string }'],
+    [{ type: "object", additionalProperties: true }, "Record<string, unknown>"],
+    [{ type: "object", additionalProperties: false }, "Record<string, unknown>"],
+    [{ type: "object", additionalProperties: { type: "string" } }, "Record<string, string>"],
+    [
+      { type: "object", additionalProperties: { type: ["string"], enum: ["a", "b"] } },
+      'Record<string, "a" | "b">',
+    ],
     [{ type: "array" }, "readonly unknown[]"],
+    [{ type: "array", items: { enum: ["a", "b"] } }, 'readonly ("a" | "b")[]'],
+    [{ type: "array", items: { enum: ["a | b"] } }, 'readonly "a | b"[]'],
+    [{ type: "array", items: { anyOf: [{ enum: ["a", "b"] }] } }, 'readonly ("a" | "b")[]'],
+    [
+      { type: "array", items: { oneOf: [{ type: "array", items: { type: "string" } }] } },
+      "readonly (readonly string[])[]",
+    ],
+    [
+      { type: "array", items: { anyOf: [{ anyOf: [{ type: "string" }, { type: "null" }] }] } },
+      "readonly (string | null)[]",
+    ],
+    [
+      { type: "array", items: { anyOf: [{ type: "string" }, { type: "null" }] } },
+      "readonly (string | null)[]",
+    ],
+    [
+      { type: "array", items: { type: "array", items: { type: "string" } } },
+      "readonly (readonly string[])[]",
+    ],
     [{ $relkit: "schema", jsonSchema: null }, "unknown"],
   ];
   for (const [input, expected] of cases) {

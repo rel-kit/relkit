@@ -18,7 +18,7 @@ export function collectRequirements(graph: ApplicationGraph): ProviderRequiremen
     const consumer = nodes.get(edge.from);
     const binding = nodes.get(edge.to);
     const expected = isProviderNode(binding)
-      ? [...expectedProviders(consumer), ...emailProvider(consumer, binding)].find(
+      ? [...expectedProviders(consumer), ...outboxProvider(consumer, binding)].find(
           (item) => item.capability === binding.capability && item.profile === binding.profile,
         )
       : undefined;
@@ -53,21 +53,30 @@ export function collectRequirements(graph: ApplicationGraph): ProviderRequiremen
   );
 }
 
-/** The entry an email sends through, which the compiler selected. An email with no entry sends
- * to the local outbox, so emails are not among the consumers that must have a binding.
- * @returns The binding's capability and profile when the email may use it.
+/** The entry an email or a push sends through, which the compiler selected. One without an entry
+ * works in development, so neither is among the consumers that must have a binding.
+ * @returns The binding's capability and profile when the consumer may use it.
  * @param consumer - The graph node at the start of the edge.
  * @param binding - The provider binding at its end.
  */
-function emailProvider(
+function outboxProvider(
   consumer: GraphNode | undefined,
   binding: ProviderBindingNode,
 ): readonly { readonly capability: string; readonly profile: string }[] {
-  if (consumer?.kind !== "email" || binding.capability !== "email") return [];
+  const capability = consumer === undefined ? undefined : outboxCapability(consumer);
+  if (capability === undefined || binding.capability !== capability) return [];
   const named = (consumer as { readonly profile?: unknown }).profile;
   return named === undefined || named === binding.profile
-    ? [{ capability: "email", profile: binding.profile }]
+    ? [{ capability, profile: binding.profile }]
     : [];
+}
+
+/** The capability of a consumer that may have no entry: an email, or a notification that pushes. */
+function outboxCapability(consumer: GraphNode): "email" | "push" | undefined {
+  if (consumer.kind === "email") return "email";
+  return consumer.kind === "notification" && consumer.channels.includes("push")
+    ? "push"
+    : undefined;
 }
 
 /** Create the internal capability/profile lookup key.

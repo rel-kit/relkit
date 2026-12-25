@@ -292,6 +292,20 @@ export const inspectorCodes = [
     fix: "Make sure the app finished starting, then refresh the Inspector. Run `relkit build` again if the build output is missing.",
   },
   {
+    code: "RELKIT_INSPECTOR_NOTIFICATION_BROADCAST",
+    title: "A broadcast has no test send",
+    happened:
+      "The Inspector asked for a test send of a notification with `broadcast: true`. It would reach the whole audience, so nothing was sent or stored.",
+    fix: "Preview the broadcast instead. To see it on a device, send it from a function to a group that holds only your own user.",
+  },
+  {
+    code: "RELKIT_INSPECTOR_NOTIFICATION_SEND_UNCONFIRMED",
+    title: "Test notification was not confirmed",
+    happened:
+      "The Inspector asked to send a test notification without the confirmation from its dialog, so nothing was sent or stored.",
+    fix: "Use Send test on the notification's page and confirm the dialog. A direct call to the action must include `confirmed: true`.",
+  },
+  {
     code: "RELKIT_INSPECTOR_IDEMPOTENCY_CONFLICT",
     title: "Action ID reused for a different action",
     happened:

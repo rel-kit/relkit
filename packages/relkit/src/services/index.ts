@@ -7,6 +7,7 @@ export {
 } from "./export-service.js";
 export { ExportPropsInvalidError, resolveExportPropsEffect } from "./export-props.js";
 export type { ExportPropsSchemaError } from "./export-props.js";
+export { isBuiltInPackage, mountCallOf, mountLabel } from "./built-in.js";
 export { attachExportContract, exportContractOf } from "./export-contract.js";
 export type {
   ExportContract,
@@ -16,6 +17,7 @@ export type {
   ExportEnvVariable,
   ExportSuggestedMount,
   ExportedService,
+  MemberOfModule,
   RequirementsOf,
 } from "./export-contract.types.js";
 export { attachExportMembers, exportLocationOf, exportMembersOf } from "./export-members.js";
@@ -28,11 +30,13 @@ export {
 export type { DatabaseCandidate } from "./import-database.js";
 export { boundEntitiesOf, importedEntityNodes, tablePrefixOf } from "./import-entities.js";
 export type { ExportMember, ExportMemberEntry } from "./export-members.js";
-export { importService, importedListsOf, importedMembersOf } from "./import-service.js";
+export { importService } from "./import-service.js";
+export { importedListsOf, importedMembersOf } from "./mount-export.js";
 export { importStateOf, isImportedService } from "./import-states.js";
 export { bindImportSiblings } from "./import-siblings.js";
 export type { ImportSiblingBinding } from "./import-siblings.js";
 export type { ImportedService } from "./import-service.js";
+export type { ImportedMemberOf } from "./imported-member.types.js";
 export {
   ImportConflictError,
   ImportContractVersionError,

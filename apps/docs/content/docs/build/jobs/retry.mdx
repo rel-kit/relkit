@@ -25,13 +25,16 @@ Needs: a task and a job from [Define tasks and jobs](/docs/build/jobs/define) an
 
 | Option         | Does                                                                                             |
 | -------------- | ------------------------------------------------------------------------------------------------ |
-| `maxAttempts`  | Most tries.                                                                                      |
+| `maxAttempts`  | Most tries, the first one counted.                                                               |
 | `initialDelay` | Wait before the first retry, like `"1 second"`.                                                  |
 | `maxDelay`     | Longest wait between tries.                                                                      |
 | `factor`       | Growth of the wait per try.                                                                      |
 | `jitter`       | Random spread on the wait.                                                                       |
 | `maxDuration`  | On the task, beside `retry`: longest active time of one try. Sleep and retry waits do not count. |
 | `maxElapsed`   | On the task, beside `retry`: longest total time from accept, with waits, sleep and retries.      |
+
+Any throw is tried again until `maxAttempts`, a declared error too. An error's own `retry` changes nothing
+in a task. An [event function](/docs/build/events/consume#retry) is stricter: one try, unless you ask.
 
 No `retry`: three attempts, 1 s first delay, 30 s max, factor 2, no jitter. A job can add an
 idempotency key and retention, but it cannot multiply the task's retry budget.

@@ -5,6 +5,7 @@
  * `paymentsPayments`. A relation of one entity to another of the export returns the other's instance.
  * The instances of an import are made once per service name.
  */
+import { isBuiltInPackage } from "./built-in.js";
 import { entityRuntimeOf, entityValue } from "../database/define-entity.js";
 import type { EntityRuntime } from "../database/define-entity.types.js";
 import type { ImportedEntityEntry } from "../database/imported-entities.js";
@@ -111,6 +112,9 @@ export function importedEntityNodes(
     readonly version: string;
     readonly key: string;
     readonly columns: readonly string[];
+    /** The columns MySQL compares exactly, when there are any. */
+    readonly exact?: readonly string[];
+    readonly builtIn?: true;
   };
 }[] {
   return entities.map((entity) => ({
@@ -143,8 +147,16 @@ export function importedEntityNodes(
           relation.column === undefined ? [] : [relation.column],
         ),
       ],
+      ...exactColumnsOf(entity),
+      ...(isBuiltInPackage(packageName) ? { builtIn: true as const } : {}),
     },
   }));
+}
+
+/** The columns of an entity that MySQL compares exactly, or nothing when it has none. */
+function exactColumnsOf({ fields }: ExportEntity): { readonly exact?: readonly string[] } {
+  const exact = fields.filter((field) => field.exact === true).map((field) => field.column);
+  return exact.length === 0 ? {} : { exact };
 }
 
 /**

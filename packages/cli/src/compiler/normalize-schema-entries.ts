@@ -23,6 +23,7 @@ export function schemaEntries(descriptor: NormalizedDescriptor): readonly Schema
         error: ["data"],
         email: ["input"],
         pdf: ["input"],
+        notification: ["input"],
       } as Readonly<Record<string, readonly string[]>>
     )[descriptor.kind] ?? [];
   if (descriptor.kind === "job" && isRecord(value.task)) return [];

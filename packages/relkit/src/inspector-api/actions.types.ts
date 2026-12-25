@@ -1,8 +1,9 @@
-import type { API_VERSION, PROTOCOL_VERSION, MaybePromise } from "relkit/contracts";
+import type { API_VERSION, JsonValue, PROTOCOL_VERSION, MaybePromise } from "relkit/contracts";
 import type { InspectorMode, ResolvedActiveGeneration } from "./shared.js";
 import type { InspectorActionIdentity } from "./actions-schema.types.js";
 import type { Effect } from "effect";
 import type { InspectorBoundaryError } from "./native-edge.js";
+import type { InspectorNotificationActionService } from "./notification-actions.types.js";
 import type {
   InspectorEmailActionService,
   InspectorPdfActionService,
@@ -22,7 +23,9 @@ export type InspectorActionName =
   | "tool.deny"
   | "email.render"
   | "email.send"
-  | "pdf.render";
+  | "pdf.render"
+  | "notification.preview"
+  | "notification.send";
 
 /** Schema-derived action identity plus the native function target, input and cancellation signal. */
 export interface InspectorFunctionActionRequest extends InspectorActionIdentity {
@@ -167,6 +170,8 @@ export interface InspectorAuditRecord {
   readonly requestedAt: string;
   readonly errorCode?: string;
   readonly reason?: string;
+  /** The input of an applied `notification.send`, without the notification's `sensitiveFields`. */
+  readonly input?: JsonValue;
 }
 
 /**
@@ -195,6 +200,7 @@ export interface InspectorActionServices {
   readonly tools?: { readonly approvals?: InspectorToolApprovalService };
   readonly emails?: InspectorEmailActionService;
   readonly pdfs?: InspectorPdfActionService;
+  readonly notifications?: InspectorNotificationActionService | undefined;
   readonly audit?: (record: InspectorAuditRecord) => MaybePromise<void>;
 }
 

@@ -48,11 +48,12 @@ bun run relkit add tool send-receipt --service billing \
   --target billing.send-receipt --side-effect external --approval on-write
 ```
 
-| Flag                      | Does                                             |
-| ------------------------- | ------------------------------------------------ |
-| `--service <name>`        | Use this service. Never auth or database.        |
-| `--create-service <name>` | Create the service first.                        |
-| `--internal`              | Keep a function or event out of `defineService`. |
+| Flag                      | Does                                                                                                       |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `--service <name>`        | Use this service. Never auth or database.                                                                  |
+| none                      | Your only service, or a menu. Never an [import](/docs/build/services/import) or the notifications service. |
+| `--create-service <name>` | Create the service first.                                                                                  |
+| `--internal`              | Keep a function or event out of `defineService`.                                                           |
 
 ## Add routes [#add-routes]
 
@@ -85,10 +86,44 @@ The first email or PDF installs its engine and edits `tsconfig.json`:
 environment example. No `--provider`: emails stay in the local outbox. An email entry already there
 is reused. A taken template name stops the command before any write.
 
+## Add notifications [#add-notifications]
+
+Labs. Needs sign-in and a database.
+
+```sh title="Terminal — application root"
+bun run relkit add notification order-shipped --service orders --provider fcm
+```
+
+| Part                      | Writes                                                                                    |
+| ------------------------- | ----------------------------------------------------------------------------------------- |
+| `add notification <name>` | `notifications/<name>.notification.ts` in the service.                                    |
+| The first one             | Also the notifications service, its routes, and a `redis()` cache entry if you have none. |
+| `--provider <name>`       | `fcm` or `onesignal`: the push entry, its package and its variables.                      |
+| `--service-folder <name>` | Another folder for the notifications service. Default: `notifications`.                   |
+
+Your app already has migrations? The first one prints
+`Verification: skipped. The new tables have no migration yet.` The files are kept. Run:
+
+```sh title="Terminal — application root"
+bun run relkit db migrate create
+bun run relkit db migrate up
+bun run check
+```
+
+More: [Notifications](/docs/build/notifications#scaffold-a-notification).
+
 ## Review and apply safely [#review-and-apply-safely]
 
 One transaction: a failed install or check restores files and `bun.lock`. Other dirty files stay.
 A prompted command asks first.
+
+`Verification: skipped`? Files are kept. Run the printed steps, top to bottom.
+
+| Reason printed                             | Next step that answers it                                                   |
+| ------------------------------------------ | --------------------------------------------------------------------------- |
+| `New packages are not installed: <names>`  | `bun install`. You passed `--no-install`.                                   |
+| `The auth entities are not generated yet.` | `relkit auth generate`, after `add auth`.                                   |
+| `The new tables have no migration yet.`    | `relkit db migrate create`, after [`add notification`](#add-notifications). |
 
 ```sh title="Terminal — application root"
 bun run relkit --json add function send-receipt --service billing
@@ -104,7 +139,7 @@ bun run typecheck
 - The CLI never makes secrets, calls models, runs migrations or creates cloud resources.
 - A feature that needs a store reuses its entry or adds one, such as
   `database: { default: postgres() }`. Start it: [Local services](/docs/operate/local-services).
-- `--no-install`: run the printed install and check commands yourself.
+- `--no-install`: run the printed steps yourself. The install comes first, the check last.
 - A collision or a source shape it cannot read is rejected. No file is overwritten.
 - `check` proves the graph, not credentials or behavior. The CLI writes no tests: write your own.
 

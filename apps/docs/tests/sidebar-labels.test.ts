@@ -84,7 +84,15 @@ test("the Docs tab runs Getting started, then four sections of groups, in the de
   );
   expect(sectionGroups).toEqual({
     "The basics": ["Core concepts", "Services", "Routes", "Database", "Auth", "Client"],
-    "Digging deeper": ["Storage and cache", "Events and jobs", "Realtime", "Emails", "PDFs", "AI"],
+    "Digging deeper": [
+      "Storage and cache",
+      "Events and jobs",
+      "Realtime",
+      "Emails",
+      "PDFs",
+      "Notifications",
+      "AI",
+    ],
     "Develop and ship": ["Development", "Testing", "Deployment"],
     More: ["Guides", "Upgrading", "About"],
   });

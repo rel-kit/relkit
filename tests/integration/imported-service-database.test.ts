@@ -6,12 +6,11 @@
  * a table the application already uses stops the check.
  */
 import { expect, test } from "bun:test";
-import { readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createTestApplication, type TestApplication } from "../../packages/testing/src/index.ts";
 import { registerCommandCleanup } from "../fixtures/cli/commands-core-fixture.ts";
-import { TSCONFIG } from "../compiler/library-build-fixture.ts";
-import { builtPackage, cli, importingApp, load } from "./imported-service-fixture.ts";
+import { builtPackage, cli, importingApp, load, typecheck } from "./imported-service-fixture.ts";
 
 registerCommandCleanup();
 
@@ -103,6 +102,70 @@ test("an import's entities live under its prefix, and the application only reads
   }
 }, 180_000);
 
+test("an import on another database writes there, and its hook reads the default one", async () => {
+  const root = await importingApp(await builtPackage("entities-package"), "import-entities-app");
+  const edit = async (path: string, ...changes: readonly (readonly [string, string])[]) => {
+    const text = await readFile(join(root, path), "utf8");
+    await writeFile(
+      join(root, path),
+      changes.reduce((result, [from, to]) => result.replace(from, to), text),
+    );
+  };
+  await edit("relkit.config.ts", [
+    "default: sqlite()",
+    'default: sqlite(), ledger: sqlite({ path: "ledger.db" })',
+  ]);
+  await edit("src/services/database/service.ts", ["({ entities", "({ default: true, entities"]);
+  await edit("src/services/payments/service.ts", [
+    "(moyasar, {",
+    '(moyasar, {\n  database: "ledger",',
+  ]);
+  await edit(
+    "src/services/shop/functions/report.function.ts",
+    ['databases: ["database"]', 'databases: ["ledger"]'],
+    ["context.database.", "context.databases.ledger."],
+  );
+  await rm(join(root, "src/services/shop/functions/tamper.function.ts"));
+  await edit("src/services/shop/service.ts", [', "shop.tamper"', ""]);
+  await mkdir(join(root, "src/services/ledger"));
+  await writeFile(
+    join(root, "src/services/ledger/service.ts"),
+    `import { defineDatabase, defineEntity } from "relkit/database";
+
+const Entry = defineEntity("Entry", (t) => ({ id: t.id(), note: t.string() }));
+export const ledger = defineDatabase({ connection: "ledger", entities: { entries: Entry } });
+`,
+  );
+  const prepared = await cli(root, "dev", "--prepare");
+  expect(prepared.code, prepared.output).toBe(0);
+
+  const config = await load<{ default: Parameters<typeof createTestApplication>[0] }>(
+    root,
+    "relkit.config.ts",
+  );
+  const app = await createTestApplication(config.default, { projectRoot: root, fakes: "all" });
+  try {
+    const shop = async (word: string) =>
+      (await load<Record<string, Target>>(root, `src/services/shop/functions/${word}.function.ts`))[
+        word
+      ]!;
+    const { payments } = await load<Record<string, Record<string, Target>>>(
+      root,
+      "src/services/payments/service.ts",
+    );
+    const run = (target: Target, input: object) => app.runtime.invoke(target, input as never);
+    await run(await shop("register"), { orderId: "o-1", email: "buyer@shop.example.com" });
+    // The hook is application code, so its `context.database` is the application's default.
+    expect(await run(payments!["function:record"]!, { orderId: "o-1", amount: 5 })).toEqual({
+      id: 1,
+      email: "buyer@shop.example.com",
+    });
+    expect(await run(await shop("report"), {})).toEqual({ orders: ["o-1"], total: 5 });
+  } finally {
+    await app.close();
+  }
+}, 180_000);
+
 test("an imported table the application already uses stops the check", async () => {
   const root = await importingApp(await builtPackage("entities-package"), "import-entities-app");
   await writeFile(
@@ -145,22 +208,6 @@ test("the application's accessors of an import's entities are typed, and read on
   const prepared = await cli(root, "dev", "--prepare");
   expect(prepared.code, prepared.output).toBe(0);
   await writeFile(join(root, "probe.ts"), PROBE);
-  await writeFile(
-    join(root, "tsconfig.json"),
-    JSON.stringify({
-      ...TSCONFIG,
-      include: [...TSCONFIG.include, "probe.ts", ".relkit/generated/context-registry.d.ts"],
-    }),
-  );
-  const compiler = join(import.meta.dir, "../../node_modules/typescript/bin/tsc");
-  const child = Bun.spawn(
-    [process.execPath, compiler, "-p", "tsconfig.json", "--pretty", "false"],
-    {
-      cwd: root,
-      stdout: "pipe",
-      stderr: "pipe",
-    },
-  );
-  const output = await new Response(child.stdout).text();
-  expect(await child.exited, output).toBe(0);
+  const checked = await typecheck(root, "probe.ts");
+  expect(checked.code, checked.output).toBe(0);
 }, 180_000);

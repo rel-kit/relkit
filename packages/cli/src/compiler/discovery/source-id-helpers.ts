@@ -34,6 +34,7 @@ const KIND_RULES: Readonly<Record<SourceFactoryKind, KindRule>> = {
   transform: { category: "transforms", suffixes: ["transform"] },
   email: { category: "emails", suffixes: ["email"] },
   pdf: { category: "pdfs", suffixes: ["pdf"] },
+  notification: { category: "notifications", suffixes: ["notification"] },
 };
 
 /**

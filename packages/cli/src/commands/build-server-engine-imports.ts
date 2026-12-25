@@ -18,20 +18,27 @@ export function serverEngineImports(graph: ApplicationGraph) {
         node.config.kind === "queue"),
   );
   const hasEvents = graph.nodes.some((node) => node.kind === "event");
+  const hasNotifications = graph.nodes.some(({ kind }) => kind === "notification");
   const imports = [
     "assertRuntimeIntegrationModules",
     "bindBucketPolicy",
+    "bindPushEntries",
     "createFunctionRegistry",
     "createProviderRegistry",
     "createRuntimeHandle",
-    ...(hasJobs ? ["createTaskExecutor"] : []),
+    ...(hasJobs ? ["createTaskExecutor", "taskNotificationSources"] : []),
     "invoke",
     ...(hasEvents ? ["materializeEvents"] : []),
     "runWithRelkit",
     "sessionPrincipalSource",
     "storeEnvironmentError",
   ].join(", ");
-  const stubs = `${hasJobs ? "" : "const createTaskExecutor = () => undefined;"}
-${hasEvents ? "" : "const materializeEvents = async () => undefined;"}`;
-  return { imports, stubs };
+  const stubs = `${hasJobs ? "" : "const createTaskExecutor = () => undefined;\nconst taskNotificationSources = () => ({});"}
+${hasEvents ? "" : "const materializeEvents = async () => undefined;"}
+${hasNotifications ? "" : "const bindPushIdentity = undefined;\nconst createNotificationsWorker = undefined;"}`;
+  const runtimeImports = [
+    ...(hasNotifications ? ["bindPushIdentity", "createNotificationsWorker"] : []),
+    "createServerRuntimeHost",
+  ].join(", ");
+  return { imports, runtimeImports, stubs };
 }

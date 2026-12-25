@@ -21,6 +21,7 @@ import {
 import { createAgentApplicationFixture } from "./fixture-agent-runtime.ts";
 import { installApplicationFixture } from "./fixture-application.ts";
 import { failureFixtures } from "./fixture-failures.ts";
+import { createNotificationFixture } from "./fixture-notifications.ts";
 import { createTemplateFixture, templateNodes } from "./fixture-templates.ts";
 import { historyCounts, requestsPage, seedHistoryRequests } from "./fixture-history.ts";
 
@@ -510,6 +511,7 @@ export function createInspectorFixture(): InspectorFixture {
   let releasePaused: (() => void) | undefined;
   const agentApplication = createAgentApplicationFixture();
   const templates = createTemplateFixture();
+  const notifications = createNotificationFixture();
   let generationId: string = FIXTURE_GENERATION_ID;
   const stream = createObservabilityStream({ maxEvents: 100 });
   const actionServices: InspectorActionServices = {
@@ -642,6 +644,7 @@ export function createInspectorFixture(): InspectorFixture {
     stream,
   });
   installApplicationFixture(app, stream, FIXTURE_GENERATION_ID);
+  notifications.install(app);
   // A saved template is a development reload: a new generation the open previews render on.
   // Generation IDs stay unique across resets, as a stream replays earlier changes.
   let saves = 0;
@@ -831,6 +834,7 @@ export function createInspectorFixture(): InspectorFixture {
     traces = [...initialTraces];
     agentApplication.reset();
     templates.reset();
+    notifications.reset();
     generationId = FIXTURE_GENERATION_ID;
   }
 
@@ -838,7 +842,7 @@ export function createInspectorFixture(): InspectorFixture {
     return {
       generationId,
       graphHash: FIXTURE_GRAPH_HASH,
-      graph,
+      graph: notifications.graph(graph),
       diagnostics: [],
       ...(invalidCandidate
         ? {
@@ -977,7 +981,7 @@ export function createInspectorFixture(): InspectorFixture {
         { kind: "cache.get", from: FIXTURE_IDS.function, to: FIXTURE_IDS.cache },
         { kind: "event.publish", from: FIXTURE_IDS.function, to: FIXTURE_IDS.event },
       ],
-      actions: actionServices,
+      actions: notifications.actions(actionServices),
       resources: {
         buckets: {
           supports: (bucketId) => bucketId === FIXTURE_IDS.bucket || bucketId === "broken",

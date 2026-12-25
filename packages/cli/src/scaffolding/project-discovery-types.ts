@@ -23,6 +23,8 @@ export interface DiscoveredService {
   readonly path: string;
   readonly binding: string;
   readonly capability: "generic" | "database" | "auth";
+  /** Whether the call mounts an export (Labs), so the folder holds no descriptors of its own. */
+  readonly mounted?: true;
   readonly members: readonly DiscoveredServiceMember[];
 }
 
@@ -45,7 +47,8 @@ export interface DiscoveredArtifact {
  * Static provider capability, name, adapter/model identity and default selection.
  */
 export interface DiscoveredProfile {
-  readonly capability: "bucket" | "cache" | "job" | "event" | "model" | "database" | "email";
+  readonly capability:
+    "bucket" | "cache" | "job" | "event" | "model" | "database" | "email" | "push";
   readonly name: string;
   readonly adapter?: string;
   readonly modelId?: string;

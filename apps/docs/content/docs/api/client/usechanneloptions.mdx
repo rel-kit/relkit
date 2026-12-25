@@ -17,8 +17,14 @@ Import from `@relkit/client/react`. The [subpath index](/docs/api/client) lists 
 ```ts
 export interface UseChannelOptions<Name extends ChannelSelector> {
   readonly params: ParamsFor<Name>;
+  /** False closes the subscription and opens none. The default is true. */
+  readonly enabled?: boolean;
+  /** Runs for each event, by its name. */
   readonly on?: ChannelHandlers<Name>;
+  /** Runs when no older event is left: the time to read what the page may have missed. It runs again
+   * about every 15 seconds while the channel is quiet. */
   readonly onCaughtUp?: () => void | Promise<void>;
+  /** Runs when events were lost, with the reason. */
   readonly onGap?: (reason: string) => void | Promise<void>;
 }
 ```

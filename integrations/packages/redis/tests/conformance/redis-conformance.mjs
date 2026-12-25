@@ -14,6 +14,7 @@ import { createCacheConformanceHarness } from "@relkit/testing/cache-conformance
 import { createRealtimeConformanceHarness } from "@relkit/testing/realtime-conformance";
 import { checkRedisProtocol } from "./redis-protocol-checks.mjs";
 import { checkRealtimeLayout } from "./redis-realtime-layout-checks.mjs";
+import { checkRealtimePartitions } from "./redis-realtime-partition-checks.mjs";
 import { checkAgentStateLayout } from "./redis-agent-state-layout-checks.mjs";
 import { createOperationId } from "relkit/realtime";
 
@@ -57,7 +58,16 @@ await checkRealtimeLayout(
   { createRedisClient, createRedisRealtimeProvider },
   { url, prefix: `${prefix}-layout` },
 );
-console.log("realtime layout: appends-do-not-retry=passed previous-layout-gap=passed");
+console.log(
+  "realtime layout: appends-do-not-retry=passed previous-layout-gap=passed unknown-history-gap=passed",
+);
+await checkRealtimePartitions(
+  { createRedisClient, createRedisRealtimeProvider },
+  { url, prefix: `${prefix}-partitions` },
+);
+console.log(
+  "realtime partitions: no-keys-left=passed expired-bytes-free=passed earlier-release=passed",
+);
 await checkAgentStateLayout(
   { createRedisClient, createRedisAgentStateProvider },
   { url, prefix: `${prefix}-agent-layout` },

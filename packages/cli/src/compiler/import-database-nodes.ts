@@ -129,19 +129,25 @@ function conflicts(
       const owner = before.find((other) => other[field] === node[field]);
       if (owner === undefined) return [];
       const holder = isRecord(owner["imported"])
-        ? `the import ${String(owner["imported"]["service"])}`
+        ? `the ${shortLabel(owner["imported"])}`
         : `the entity ${owner.entity}`;
       const label = field === "name" ? "accessor" : field;
       return [
         diagnosticAt(
           entry,
           "RELKIT_SERVICE_IMPORT_CONFLICT",
-          `The ${label} ${node[field]} of the import ${folderOf(entry)} is already taken by ${holder}.`,
-          `Mount the import under another folder name, such as src/services/${folderOf(entry)}Imported/service.ts.`,
+          `The ${label} ${node[field]} of the ${shortLabel(node["imported"])} is already taken by ${holder}.`,
+          `Mount it under another folder name, such as src/services/${folderOf(entry)}Imported/service.ts.`,
         ),
       ];
     }),
   );
+}
+
+/** The mounted service that owns an entity node, without its package. */
+function shortLabel(imported: unknown): string {
+  const { service = "", builtIn = false } = isRecord(imported) ? imported : {};
+  return `${builtIn === true ? "notifications service" : "import"} ${String(service)}`;
 }
 
 /** The `capability` of a service snapshot. */

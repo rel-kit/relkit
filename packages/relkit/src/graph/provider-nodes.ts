@@ -7,6 +7,7 @@ export const PROVIDER_CAPABILITIES = [
   "realtime",
   "agent-state",
   "email",
+  "push",
 ] as const;
 
 export type * from "./provider-nodes.types.js";

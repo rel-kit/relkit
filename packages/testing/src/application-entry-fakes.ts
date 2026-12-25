@@ -8,6 +8,7 @@
 import type { ProviderRegistry } from "relkit/engine";
 import type { GraphNode, ProviderBindingNode } from "relkit/graph";
 import { entryTargets } from "./application-entry-replacements.js";
+import { hasStandIn } from "./provider-stand-ins.js";
 import type { TestProviderReplacements } from "./provider-replacements.types.js";
 import type { TestFakes } from "./fakes.types.js";
 import type {
@@ -18,8 +19,8 @@ import type {
 
 type Entries = Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>;
 
-/** The capabilities whose bindings get a fake under `fakes: "all"`; email gets the outbox's stand-in. */
-const FAKED = new Set(["bucket", "cache", "event", "job", "realtime", "agent-state", "email"]);
+/** The capabilities whose bindings get a fake under `fakes: "all"`, beside those with a stand-in. */
+const FAKED = new Set(["bucket", "cache", "event", "job", "realtime", "agent-state"]);
 
 /**
  * Fails the start for a binding that has no fake and no replacement.
@@ -34,7 +35,7 @@ export function assertEntriesFaked(
   replacements: TestProviderReplacements,
 ): void {
   for (const binding of bindings(nodes)) {
-    if (FAKED.has(binding.capability)) continue;
+    if (hasTestFake(binding.capability)) continue;
     if (replacements[binding.capability]?.[binding.profile] !== undefined) continue;
     const path = targetOf(entries, binding)?.path ?? `${binding.capability}.${binding.profile}`;
     throw new Error(`${path} has no test fake. Give it one with replace: ${replaceExample(path)}.`);
@@ -93,7 +94,7 @@ export function collectEntryFakes(
  * @returns True when the harness has a fake for it.
  */
 export function hasTestFake(capability: string): boolean {
-  return FAKED.has(capability);
+  return FAKED.has(capability) || hasStandIn(capability);
 }
 
 function unwrap(value: unknown): unknown {
@@ -149,7 +150,7 @@ export function applicationFakes(base: TestFakes, entries: TestEntryFakes): Test
   }) as TestApplicationFakes;
 }
 
-/** A category of entries merges with the earlier capability map of the same name (`email`). */
+/** A category of entries merges with the earlier capability map of the same name (`email`, `push`). */
 function isEntryGroup(key: string, earlier: TestProviderReplacements): boolean {
-  return key === "email" && earlier.email !== undefined;
+  return hasStandIn(key) && Reflect.get(earlier, key) !== undefined;
 }

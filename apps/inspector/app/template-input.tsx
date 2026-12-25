@@ -2,27 +2,33 @@
 
 import { useEffect, useId, useState } from "react";
 import { Section } from "../components/blocks/section";
-import { schemaInput } from "../lib/schema-model";
-import { formValues, inputIsJson, type TemplateNode } from "../lib/template-model";
+import { schemaInput } from "../lib/schema-input";
+import { formValues, inputIsJson, type TemplateInputNode } from "../lib/template-model";
 import { cn } from "../lib/utils";
 import { fieldControlClass, fieldTextareaClass, SchemaForm } from "./schema-form";
 
 /** How long the pane waits after the last change before it renders again. */
 const SETTLE_MS = 250;
 
+const NOUNS = { email: "email", pdf: "PDF", notification: "notification" } as const;
+const NO_PROBLEMS: readonly string[] = [];
+
 /**
- * The input pane of the email and PDF pages: an example picker that loads the first declared
+ * The input pane of the email, PDF and notification pages: an example picker that loads the first declared
  * example, then the form `SchemaForm` builds from the descriptor's `input`. Each change is checked
  * against the schema and handed to the page once typing settles, so the preview renders again.
  */
 export function TemplateInput({
   node,
   override,
+  problems = NO_PROBLEMS,
   onInput,
 }: {
-  readonly node: TemplateNode;
+  readonly node: TemplateInputNode;
   /** Fields the page sets itself, such as the PDF's `theme`, merged over the form's value. */
   readonly override?: Readonly<Record<string, unknown>>;
+  /** Why the application refused the last input, each beginning with its field's name. */
+  readonly problems?: readonly string[];
   /** Called with the checked input, or with the reasons it does not match the schema. */
   readonly onInput: (input: unknown, errors: readonly string[]) => void;
 }) {
@@ -31,12 +37,13 @@ export function TemplateInput({
   const [example, setExample] = useState(node.examples[0]?.name ?? "");
   const [values, setValues] = useState(() => formValues(node.input, node.examples[0]?.input));
   const [text, setText] = useState(() => JSON.stringify(node.examples[0]?.input ?? {}, null, 2));
-  const [errors, setErrors] = useState<readonly string[]>([]);
+  const [mismatches, setMismatches] = useState<readonly string[]>([]);
+  const errors = mismatches.length > 0 ? mismatches : problems;
 
   useEffect(() => {
     const timer = setTimeout(() => {
       const built = json ? parseJson(text) : schemaInput(node.input, values);
-      setErrors(built.errors);
+      setMismatches(built.errors);
       if (built.errors.length > 0 || built.value === undefined) {
         onInput(undefined, built.errors);
         return;
@@ -65,7 +72,7 @@ export function TemplateInput({
       <div className="grid min-w-0 gap-4">
         {node.examples.length === 0 ? (
           <p className="m-0 rounded-md border border-dashed border-border px-3 py-2 text-xs text-muted-foreground">
-            This {node.kind === "email" ? "email" : "PDF"} declares no examples. Add one under{" "}
+            This {NOUNS[node.kind]} declares no examples. Add one under{" "}
             <code className="font-mono">examples</code> in its descriptor to load it here.
           </p>
         ) : (

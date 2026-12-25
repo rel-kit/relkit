@@ -1,4 +1,4 @@
-/** Applies Changesets to the one fixed package group, certifies the generator and refreshes version-derived documentation before the release action commits its candidate; check mode only reports the plan. */
+/** Applies Changesets to the one fixed package group, certifies the generator and refreshes version-derived documentation and example graphs before the release action commits its candidate; check mode only reports the plan. */
 import { spawn } from "node:child_process";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -193,6 +193,8 @@ async function main(): Promise<void> {
   // Docs next: the templates carry skill references generated from the docs, and their install
   // commands name the new version. Certifying before that pins template bytes that then change.
   await run("bun", ["run", "version:docs"]);
+  // The committed graph of an example names the version of each service it imports from a package.
+  await run("bun", ["run", "scripts/version-examples.ts"]);
   // The fixed group always includes the generator.
   await run("bun", ["run", "scripts/certify-create.ts"]);
   await writeFile(join(root, ".changeset/release.json"), `${JSON.stringify(plan, null, 2)}\n`);

@@ -2,7 +2,7 @@
  * The variables imports add to `relkit env` (design D12, Labs). The check and startup add each
  * import's variables to the application's environment contract; `relkit env` does the same, so it
  * lists, checks and writes them under the name the importer reads each one by. Only a `service.ts`
- * whose text names `importService` is loaded, so a project without an import loads nothing more.
+ * whose text names a mounting call is loaded, so a project without an import loads nothing more.
  * Like the environment module itself, it is loaded in this process, not in the check's evaluator.
  */
 import { join } from "node:path";
@@ -12,6 +12,7 @@ import type { EnvDefinition, EnvShape } from "relkit/config";
 import { bindImportSiblings, importedMembersOf, withImportedEnv } from "relkit/services";
 import { cliAdapterError, cliOriginalError } from "../cli-errors.js";
 import { SERVICE_FILES, serviceImportsOf } from "../compiler/discovery/service-imports.js";
+import { namesMountingCall } from "../compiler/mounting-calls.js";
 import type { FileSystemCapabilities } from "../services/filesystem.types.js";
 import type { ModuleCapabilities } from "../services/modules.types.js";
 import { EnvCommandError } from "./env-format.js";
@@ -34,7 +35,7 @@ export const withImportVariablesEffect = Effect.fn("EnvironmentProject.imports")
 ) {
   const imports: (readonly [object, string, string])[] = [];
   for (const file of yield* files.files(root, SERVICE_FILES)) {
-    if (!(yield* files.readText(join(root, file))).includes("importService")) continue;
+    if (!namesMountingCall(yield* files.readText(join(root, file)))) continue;
     const loaded = yield* modules
       .load(pathToFileURL(join(root, file)).href)
       .pipe(Effect.mapError((error) => importFailure(file, cliOriginalError(error))));

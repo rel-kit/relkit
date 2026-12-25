@@ -70,6 +70,13 @@ export const exportedServiceCodes = [
     fix: "Move the code into the service's folder, or into a plain helper module under `src/lib/`. Reach another exported service by name through `dependencies`.",
   },
   {
+    code: "RELKIT_SERVICE_EXPORT_NOTIFICATION",
+    title: "An exported service uses notifications",
+    happened:
+      "An exported service defines a notification, sends one, or is itself a notifications service. The users belong to the application that imports the service, which has one inbox for all of them and decides what they are told. `relkit check` reports it at the file. The message names the service and the notification.",
+    fix: "Publish an event that says what happened, which the application can send a notification from. Or declare a hook in `export.ts`, which the application implements.",
+  },
+  {
     code: "RELKIT_SERVICE_EXPORT_SIBLING_ENTITY",
     title: "An exported service reads an entity of its sibling",
     happened:

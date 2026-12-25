@@ -1,0 +1,157 @@
+---
+title: Run and operate delivery
+description: Know when a push is sent, tried again or dropped, take one back, remove a user, and run the worker in production.
+type: how-to
+labs: true
+related:
+  - /docs/build/notifications/push
+  - /docs/operate/deploy-docker
+sidebar:
+  label: Delivery and operations
+  icon: activity
+---
+
+A push is a row in your database. The worker in your server sends it after the commit.
+
+```sh title="Terminal — application root"
+bun run dev
+bun run dev --send-push
+```
+
+| Where                            | Pushes go to                               |
+| -------------------------------- | ------------------------------------------ |
+| `relkit dev`                     | The [local outbox](#outbox). None is sent. |
+| `relkit dev --send-push`         | The entry. It needs the entry's variables. |
+| `relkit start`, the Docker image | The entry.                                 |
+
+## What happens to a push [#outcomes]
+
+| The provider                        | State     | Then                                                                                                                                                                             |
+| ----------------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Accepts                             | `sent`    | Done.                                                                                                                                                                            |
+| Is busy, down, or silent for 30 s   | `pending` | Six tries. Waits: 10 s, 1 min, 5 min, 30 min, 2 h, or longer if it asks.                                                                                                         |
+| Still fails on the sixth try        | `failed`  | Done.                                                                                                                                                                            |
+| Refuses this message                | `failed`  | Done.                                                                                                                                                                            |
+| Says the device is gone             | `skipped` | The device is removed.                                                                                                                                                           |
+| Refuses the entry, as for a bad key | `pending` | The entry rests five minutes. No try is used up, no device removed. The log has [`RELKIT_NOTIFICATION_CONNECTION_REFUSED`](/docs/errors/relkit-notification-connection-refused). |
+
+| Before it leaves                                | State       |
+| ----------------------------------------------- | ----------- |
+| `ttl` passes                                    | `expired`   |
+| The user saw or read it, with `unless`          | `skipped`   |
+| The user turned push off, or removed the device | `skipped`   |
+| You cancel it                                   | `cancelled` |
+
+`sent` means the provider took it. No state says that a device showed it.
+
+## Why one can arrive twice [#twice]
+
+Delivery is at least once. The server can stop after the provider accepts and before the row says so;
+then the push is sent again. Two things help:
+
+| Use                      | Does                                                                                                                   |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| `context.idempotencyKey` | The same on each try. An adapter hands it to the provider.                                                             |
+| `collapseKey`            | The second replaces the first. In a browser through Firebase, only one still [waiting](/docs/integrations/fcm#fields). |
+
+## Take one back [#cancel]
+
+<include
+  source="apps/docs/examples/notifications/cancel-arrival.function.ts#cancel"
+  lang="ts"
+  meta='title="src/services/orders/functions/cancel-arrival.function.ts"'
+>
+  /_snippets/source/apps/docs/examples/notifications/cancel-arrival.function--cancel.ts
+</include>
+
+| Field            | Counts                                                             |
+| ---------------- | ------------------------------------------------------------------ |
+| `inbox`          | `removed`, or `none` when no row was there.                        |
+| `push.stopped`   | Pushes that will not leave.                                        |
+| `push.recalling` | Sent. The provider is asked to take them back. It may be too late. |
+| `push.sent`      | Sent. They stay on the device.                                     |
+
+Commits with the caller. The same `idempotencyKey` can send again after it.
+
+## Remove a user [#remove-user]
+
+<include
+  source="apps/docs/examples/notifications/delete-account.function.ts#remove-user"
+  lang="ts"
+  meta='title="src/services/orders/functions/delete-account.function.ts"'
+>
+  /_snippets/source/apps/docs/examples/notifications/delete-account.function--remove-user.ts
+</include>
+
+Deletes their inbox, pushes, devices, choices and groups in one commit. Calls that tell the provider
+stay until it accepts them. One that fails for good keeps the user's ID, without an address, for
+30 days.
+
+## Run the worker on its own [#worker]
+
+| `RELKIT_WORKER_ROLE` | Does                                     |
+| -------------------- | ---------------------------------------- |
+| `worker` (default)   | Answers requests and sends pushes.       |
+| `api`                | Answers requests. Sends and prunes none. |
+
+Busy app? Run `api` for requests and one more process as `worker`. Requests and pushes share one
+process otherwise, and slow each other.
+
+Measured: 1,000 pushes to a provider that answers in 200 ms, with 10 requests a second beside them.
+Best possible: 20 s.
+
+| Database                       | 1,000 pushes | Request p95, without and with pushes | Request p99, without and with pushes |
+| ------------------------------ | ------------ | ------------------------------------ | ------------------------------------ |
+| SQLite                         | 21.9 s       | 36.4 ms, 42.4 ms                     | 43.7 ms, 264.1 ms                    |
+| Postgres 16, Docker, two cores | 22.4 s       | 46.8 ms, 49.5 ms                     | 50.4 ms, 141.1 ms                    |
+
+Median of three runs, one process: Apple M1 Pro, 10 cores, 16 GB, Bun 1.3.10. At 47 requests a second,
+more than the 36 or so this process could answer, SQLite sent about 2.8 pushes a second for a minute.
+
+## Stop without losing one [#stop]
+
+```sh title="Terminal"
+docker stop -t 70 my-app
+```
+
+The worker takes no new push and waits for the running calls. `relkit start` waits
+`RELKIT_DRAIN_TIMEOUT_MS` (60 seconds), plus 10. Cut it short and a push can [arrive twice](#twice).
+
+## Read the local outbox [#outbox]
+
+`relkit dev` keeps the newest 200 pushes in `.relkit/state/push/outbox.json`. No provider, no
+variables. A user without a device is there too, with `"noDevice": true`. Broadcasts are
+there too. A group change is not kept and asks no provider.
+
+`--send-push` without an entry stops with
+[`RELKIT_DEV_SEND_PUSH_NO_ENTRY`](/docs/errors/relkit-dev-send-push-no-entry).
+
+## Watch it in the Inspector [#inspector]
+
+Needs: the [Inspector](/docs/operate/inspector#add-the-inspector) and `bun run dev`. Open
+**Runtime > Notifications** and pick one.
+
+| Part       | Does                                                                                                      |
+| ---------- | --------------------------------------------------------------------------------------------------------- |
+| Input      | A form from `input`, filled from `examples`.                                                              |
+| Preview    | The inbox item and the push, in one of your languages. Stores nothing.                                    |
+| Send test  | Sends to one user ID, after you confirm. A real send: it stores the inbox item and follows their choices. |
+| Deliveries | The newest calls to the provider: kind, state, tries and why one failed. Never an address.                |
+| Outbox     | The [local outbox](#outbox), for every notification.                                                      |
+
+The push of a test goes where every push goes: to the outbox, or with `--send-push` to the user's
+devices. A [broadcast](/docs/build/notifications/broadcasts) has a preview and no test send: it would
+reach the whole audience.
+
+Changes of groups name no notification. Find them in the list under all notifications.
+
+## Good to know
+
+- Old rows are deleted for good, at start and each hour: inbox rows after `inbox.retention` (90 days),
+  finished pushes after 30 days, devices unseen for `devices.staleAfter` (270 days).
+- A deleted or cancelled row takes its `idempotencyKey` with it. The same key then sends again.
+- Every process set to `api`: no push leaves, and nothing is pruned.
+- `createRelkit()` starts no worker. A server does.
+- A failed push writes no log line. A refused entry does, and so does a group change that failed for good.
+
+<include>/_snippets/generated/related/docs-build-notifications-delivery.mdx</include>

@@ -36,7 +36,7 @@ case "$suite" in
       packages/relkit/tests/runtime-hono/websocket-origin.test.ts
     ;;
   client-realtime)
-    vitest --config packages/client/vitest.config.ts tests/realtime
+    vitest --config packages/client/vitest.config.ts tests/realtime tests/react
     if test "$runtime" = bun; then bun test packages/client/tests/compatibility/realtime-manager.test.ts; fi
     ;;
   runtime-rpc-realtime)
@@ -121,6 +121,42 @@ case "$suite" in
     ;;
   pdfs)
     vitest --config packages/relkit/tests/pdfs/vitest.config.ts
+    ;;
+  notifications)
+    vitest --config packages/relkit/tests/notifications/vitest.config.ts
+    vitest --config packages/testing/vitest.config.ts tests/push
+    vitest --config packages/client/vitest.config.ts tests/react/notification tests/react/push
+    vitest tests/runtime-rpc/client
+    vitest --config integrations/packages/fcm/vitest.config.ts
+    vitest --config integrations/packages/onesignal/vitest.config.ts
+    vitest packages/cli/tests/help-examples.test.ts --exclude='**/.claude/**'
+    # The served applications are `bun:test` suites; the live inbox starts its own Redis.
+    if test "$runtime" = bun; then
+      # Each starts many evaluators, which can exhaust the open files of one shared process.
+      for file in tests/integration/notifications-*.test.ts; do
+        RELKIT_TEST_DOCKER=1 bun test "$file"
+      done
+      bun test tests/compiler/notification-checks.test.ts
+      bun test tests/compiler/notification-broadcast.test.ts
+      bun test tests/compiler/notifications-discovery.test.ts
+      # The entries of a push, the outbox lines of `relkit check`, and the store of durable work.
+      bun test tests/compiler/push-selection.test.ts
+      bun test tests/compiler/store-required.test.ts
+      bun test tests/integration/store-environment.test.ts
+      bun test packages/cli/tests/check-push-outbox.test.ts
+      bun test packages/cli/tests/check-email-outbox.test.ts
+      bun test packages/cli/tests/check-provider-categories.test.ts
+      # `relkit add notification`, the bridge, and the rename and the codemods of a notification.
+      bun test tests/generator/add-notification-acceptance.test.ts
+      bun test tests/generator/add-notification-folders.test.ts
+      bun test packages/cli/tests/push-providers-table.test.ts
+      bun test packages/cli/tests/rename/rename-dependencies.test.ts
+      bun test packages/cli/tests/migration/codemods/id-word.test.ts
+      bun test packages/cli/tests/migration/codemods/named-exports.test.ts
+      bun test packages/relkit/tests/inspector-api/compatibility/actions-notifications.test.ts
+      bun test integrations/packages/fcm/tests/entry-variables.bun.test.ts
+      bun test integrations/packages/onesignal/tests/entry-variables.bun.test.ts
+    fi
     ;;
   agent-conformance)
     strip_types integrations/packages/langchain/tests/conformance/agent-conformance.ts

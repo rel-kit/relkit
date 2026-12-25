@@ -8,6 +8,7 @@ import { resolveDomainOptionsEffect } from "./add-resolver-domain.js";
 import { resolvePlatformOptionsEffect } from "./add-resolver-platform.js";
 import { resolveResourceOptionsEffect } from "./add-resolver-resources.js";
 import { templateOptionsEffect } from "./add-resolver-templates.js";
+import { notificationOptionsEffect } from "./add-resolver-notifications.js";
 import { resolveServiceForKindEffect } from "./add-resolution-discovery.js";
 import { AddResolutionState, choices } from "./add-resolution-state.js";
 import { ADD_KINDS, type AddRequest } from "create-relkit/add-types";
@@ -127,6 +128,7 @@ const resolveRequestWithDiscovery = Effect.fn("AddResolution.resolveRequest")(fu
   yield* resolveResourceOptionsEffect(state, facts);
   yield* resolvePlatformOptionsEffect(state, facts);
   yield* templateOptionsEffect(state, facts);
+  yield* notificationOptionsEffect(state, facts);
   const request = yield* domainTry(() =>
     normalizeAddRequest(state.args, context.cwd === undefined ? {} : { cwd: context.cwd }),
   );

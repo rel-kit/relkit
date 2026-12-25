@@ -16,7 +16,8 @@ Import from `@relkit/cli/scaffolding`. The [subpath index](/docs/api/cli-api) li
 
 ```ts
 export interface DiscoveredProfile {
-  readonly capability: "bucket" | "cache" | "job" | "event" | "model" | "database" | "email";
+  readonly capability:
+    "bucket" | "cache" | "job" | "event" | "model" | "database" | "email" | "push";
   readonly name: string;
   readonly adapter?: string;
   readonly modelId?: string;
@@ -24,4 +25,4 @@ export interface DiscoveredProfile {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/scaffolding/project-discovery-types.ts#L47)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/scaffolding/project-discovery-types.ts#L49)

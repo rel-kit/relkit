@@ -1154,6 +1154,76 @@
       "examples": ["apps/docs/examples/pdfs/invoice.pdf.ts"]
     },
     {
+      "path": "docs/build/notifications/index",
+      "api": ["notifications", "functions", "events"],
+      "examples": [
+        "apps/docs/examples/notifications/order-shipped.notification.ts",
+        "apps/docs/examples/notifications/service.ts",
+        "apps/docs/examples/notifications/ship-order.function.ts",
+        "apps/docs/examples/notifications/tell-buyer-and-seller.function.ts"
+      ]
+    },
+    {
+      "path": "docs/build/notifications/inbox",
+      "api": ["notifications", "routes"],
+      "examples": [
+        "apps/docs/examples/notifications/routes/inbox.route.ts",
+        "apps/docs/examples/notifications/routes/preferences.route.ts",
+        "apps/docs/examples/notifications/routes/read.route.ts"
+      ]
+    },
+    {
+      "path": "docs/build/notifications/push",
+      "api": ["notifications", "provider", "routes"],
+      "examples": [
+        "apps/docs/examples/notifications/push.config.ts",
+        "apps/docs/examples/notifications/order-arriving.notification.ts",
+        "apps/docs/examples/notifications/routes/devices.route.ts",
+        "apps/docs/examples/notifications/routes/device.route.ts",
+        "apps/docs/examples/notifications/relkit-acme-push/src/index.ts",
+        "apps/docs/examples/notifications/relkit-acme-push/src/runtime.ts"
+      ]
+    },
+    {
+      "path": "docs/build/notifications/browser",
+      "api": ["client", "notifications"],
+      "examples": [
+        "apps/docs/examples/notifications-browser/src/inbox.tsx",
+        "apps/docs/examples/notifications-browser/src/preferences.tsx",
+        "apps/docs/examples/notifications-browser/src/push.ts",
+        "apps/docs/examples/notifications-browser/src/app.tsx",
+        "apps/docs/examples/notifications-browser/src/push-switch.tsx",
+        "apps/docs/examples/notifications/routes/summary.route.ts"
+      ]
+    },
+    {
+      "path": "docs/build/notifications/broadcasts",
+      "api": ["notifications", "functions"],
+      "examples": [
+        "apps/docs/examples/notifications/road-closed.notification.ts",
+        "apps/docs/examples/notifications/close-road.function.ts",
+        "apps/docs/examples/notifications/move-driver.function.ts",
+        "apps/docs/examples/notifications/languages.service.ts",
+        "apps/docs/examples/notifications/routes/push-identity.route.ts"
+      ]
+    },
+    {
+      "path": "docs/build/notifications/delivery",
+      "api": ["notifications", "functions"],
+      "examples": [
+        "apps/docs/examples/notifications/cancel-arrival.function.ts",
+        "apps/docs/examples/notifications/delete-account.function.ts"
+      ]
+    },
+    {
+      "path": "docs/build/notifications/testing",
+      "api": ["testing", "notifications"],
+      "examples": [
+        "apps/docs/examples/notifications/arrival.test.ts",
+        "apps/docs/examples/notifications/announce-arrival.function.ts"
+      ]
+    },
+    {
       "path": "docs/integrations/index",
       "api": [
         "integrations/redis",
@@ -1169,7 +1239,9 @@
         "integrations/otlp",
         "integrations/resend",
         "integrations/usesend",
-        "integrations/ses"
+        "integrations/ses",
+        "integrations/fcm",
+        "integrations/onesignal"
       ],
       "examples": ["apps/docs/examples/landing/catalog.ts"]
     },
@@ -1282,6 +1354,40 @@
         "templates/email-provider-starter/tests/conformance.test.ts",
         "integrations/packages/resend/src/resend.ts",
         "packages/testing/src/emails-conformance.ts"
+      ]
+    },
+    {
+      "path": "docs/integrations/fcm",
+      "api": ["integrations/fcm", "notifications"],
+      "examples": [
+        "apps/docs/examples/push-fcm/relkit.config.ts",
+        "apps/docs/examples/push-fcm/src/services/orders/notifications/order-shipped.notification.ts",
+        "apps/docs/examples/push-fcm/src/services/orders/notifications/new-offer.notification.ts",
+        "apps/docs/examples/push-fcm/src/services/orders/functions/announce-offer.function.ts",
+        "apps/docs/examples/notifications-browser/src/firebase-config.ts",
+        "apps/docs/examples/notifications-browser/src/firebase-messaging-sw.ts",
+        "apps/docs/examples/notifications-browser/src/push.ts"
+      ]
+    },
+    {
+      "path": "docs/integrations/onesignal",
+      "api": ["integrations/onesignal", "notifications"],
+      "examples": [
+        "apps/docs/examples/push-onesignal/relkit.config.ts",
+        "apps/docs/examples/push-onesignal/src/services/orders/notifications/order-shipped.notification.ts",
+        "apps/docs/examples/push-onesignal/src/services/orders/notifications/new-offer.notification.ts",
+        "apps/docs/examples/push-onesignal/src/services/orders/functions/announce-offer.function.ts",
+        "apps/docs/examples/notifications-browser/src/push-onesignal.ts"
+      ]
+    },
+    {
+      "path": "docs/integrations/author-a-push-adapter",
+      "api": ["notifications", "testing", "provider"],
+      "examples": [
+        "templates/push-provider-starter/src/index.ts",
+        "templates/push-provider-starter/src/runtime.ts",
+        "templates/push-provider-starter/tests/conformance.test.ts",
+        "packages/testing/src/push-conformance.ts"
       ]
     },
     {

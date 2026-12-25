@@ -137,6 +137,7 @@ export const allowedKeys = new Set([
   "realtime",
   "agent-state",
   "email",
+  "push",
   "defaults",
   "telemetry",
   "server",

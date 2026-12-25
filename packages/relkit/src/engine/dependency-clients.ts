@@ -22,6 +22,7 @@ import {
   edgeKinds,
 } from "./dependency-identity.js";
 import { createEmailDependencyClient } from "./email-dependency.js";
+import { createNotificationDependencyClient } from "./notification-dependency.js";
 import { createPdfDependencyClient } from "./pdf-dependency.js";
 import { createEventDependencyClient } from "./event-client.js";
 import { createJobDependencyClient } from "./job-client.js";
@@ -102,6 +103,8 @@ export function createClient(
       return createEmailDependencyClient(name, source, options);
     case "pdfs":
       return createPdfDependencyClient(name, source, options);
+    case "notifications":
+      return createNotificationDependencyClient(name, source, options);
     case "cache":
       return createCacheDependencyClient(
         name,

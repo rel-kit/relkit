@@ -12,6 +12,34 @@ export const releaseTemplates = ["minimal", "api", "agent", "fullstack"] as cons
 /** Every public template: the starters, the tasks starter with its jobs script and the package `--export` creates. */
 export const packedTemplates = [...releaseTemplates, "tasks", "package"] as const;
 
+/** Adapters an author copies out of the repository, so they install RelKit from npm. */
+export const adapterStarters = ["email-provider-starter", "push-provider-starter"] as const;
+
+/** The dependencies of a manifest, by field. */
+type StarterManifest = Readonly<Record<string, Readonly<Record<string, string>> | undefined>>;
+
+/**
+ * Checks that an adapter starter installs the RelKit packages of this release. Its own versions are
+ * what an author gets, so a smoke test reads them and changes none.
+ * @param manifest - The starter's `package.json`.
+ * @param versions - The packed version of each RelKit package the starter may use.
+ * @throws Error naming each pin that is of another version.
+ */
+export function assertStarterPins(
+  manifest: StarterManifest,
+  versions: ReadonlyMap<string, string>,
+): void {
+  const stale = ["peerDependencies", "devDependencies"].flatMap((field) =>
+    Object.entries(manifest[field] ?? {})
+      .filter(([name, pinned]) => versions.has(name) && versions.get(name) !== pinned)
+      .map(([name, pinned]) => `${field}.${name} is ${pinned}, not ${versions.get(name)}`),
+  );
+  if (stale.length > 0)
+    throw new Error(
+      `The starter pins another RelKit; run bun run release:sync: ${stale.join("; ")}`,
+    );
+}
+
 const backendScripts = {
   dev: "relkit dev",
   check: "relkit check",

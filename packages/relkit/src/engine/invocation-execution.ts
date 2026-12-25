@@ -7,6 +7,7 @@ import {
 } from "../invocation/index.js";
 import { Context, Exit, Option, Tracer } from "effect";
 import { createInvocationSpanOptions } from "./invoke-tracing.js";
+import { isRecorded } from "../invocation/unrecorded-functions.js";
 import { recordedInput } from "./recorded-input.js";
 import type {
   InvocationIdSource,
@@ -39,6 +40,7 @@ export function createInvocationExecution<
   ids: InvocationIdSource,
 ) {
   const active = currentExecutionContext();
+  const recorded = isRecorded(target);
   const spanOptions = createInvocationSpanOptions(target, record, options, controller);
   const runtime =
     active?.runtime ??
@@ -135,8 +137,12 @@ export function createInvocationExecution<
   return Object.freeze({
     span,
     run: <A>(callback: () => A): A => runInExecutionContext(context, callback),
-    captureInput: (value: unknown): void => span.capture("input", recordedInput(target, value)),
-    captureOutput: (value: unknown): void => span.capture("output", value),
+    captureInput: (value: unknown): void => {
+      if (recorded) span.capture("input", recordedInput(target, value));
+    },
+    captureOutput: (value: unknown): void => {
+      if (recorded) span.capture("output", value);
+    },
     complete: (outcome: string, error?: InvocationValidationError | InvocationFailure): void => {
       const now = BigInt(Date.now()) * 1_000_000n;
       span.attribute("relkit.outcome", outcome);

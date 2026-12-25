@@ -20,7 +20,10 @@ Installs Better Auth and creates its file and service on your database. Auth is 
 bun run relkit add auth --adapter better-auth
 ```
 
-With `--no-install`, run `bun install` and `bun run check` first. Add the secret and base URL:
+It prints `Verification: skipped. The auth entities are not generated yet.` The files are kept; you
+generate the entities below. With `--no-install`, run `bun install` first.
+
+Add the secret and base URL:
 
 <include
   source="apps/docs/examples/orders-tutorial/steps/auth/src/platform/env.ts"

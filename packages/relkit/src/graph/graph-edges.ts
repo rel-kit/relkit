@@ -38,6 +38,7 @@ export const GRAPH_EDGE_KINDS = [
   "uses-hook",
   "uses-email",
   "uses-pdf",
+  "uses-notification",
 ] as const;
 /**
  * Checks whether a value names a supported declared graph edge.

@@ -1,11 +1,12 @@
 /**
  * Realtime conformance cases where the provider decides whether replay continues: a checkpoint of
- * another session, of an earlier epoch or past its retention is a gap, and an event appended while
- * a subscriber moves from replay to the live tail is read exactly once.
+ * another session, of an earlier epoch or before an event its partition no longer holds is a gap,
+ * events of other channels never are, and an event appended while a subscriber moves from replay
+ * to the live tail is read exactly once.
  */
 import type { ChannelEventPage } from "relkit/realtime/provider";
 import { check, same } from "./conformance.js";
-import { pause, READ, type Instance, type Pair } from "./realtime-conformance-support.js";
+import { instance, pause, READ, type Instance, type Pair } from "./realtime-conformance-support.js";
 
 /** A page that refuses its checkpoint: a typed gap, no events, a checkpoint in the reader's scope. */
 function isGap(page: ChannelEventPage, sessionEpoch: string): boolean {
@@ -65,6 +66,41 @@ export function recoveryCases(pair: Pair) {
         "a checkpoint before an expired event is a gap, not a partial replay",
         page,
       );
+    }),
+    "trimmed-history": pair("trimmed", async (reader, writer) => {
+      const initial = await reader.provider.readAfter({ ...reader.scope, ...READ });
+      await writer.append({ value: 1 }, undefined, { maxEvents: 2 });
+      await writer.append({ value: 2 }, undefined, { maxEvents: 2 });
+      const last = await writer.append({ value: 3 }, undefined, { maxEvents: 2 });
+      const read = (after: typeof initial.checkpoint) =>
+        reader.provider.readAfter({ ...reader.scope, ...READ, after });
+      const page = await read(initial.checkpoint);
+      check(isGap(page, reader.scope.sessionEpoch), "a checkpoint before a removed event", page);
+      const kept = await read(last.checkpoint);
+      check(kept.gap === undefined, "a checkpoint of a retained event is no gap", kept);
+    }),
+    "other-channel-events": pair("other", async (reader, writer) => {
+      const other = instance(writer.provider, { ...writer.scope, channelId: "invoices" });
+      await other.append({ value: "before" });
+      const initial = await reader.provider.readAfter({ ...reader.scope, ...READ });
+      await other.append({ value: "between" });
+      const idle = await reader.provider.readAfter({
+        ...reader.scope,
+        ...READ,
+        after: initial.checkpoint,
+      });
+      check(
+        idle.gap === undefined && idle.events.length === 0,
+        "an event of another channel is neither a gap nor an event of this one",
+        idle,
+      );
+      await writer.append({ value: "own" });
+      const page = await reader.provider.readAfter({
+        ...reader.scope,
+        ...READ,
+        after: initial.checkpoint,
+      });
+      check(same(values(page), ["own"]), "the first event of an empty partition is read", page);
     }),
     "replay-handoff": pair("handoff", async (reader, writer) => {
       const initial = await reader.provider.readAfter({ ...reader.scope, ...READ });

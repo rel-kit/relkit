@@ -54,6 +54,9 @@ declare global {
         /** A mount has no dot in its name, so `defineMiddleware(path, name)` never takes it. */
         analytics: typeof import("./owned-middleware.js").mounted;
       }
+      interface Notifications {
+        "orders.orderShipped": Descriptors["orderShipped"];
+      }
       interface Tasks {
         "orders.exportOrders": Descriptors["exportOrders"];
       }

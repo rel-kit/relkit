@@ -70,7 +70,7 @@ export async function activateDatabaseService<S extends DatabaseService<any, any
     core.EntitySchema,
     [...Object.values(declaration.entities), ...(audit === undefined ? [] : [audit])],
     core.Type as never,
-    dialect === "mongo",
+    dialect,
   );
   const telemetry = databaseTelemetry(options.connection.entry, dialect, options.telemetry);
   const orm = await observeDatabaseCall(

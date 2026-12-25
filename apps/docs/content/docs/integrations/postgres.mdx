@@ -98,8 +98,8 @@ One instance does all of it. To scale work apart, run the same build in two role
   worker runs the attempt again. Make side effects idempotent: [Retries](/docs/build/jobs/retry). A crash after success,
   before the result is saved, re-runs it too.
 - Two pools: the database service and jobs with events. Size the connection limit for both.
-- One run per schedule occurrence, however many instances. One delivery per event consumer,
-  retried alone.
+- One run per schedule occurrence, however many instances. One delivery per event consumer:
+  one that fails never re-runs another.
 - MySQL and MongoDB run no jobs or events: keep a `postgres()` entry. Reads off the primary:
   [Read replicas](/docs/build/database/read-replicas).
 - Reference: [Postgres API](/docs/api/integrations/postgres).

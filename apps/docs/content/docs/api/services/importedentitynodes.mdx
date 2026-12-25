@@ -38,8 +38,10 @@ declare const importedEntityNodes: (
     readonly version: string;
     readonly key: string;
     readonly columns: readonly string[];
+    readonly exact?: readonly string[];
+    readonly builtIn?: true;
   };
 }[];
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/services/import-entities.ts#L92)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/services/import-entities.ts#L93)

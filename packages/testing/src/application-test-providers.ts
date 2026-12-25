@@ -18,7 +18,7 @@ import {
   collectEntryFakes,
   hasTestFake,
 } from "./application-entry-fakes.js";
-import { withEmailStandIns } from "./provider-replacements-email.js";
+import { hasStandIn, withStandIns } from "./provider-stand-ins.js";
 import type { TestApplicationArtifacts } from "./application-registry.js";
 import type { TestApplicationFakes } from "./application-entry-replacements.types.js";
 import type { TestFakes } from "./fakes.types.js";
@@ -72,14 +72,14 @@ export function testProviderPlan(
   const nodes = artifacts?.graph.nodes ?? [];
   if (artifacts === undefined && Object.keys(input.replace ?? {}).length > 0)
     throw new Error("Test provider replacements require generated application artifacts.");
-  const replacements = withEmailStandIns(
+  const replacements = withStandIns(
     nodes,
     merge(base.providers, entryReplacements(entries, input.replace, nodes)),
   );
   if (input.strictFakes) assertEntriesFaked(entries, nodes, replacements);
   const faked = (capability: string, profile: string) =>
     replacements[capability as keyof TestProviderReplacements]?.[profile] !== undefined ||
-    capability === "email" ||
+    hasStandIn(capability) ||
     (input.fakeAll && hasTestFake(capability));
   return {
     replacements,

@@ -22,7 +22,7 @@ type ProvidersCheck<Map> = Map extends { readonly kind: string }
   : MixesForms<Map> extends true
     ? {
         readonly [Key in keyof Map]: IsEntry<Map[Key]> extends true
-          ? Message<"providers uses one form: put every entry in its category, ai, jobs or email">
+          ? Message<"providers uses one form: put every entry in its category, ai, jobs, email or push">
           : unknown;
       }
     : {
@@ -30,11 +30,11 @@ type ProvidersCheck<Map> = Map extends { readonly kind: string }
           ? unknown
           : Key extends ProviderCategoryName
             ? CategoryEntriesCheck<Key, Map[Key]>
-            : Message<`${Key & string} is not a category of providers: use ai, jobs or email`>;
+            : Message<`${Key & string} is not a category of providers: use ai, jobs, email or push`>;
       };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L103)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L104)
 
 ## Example
 

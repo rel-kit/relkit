@@ -1,5 +1,6 @@
 import { argument, command, option, title } from "./cli-help-builders.js";
 import { templateCommands } from "./cli-help-add-templates.js";
+import { notificationCommand } from "./cli-help-add-notification.js";
 import { exportOption, importOptions } from "./cli-help-add-import.js";
 
 const projectRoot = option("project-root", "string", "Application directory (defaults to cwd)");
@@ -237,5 +238,6 @@ export const addHelp = command("add", "Add a compile-ready artifact", "relkit ad
       options: [projectRoot, option("no-install", "boolean", "Do not install @relkit/inspector")],
     }),
     ...templateCommands(common),
+    notificationCommand(common),
   ],
 });

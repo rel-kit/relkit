@@ -25,10 +25,11 @@ type ConnectionNamesOf<Entries extends AppEntries> = {
   readonly model: ProviderNames<Entries["providers"], "model">;
   readonly database: NamesFor<Entries["database"], "database">;
   readonly email: ProviderNames<Entries["providers"], "email">;
+  readonly push: ProviderNames<Entries["providers"], "push">;
 };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L163)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L164)
 
 ## Example
 

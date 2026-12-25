@@ -18,7 +18,7 @@ export const renameHelp = command(
       option(
         "accept-identity-change",
         "boolean",
-        "Allow a rename that moves a stored ID: a task, job, event, event function, cache, bucket, channel or error",
+        "Allow a rename that moves a stored ID: a task, job, event, event function, cache, bucket, channel, notification or error",
       ),
     ],
     examples: [

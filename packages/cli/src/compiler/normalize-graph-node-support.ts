@@ -145,6 +145,7 @@ const referenceCategories: Readonly<Record<string, string>> = {
   agents: "agent",
   emails: "email",
   pdfs: "pdf",
+  notifications: "notification",
 };
 
 /**

@@ -3,6 +3,8 @@ import type { ExpectedClientIdentity, JobsClientProtocol } from "../contracts/in
 
 /** Contract for resolved client identity used by client identity. */
 export interface ResolvedClientIdentity extends ExpectedClientIdentity {
+  /** Whether the request had a session. */
+  readonly signedIn?: boolean;
   readonly setCookies?: readonly string[];
 }
 

@@ -23,6 +23,9 @@
     "examples/order-status",
     "examples/migrate",
     "examples/moyasar",
-    "examples/orders-e2e"
+    "examples/orders-e2e",
+    "examples/push-fcm",
+    "examples/push-onesignal",
+    "examples/notifications-browser"
   ]
 }

@@ -76,13 +76,31 @@ export async function create(
       ...configuration,
       ...optional("signal", options.signal),
     });
-  } catch {
+  } catch (cause) {
+    if (cause instanceof ProviderBindingResolutionError)
+      throw issue(
+        "RELKIT_PROVIDER_CONFIGURATION_INVALID",
+        requirement,
+        `${variablesOf(requirement, cause.field)}${cause.message}`,
+      );
     throw issue(
       "RELKIT_PROVIDER_CONSTRUCTION_FAILED",
       requirement,
       `Provider construction failed for binding "${requirement.bindingId}".`,
     );
   }
+}
+
+/** Name the variables a connection field is read from, for a value the provider cannot use.
+ * @returns The names as the start of a sentence, or nothing for a field that reads no variable.
+ * @param requirement - Verified logical-resource provider requirement.
+ * @param field - Connection field the provider rejected.
+ */
+function variablesOf({ binding }: ProviderRequirement, field: string): string {
+  const named = binding.namedValues.find((value) => value.field === field);
+  if (named === undefined) return "";
+  const names = named.fallback === undefined ? named.name : `${named.name} or ${named.fallback}`;
+  return `${names} is not usable: `;
 }
 
 /** Await native provider readiness with cancellation support.

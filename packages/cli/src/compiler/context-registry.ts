@@ -8,12 +8,13 @@ import type { ContextRegistryGenerationOptions } from "./context-registry.types.
 import { identityKey } from "./context-registry-identities.js";
 import {
   hasCapability,
-  hasEmailEntry,
+  hasProviderEntry,
   isDatabaseService,
 } from "./context-registry-capabilities.js";
 import { templateNameRegistries } from "./template-files.js";
 import { applicationNames, nameRegistries } from "./context-registry-names.js";
-import { deprecatedKey, importPath } from "./context-registry-paths.js";
+import { deprecatedKey } from "./context-registry-paths.js";
+import { descriptorTypes, type DescriptorTypeOf } from "./context-registry-types.js";
 import { exportRegistry } from "./context-registry-exports.js";
 export type { ContextRegistryGenerationOptions } from "./context-registry.types.js";
 export { identityKey, resolvedIdentities, storedIdOf } from "./context-registry-identities.js";
@@ -34,55 +35,55 @@ export const generateContextRegistryEffect = Effect.fn("Compiler.generateContext
   ) {
     const root = resolve(options.projectRoot);
     const output = resolve(root, options.generatedDirectory ?? ".relkit/generated");
+    const typeOf = descriptorTypes(output, root);
     const application = descriptors.find((entry) => entry.descriptor.kind === "app");
     const databases = descriptors.filter((entry) => isDatabaseService(entry));
     const database = databases.find((entry) => isDatabaseService(entry, true)) ?? databases[0];
     const auth = descriptors.find((entry) => hasCapability(entry, "better-auth"));
     const constants = descriptors.filter((entry) => entry.descriptor.kind === "constants");
     const prompts = descriptors.filter((entry) => entry.descriptor.kind === "prompt");
-    const tasks = registryEntries(descriptors, "task", output, root);
-    const jobs = registryEntries(descriptors, "job", output, root);
-    const handle = handleRegistries(descriptors, output, root, options.identities);
-    const email = application !== undefined && hasEmailEntry(application);
+    const tasks = registryEntries(descriptors, "task", typeOf);
+    const jobs = registryEntries(descriptors, "job", typeOf);
+    const handle = handleRegistries(descriptors, typeOf, options.identities);
+    const email = application !== undefined && hasProviderEntry(application, "email");
+    const push = application !== undefined && hasProviderEntry(application, "push");
     // Template names on disk, and each email and PDF id mapped to its descriptor's type.
-    const emails = registryEntries(
-      descriptors,
-      "email",
-      output,
-      root,
-      undefined,
-      options.identities,
-    );
-    const pdfs = registryEntries(descriptors, "pdf", output, root, undefined, options.identities);
+    const emails = registryEntries(descriptors, "email", typeOf, undefined, options.identities);
+    const pdfs = registryEntries(descriptors, "pdf", typeOf, undefined, options.identities);
     const templates = templateNameRegistries(root, emails.length + pdfs.length > 0);
     const exported = exportRegistry(root, output);
     const fields = [
       database === undefined
         ? undefined
-        : `    readonly database: import("relkit/database").Database<${importType(database, output, root)}>;`,
+        : `    readonly database: import("relkit/database").Database<${typeOf(database)}>;`,
       auth === undefined
         ? undefined
-        : `    readonly auth: import("relkit/functions").AuthContext<import("@relkit/better-auth").InferBetterAuthSession<${importType(auth, output, root)}["handler"]>>;`,
+        : `    readonly auth: import("relkit/functions").AuthContext<import("@relkit/better-auth").InferBetterAuthSession<${typeOf(auth)}["handler"]>>;`,
       constants.length === 0
         ? undefined
-        : `    readonly constants: ${constants.map((entry) => `import("relkit").ResolvedConstants<${importType(entry, output, root)}>`).join(" & ")};`,
+        : `    readonly constants: ${constants.map((entry) => `import("relkit").ResolvedConstants<${typeOf(entry)}>`).join(" & ")};`,
       prompts.length === 0
         ? undefined
-        : `    readonly prompts: { ${prompts.map((entry) => `readonly ${JSON.stringify(entry.exportName)}: import("relkit").ResolvedPrompt<${importType(entry, output, root)}>`).join("; ")} };`,
+        : `    readonly prompts: { ${prompts.map((entry) => `readonly ${JSON.stringify(entry.exportName)}: import("relkit").ResolvedPrompt<${typeOf(entry)}>`).join("; ")} };`,
       ...exported.props,
     ].filter((value): value is string => value !== undefined);
     return [
       ...(application === undefined
         ? []
         : [
-            `type RelkitApplicationEnv = import("relkit/config").ResolvedEnv<${importType(application, output, root)}["env"]["shape"]>;`,
+            `type RelkitApplicationEnv = import("relkit/config").ResolvedEnv<${typeOf(application)}["env"]["shape"]>;`,
             // The entry names per kind of feature, so `connection` accepts only those.
-            `type RelkitApplicationConnections = import("relkit/config").ApplicationConnectionsOf<${importType(application, output, root)}>;`,
-            `type RelkitDatabaseDrivers = import("relkit/config").DatabaseDriversOf<${importType(application, output, root)}>;`,
-            // What each email entry's adapter declares it can do, read from its `behavior` value.
+            `type RelkitApplicationConnections = import("relkit/config").ApplicationConnectionsOf<${typeOf(application)}>;`,
+            `type RelkitDatabaseDrivers = import("relkit/config").DatabaseDriversOf<${typeOf(application)}>;`,
+            // What the adapter of each email and push entry declares, read from its `behavior` value.
             ...(email
               ? [
-                  `type RelkitEmailEntries = import("relkit/emails/provider").EmailEntriesOf<${importType(application, output, root)}>;`,
+                  `type RelkitEmailEntries = import("relkit/emails/provider").EmailEntriesOf<${typeOf(application)}>;`,
+                ]
+              : []),
+            ...(push
+              ? [
+                  `type RelkitPushEntries = import("relkit/notifications/provider").PushEntriesOf<${typeOf(application)}>;`,
                 ]
               : []),
           ]),
@@ -90,7 +91,7 @@ export const generateContextRegistryEffect = Effect.fn("Compiler.generateContext
       ...(auth === undefined
         ? []
         : [
-            `type RelkitApplicationAccess = import("@relkit/better-auth").InferBetterAuthAccess<${importType(auth, output, root)}["handler"]>;`,
+            `type RelkitApplicationAccess = import("@relkit/better-auth").InferBetterAuthAccess<${typeOf(auth)}["handler"]>;`,
           ]),
       ...(application === undefined && auth === undefined ? [] : [""]),
       "declare global {",
@@ -102,6 +103,7 @@ export const generateContextRegistryEffect = Effect.fn("Compiler.generateContext
             "    interface ApplicationConnections extends RelkitApplicationConnections {}",
             "    interface DatabaseDrivers extends RelkitDatabaseDrivers {}",
             ...(email ? ["    interface EmailEntries extends RelkitEmailEntries {}"] : []),
+            ...(push ? ["    interface PushEntries extends RelkitPushEntries {}"] : []),
           ]),
       "    interface ApplicationContextRegistry {",
       ...fields,
@@ -118,7 +120,7 @@ export const generateContextRegistryEffect = Effect.fn("Compiler.generateContext
       ...handle,
       ...nameRegistries(
         applicationNames(descriptors, options.identities),
-        (entry) => importType(entry, output, root),
+        typeOf,
         options.publicFunctions,
       ),
       ...exported.hooks,
@@ -165,15 +167,13 @@ export function generateContextRegistry(
  * Projects context registry entries for one resource kind.
  * @param descriptors - Ordered normalized descriptors.
  * @param kind - Descriptor or syntax category.
- * @param output - Generated output filename.
- * @param root - Canonical root used for path resolution.
+ * @param typeOf - Renders a descriptor's type.
  * @returns Context registry property declarations for the requested resource kind.
  */
 function registryEntries(
   descriptors: readonly ExtractedDescriptor[],
   kind: string,
-  output: string,
-  root: string,
+  typeOf: DescriptorTypeOf,
   include: (entry: ExtractedDescriptor) => boolean = () => true,
   identities?: ReadonlyMap<string, string>,
   handlePath?: string,
@@ -193,10 +193,9 @@ function registryEntries(
       const id = idOf(entry);
       if (seen.has(id)) return [];
       seen.add(id);
-      const module = importPath(output, root, entry.reference.module);
       return [
         ...deprecatedKey(handlePath, id),
-        `    readonly ${JSON.stringify(id)}: typeof import(${JSON.stringify(module)})[${JSON.stringify(entry.exportName)}];`,
+        `    readonly ${JSON.stringify(id)}: ${typeOf(entry)};`,
       ];
     });
 }
@@ -204,14 +203,12 @@ function registryEntries(
 /**
  * Renders the registries that type the runtime handle returned by `getRelkit()`.
  * @param descriptors - Ordered normalized descriptors.
- * @param output - Generated output filename.
- * @param root - Canonical root used for path resolution.
+ * @param typeOf - Renders a descriptor's type.
  * @returns Interface declarations keyed by service or descriptor ID.
  */
 function handleRegistries(
   descriptors: readonly ExtractedDescriptor[],
-  output: string,
-  root: string,
+  typeOf: DescriptorTypeOf,
   identities: ReadonlyMap<string, string> | undefined,
 ): readonly string[] {
   // The last element is the handle path that replaces the ID keys (design D13).
@@ -230,19 +227,7 @@ function handleRegistries(
   ];
   return sections.flatMap(([name, kind, include, path]) => [
     `    interface ${name} {`,
-    ...registryEntries(descriptors, kind, output, root, include, identities, path),
+    ...registryEntries(descriptors, kind, typeOf, include, identities, path),
     "    }",
   ]);
-}
-
-/**
- * Renders a type import for a generated context registry entry.
- * @param entry - Validated entry to project.
- * @param output - Generated output filename.
- * @param root - Canonical root used for path resolution.
- * @returns A TypeScript type import for the resource's source binding.
- */
-function importType(entry: ExtractedDescriptor, output: string, root: string): string {
-  const module = importPath(output, root, entry.reference.module);
-  return `typeof import(${JSON.stringify(module)})[${JSON.stringify(entry.exportName)}]`;
 }

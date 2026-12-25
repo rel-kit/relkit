@@ -16,6 +16,7 @@ Import from `@relkit/client/react`. The [subpath index](/docs/api/client) lists 
 
 ```ts
 export interface RelkitClientRuntime {
+  readonly baseUrl: string;
   readonly client: ReturnType<typeof createClient>;
   readonly streamClient: ReturnType<typeof createClient>;
   readonly queryClient: QueryClient;

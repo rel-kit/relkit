@@ -25,6 +25,7 @@ relkit dev
 | --project-root   | string                                            | Application directory (defaults to cwd)                                                        |
 | --prepare        | boolean                                           | Check the project and exit without starting a server                                           |
 | --send-emails    | boolean                                           | Send emails through the email entry in providers instead of the local outbox                   |
+| --send-push      | boolean                                           | Send pushes through the push entry in providers instead of the local outbox                    |
 | --port           | integer                                           | Application port                                                                               |
 | --inspector-port | integer                                           | Retired; configure inspector.connection.port, or run relkit inspector --port                   |
 | --timings        | boolean                                           | Print how long each stage took, on standard error; --timings=json prints one JSON line instead |
@@ -47,10 +48,10 @@ Serve the application on port 4100.
 relkit dev --port 4100
 ```
 
-Send emails for real through the email entry.
+Send emails and pushes for real through their entries.
 
 ```sh
-relkit dev --send-emails
+relkit dev --send-emails --send-push
 ```
 
 Run another application in the repository and show debug events.
@@ -98,7 +99,9 @@ A failure prints this object and exits non-zero:
 | [RELKIT_DEV_COMPILE_FAILED](/docs/errors/relkit-dev-compile-failed)             | Project has errors at dev startup.                               |
 | [RELKIT_AUTH_ENTITIES_STALE](/docs/errors/relkit-auth-entities-stale)           | The generated auth entities do not match the Better Auth config. |
 | [RELKIT_DEV_SEND_EMAILS_NO_ENTRY](/docs/errors/relkit-dev-send-emails-no-entry) | --send-emails has no email entry to send through.                |
+| [RELKIT_DEV_SEND_PUSH_NO_ENTRY](/docs/errors/relkit-dev-send-push-no-entry)     | --send-push has no push entry to send through.                   |
 | [RELKIT_EMAIL_LOCAL_OUTBOX](/docs/errors/relkit-email-local-outbox)             | Emails go to the local outbox in development.                    |
+| [RELKIT_PUSH_LOCAL_OUTBOX](/docs/errors/relkit-push-local-outbox)               | Pushes go to the local outbox in development.                    |
 | [RELKIT_JOBS_SERVICE_SELECTED](/docs/errors/relkit-jobs-service-selected)       | Jobs run on a job service, not on the Postgres database.         |
 | [RELKIT_CLI_USAGE](/docs/errors/relkit-cli-usage)                               | Invalid relkit arguments.                                        |
 | [RELKIT_INTERRUPTED](/docs/errors/relkit-interrupted)                           | Command was interrupted.                                         |

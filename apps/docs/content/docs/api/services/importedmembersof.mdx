@@ -18,7 +18,7 @@ Import from `relkit/services`. The [subpath index](/docs/api/services) lists the
 declare const importedMembersOf: (descriptor: object, name: string) => readonly ImportedMember[];
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/services/import-service.ts#L147)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/services/mount-export.ts#L97)
 
 ## Throws
 
@@ -27,4 +27,4 @@ TypeError when the value is not an import, or was made under another name;
 
 ## Example
 
-[A maintained usage in the repository](https://github.com/rel-kit/relkit/blob/main/packages/relkit/tests/services/import-options.test.ts) shows this in context.
+[A maintained usage in the repository](https://github.com/rel-kit/relkit/blob/main/packages/relkit/tests/engine/import-database-binding.test.ts) shows this in context.

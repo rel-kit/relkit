@@ -6,7 +6,9 @@ export const approvedApps = new Set(["docs", "inspector"]);
 export const approvedExamples = new Set(
   "README.md auth commerce commerce-web data-model relkit-moyasar schema-libraries".split(" "),
 );
-export const approvedTemplates = new Set(["default", "email-provider-starter", "provider-starter"]);
+export const approvedTemplates = new Set(
+  "default email-provider-starter provider-starter push-provider-starter".split(" "),
+);
 export const integrationPath = /^integrations\/(?:catalog(?:\/|$)|packages\/[^/]+(?:\/|$))/;
 export const forbiddenNames =
   "persistence|identity|workflow|knowledge(?:-store)?|plugin|marketplace|subscription";

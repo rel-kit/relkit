@@ -26,6 +26,7 @@ const NAME_FORM_KINDS = new Set([
   "transform",
   "email",
   "pdf",
+  "notification",
 ]);
 
 /** The member maps a service written in the earlier form declares. */

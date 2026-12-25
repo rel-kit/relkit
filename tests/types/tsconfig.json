@@ -86,6 +86,8 @@
       "relkit/jobs": ["../../packages/relkit/src/app/jobs.ts"],
       "relkit/jobs/adapter": ["../../packages/relkit/src/jobs/adapter.ts"],
       "relkit/jobs/server": ["../../packages/relkit/src/jobs/server.ts"],
+      "relkit/notifications": ["../../packages/relkit/src/app/notifications.ts"],
+      "relkit/notifications/provider": ["../../packages/relkit/src/notifications/provider.ts"],
       "relkit/observability": ["../../packages/relkit/src/observability/index.ts"],
       "relkit/observability/early": [
         "../../packages/relkit/src/observability/early-records.service.ts"
@@ -168,6 +170,8 @@
       "better-auth/plugins/organization/access": [
         "../../packages/better-auth/node_modules/better-auth/dist/plugins/organization/access/index.d.mts"
       ],
+      "@relkit/fcm/client": ["../../integrations/packages/fcm/src/client/index.ts"],
+      "@relkit/onesignal/client": ["../../integrations/packages/onesignal/src/client/index.ts"],
       "@relkit/s3": ["../../integrations/packages/s3/src/index.ts"],
       "@orpc/contract": ["../../packages/client/node_modules/@orpc/contract/dist/index.d.ts"],
       "effect": ["../../packages/relkit/node_modules/effect/dist/index.d.ts"],

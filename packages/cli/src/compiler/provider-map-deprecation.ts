@@ -6,7 +6,7 @@
  * of the same entries. Reported once by `relkit check`, at the application's
  * definition and at the level of `check.deprecated`; the running application prints nothing.
  */
-import { PROVIDER_CATEGORY_OF_CAPABILITY as CATEGORY } from "relkit/contracts";
+import { PROVIDER_CATEGORIES, PROVIDER_CATEGORY_OF_CAPABILITY as CATEGORY } from "relkit/contracts";
 import { createDiagnostic, type Diagnostic } from "relkit/diagnostics";
 import type { ExtractedDescriptor } from "./discovery/extract.js";
 
@@ -53,7 +53,7 @@ function categoryForm(entries: Readonly<Record<string, readonly string[]>>): str
     const category = capabilities.map((capability) => CATEGORY[capability]).find(Boolean);
     if (category !== undefined) groups.set(category, [...(groups.get(category) ?? []), key]);
   }
-  const written = ["ai", "jobs", "email"]
+  const written = Object.keys(PROVIDER_CATEGORIES)
     .filter((category) => groups.has(category))
     .map((category) => {
       const keys = groups.get(category) ?? [];

@@ -22,6 +22,8 @@ export interface EntityDescription {
     readonly index: boolean;
     /** Its column, as the migration snapshot names it. */
     readonly column: string;
+    /** Whether MySQL compares it exactly, which only an entity RelKit ships asks for. */
+    readonly exact?: true;
   }[];
   readonly indexes: readonly (readonly string[])[];
   readonly uniques: readonly (readonly string[])[];
@@ -72,6 +74,7 @@ export function describeEntity(entity: object): EntityDescription {
       primary: spec.primary,
       index: spec.index,
       column: spec.column ?? (runtime.columns === "preserve" ? name : snakeCase(name)),
+      ...(spec.exact === undefined ? {} : { exact: spec.exact }),
     });
   }
   return {

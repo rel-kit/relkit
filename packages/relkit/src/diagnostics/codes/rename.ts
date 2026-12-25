@@ -47,7 +47,7 @@ export const renameCodes = [
     code: "RELKIT_RENAME_IDENTITY",
     title: "The rename changes a stored ID",
     happened:
-      "The descriptor is a task, job, event, event function, cache, bucket, channel or error. Its stored ID keys data or routing, such as task runs, schedules and cache entries, and the rename changes that ID. Nothing was changed.",
+      "The descriptor is a task, job, event, event function, cache, bucket, channel, notification or error. Its stored ID keys data or routing, such as task runs, schedules, cache entries and inbox items, and the rename changes that ID. Nothing was changed.",
     fix: "Run the command again with `--accept-identity-change` once nothing still needs the old ID, such as runs in progress or stored entries.",
   },
 ] as const satisfies readonly DiagnosticCodeEntry[];

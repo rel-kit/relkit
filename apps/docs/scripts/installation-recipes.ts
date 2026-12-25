@@ -110,6 +110,12 @@ export const installationRecipes = {
   resend: { title: "Resend emails", selections: [{ name: "@relkit/resend" }] },
   usesend: { title: "useSend emails", selections: [{ name: "@relkit/usesend" }] },
   ses: { title: "Amazon SES emails", selections: [{ name: "@relkit/ses" }] },
+  fcm: { title: "Firebase pushes", selections: [{ name: "@relkit/fcm" }] },
+  "fcm-client": {
+    title: "Firebase pushes in the browser",
+    selections: [{ name: "@relkit/fcm", peers: ["firebase"] }],
+  },
+  onesignal: { title: "OneSignal pushes", selections: [{ name: "@relkit/onesignal" }] },
   inngest: {
     title: "Inngest jobs",
     selections: [{ name: "@relkit/inngest", capabilities: ["job"] }],

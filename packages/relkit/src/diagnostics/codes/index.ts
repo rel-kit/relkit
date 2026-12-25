@@ -23,6 +23,7 @@ import { launcherCodes } from "./launcher.js";
 import { mcpCodes } from "./mcp.js";
 import { middlewareCodes } from "./middleware.js";
 import { migrateCodes } from "./migrate.js";
+import { notificationCodes } from "./notifications.js";
 import { renameCodes } from "./rename.js";
 import { runtimeCodes } from "./runtime.js";
 import { templateCodes } from "./templates.js";
@@ -57,6 +58,7 @@ export const DIAGNOSTIC_CODES: readonly DiagnosticCodeEntry[] = Object.freeze(
     ...renameCodes,
     ...templateCodes,
     ...emailCodes,
+    ...notificationCodes,
     ...exportedServiceCodes,
     ...serviceRegistryCodes,
     ...pdfCodes,
@@ -91,6 +93,7 @@ export const RELKIT_NON_CODE_NAMES: ReadonlySet<string> = new Set([
   "RELKIT_PROVIDER_READY_DELAY_MS",
   "RELKIT_PUBLIC_ROOT",
   "RELKIT_SEND_EMAILS",
+  "RELKIT_SEND_PUSH",
   "RELKIT_SOURCE_TOKEN",
   "RELKIT_TELEMETRY_FLUSH_TIMEOUT_MS",
   "RELKIT_TELEMETRY_TOKEN",

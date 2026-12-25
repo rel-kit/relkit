@@ -1,0 +1,256 @@
+---
+title: OneSignal
+description: Send the application's pushes through OneSignal, which holds each user's devices, with @relkit/onesignal.
+type: overview
+labs: true
+related:
+  - /docs/api/integrations/onesignal
+  - /docs/build/notifications/push
+sidebar:
+  icon: smartphone
+---
+
+Deliver [pushes](/docs/build/notifications/push) through OneSignal. It holds the devices of each user.
+
+Labs. Tested against the documented OneSignal API with a local stand-in, and in a real browser. Not yet
+tested against a live OneSignal project: try yours before you ship.
+
+<include>/_snippets/generated/installations/onesignal.mdx</include>
+
+## Configure [#configure]
+
+```sh title="Terminal — application root"
+bun run relkit add notification order-shipped --service orders --provider onesignal
+```
+
+Installs the package, adds the entry and the [identity route](#identity), and lists the variables in
+`.env.example`:
+
+<include
+  source="apps/docs/examples/push-onesignal/relkit.config.ts#push"
+  lang="ts"
+  meta='title="relkit.config.ts"'
+>
+  /_snippets/source/apps/docs/examples/push-onesignal/relkit.config--push.ts
+</include>
+
+All three values are in OneSignal under **Settings** > **API keys and IDs**:
+
+```sh title=".env"
+ONESIGNAL_APP_ID="<App ID>"
+ONESIGNAL_API_KEY="<App API Key>"
+ONESIGNAL_IDENTITY_KEY="<private key of Identity Verification, line ends as \n, or in Base64>"
+```
+
+<TypeTable
+  type={{
+    appId: {
+      type: "string | binding",
+      description: "The app's UUID. Reads `ONESIGNAL_APP_ID` when left out.",
+    },
+    apiKey: {
+      type: "binding",
+      description:
+        "The app's API key, from `envVar.secret(...)`. Reads `ONESIGNAL_API_KEY` when left out.",
+    },
+    identityKey: {
+      type: "binding | false",
+      description:
+        "The key that [proves who a user is](#identity). Reads `ONESIGNAL_IDENTITY_KEY` when left out. `false` signs nothing: any browser can then claim any user.",
+    },
+    appUrl: {
+      type: "string",
+      description:
+        "Your app's address. A path in `url` opens under it. Left out: the push arrives without that link, and the server warns once.",
+    },
+    groupPrefix: {
+      type: "string",
+      default: '"relkit_"',
+      description: 'Goes before a group\'s name. Up to 40 letters, digits and `_`. `""` for none.',
+    },
+    timeout: {
+      type: "number",
+      default: "30000",
+      description:
+        "Milliseconds each call to OneSignal may take. RelKit stops a push after 30 seconds.",
+    },
+  }}
+/>
+
+The entry `default` reads the plain names. Another key, such as `marketing`, reads
+`MARKETING_ONESIGNAL_APP_ID` first, then `ONESIGNAL_APP_ID`, and so on.
+
+Run `bun run start`. A missing variable stops the start with
+[`RELKIT_PROVIDER_ENV_MISSING`](/docs/errors/relkit-provider-env-missing). A key it cannot read:
+[`RELKIT_PROVIDER_CONFIGURATION_INVALID`](/docs/errors/relkit-provider-configuration-invalid). Both name the
+variable.
+
+RelKit stores no device: the device routes are not used, and you can delete them. OneSignal's `external_id` is your user's ID,
+128 characters at most.
+
+## Get pushes in the browser [#browser]
+
+Install `@relkit/onesignal` in the frontend too. Serve OneSignal's service worker at the root of the
+domain:
+
+<include
+  source="apps/docs/examples/notifications-browser/public/OneSignalSDKWorker.js"
+  lang="js"
+  meta='title="public/OneSignalSDKWorker.js"'
+>
+  /_snippets/source/apps/docs/examples/notifications-browser/public/OneSignalSDKWorker.js
+</include>
+
+Give [`usePush`](/docs/build/notifications/browser#push) this adapter:
+
+<include
+  source="apps/docs/examples/notifications-browser/src/push-onesignal.ts#push"
+  lang="ts"
+  meta='title="src/push.ts"'
+>
+  /_snippets/source/apps/docs/examples/notifications-browser/src/push-onesignal--push.ts
+</include>
+
+| `oneSignalWeb` option | Is                                                                                                         |
+| --------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `appId`               | The same App ID as on the server. Public.                                                                  |
+| `locale`              | The user's language. Default: the browser's.                                                               |
+| `connection`          | The entry's key, when you have two `onesignal()` entries.                                                  |
+| `serviceWorkerPath`   | The worker's path when the root is taken, such as `/push/OneSignalSDKWorker.js`. Its scope is that folder. |
+
+| Needs       | Is                                                                                                                                                                                 |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Route       | [`getPushIdentity`](/docs/build/notifications/broadcasts#identity). `usePush` signs in with its token before it asks for permission, and gets a new one when OneSignal refuses it. |
+| Prompts off | **Settings** > **Push & in-app setup** > **Web Settings** > **Permission Prompt Setup**: turn each **Auto Prompt** off. Otherwise OneSignal asks on load.                          |
+| HTTPS       | Everywhere but `localhost`.                                                                                                                                                        |
+| `localhost` | A separate OneSignal app, with its own App ID.                                                                                                                                     |
+| One script  | `usePush` loads OneSignal's page script once a user is signed in. Your app loads it itself: do not use both.                                                                       |
+
+A push that arrives while the page is open shows in the browser and runs `onMessage`.
+
+After a sign-out only OneSignal's `logout` ends the pushes; [see when](/docs/build/notifications/browser#sign-out).
+Identity verification off: the browser stays subscribed, without a user, and can get a push to everybody.
+
+## Turn identity verification on [#identity]
+
+Until step 4, OneSignal believes any browser that names a user, and gives it that user's pushes. Keep
+this order. Do step 4 early and clients without a token stop getting pushes.
+
+1. In OneSignal: **Identity Verification** > **Generate New Keys**. Set `ONESIGNAL_IDENTITY_KEY` and deploy.
+2. Check that you have the [push identity route](/docs/build/notifications/broadcasts#identity). It signs a token for the
+   session's user, good for ten minutes.
+3. Make every client pass that token to OneSignal's `login`. `usePush` does. Wait until most users have
+   that version.
+4. Turn on **Token Identity Verification** in OneSignal. It covers the whole app, on every platform.
+   Web pages can take an hour to notice.
+
+| With it on                                                                            | Then                                        |
+| ------------------------------------------------------------------------------------- | ------------------------------------------- |
+| A visitor who is not signed in                                                        | Gets no push.                               |
+| A client on React Native, Expo, Flutter or another of OneSignal's cross-platform SDKs | Cannot sign in: it cannot send a token yet. |
+
+`identityKey: false` is for an app that still has such a client. Then any browser can claim any user and
+read their pushes. Each start logs
+[`RELKIT_NOTIFICATION_IDENTITY`](/docs/errors/relkit-notification-identity).
+
+## What OneSignal gets [#fields]
+
+| RelKit                  | OneSignal                                                                        |
+| ----------------------- | -------------------------------------------------------------------------------- |
+| `title`, `body`         | `headings`, `contents`, one text per language. No body: the title is `contents`. |
+| `imageUrl`              | `big_picture`, `chrome_web_image`, `ios_attachments`                             |
+| `url`, `data`           | `url`, `data`                                                                    |
+| `urgency`               | `priority`, `ios_interruption_level`                                             |
+| `collapseKey`           | `collapse_id`, `web_push_topic`. Over 64 bytes: a hash.                          |
+| `ttl`                   | `ttl`. Four weeks at most.                                                       |
+| The notification's name | `name`, cut at 128 characters                                                    |
+| The idempotency key     | `idempotency_key`. OneSignal drops a repeat for 30 days.                         |
+
+| Language                    | Does                                                                                                           |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Your `locales`              | All go in one call. OneSignal picks by user.                                                                   |
+| `en`                        | Always sent: OneSignal needs it. No English in `locales`: it holds the `defaultLocale` text.                   |
+| One OneSignal does not list | Dropped. Its users get `en`. [The list](https://documentation.onesignal.com/docs/en/multi-language-messaging). |
+
+## Set OneSignal's own fields [#provider]
+
+`provider` takes the fields of OneSignal's
+[create message](https://documentation.onesignal.com/reference/push-notification) call:
+
+<include
+  source="apps/docs/examples/push-onesignal/src/services/orders/notifications/order-shipped.notification.ts#provider"
+  lang="ts"
+  meta='title="src/services/orders/notifications/order-shipped.notification.ts"'
+>
+  /_snippets/source/apps/docs/examples/push-onesignal/src/services/orders/notifications/order-shipped.notification--provider.ts
+</include>
+
+| Field                                    | Does                                                                                                |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Any field                                | Wins over the table above.                                                                          |
+| `template_id`                            | Uses OneSignal's template. Your title and body stay out of the push.                                |
+| `send_after`                             | OneSignal holds the push until then. RelKit shows `sent`.                                           |
+| `raw`                                    | A field the types lack. Laid on last. Nothing checks it, and it cannot change who gets the push.    |
+| Who gets it, `app_id`, `idempotency_key` | Refused: [`RELKIT_NOTIFICATION_PROVIDER_OPTION`](/docs/errors/relkit-notification-provider-option). |
+
+## Send to an audience [#audiences]
+
+A [broadcast](/docs/build/notifications/broadcasts) takes one way of targeting. Two is a type error.
+
+<include
+  source="apps/docs/examples/push-onesignal/src/services/orders/functions/announce-offer.function.ts#send"
+  lang="ts"
+  meta='title="src/services/orders/functions/announce-offer.function.ts"'
+>
+  /_snippets/source/apps/docs/examples/push-onesignal/src/services/orders/functions/announce-offer.function--send.ts
+</include>
+
+| Way                        | Reaches                                                        |
+| -------------------------- | -------------------------------------------------------------- |
+| `included_segments`        | Segments. `excluded_segments` may go beside it, and only here. |
+| `filters`                  | Users who match, by tag, country, last visit and more.         |
+| `include_aliases`          | Users by ID, 20,000 at most.                                   |
+| `include_subscription_ids` | Single devices.                                                |
+
+## Keep groups [#groups]
+
+Each [group](/docs/build/notifications/broadcasts#groups) is a tag on the user, with the value `1`.
+
+| Group, with `groupPrefix: "prod_"`                 | Tag                                             |
+| -------------------------------------------------- | ----------------------------------------------- |
+| `drivers`                                          | `prod_drivers`                                  |
+| `depot-cairo`: has `-`, `.` or `~`, or is too long | `prod_depot_cairo_` and 32 characters of a hash |
+
+- Your plan caps the tags of one user. Past it the change fails, with
+  [`RELKIT_NOTIFICATION_SYNC_FAILED`](/docs/errors/relkit-notification-sync-failed) in the log. Users in many
+  groups? Use [Firebase](/docs/integrations/fcm).
+- A user OneSignal does not know yet is created, with the tag and no browser. The first browser that
+  signs in as them gets the group's pushes.
+- Set the prefix before the first group. Change it later and the old tags stay on your users, still
+  counting to the cap. The new groups are empty: add every user again.
+
+## Take back and delete [#remove]
+
+| Call                                                             | At OneSignal                                                                             |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| [`cancel`](/docs/build/notifications/delivery#cancel)            | Stops a push it still holds or is still sending. One on a device stays there.            |
+| [`removeUser`](/docs/build/notifications/delivery#remove-user)   | Deletes the user for good: aliases, tags and every subscription, also for email and SMS. |
+| [`removeFromGroup`](/docs/build/notifications/broadcasts#groups) | Empties the tag. The user stays.                                                         |
+
+OneSignal deletes a user some time after it takes the call. When it refuses the call, for example for a
+wrong identity key, or the call fails six times, the user stays at OneSignal and the log says
+[`RELKIT_NOTIFICATION_SYNC_FAILED`](/docs/errors/relkit-notification-sync-failed). Delete the user in the
+OneSignal dashboard then.
+
+## Good to know [#limits]
+
+- Keep user text out of `provider`. OneSignal runs `{{ … }}` and `{% … %}` there as its template language,
+  Liquid. In `title`, `body`, `url` and `imageUrl` it is sent as plain text.
+- Keep both keys out of `defineEnv` and out of the browser; `apiKey` and `identityKey` take secret
+  bindings only.
+- Nobody of the user is subscribed: the push ends as `skipped`.
+- A refused app key [rests the entry](/docs/build/notifications/delivery#outcomes) for five minutes. A
+  refused identity key stops group changes and deletions; pushes still leave.
+- `relkit dev` keeps pushes in the local outbox unless you pass `--send-push`.
+
+<include>/_snippets/generated/related/docs-integrations-onesignal.mdx</include>

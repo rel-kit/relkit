@@ -145,6 +145,9 @@ Read each fake at `app.fakes.<key>.<entry>`, such as `app.fakes.storage.assets`.
 `createTestCacheFake`, `createTestBucketFake`, and the test utilities for events, jobs and agents.
 Full shape: [commerce HTTP test](https://github.com/rel-kit/relkit/blob/main/examples/commerce/tests/http.test.ts).
 
+Notifications: read the inbox and the pushes with `app.notifications`, and play a provider with
+`createTestPushFake`. [Test notifications](https://relkit.dev/docs/build/notifications/testing).
+
 ## Test jobs
 
 Test jobs with fixed inputs and stand-ins. No provider, Docker or keys.

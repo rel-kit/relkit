@@ -1,6 +1,7 @@
 /**
  * The databases the imported-service database tests run on: SQLite always, and Postgres when
- * `RELKIT_TEST_POSTGRES_URL` names a server, where each application gets a fresh database. A
+ * `RELKIT_TEST_POSTGRES_URL` names a server, where each application gets a fresh database. A test
+ * that also covers MySQL adds `MYSQL`, which `RELKIT_TEST_MYSQL_URL` turns on the same way. A
  * dialect switches the fixture application to its entry, gives the variables of `relkit db migrate`
  * and the server, and queries the application's database.
  */
@@ -12,7 +13,7 @@ const BIN = join(import.meta.dir, "../../packages/cli/src/bin.ts");
 
 /** One database the tests run on. */
 export interface Dialect {
-  readonly name: "sqlite" | "postgres";
+  readonly name: "sqlite" | "postgres" | "mysql";
   /** Switches the application to this database and returns its variables. */
   readonly prepare: (root: string) => Promise<Readonly<Record<string, string>>>;
   /** Runs a statement on the application's database and returns its rows. */
@@ -25,6 +26,8 @@ const SQLITE: Dialect = {
   query: async (root, sql) => {
     const database = new Database(join(root, ".relkit/state/app.db"));
     try {
+      // The server under test writes from its workers too, so a statement waits for its turn.
+      database.exec("pragma busy_timeout = 5000");
       return database.query(sql).all() as Record<string, unknown>[];
     } finally {
       database.close();
@@ -32,8 +35,8 @@ const SQLITE: Dialect = {
   },
 };
 
-/** Runs statements on a Postgres database. */
-async function onPostgres<T>(url: string, run: (client: import("bun").SQL) => Promise<T>) {
+/** Runs statements on a server's database. */
+async function onServer<T>(url: string, run: (client: import("bun").SQL) => Promise<T>) {
   const client = new (await import("bun")).SQL(url);
   try {
     return await run(client);
@@ -42,15 +45,15 @@ async function onPostgres<T>(url: string, run: (client: import("bun").SQL) => Pr
   }
 }
 
-/** Postgres on a server, with one database per application named after its folder. */
-function postgres(server: string): Dialect {
+/** A server, with one database per application named after its folder. */
+function serverDialect(name: "postgres" | "mysql", server: string): Dialect {
   const urlOf = (root: string) => {
     const url = new URL(server);
     url.pathname = `/relkit_import_${root.split("-").at(-1)!.toLowerCase()}`;
     return url.toString();
   };
   return {
-    name: "postgres",
+    name,
     prepare: async (root) => {
       const config = join(root, "relkit.config.ts");
       await writeFile(
@@ -58,25 +61,25 @@ function postgres(server: string): Dialect {
         (await readFile(config, "utf8"))
           .replace(
             'import { sqlite } from "relkit/database";',
-            'import { postgres } from "@relkit/postgres";',
+            `import { ${name} } from "@relkit/${name}";`,
           )
-          .replace("sqlite()", "postgres()"),
+          .replace("sqlite()", `${name}()`),
       );
       // The copy links the workspace's packages; `relkit db migrate` also needs it declared.
       const manifest = join(root, "package.json");
       const declared = JSON.parse(await readFile(manifest, "utf8")) as {
         dependencies?: Record<string, string>;
       };
-      declared.dependencies = { ...declared.dependencies, "@relkit/postgres": "workspace:*" };
+      declared.dependencies = { ...declared.dependencies, [`@relkit/${name}`]: "workspace:*" };
       await writeFile(manifest, JSON.stringify(declared, null, 2));
       const url = urlOf(root);
-      await onPostgres(server, (client) =>
+      await onServer(server, (client) =>
         client.unsafe(`create database ${new URL(url).pathname.slice(1)}`),
       );
-      return { DATABASE_URL: url };
+      return { [name === "mysql" ? "MYSQL_URL" : "DATABASE_URL"]: url };
     },
     query: (root, sql) =>
-      onPostgres(
+      onServer(
         urlOf(root),
         async (client) => (await client.unsafe(sql)) as Record<string, unknown>[],
       ),
@@ -88,8 +91,14 @@ export const DIALECTS: readonly Dialect[] = [
   SQLITE,
   ...(process.env.RELKIT_TEST_POSTGRES_URL === undefined
     ? []
-    : [postgres(process.env.RELKIT_TEST_POSTGRES_URL)]),
+    : [serverDialect("postgres", process.env.RELKIT_TEST_POSTGRES_URL)]),
 ];
+
+/** MySQL when `RELKIT_TEST_MYSQL_URL` is set. */
+export const MYSQL: readonly Dialect[] =
+  process.env.RELKIT_TEST_MYSQL_URL === undefined
+    ? []
+    : [serverDialect("mysql", process.env.RELKIT_TEST_MYSQL_URL)];
 
 /**
  * Runs `relkit db migrate` in the application, as a user would.

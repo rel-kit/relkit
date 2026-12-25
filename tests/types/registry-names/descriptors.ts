@@ -7,6 +7,7 @@ import { defineEvent } from "relkit/events";
 import { defineError, defineFunction } from "relkit/functions";
 import { defineChannel } from "relkit/realtime";
 import { defineJob, defineTask } from "relkit/jobs";
+import { defineNotification } from "relkit/notifications";
 import { defineTransform } from "relkit/routes";
 import { s } from "relkit/schema";
 import { defineTool } from "relkit/tools";
@@ -84,4 +85,8 @@ export const orderSupport = defineAgent({
   instructions: "Answer.",
   tools: [],
   limits: { maxSteps: 2, maxToolCalls: 2, timeoutMs: 1_000 },
+});
+export const orderShipped = defineNotification({
+  input: s.object({ orderId: s.string() }),
+  content: ({ orderId }) => ({ title: `Order ${orderId} is on its way` }),
 });

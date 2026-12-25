@@ -101,7 +101,14 @@ type AddRequest =
    * A pdfcn block copied under `src/templates/pdfs/blocks/`; `overwrite` replaces files that exist.
    * @experimental PDFs are Labs and can change in any release.
    */
-  | NamedRequest<"pdf-block", { overwrite: boolean }>;
+  | NamedRequest<"pdf-block", { overwrite: boolean }>
+  /**
+   * A notification descriptor and, the first time, the notifications service with its routes.
+   * `provider` adds the push entry when none exists and turns push on; `serviceFolder` names the
+   * folder of the service, `notifications` when left out.
+   * @experimental Notifications are Labs and can change in any release.
+   */
+  | NamedRequest<"notification", { provider?: string; serviceFolder?: string }>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/add-types.ts#L69)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/add-types.ts#L73)

@@ -1,9 +1,8 @@
 import { INSPECTOR_API_BASE } from "./api-types";
 import type { InspectorApiClient } from "./api";
-import { retryOnStaleGeneration, type ActionIdentity } from "./inspector-actions";
+import type { ActionIdentity } from "./inspector-actions";
+import { postAction, type ActionClient } from "./post-action";
 import type { PdfSize } from "./template-model";
-
-type ActionClient = Pick<InspectorApiClient, "request" | "graph" | "invalidate">;
 
 /** A rendered email, or its size alone when it is larger than the preview limit. */
 export interface EmailPreview {
@@ -63,26 +62,6 @@ export interface PdfRender {
   readonly content?: string;
 }
 
-/**
- * Posts one email or PDF action with a fresh idempotency key; after an application reload the
- * action is sent once more on the new generation.
- */
-function post<T>(
-  client: ActionClient,
-  path: string,
-  identity: ActionIdentity,
-  body: Readonly<Record<string, unknown>>,
-): Promise<T> {
-  const idempotencyKey = crypto.randomUUID();
-  return retryOnStaleGeneration(client, identity, (current) =>
-    client.request<T>(`${INSPECTOR_API_BASE}/actions/${path}`, {
-      method: "POST",
-      headers: { "content-type": "application/json", "idempotency-key": idempotencyKey },
-      body: JSON.stringify({ ...current, idempotencyKey, ...body }),
-    }),
-  );
-}
-
 /** Renders an email with an input through the application's `email.render` action. */
 export async function renderEmail(
   client: ActionClient,
@@ -90,7 +69,7 @@ export async function renderEmail(
   emailId: string,
   input: unknown,
 ): Promise<EmailPreview> {
-  const answer = await post<{ preview: EmailPreview }>(
+  const answer = await postAction<{ preview: EmailPreview }>(
     client,
     `emails/${encodeURIComponent(emailId)}/render`,
     identity,
@@ -104,14 +83,13 @@ export async function sendTestEmail(
   client: ActionClient,
   identity: ActionIdentity,
   emailId: string,
-  input: unknown,
-  to: string,
+  test: { readonly input: unknown; readonly to: string; readonly idempotencyKey: string },
 ): Promise<SentEmail> {
-  const answer = await post<{ sent: SentEmail }>(
+  const answer = await postAction<{ sent: SentEmail }>(
     client,
     `emails/${encodeURIComponent(emailId)}/send`,
     identity,
-    { input, to, confirmed: true },
+    { ...test, confirmed: true },
   );
   return answer.sent;
 }
@@ -124,7 +102,7 @@ export async function renderPdf(
   input: unknown,
   options: { readonly size?: PdfSize; readonly download?: boolean } = {},
 ): Promise<PdfRender> {
-  const answer = await post<{ pdf: PdfRender }>(
+  const answer = await postAction<{ pdf: PdfRender }>(
     client,
     `pdfs/${encodeURIComponent(pdfId)}/render`,
     identity,

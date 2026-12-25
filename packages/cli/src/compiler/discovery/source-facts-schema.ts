@@ -22,6 +22,7 @@ export const SourceFactoryKind = Schema.Literals([
   "transform",
   "email",
   "pdf",
+  "notification",
 ]);
 
 /** Syntax evidence for whether a factory's ID option is present. */

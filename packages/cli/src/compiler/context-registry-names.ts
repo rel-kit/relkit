@@ -21,6 +21,7 @@ export const NAMES_INTERFACES: readonly (readonly [string, string])[] = [
   ["Functions", "function"],
   ["Jobs", "job"],
   ["Middleware", "middleware"],
+  ["Notifications", "notification"],
   ["Pdfs", "pdf"],
   ["Prompts", "prompt"],
   ["Services", "service"],
@@ -123,12 +124,11 @@ export function nameRegistries(
   ];
   return [
     "    namespace Names {",
-    ...NAMES_INTERFACES.flatMap(([title, kind]) =>
-      section(
-        title,
-        names.entries.filter((entry) => entry.kind === kind),
-      ),
-    ),
+    ...NAMES_INTERFACES.flatMap(([title, kind]) => {
+      const named = names.entries.filter((entry) => entry.kind === kind);
+      // Labs: an application without a notification keeps the file it had.
+      return kind === "notification" && named.length === 0 ? [] : section(title, named);
+    }),
     ...section("Databases", databaseNames(names.entries)),
     "      interface Listed {",
     ...listedServices(names.entries),

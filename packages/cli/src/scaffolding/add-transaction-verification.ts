@@ -58,6 +58,9 @@ export function scaffoldTransactionResult(
   verification: ScaffoldVerification,
 ) {
   const { installText } = packageManagerCommands(projectPackageManager(plan.projectRoot));
+  // A plan that brings tables may skip its check with every package in place.
+  const installed = plan.request.install || packages.length === 0;
+  const unverified = verification.status === "skipped" && !context.deferVerification;
   return Object.freeze({
     ok: true as const,
     command: "add" as const,
@@ -74,10 +77,9 @@ export function scaffoldTransactionResult(
     ...(plan.notes === undefined ? {} : { notes: plan.notes }),
     verification,
     nextSteps: Object.freeze([
+      ...(unverified && !installed ? [installText] : []),
       ...plan.nextSteps,
-      ...(verification.status === "skipped" && !context.deferVerification
-        ? [installText, verification.command]
-        : []),
+      ...(unverified ? [verification.command] : []),
     ]),
   });
 }

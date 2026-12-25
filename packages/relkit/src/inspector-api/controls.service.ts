@@ -1,4 +1,5 @@
 import { Cause, Context, Deferred, Effect, Exit, Layer, Ref, Scope } from "effect";
+import type { JsonValue } from "relkit/contracts";
 import { observeExecution } from "relkit/contracts/operation";
 import { identity, type InspectorMode, type ResolvedActiveGeneration } from "./shared.js";
 import { InspectorActionError } from "./actions-errors.js";
@@ -196,13 +197,12 @@ const perform = Effect.fn("InspectorControls.dispatch")(
       return yield* Effect.fail(
         new InspectorActionError("RELKIT_INSPECTOR_ACTIONS_UNAVAILABLE", 503),
       );
-    const result = yield* dispatchInspectorActionEffect(
-      request,
-      generation,
-      actions,
-      options.maxPreviewBytes,
-    );
-    const record = makeAudit(generation, request, mode, "applied");
+    const { recordedInput, ...result }: Record<string, unknown> =
+      yield* dispatchInspectorActionEffect(request, generation, actions, options.maxPreviewBytes);
+    const record = {
+      ...makeAudit(generation, request, mode, "applied"),
+      ...(recordedInput === undefined ? {} : { input: recordedInput as JsonValue }),
+    };
     yield* writeAuditEffect(generation, record);
     return {
       status: 200,

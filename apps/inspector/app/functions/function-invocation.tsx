@@ -16,7 +16,8 @@ import { SessionNote } from "../session-note";
 import type { ActionAnswer } from "../../lib/action-answer";
 import { actionAnswer } from "../../lib/action-answer";
 import { fieldControlClass, fieldTextareaClass, SchemaForm } from "../schema-form";
-import { schemaFields, schemaInput } from "../../lib/schema-model";
+import { schemaInput } from "../../lib/schema-input";
+import { schemaFields } from "../../lib/schema-model";
 
 export function FunctionInvocation({
   functionId,

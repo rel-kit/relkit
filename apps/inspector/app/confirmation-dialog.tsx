@@ -42,7 +42,7 @@ export function ConfirmationDialog({
   return (
     <dialog
       ref={dialogRef}
-      className="confirmation-dialog rounded-lg border border-border bg-popover text-foreground"
+      className="confirmation-dialog m-auto rounded-lg border border-border bg-popover text-foreground"
       aria-modal="true"
       aria-labelledby={`${id}-title`}
       aria-describedby={`${id}-description`}

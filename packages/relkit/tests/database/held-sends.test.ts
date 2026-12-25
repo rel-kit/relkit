@@ -140,3 +140,18 @@ test("a nested call's sends go to its caller on success and are dropped when it 
     ["kept", "sent"],
   ]);
 });
+
+test("a quiet send leaves after the commit and in no record", async () => {
+  const outcomes: HeldSendOutcome[] = [];
+  await runDatabaseInvocation(
+    new Map([["main", active]]) as never,
+    { settled: (outcome) => outcomes.push(outcome) },
+    async (invocation) => {
+      const send = async () => void sent.push("wake");
+      invocation.hold({ kind: "trigger", id: uuidv7(), target: "worker", quiet: true, send });
+      expect(sent).toEqual([]);
+    },
+  );
+  expect(sent).toEqual(["wake"]);
+  expect(outcomes).toEqual([]);
+});

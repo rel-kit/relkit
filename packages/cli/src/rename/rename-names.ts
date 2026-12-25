@@ -4,7 +4,7 @@
  * route-map entries, channels), and the handle and handler context paths that name the target; and
  * the references design D8 and D10 added: route-map targets, a job's `task`, a tool's `target`, an
  * agent's `tools`, a rate limit's `store`, `http.transform`, an `errors` list, `context.fail`, and an
- * event function's `event`. A string matches only when it is the whole current name.
+ * event function's `event`, and a user's choice for a notification. A string matches only when it is the whole current name.
  */
 import { codeSyntax as ts, type CodeSource } from "../migration/code-parser.js";
 import { replaceNode, walk, type TextEdit } from "../migration/code-edits.js";
@@ -30,6 +30,7 @@ const DEPENDENCY_KEY: Readonly<Record<string, string>> = {
   agent: "agents",
   email: "emails",
   pdf: "pdfs",
+  notification: "notifications",
 };
 
 /** Properties whose string value names a descriptor of the kind. */
@@ -42,6 +43,7 @@ const PROPERTY_KEYS: Readonly<Record<string, ReadonlySet<string>>> = {
   task: new Set(["task", "taskName"]),
   cache: new Set(["store"]),
   event: new Set(["event"]),
+  notification: new Set(["notification"]),
 };
 
 /** Properties whose array entries name descriptors of the kind. */
@@ -128,6 +130,7 @@ function namesTarget(node: ts.StringLiteralLike, kind: RenameKind): boolean {
     const property = keyOf(parent);
     return property !== undefined && PROPERTY_KEYS[kind]?.has(property) === true;
   }
+  if (kind === "notification" && isChoice(node)) return true;
   const member = CALL_MEMBER[kind];
   return (
     member !== undefined &&
@@ -135,6 +138,18 @@ function namesTarget(node: ts.StringLiteralLike, kind: RenameKind): boolean {
     parent.arguments[0] === node &&
     ts.isPropertyAccessExpression(parent.expression) &&
     parent.expression.name.text === member
+  );
+}
+
+/** Whether a string is the notification of `set("<name>", "push", false)`, the hook's own order. */
+function isChoice(node: ts.StringLiteralLike): boolean {
+  const call = node.parent;
+  if (!ts.isCallExpression(call) || call.arguments[0] !== node) return false;
+  const channel = call.arguments[1];
+  return (
+    channel !== undefined &&
+    ts.isStringLiteralLike(channel) &&
+    (channel.text === "inbox" || channel.text === "push")
   );
 }
 

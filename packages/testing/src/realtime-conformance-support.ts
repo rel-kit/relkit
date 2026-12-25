@@ -6,7 +6,7 @@ import type { RealtimeConformanceProvider } from "./realtime-conformance.types.j
 export const LIMITS = {
   maxEventBytes: 65_536,
   maxRetainedBytes: 1_048_576,
-  maxPartitions: 10,
+  maxPartitions: 100,
   maxConnections: 10,
   maxPresenceMembers: 100,
 };
@@ -21,7 +21,7 @@ export interface Instance {
   readonly append: (
     payload: unknown,
     receipt?: Pick<AppendChannelEvent, "operationId" | "semanticDigest">,
-    overrides?: Partial<Pick<AppendChannelEvent, "retentionMs" | "maxEvents">>,
+    overrides?: Partial<Pick<AppendChannelEvent, "retentionMs" | "maxEvents" | "limits">>,
   ) => ReturnType<RealtimeConformanceProvider["append"]>;
 }
 

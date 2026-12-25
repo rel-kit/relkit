@@ -31,6 +31,7 @@ const graphIds: Record<string, string> = {
   providers: "provider.buckets.default",
   emails: "orders.receipt",
   pdfs: "orders.invoice",
+  notifications: "orders.shipped",
 };
 
 describe("inspector read-only contract matrix", () => {

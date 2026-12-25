@@ -14,7 +14,7 @@ import type { SpanContext, SpanRuntime, RelkitSpan } from "./root-span.types.js"
 export function startRootSpanEffect(
   runtime: SpanRuntime,
   name: string,
-  kind: "server" | "producer" | "consumer" | "internal",
+  kind: "server" | "client" | "producer" | "consumer" | "internal",
   parent?: SpanContext,
   traceId?: string,
 ): Effect.Effect<RelkitSpan> {
@@ -60,7 +60,7 @@ export function startRootSpanEffect(
 export function startRootSpan(
   runtime: SpanRuntime,
   name: string,
-  kind: "server" | "producer" | "consumer" | "internal",
+  kind: "server" | "client" | "producer" | "consumer" | "internal",
   parent?: SpanContext,
   traceId?: string,
 ): RelkitSpan {

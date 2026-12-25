@@ -63,6 +63,15 @@ describe("id-word", () => {
     expect(messages[0]).toContain("its entries under orders.rate-limits are no longer reached");
   });
 
+  test("keeps a notification's dotted id, which its stored items name", () => {
+    const { text, messages } = run(
+      `${root}/notifications/order-shipped.notification.ts`,
+      'import { defineNotification } from "relkit/notifications";\nexport const orderShipped = defineNotification({ id: "orders.order-shipped", input, content });\n',
+    );
+    expect(text).toContain('id: "orders.order-shipped"');
+    expect(messages[0]).toContain("its inbox items and the users' choices are keyed by it");
+  });
+
   test("moves a function's dotted id and lists it", () => {
     const text =
       'import { defineFunction } from "relkit";\nexport const createOrder = defineFunction({ id: "orders.create-order", handler });\n';

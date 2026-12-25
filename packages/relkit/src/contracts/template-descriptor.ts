@@ -1,16 +1,17 @@
 /**
- * Checks the options the email and PDF descriptors share: the stable id, the Standard Schema
- * input, the named examples, the template name and the fields that take a value or a function of
- * the input. Each descriptor adds its own fields; no check loads a template or an engine.
+ * Checks the options the email, PDF and notification descriptors share: the stable id, the Standard
+ * Schema input, the named examples and, for the two with a template, its name and the fields that
+ * take a value or a function of the input. Each descriptor adds its own fields; no check loads a
+ * template or an engine.
  */
 import { canCarryStandardSchema } from "./descriptor.js";
 
 /** The name of the call whose options are checked, used in every message. */
-type DefinerName = "defineEmail" | "definePdf";
+type DefinerName = "defineEmail" | "definePdf" | "defineNotification";
 
 /**
  * Checks that the options are an object and carry only the options the definer accepts.
- * @param definer - `defineEmail` or `definePdf`.
+ * @param definer - The call whose options are checked, such as `definePdf`.
  * @param options - The authored options.
  * @param accepted - Every option the definer accepts.
  * @throws TypeError naming the first option the definer does not accept.
@@ -59,7 +60,7 @@ export function assertTextOrFunction(
 
 /**
  * Checks the named examples: an object whose keys name example inputs.
- * @param definer - `defineEmail` or `definePdf`.
+ * @param definer - The call whose options are checked, such as `definePdf`.
  * @param value - The authored `examples`.
  * @throws TypeError when the value is not an object of named inputs.
  * @example assertExamples("defineEmail", { paid: { orderId: "1" } });

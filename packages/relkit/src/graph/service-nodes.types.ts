@@ -40,6 +40,8 @@ export interface DatabaseEntityMetadata {
     readonly version: string;
     readonly key: string;
     readonly columns: readonly string[];
+    /** Set for an entity of a service RelKit ships, which comes from no installed package. */
+    readonly builtIn?: true;
   };
 }
 

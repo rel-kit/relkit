@@ -207,6 +207,7 @@ function selectDefaults(
     "realtime",
     "agent-state",
     "email",
+    "push",
   ]) {
     const selected = pick(named(capability, APP_ENTRY_STORES));
     if (selected !== undefined) result[capability] = selected;

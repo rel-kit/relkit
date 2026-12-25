@@ -224,4 +224,17 @@ export const environmentVariables: readonly EnvironmentVariable[] = [
     defaultValue: "None; required unless passed to `ses()`",
     readIn: ["integrations/packages/ses/src/ses.ts"],
   },
+  {
+    name: "FCM_PROJECT_ID, FCM_CLIENT_EMAIL, FCM_PRIVATE_KEY",
+    purpose: "Firebase project and service account of an `fcm()` entry.",
+    defaultValue: "None; required unless passed to `fcm()`",
+    readIn: ["integrations/packages/fcm/src/fcm.ts"],
+  },
+  {
+    name: "ONESIGNAL_APP_ID, ONESIGNAL_API_KEY, ONESIGNAL_IDENTITY_KEY",
+    purpose: "App, app API key and identity key of a `onesignal()` entry.",
+    defaultValue:
+      "None; required unless passed to `onesignal()`. The identity key is not read with `identityKey: false`",
+    readIn: ["integrations/packages/onesignal/src/onesignal.ts"],
+  },
 ];

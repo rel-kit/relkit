@@ -43,7 +43,9 @@ anonymous caller.
 
 - The provider follows the session. The server still decides access.
 - Never wrap private queries in a second, generic `RelkitClientProvider`.
-- An `identityKey` adds a partition. It never grants access.
+- An `identityKey` never grants access.
+- `identityKey: null` stops the route, mutation and channel hooks until someone signs in. Pass it only
+  when visitors read nothing.
 - Another origin: set cookies, trusted origins and CORS as in
   [Keep cookies and origins aligned](/docs/build/auth/clients#keep-cookies-and-origins-aligned).
 - `GET /_relkit/v1/client/identity` is private, never cached. A new scope or epoch aborts work in

@@ -1,4 +1,6 @@
 /** Maps public package identities and feature entrypoints to generated documentation. */
+import { apiPackage } from "./api-package.js";
+
 export const apiPackageDefinitions = [
   apiPackage("app", "Application", "relkit", "packages/relkit/src/app", "core"),
   apiPackage("config", "Configuration", "relkit/config", "packages/relkit/src/config", "core"),
@@ -75,6 +77,13 @@ export const apiPackageDefinitions = [
   apiPackage("realtime", "Realtime", "relkit/realtime", "packages/relkit/src/realtime", "core"),
   apiPackage("emails", "Emails", "relkit/emails", "packages/relkit/src/emails", "core"),
   apiPackage("pdfs", "PDFs", "relkit/pdfs", "packages/relkit/src/pdfs", "core"),
+  apiPackage(
+    "notifications",
+    "Notifications",
+    "relkit/notifications",
+    "packages/relkit/src/notifications",
+    "core",
+  ),
   apiPackage("testing", "Testing", "@relkit/testing", "packages/testing", "core"),
   apiPackage(
     "inspector",
@@ -117,6 +126,20 @@ export const apiPackageDefinitions = [
     "Amazon SES",
     "@relkit/ses",
     "integrations/packages/ses",
+    "integrations",
+  ),
+  apiPackage(
+    "integrations/fcm",
+    "Firebase Cloud Messaging",
+    "@relkit/fcm",
+    "integrations/packages/fcm",
+    "integrations",
+  ),
+  apiPackage(
+    "integrations/onesignal",
+    "OneSignal",
+    "@relkit/onesignal",
+    "integrations/packages/onesignal",
     "integrations",
   ),
   apiPackage(
@@ -219,14 +242,4 @@ export function feature(
     entrypoints: entrypoints.map(([source, name]) => ({ source, name })),
     examples,
   };
-}
-
-function apiPackage<
-  const Slug extends string,
-  const Title extends string,
-  const PackageName extends string,
-  const Directory extends string,
-  const Group extends "core" | "integrations",
->(slug: Slug, title: Title, packageName: PackageName, directory: Directory, group: Group) {
-  return { slug, title, packageName, directory, group } as const;
 }

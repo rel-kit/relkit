@@ -35,6 +35,7 @@ export function isDescriptorKindValue(value: string): value is DescriptorKind {
     "prompt",
     "email",
     "pdf",
+    "notification",
   ].includes(value as DescriptorKind);
 }
 

@@ -41,6 +41,7 @@ const KEEPS: Readonly<Record<string, readonly [string, string]>> = {
   defineChannel: ["channel", "its stored messages"],
   defineError: ["error", "its public error codes"],
   defineAgent: ["agent", "its threads"],
+  defineNotification: ["notification", "its inbox items and the users' choices"],
   defineTool: ["tool", "its recorded calls"],
 };
 

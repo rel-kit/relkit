@@ -8,6 +8,7 @@
 import { defineEnv, envVar } from "../config/env.js";
 import type { EnvBuilder, EnvBuilderBase, EnvDefinition, EnvShape } from "../config/env.types.js";
 import { sharedAcrossCopies } from "../invocation/package-identity.js";
+import { isBuiltInPackage } from "./built-in.js";
 import { exportContractOf } from "./export-contract.js";
 import { ImportConflictError } from "./import-errors.js";
 import type { ExportEnvVariable } from "./export-contract.types.js";
@@ -93,6 +94,39 @@ export function importsAmong(descriptors: Iterable<unknown>): ReadonlyMap<Import
     if (found !== undefined) imports.set(found.state, found.service);
   }
   return imports;
+}
+
+/**
+ * The mounted service that RelKit ships itself.
+ * @param descriptors - Bound descriptors, such as the runtime manifest's targets.
+ * @returns Its import; undefined for an application that mounts none.
+ * @experimental
+ */
+export function builtInAmong(descriptors: Iterable<unknown>): ImportState | undefined {
+  return [...importsAmong(descriptors).keys()].find(({ packageName }) =>
+    isBuiltInPackage(packageName),
+  );
+}
+
+/**
+ * A member of a service RelKit ships, found by its name in the export.
+ * @param packageName - Its name there, such as `notifications.accept`.
+ * @param descriptors - Bound descriptors of its kind.
+ * @returns The mounted member with the options of its mount; undefined when no service has it.
+ * @experimental
+ */
+export function builtInMemberOf(
+  packageName: string,
+  descriptors: Iterable<object>,
+): { readonly descriptor: object; readonly props: ImportState["props"] } | undefined {
+  for (const descriptor of descriptors) {
+    const state = ownerOf(descriptor)?.state;
+    if (state === undefined || !isBuiltInPackage(state.packageName)) continue;
+    const members = [...(state.made?.members.values() ?? [])];
+    const found = members.find((member) => member.descriptor === descriptor);
+    if (found?.packageName === packageName) return { descriptor, props: state.props };
+  }
+  return undefined;
 }
 
 /** The import a descriptor, or the target that holds one, belongs to. */

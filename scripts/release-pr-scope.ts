@@ -19,6 +19,7 @@ export const VERSION_DERIVED_PATHS: readonly RegExp[] = [
   /^docs\/evidence\/create-capabilities\/[^/]+\.md$/u,
   /^apps\/docs\/content\/_snippets\/(?:generated|source)\/.+$/u,
   /^apps\/docs\/content\/docs\/api\/cli\.mdx$/u,
+  /^examples\/commerce\/\.relkit\/generated\/(?:application\.graph\.json|runtime\.manifest\.ts)$/u,
 ];
 
 /** What CI knows about a pull request before it chooses the suite. */

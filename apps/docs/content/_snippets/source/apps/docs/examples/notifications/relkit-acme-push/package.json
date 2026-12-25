@@ -1,0 +1,33 @@
+{
+  "name": "relkit-acme-push",
+  "version": "1.0.0",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./runtime": {
+      "types": "./dist/runtime.d.ts",
+      "import": "./dist/runtime.js"
+    }
+  },
+  "relkit": {
+    "integration": {
+      "id": "acme-push",
+      "exports": {
+        "authoring": ".",
+        "runtime": {
+          "export": "./runtime",
+          "registrations": [
+            {
+              "capability": "push",
+              "adapterId": "acme-push",
+              "protocolVersion": 1
+            }
+          ]
+        }
+      }
+    }
+  }
+}

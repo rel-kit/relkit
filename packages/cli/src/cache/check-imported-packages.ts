@@ -1,14 +1,15 @@
 /**
- * The files of the packages a check imports a service from (design D25, Labs). A module that calls
- * `importService` names its package with a bare specifier, which the import walk does not follow;
+ * The files of the packages a check imports a service from (design D25, Labs). A module that
+ * mounts one names its package with a bare specifier, which the import walk does not follow;
  * the package's manifest (name and version) and each `export.js` it builds (the export's contract)
  * join the check's inputs, so an upgraded package evaluates the check again even when it is linked or
  * the lockfile does not change. A project without an import reads nothing more: only modules whose
- * text, already read by the walk, names `importService` are looked at, with the local modules they
+ * text, already read by the walk, names a mounting call are looked at, with the local modules they
  * import, so an export re-exported through a file of the application is found too.
  */
 import { existsSync, readdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import { namesMountingCall } from "../compiler/mounting-calls.js";
 
 /** Bare module specifiers of static imports and re-exports. */
 const BARE = /from\s*["']([^"'./#][^"'\n]*)["']/gu;
@@ -28,7 +29,7 @@ export function importedPackageFiles(
 ): readonly string[] {
   const files = new Set<string>();
   const reached = new Set(modules);
-  const pending = [...reached].filter((file) => text(file).includes("importService"));
+  const pending = [...reached].filter((file) => namesMountingCall(text(file)));
   const seen = new Set(pending);
   for (let file = pending.pop(); file !== undefined; file = pending.pop()) {
     const source = text(file);

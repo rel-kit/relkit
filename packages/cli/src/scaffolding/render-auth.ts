@@ -10,6 +10,7 @@ import { observeExecution } from "relkit/contracts/operation";
 import { scaffoldErrors, domainError, domainTry } from "create-relkit/generator-errors";
 import { runGeneratorPromise } from "create-relkit/generator-runtime";
 import { ADD_FAILURE_CODES, AddScaffoldError, type AddRequest } from "create-relkit/add-types";
+import { GENERATE_AUTH } from "./add-transaction-process.js";
 import type { PlanBuilder } from "./plan-builder.js";
 import { scaffoldServiceBoundary } from "./scaffold-layout.js";
 import { ensureEnvironmentEffect } from "./provider-planning.js";
@@ -38,6 +39,8 @@ export const renderAuthEffect = Effect.fn("Scaffold.renderAuth")(
       return yield* domainError(
         new AddScaffoldError(ADD_FAILURE_CODES.collision, "Multiple database services exist."),
       );
+    // First of the steps: a new database's migration needs the auth entities this command writes.
+    yield* builder.nextStepEffect(GENERATE_AUTH);
     if (existing.length === 0) {
       if (request.databaseDialect === "mysql")
         return yield* domainError(
@@ -53,8 +56,6 @@ export const renderAuthEffect = Effect.fn("Scaffold.renderAuth")(
         driver: request.databaseDialect === "postgresql" ? "postgres" : "sqlite",
       });
     }
-    // The database service gets generated auth entities from `relkit auth generate`.
-    yield* builder.nextStepEffect("relkit auth generate");
     const servicePath = yield* domainTry(() => scaffoldServiceBoundary(builder.discovery, "auth"));
     yield* builder.createEffect(
       servicePath.replace(/[^/]+$/, "better-auth.ts"),

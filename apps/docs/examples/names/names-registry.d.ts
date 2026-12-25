@@ -1,6 +1,18 @@
 /** Stands in for the `Relkit.Names` part of the generated `.relkit/generated/context-registry.d.ts`. */
+import type { NotificationsExport } from "relkit/notifications";
+import type { PushEntriesOf } from "relkit/notifications/provider";
+import type { ImportedMemberOf } from "relkit/services";
+
+type NotificationsFunction<Word extends string> = ImportedMemberOf<
+  NotificationsExport,
+  `function:${Word}`
+>;
+/** The entries of the push page's configuration, which type `provider` and `to` of a broadcast. */
+type DocsPushEntries = PushEntriesOf<(typeof import("../notifications/push.config.js"))["default"]>;
+
 declare global {
   namespace Relkit {
+    interface PushEntries extends DocsPushEntries {}
     namespace Names {
       interface Functions {
         "orders.createOrder": (typeof import("./orders/functions/create-order.function.js"))["createOrder"];
@@ -17,6 +29,10 @@ declare global {
         "hello.greet": (typeof import("../agents/hello.function.js"))["greet"];
         // The AI SDK page's refund function, which its tool names.
         "orders.refund": (typeof import("../agents/ai-sdk/refund-order.function.js"))["refund"];
+        // The functions of the notifications service that only a handler calls.
+        "notifications.addToGroup": NotificationsFunction<"addToGroup">;
+        "notifications.removeFromGroup": NotificationsFunction<"removeFromGroup">;
+        "notifications.removeUser": NotificationsFunction<"removeUser">;
       }
       // The functions a service exposes, which route maps can target.
       interface PublicFunctions {
@@ -30,12 +46,25 @@ declare global {
         // The upgrade guide's example after `relkit migrate`.
         "orders.priceOrder": (typeof import("../migrate-0-9/src/services/orders/functions/price-order.function.js"))["priceOrder"];
         "orders.placeOrder": (typeof import("../migrate-0-9/src/services/orders/functions/place-order.function.js"))["placeOrder"];
+        // The notifications pages' functions, which the service RelKit ships holds.
+        "notifications.listInbox": NotificationsFunction<"listInbox">;
+        "notifications.getPreferences": NotificationsFunction<"getPreferences">;
+        "notifications.setPreference": NotificationsFunction<"setPreference">;
+        "notifications.getSummary": NotificationsFunction<"getSummary">;
+        "notifications.markSeen": NotificationsFunction<"markSeen">;
+        "notifications.markRead": NotificationsFunction<"markRead">;
+        "notifications.archive": NotificationsFunction<"archive">;
+        "notifications.registerDevice": NotificationsFunction<"registerDevice">;
+        "notifications.unregisterDevice": NotificationsFunction<"unregisterDevice">;
+        "notifications.getPushIdentity": NotificationsFunction<"getPushIdentity">;
       }
       interface Events {
         "orders.orderCreated": (typeof import("./orders/events/order-created.event.js"))["orderCreated"];
         "orders.placed": (typeof import("../migrate-0-9/src/services/orders/events/order-placed.event.js"))["placed"];
         // The events pages' event, which keeps the one-word id `created`.
         "orders.created": (typeof import("../events/order-created.event.js"))["created"];
+        // The notifications page's event.
+        "orders.orderLeft": (typeof import("../notifications/order-left.event.js"))["orderLeft"];
       }
       interface Channels {
         "orders.updates": (typeof import("../migrate-0-9/src/services/orders/channels/order-updates.channel.js"))["updates"];
@@ -62,11 +91,18 @@ declare global {
       }
       interface Errors {
         "orders.notFound": (typeof import("./orders/errors/not-found.error.js"))["notFound"];
+        // The error the events pages retry.
+        "orders.mailUnavailable": (typeof import("../events/mail-unavailable.error.js"))["mailUnavailable"];
       }
       // The emails and PDFs pages' descriptors.
       interface Emails {
         "orders.receipt": (typeof import("../emails/order-receipt.email.js"))["orderReceipt"];
         "accounts.welcome": (typeof import("../emails/welcome.email.js"))["welcome"];
+      }
+      interface Notifications {
+        "orders.orderShipped": (typeof import("../notifications/order-shipped.notification.js"))["orderShipped"];
+        "orders.orderArriving": (typeof import("../notifications/order-arriving.notification.js"))["orderArriving"];
+        "orders.roadClosed": (typeof import("../notifications/road-closed.notification.js"))["roadClosed"];
       }
       interface Pdfs {
         "orders.invoice": (typeof import("../pdfs/invoice.pdf.js"))["invoice"];

@@ -121,6 +121,20 @@ function hasMany<Target>(target: Target, inverse: string): HasMany<Target> {
   return Object.freeze({ relation: "hasMany", target, inverse });
 }
 
+/**
+ * A `string` field that holds an identifier, compared exactly on every database. An entity of
+ * RelKit's own takes it in place of `t.string`, which keeps MySQL's comparison: another one would
+ * change the columns applications have.
+ * @param options - The column's length.
+ * @returns The required field.
+ * @example userId: exactString()
+ */
+export function exactString(
+  options: { readonly length?: number } = {},
+): Field<string, RequiredFlags> {
+  return base<string>("string", { ...options, exact: true });
+}
+
 /** The builder passed to every entity's field callback. */
 export const fieldBuilder: FieldBuilder = Object.freeze({
   id: (kind?: "uuid" | "objectId") =>

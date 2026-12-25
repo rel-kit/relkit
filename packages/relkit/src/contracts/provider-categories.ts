@@ -9,6 +9,7 @@ export const PROVIDER_CATEGORIES = Object.freeze({
   ai: "model",
   jobs: "job",
   email: "email",
+  push: "push",
 } as const);
 
 /** The category of `providers` that holds each capability; the inverse of `PROVIDER_CATEGORIES`. */

@@ -36,6 +36,7 @@ const MEMBER_KINDS = [
   "bucket",
   "email",
   "pdf",
+  "notification",
   "error",
 ] as const;
 

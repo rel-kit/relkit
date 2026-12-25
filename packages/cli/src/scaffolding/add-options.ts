@@ -15,6 +15,7 @@ import {
 } from "./add-options-parser.js";
 import { resourceRequest } from "./add-options-resource.js";
 import { templateRequest } from "./add-options-templates.js";
+import { notificationRequest } from "./add-options-notifications.js";
 /** Supported tool side-effect classifications. */
 const SIDE_EFFECTS = ["none", "read", "write", "external"] as const;
 /** Supported tool approval policies. */
@@ -48,6 +49,7 @@ export function normalizeAddRequest(
     executionRequest(parsed, common) ??
     resourceArtifactRequest(parsed, common) ??
     templateRequest(parsed, common) ??
+    notificationRequest(parsed, common) ??
     platformRequest(parsed, common);
   if (request === undefined) usage("Unsupported add kind.");
   return request;

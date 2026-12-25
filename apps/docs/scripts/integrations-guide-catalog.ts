@@ -18,9 +18,12 @@ export const integrationsGuideGroup = group("docs/integrations", "Integrations",
   "resend",
   "usesend",
   "ses",
+  "fcm",
+  "onesignal",
   "author-a-provider",
   "author-an-agent-adapter",
   "author-an-email-adapter",
+  "author-a-push-adapter",
 ]);
 
 const packages = [
@@ -38,6 +41,8 @@ const packages = [
   "integrations/resend",
   "integrations/usesend",
   "integrations/ses",
+  "integrations/fcm",
+  "integrations/onesignal",
 ] satisfies readonly ApiPackage[];
 
 const page = (name: string, api: readonly ApiPackage[], examples: readonly string[]) =>
@@ -46,6 +51,15 @@ const agentExamples = [
   "templates/default/v1/agent/src/services/hello/agents/assistant.agent.ts",
   "templates/default/v1/agent/src/services/hello/tools/lookup.tool.ts",
 ];
+const pushExamples = (name: "fcm" | "onesignal") =>
+  [
+    "relkit.config.ts",
+    "src/services/orders/notifications/order-shipped.notification.ts",
+    "src/services/orders/notifications/new-offer.notification.ts",
+    "src/services/orders/functions/announce-offer.function.ts",
+  ].map((file) => `apps/docs/examples/push-${name}/${file}`);
+const browserExamples = (...files: readonly string[]) =>
+  files.map((file) => `apps/docs/examples/notifications-browser/src/${file}.ts`);
 const jobsEvidence = "tests/jobs/compatibility/evidence/capability-matrix.json";
 
 export const integrationsGuideRelations = [
@@ -119,6 +133,29 @@ export const integrationsGuideRelations = [
       "templates/email-provider-starter/tests/conformance.test.ts",
       "integrations/packages/resend/src/resend.ts",
       "packages/testing/src/emails-conformance.ts",
+    ],
+  ),
+  page(
+    "fcm",
+    ["integrations/fcm", "notifications"],
+    [
+      ...pushExamples("fcm"),
+      ...browserExamples("firebase-config", "firebase-messaging-sw", "push"),
+    ],
+  ),
+  page(
+    "onesignal",
+    ["integrations/onesignal", "notifications"],
+    [...pushExamples("onesignal"), ...browserExamples("push-onesignal")],
+  ),
+  page(
+    "author-a-push-adapter",
+    ["notifications", "testing", "provider"],
+    [
+      "templates/push-provider-starter/src/index.ts",
+      "templates/push-provider-starter/src/runtime.ts",
+      "templates/push-provider-starter/tests/conformance.test.ts",
+      "packages/testing/src/push-conformance.ts",
     ],
   ),
 ] as const;

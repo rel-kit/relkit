@@ -110,7 +110,7 @@ export function executionRequest(
 function serviceInclude(value: string): ServiceInclude {
   const excluded = new Set([
     ...["service", "database", "auth", "inspector", "jobs", "events"],
-    ...["middleware", "transform"],
+    ...["middleware", "transform", "notification"],
   ]);
   if (excluded.has(value)) usage(`Unsupported service include: ${value}`);
   return value as ServiceInclude;

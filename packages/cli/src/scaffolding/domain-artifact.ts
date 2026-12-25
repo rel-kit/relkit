@@ -69,7 +69,7 @@ function writtenId(
 
 /** Kinds whose `id` a map service cannot derive: there only a function is keyed by its member. */
 const DURABLE = new Set([
-  ...["event", "task", "job", "cache", "bucket", "channel", "email", "pdf"],
+  ...["event", "task", "job", "cache", "bucket", "channel", "email", "pdf", "notification"],
   // An error's ID is its public code; constants and prompts derive no service prefix.
   ...["error", "constants", "prompt"],
 ]);

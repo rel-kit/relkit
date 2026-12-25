@@ -22,6 +22,7 @@ export const appSubpaths = [
   "services",
   "emails",
   "pdfs",
+  "notifications",
 ] as const;
 
 /**
@@ -34,6 +35,7 @@ export const relkitFacadeSubpaths = { app: "index", effect: "effect" } as const;
 export const relkitAreaLeaves = {
   "emails/provider": "emails/provider",
   "emails/runtime": "emails/runtime",
+  "notifications/provider": "notifications/provider",
   "pdfs/runtime": "pdfs/runtime",
 } as const;
 
@@ -81,6 +83,8 @@ export const integrationSubpaths: Readonly<Record<string, readonly string[]>> = 
   "@relkit/s3": ["runtime"],
   "@relkit/resend": ["runtime"],
   "@relkit/usesend": ["runtime"],
+  "@relkit/fcm": ["runtime", "client"],
+  "@relkit/onesignal": ["runtime", "client"],
   "@relkit/ses": ["runtime"],
   "@relkit/sentry": ["runtime"],
   "@relkit/inngest": ["runtime", "deployment"],

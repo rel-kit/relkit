@@ -22,6 +22,9 @@ Create, develop and build on Bun or Node LTS. Pick the server's runtime when you
 Each package's `engines` field lists its runtimes. `@relkit/testing` runs on both: a Bun project
 tests with `bun test`, an npm or pnpm project with Vitest on Node.
 
+Bun before 1.4.0 can stop the server when a client leaves mid-answer. Bun 1.4.0 corrects it; RelKit
+1.6.0 and later protect older versions.
+
 ## Integrations on Node [#integrations-on-node]
 
 | Integration                          | Bun             | Node           |
@@ -125,11 +128,11 @@ service's tasks and jobs, a tool's target, an agent's tool, an error in `errors`
 
 Rename is refused with the `relkit rename` command to run when:
 
-| Case                                                                | Run                                                                       |
-| ------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| A task, job, event, event function, cache, bucket, channel or error | `relkit rename <kind> <name> <new name> --write --accept-identity-change` |
-| The word comes from the file name                                   | Rename the file, or `relkit rename <kind> <name> <new name> --write`      |
-| The new word needs two spellings, such as a kebab-case file name    | `relkit rename <kind> <name> <new name> --write`                          |
+| Case                                                                              | Run                                                                       |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| A task, job, event, event function, cache, bucket, channel, notification or error | `relkit rename <kind> <name> <new name> --write --accept-identity-change` |
+| The word comes from the file name                                                 | Rename the file, or `relkit rename <kind> <name> <new name> --write`      |
+| The new word needs two spellings, such as a kebab-case file name                  | `relkit rename <kind> <name> <new name> --write`                          |
 
 ## Good to know [#editor-plugin-good-to-know]
 

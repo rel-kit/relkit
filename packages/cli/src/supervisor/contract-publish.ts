@@ -10,8 +10,8 @@
 import { CLIENT_CONTRACT_EVENTS_PATH } from "relkit/contracts";
 import type { SupervisorTelemetry } from "./state-machine.types.js";
 
-/** Interval between keep-alive comments, short enough for idle proxies. */
-const KEEP_ALIVE_MS = 15_000;
+/** Interval between keep-alive comments: `Bun.serve` ends a connection that is silent for 10 seconds. */
+const KEEP_ALIVE_MS = 5_000;
 
 /** Fans contract changes out to the frontends connected in development. */
 export interface ContractPublisher {

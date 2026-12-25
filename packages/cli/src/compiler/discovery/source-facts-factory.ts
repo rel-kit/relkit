@@ -1,6 +1,7 @@
 import { observeCompiler } from "../observability.js";
 import ts from "../../typescript-parser.js";
 import { Effect } from "effect";
+import { MOUNTING_CALLS } from "../mounting-calls.js";
 import { runDiscoverySync } from "./discovery-sync.js";
 import { idPresenceEffect, optionNamesEffect, optionPathsEffect } from "./source-facts-options.js";
 import { factoryName, memberTarget, propertyName, unwrap } from "./source-facts-syntax.js";
@@ -35,11 +36,13 @@ const FACTORIES: Readonly<Record<string, FactoryDefinition>> = Object.freeze({
   defineChannel: { kind: "channel", idOptional: false },
   defineMiddleware: { kind: "middleware", idOptional: true },
   defineService: { kind: "service", idOptional: true },
-  // Labs (design D8): `service.ts` of an imported service.
-  importService: { kind: "service", idOptional: true },
+  ...Object.fromEntries(
+    MOUNTING_CALLS.map((call) => [call, { kind: "service", idOptional: true } as const]),
+  ),
   defineTransform: { kind: "transform", idOptional: true },
   defineEmail: { kind: "email", idOptional: false },
   definePdf: { kind: "pdf", idOptional: false },
+  defineNotification: { kind: "notification", idOptional: false },
 });
 
 /**

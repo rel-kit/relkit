@@ -30,6 +30,7 @@ export const orders = defineService({
     "orders.sendReceipt",
     "orders.checkout",
     "orders.checkoutCustomer",
+    "orders.shipOrder",
   ],
   tasks: ["orders.cleanup", "orders.exportOrders"],
   jobs: ["orders.cleanup", "orders.exportOrders"],
@@ -309,6 +310,7 @@ File names stay kebab-case with the kind as a suffix. The kind is never part of 
 | Error                             | `orders.notFound`                             | The condition, without "Error".                 |
 | Agent, prompt                     | `orders.support`                              | The role.                                       |
 | Email, PDF                        | `orders.receipt`                              | The document.                                   |
+| Notification                      | `orders.orderShipped`                         | What happened.                                  |
 | Entry key, event key, schedule ID | `marketing`, `statusChanged`, `dailyCleanup`  | camelCase.                                      |
 
 `RELKIT_CONVENTION_NAME` warns on a word that ends with its kind, such as `orderCreatedEvent`, and
@@ -322,10 +324,10 @@ a schedule ID: data is stored under them. It renames an event key only with
 `relkit migrate` moves a whole service to the name form. Words stay. Only the spelling of some
 stored IDs changes, and the preview lists each one.
 
-| Kind                                                                         | On migration                                                                                                   |
-| ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Function, constants, prompt, email, PDF                                      | Stored ID becomes the name: `orders.create-order` → `orders.createOrder`.                                      |
-| Task, job, event, event function, cache, bucket, channel, error, agent, tool | Keeps its stored ID. `orders.prices` becomes no `id` or the word; `orders.rate-limits` keeps its `id`, listed. |
+| Kind                                                                                       | On migration                                                                                                   |
+| ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| Function, constants, prompt, email, PDF                                                    | Stored ID becomes the name: `orders.create-order` → `orders.createOrder`.                                      |
+| Task, job, event, event function, cache, bucket, channel, notification, error, agent, tool | Keeps its stored ID. `orders.prices` becomes no `id` or the word; `orders.rate-limits` keeps its `id`, listed. |
 
 Steps: [upgrade to 1.3](https://relkit.dev/guides/upgrade/relkit-1-3#service-name-lists).
 
@@ -340,11 +342,11 @@ The first prints the edits. `--write` applies them: the file or `id`, the export
 lists and maps, `dependencies` lists, handler context paths, an event's `event` field and handle
 paths. A failed edit restores every file.
 
-| Refused with             | When                                                                                                     |
-| ------------------------ | -------------------------------------------------------------------------------------------------------- |
-| `RELKIT_RENAME_TAKEN`    | Another descriptor of the kind has the new name.                                                         |
-| `RELKIT_RENAME_SERVICE`  | The new name is in another service. Move the file instead.                                               |
-| `RELKIT_RENAME_IDENTITY` | A task, job, event, event function, cache, bucket, channel or error, without `--accept-identity-change`. |
+| Refused with             | When                                                                                                                   |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| `RELKIT_RENAME_TAKEN`    | Another descriptor of the kind has the new name.                                                                       |
+| `RELKIT_RENAME_SERVICE`  | The new name is in another service. Move the file instead.                                                             |
+| `RELKIT_RENAME_IDENTITY` | A task, job, event, event function, cache, bucket, channel, notification or error, without `--accept-identity-change`. |
 
 Flags: [`relkit rename`](https://relkit.dev/docs/api/cli/rename).
 
@@ -409,15 +411,16 @@ export const created = defineEvent({
 
 ### Good to know
 
-- A durable event can reach a handler more than once: a failed try is retried by `retry`, and a
-  run cut by a stop runs again.
+- By default a failed handler is not tried again: the delivery ends as `dead-lettered`, and its work is
+  not done. A retry takes `retry` on the function and a declared error with `retry: "later"`:
+  [Retry a failed delivery](https://relkit.dev/docs/build/events/consume#retry).
+- A durable event can reach a handler more than once: a retry, or a run cut by a stop.
 - `ephemeral` keeps nothing. A throw is not retried; a restart loses a running event. Only for work
   you can lose, like cache clears or live notices.
 - Durable needs the Postgres `database` entry. It stores the event and one delivery per function
   before any handler runs. All servers share them, one lease at a time.
 - Publish waits for the event to be accepted, not for consumers. Publishing and accepting a job are
-  two writes, not one.
-- Events have no generated browser API. A frontend learns of a change through a route or a
+  two writes, not one. Events have no generated browser API. A frontend learns of a change through a route or a
   [realtime channel](https://relkit.dev/docs/build/realtime). Reference: [Events API](https://relkit.dev/docs/api/events).
 
 ## Define and publish an event

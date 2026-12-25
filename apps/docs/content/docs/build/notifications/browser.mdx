@@ -1,0 +1,163 @@
+---
+title: Show notifications in the browser
+description: Show the inbox and the settings in React with useNotifications and useNotificationPreferences, and turn pushes on with usePush.
+type: how-to
+labs: true
+related:
+  - /docs/api/client/usenotifications
+  - /docs/api/client/usepush
+sidebar:
+  label: Browser
+  icon: app-window
+---
+
+Show the inbox, the settings and a push switch in React. Three hooks.
+
+Needs: the [React client](/docs/build/client#pre-setup) and the [routes](#routes) each hook calls. Pull the
+contract again after you add them.
+
+## Show the inbox [#inbox]
+
+<include
+  source="apps/docs/examples/notifications-browser/src/inbox.tsx#inbox"
+  lang="tsx"
+  meta='title="src/inbox.tsx — component body"'
+>
+  /_snippets/source/apps/docs/examples/notifications-browser/src/inbox--inbox.tsx
+</include>
+
+A new notification shows without a reload.
+
+| Option      | Does                                                            | Default |
+| ----------- | --------------------------------------------------------------- | ------- |
+| `filter`    | `"all"`, `"unread"` or `"archived"`. `all` leaves archived out. | `"all"` |
+| `pageSize`  | Rows per page, 1 to 100.                                        | `20`    |
+| `enabled`   | `false` reads nothing.                                          | `true`  |
+| `onCreated` | Runs once for each notification that arrives.                   | None    |
+
+| You get                                                | Is                                                                                |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------- |
+| `items`, `unseen`, `unread`                            | The rows, newest first, and the counts. Counts stop at 100.                       |
+| `markSeen()`                                           | Marks all as seen. Call it when the inbox opens.                                  |
+| `markRead(...ids)`, `markAllRead()`, `archive(...ids)` | Shows at once. Goes back when the server says no.                                 |
+| `hasMore`, `loadMore()`, `refetch()`                   | Older rows, and a new read.                                                       |
+| `error`                                                | Why the last read or mark failed, or `null`. Narrow on `code`. No action rejects. |
+
+Live updates come through the [inbox channel](/docs/build/notifications/inbox#live). With
+`inbox: { live: false }` there is none: the hook reads once a minute and `onCreated` never runs.
+
+## Let users choose [#preferences]
+
+<include
+  source="apps/docs/examples/notifications-browser/src/preferences.tsx#preferences"
+  lang="tsx"
+  meta='title="src/preferences.tsx — component body"'
+>
+  /_snippets/source/apps/docs/examples/notifications-browser/src/preferences--preferences.tsx
+</include>
+
+`set` shows the choice at once and takes it back on an error. `changeable: false`: the notification is
+[`"required"`](/docs/build/notifications/inbox#preference).
+
+## Turn pushes on [#push]
+
+Set up the browser half of your provider: [Firebase](/docs/integrations/fcm#browser) or
+[OneSignal](/docs/integrations/onesignal#browser). Both export the `pushClient` used here. Create it once,
+outside a component.
+
+Mount `usePush` in the root layout. It must stay there after a sign-out:
+
+<include
+  source="apps/docs/examples/notifications-browser/src/app.tsx#layout"
+  lang="tsx"
+  meta='title="src/app.tsx"'
+>
+  /_snippets/source/apps/docs/examples/notifications-browser/src/app--layout.tsx
+</include>
+
+`identityKey` is the user's ID. Nobody is signed in: pass none, and `usePush` asks the server. `null`
+works too, but it stops the other
+[route and channel hooks](/docs/build/client/authentication#bootstrap-identity).
+
+Ask from a click, never when the page loads:
+
+<include
+  source="apps/docs/examples/notifications-browser/src/push-switch.tsx#switch"
+  lang="tsx"
+  meta='title="src/push-switch.tsx — component body"'
+>
+  /_snippets/source/apps/docs/examples/notifications-browser/src/push-switch--switch.tsx
+</include>
+
+| `permission`  | Means                                                                                                               |
+| ------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `default`     | Not asked yet. `enable()` asks.                                                                                     |
+| `granted`     | Allowed. `enable()` turns pushes on without a prompt.                                                               |
+| `denied`      | Refused. Only the user can undo it, in the browser's settings.                                                      |
+| `unsupported` | No web push here. On iPhone and iPad that is every page outside an app installed on the Home Screen, 16.4 or later. |
+
+| Also        | Is                                                                                                                                                                                                |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `enabled`   | Pushes are on here and the signed-in user is registered.                                                                                                                                          |
+| `disable()` | Turns pushes off here. The user's other devices keep theirs.                                                                                                                                      |
+| `onMessage` | Runs for a push that arrives while the page is open and pushes are on: `title`, `body`, `url`, `data`. The one way to show a [broadcast](/docs/build/notifications/broadcasts) in the page.       |
+| `error`     | Why the last change failed. `PUSH_PROVIDER_FAILED`: the provider's script; see `cause`. `WRITE_NOT_SENT`: nobody is signed in, the server did not say who is, or the browser stores nothing more. |
+
+On or off belongs to the browser, not to the user. The next user who signs in there gets pushes without
+being asked, sees `enabled: true`, and can turn it off. All open tabs show the change.
+
+## Know what a sign-out does [#sign-out]
+
+`usePush` takes the browser off the user who left. What ends their pushes:
+
+| Provider  | Pushes end when                                                                                          | Until then                                                                                                     |
+| --------- | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Firebase  | The browser drops its registration, or your server removes the device. One is enough.                    | Both failed: pushes go on. Tried again on the next page load, when online again, and when the session changes. |
+| OneSignal | OneSignal has the `logout`. Its script sends it again when it failed. RelKit cannot see when it arrives. | Pushes can go on.                                                                                              |
+
+- A push already on its way can still show.
+- The session ends while no page is open: pushes go on until a page loads.
+- A failed request for the identity never counts as a sign-out. `error` shows it, and pushes stay as they
+  were.
+
+## Mount the routes [#routes]
+
+`relkit add notification` writes them all:
+
+| Hook                                                             | Needs                                | Optional                          |
+| ---------------------------------------------------------------- | ------------------------------------ | --------------------------------- |
+| `useNotifications`                                               | `listInbox`, `getSummary`            | `markSeen`, `markRead`, `archive` |
+| `useNotificationPreferences`                                     | `getPreferences`, `setPreference`    | None                              |
+| `usePush` with [Firebase](/docs/integrations/fcm#browser)        | `registerDevice`, `unregisterDevice` | None                              |
+| `usePush` with [OneSignal](/docs/integrations/onesignal#browser) | `getPushIdentity`                    | None                              |
+
+<include
+  source="apps/docs/examples/notifications/routes/summary.route.ts#routes"
+  lang="ts"
+  meta='title="src/routes/notifications/summary/route.ts"'
+>
+  /_snippets/source/apps/docs/examples/notifications/routes/summary.route--routes.ts
+</include>
+
+The others: [inbox and preferences](/docs/build/notifications/inbox),
+[devices](/docs/build/notifications/push#devices),
+[push identity](/docs/build/notifications/broadcasts#identity).
+
+A needed route is missing: the type check fails and names it.
+
+```txt
+Property 'getSummary' is missing in type '…' but required in type 'NotificationsRoutes'.
+```
+
+An optional one is missing: its action is not in the result, so `inbox.markRead` is a type error.
+
+## Good to know
+
+- Your sign-out may clear the browser's storage. A user who clears it in the browser's settings, with no
+  page open, can get old pushes until they sign in again.
+- One notification with an inbox row and a push runs `onCreated` and `onMessage`. Show one of them.
+- Call `usePush` in as many components as you like. Same service and adapter: one state.
+- Another service folder, such as `alerts`: pass `api.alerts`.
+- Labs: these hooks can change in any release.
+
+<include>/_snippets/generated/related/docs-build-notifications-browser.mdx</include>

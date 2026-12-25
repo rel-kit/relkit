@@ -10,5 +10,8 @@ bun run relkit add auth --adapter better-auth
 Installs `@relkit/better-auth` and `better-auth`. Writes `src/services/auth/better-auth.ts` and
 its service, mounted at `/api/auth`. Merges the environment fields.
 
+New app: it prints `Verification: skipped. The auth entities are not generated yet.` The files are
+kept; `bun run relkit auth generate` comes next.
+
 It does not create a secret, create tables, run migrations or protect your routes.
 [Set up Better Auth](/docs/build/auth/better-auth) covers those steps and the manual install.

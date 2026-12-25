@@ -4,6 +4,7 @@ import { observeExecution } from "relkit/contracts/operation";
 import { createTestHttpClient, createTestObservability } from "./http.js";
 import { createTestRuntime, type TestRuntimeOptions } from "./runtime.js";
 import { bindTestEmails } from "./application-emails.js";
+import { bindTestNotifications } from "./application-notifications.js";
 import { bindTestPdfs } from "./application-pdfs.js";
 import { bindTestRealtime } from "./application-realtime.js";
 import { createApplicationRequest } from "./application-request.js";
@@ -121,6 +122,7 @@ const acquireRuntime = Effect.fn("Testing.application.runtime")(function* (
   return {
     runtime: bindTestRealtime(runtime, artifacts, providers, runtimeOptions.environment ?? "test"),
     fakes: plan.fakes(providers),
+    providers,
   };
 });
 
@@ -137,6 +139,10 @@ export const acquireApplication = Effect.fn("Testing.application.acquire")(
     const runtime = acquired.runtime;
     if (loaded.serviceValues.hooks !== undefined)
       (runtime.fakes.clients as Record<string, unknown>)["hooks"] = loaded.serviceValues.hooks;
+    // Imports among the targets join the database services they are bound to (Labs).
+    const descriptors = Object.values(
+      (loaded.runtimeOptions.registry ?? loaded.artifacts?.registry)?.targets ?? {},
+    );
     const services = yield* Effect.acquireRelease(
       Effect.tryPromise({
         try: () =>
@@ -144,10 +150,7 @@ export const acquireApplication = Effect.fn("Testing.application.acquire")(
             application: app,
             // A database service without a client opens from its entry's variables.
             values: { ...process.env, ...loaded.bindingValues },
-            // Imports among the targets join the database services they are bound to (Labs).
-            descriptors: Object.values(
-              (loaded.runtimeOptions.registry ?? loaded.artifacts?.registry)?.targets ?? {},
-            ),
+            descriptors,
           }),
         catch: (cause) => cause,
       }),
@@ -162,6 +165,13 @@ export const acquireApplication = Effect.fn("Testing.application.acquire")(
       ),
       (value, exit) => cleanup(() => value.close(), cleanupFailures, Exit.isFailure(exit)),
     );
+    const notifications = yield* bindTestNotifications({
+      artifacts: loaded.artifacts,
+      descriptors,
+      providers: acquired.providers,
+      context,
+      now: runtime.clock.currentTimeMs,
+    });
     bindTestPdfs(loaded.artifacts, runtime.fakes, loaded.root);
     return TestApplicationHarness.of({
       value: Object.freeze({
@@ -170,6 +180,7 @@ export const acquireApplication = Effect.fn("Testing.application.acquire")(
         clock: runtime.clock,
         fakes: acquired.fakes,
         emails: bindTestEmails(loaded.artifacts, runtime.fakes),
+        notifications,
         observability: createTestObservability(),
       }),
       cleanupFailures,

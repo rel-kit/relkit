@@ -24,6 +24,7 @@ export const GRAPH_NODE_KINDS = [
   "hook",
   "email",
   "pdf",
+  "notification",
 ] as const;
 /**
  * Checks whether a candidate is a supported graph node kind.

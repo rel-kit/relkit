@@ -150,3 +150,24 @@ export type RequirementsOf<Exported> =
 export type EntityOfModule<Module> = {
   [Name in keyof Module]: Module[Name] extends { readonly kind: "entity" } ? Module[Name] : never;
 }[keyof Module];
+
+/** A descriptor of a kind, which it carries itself or on its reference. */
+type OfKind<Kind extends string> =
+  { readonly kind: Kind } | { readonly ref: { readonly kind: Kind } };
+
+/**
+ * The member a built module exports, which the declaration of a built `export.ts` maps under
+ * `"<kind>:<word>"`, so an import's generated types reach it: the export named by its word, else the
+ * one of its kind, as the member is found when it runs.
+ * @typeParam Module - The module's namespace type.
+ * @typeParam Kind - The member's kind, such as `function`.
+ * @typeParam Word - The member's name after the service's, such as `charge`.
+ * @experimental
+ */
+export type MemberOfModule<Module, Kind extends string, Word extends string> = Module extends {
+  readonly [Key in Word]: infer Member extends OfKind<Kind>;
+}
+  ? Member
+  : {
+      [Name in keyof Module]: Module[Name] extends OfKind<Kind> ? Module[Name] : never;
+    }[keyof Module];

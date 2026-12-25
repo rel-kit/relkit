@@ -22,10 +22,14 @@ export const templateNodes = [
     input: {
       type: "object",
       required: ["orderId"],
-      properties: { orderId: { type: "string" }, total: { type: "number" } },
+      properties: {
+        orderId: { type: "string" },
+        total: { type: "number" },
+        note: { anyOf: [{ type: "string" }, { type: "null" }] },
+      },
     },
     examples: [
-      { name: "paid", input: { orderId: "ord_100", total: 12 } },
+      { name: "paid", input: { orderId: "ord_100", total: 12, note: null } },
       { name: "refunded", input: { orderId: "ord_200", total: 0 } },
     ],
     template: "src/templates/emails/order-receipt.tsx",
@@ -50,9 +54,10 @@ export const templateNodes = [
       properties: {
         orderId: { type: "string" },
         theme: { type: "string", enum: ["light", "dark"] },
+        note: { anyOf: [{ type: "string" }, { type: "null" }] },
       },
     },
-    examples: [{ name: "paid", input: { orderId: "ord_100", theme: "light" } }],
+    examples: [{ name: "paid", input: { orderId: "ord_100", theme: "light", note: null } }],
     template: "src/templates/pdfs/invoice.tsx",
     size: "a4",
   },

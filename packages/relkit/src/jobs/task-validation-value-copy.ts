@@ -32,8 +32,9 @@ export function copyDependencies<Dependencies extends TaskDependencies>(
     emails: "email",
     pdfs: "pdf",
   } as const;
-  // Hooks of an exported service (Labs) are named, never imported, so they are list-only too.
-  const listOnly = new Set(["constants", "prompts", "hooks"]);
+  // Hooks of an exported service and notifications (Labs) are named, never imported, so they are
+  // list-only too.
+  const listOnly = new Set(["constants", "prompts", "hooks", "notifications"]);
   if (Object.keys(value).some((category) => !(category in kinds) && !listOnly.has(category))) {
     throw new TypeError("Task dependencies contain an unsupported category");
   }
@@ -47,7 +48,7 @@ export function copyDependencies<Dependencies extends TaskDependencies>(
   if (lists > 0) return copyLists(value) as unknown as Dependencies;
   if (Object.keys(value).some((category) => listOnly.has(category)))
     throw new TypeError(
-      "Task dependencies list constants, prompts and hooks only in the list form",
+      "Task dependencies list constants, prompts, hooks and notifications only in the list form",
     );
   const result: Record<string, Readonly<Record<string, unknown>>> = {};
   for (const [category, kind] of Object.entries(kinds)) {

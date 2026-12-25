@@ -29,7 +29,7 @@ export function serverImportsSource(input: ServerSourceEmission): string {
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { Effect } from "effect";
-import { createServerRuntimeHost } from "relkit/engine/server-runtime";
+import { ${engine.runtimeImports} } from "relkit/engine/server-runtime";
 ${agentSource.imports}
 import { createApplicationContextResolver, createHandlerTable, installDevelopmentReload } from "relkit/host";
 import { resolveEnv } from "relkit/config";

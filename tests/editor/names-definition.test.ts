@@ -75,6 +75,52 @@ describe("a name opens the file that defines it", () => {
     expect(definitions(file, '"orders.notFound"', true)).toEqual(error);
   });
 
+  test("a notification, though a function has the same name", () => {
+    const folder = "src/services/orders";
+    const registry = fixture("registry/context-registry.d.ts");
+    editor.write(
+      fixture(`${folder}/get-order.notification.ts`),
+      `import { defineNotification } from "relkit/notifications";
+import { s } from "relkit/schema";
+export const getOrder = defineNotification({
+  input: s.object({ name: s.string() }),
+  content: ({ name }) => ({ title: name }),
+});
+`,
+    );
+    editor.write(
+      registry,
+      editor.read(registry).replace(
+        "interface Jobs {",
+        `interface Notifications {
+        readonly "orders.getOrder": (typeof import("../src/services/orders/get-order.notification.js"))["getOrder"];
+      }
+      interface Jobs {`,
+      ),
+    );
+    editor.write(
+      fixture(`${folder}/tell.function.ts`),
+      `import { defineFunction } from "relkit/functions";
+import { s } from "relkit/schema";
+export const tell = defineFunction({
+  input: s.object({}),
+  output: s.object({}),
+  dependencies: { notifications: ["orders.getOrder"] },
+  handler: async () => ({}),
+});
+`,
+    );
+    try {
+      expect(definitions(`${folder}/tell.function.ts`, '"orders.getOrder"')).toEqual([
+        { file: `${folder}/get-order.notification.ts`, at: "getOrder" },
+      ]);
+    } finally {
+      editor.restore(registry);
+      editor.restore(fixture(`${folder}/get-order.notification.ts`));
+      editor.restore(fixture(`${folder}/tell.function.ts`));
+    }
+  });
+
   test("a string not typed from the registry keeps the host's definitions", () => {
     const path = fixture("src/services/orders/create-order.function.ts");
     const position = editor.read(path).indexOf('"createOrder"') + 2;

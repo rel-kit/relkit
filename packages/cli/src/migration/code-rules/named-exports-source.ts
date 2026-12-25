@@ -37,6 +37,7 @@ export const WORD_NAMED: Readonly<Record<string, string>> = {
   defineError: "error",
   defineEmail: "email",
   definePdf: "pdf",
+  defineNotification: "notification",
 };
 
 /** Other descriptor factories; services are matched by name. */

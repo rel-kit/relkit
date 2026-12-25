@@ -31,6 +31,7 @@ const KINDS = new Set([
   "transform",
   "email",
   "pdf",
+  "notification",
 ]);
 
 /** What is keyed by the stored ID of a kind of the second row of design D1's table. */

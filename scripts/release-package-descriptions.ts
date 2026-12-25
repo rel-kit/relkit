@@ -17,6 +17,8 @@ export const descriptions: Record<string, string> = {
   "@relkit/resend": "Resend email integration for RelKit.",
   "@relkit/usesend": "useSend email integration for RelKit.",
   "@relkit/ses": "Amazon SES email integration for RelKit.",
+  "@relkit/fcm": "Firebase Cloud Messaging push integration for RelKit.",
+  "@relkit/onesignal": "OneSignal push integration for RelKit.",
   "@relkit/sentry": "Sentry telemetry integration for RelKit.",
   "@relkit/inngest": "Inngest durable-jobs integration for RelKit.",
   "@relkit/trigger": "Trigger.dev jobs integration for RelKit.",

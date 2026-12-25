@@ -1,5 +1,5 @@
-/** The two forms of `providers` (design D24): entries grouped by `ai`, `jobs` and `email`, typed by
- * the adapters of each capability, and the earlier flat map. Entry names per kind of feature come
+/** The two forms of `providers` (design D24): entries grouped by `ai`, `jobs`, `email` and `push`, typed
+ * by the adapters of each capability, and the earlier flat map. Entry names per kind of feature come
  * from both forms; a wrong category and a mixed object are type errors. */
 import { type ApplicationConnectionsOf, defineApp, defineEnv } from "relkit/config";
 import { defineEmailBehavior, type EmailEntriesOf } from "relkit/emails/provider";

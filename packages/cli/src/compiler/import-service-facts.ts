@@ -105,7 +105,10 @@ function importOf(entry: ExtractedDescriptor): Readonly<Record<string, unknown>>
   const metadata: unknown =
     entry.descriptor.kind === "service" ? entry.descriptor.metadata : undefined;
   if (!isRecord(metadata) || !isRecord(metadata["import"])) return undefined;
-  return Array.isArray(metadata["import"]["requirements"]) ? metadata["import"] : undefined;
+  const record = metadata["import"];
+  // The facts say what a package brings; a service RelKit ships comes from none.
+  if (record["builtIn"] === true) return undefined;
+  return Array.isArray(record["requirements"]) ? record : undefined;
 }
 
 /** The contract's requirements as the evaluator recorded them. */

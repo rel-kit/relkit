@@ -33,8 +33,10 @@ const CATEGORY_OF_MODULE: Readonly<Record<string, string>> = {
   "@relkit/resend": "email",
   "@relkit/usesend": "email",
   "@relkit/ses": "email",
+  "@relkit/fcm": "push",
+  "@relkit/onesignal": "push",
 };
-const ORDER = ["ai", "jobs", "email"];
+const ORDER = ["ai", "jobs", "email", "push"];
 
 export const providerCategoriesRule: CodeRule = {
   id: ID,
@@ -85,7 +87,7 @@ function plan(
     if (ts.isObjectLiteralExpression(value)) return undefined;
     const category = categoryOf(source, value, categories);
     if (category === undefined)
-      return `the category of providers.${entry.name.getText(source)} is not known (ai, jobs or email)`;
+      return `the category of providers.${entry.name.getText(source)} is not known (ai, jobs, email or push)`;
     groups.set(category, [...(groups.get(category) ?? []), entry]);
   }
   if (groups.size === 0) return undefined;
@@ -194,6 +196,6 @@ function note(source: CodeSource, node: ts.Node, reason: string): CodeFinding {
     source,
     node,
     ID,
-    `${reason}; move its entries into ai, jobs and email by hand, keeping each key.`,
+    `${reason}; move its entries into ai, jobs, email and push by hand, keeping each key.`,
   );
 }

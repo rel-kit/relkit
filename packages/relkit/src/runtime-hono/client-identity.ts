@@ -45,6 +45,7 @@ export function installClientIdentityEndpoint(
       identityScope: identity.identityScope,
       sessionEpoch: identity.sessionEpoch,
       publicFingerprint: runtime.publicFingerprint,
+      ...(identity.signedIn === undefined ? {} : { signedIn: identity.signedIn }),
       issuedAt: new Date().toISOString(),
       ...(runtime.jobs === undefined ? {} : { jobs: runtime.jobs }),
     };
@@ -79,7 +80,7 @@ const resolveIdentity = Effect.fn("ClientIdentity.resolve")(function* (
       }),
     );
   }
-  return identity;
+  return { signedIn: session !== null, ...identity };
 });
 
 /** Resolves trusted identity using the current request session and configured callback. */

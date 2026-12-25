@@ -18,6 +18,7 @@ import {
   connectionKeyOf,
   importStateOf,
   importedEntityNodes,
+  isBuiltInPackage,
   ImportRuntimeCopyError,
 } from "relkit/services";
 import { Data, Effect } from "effect";
@@ -50,6 +51,7 @@ interface Provenance {
   readonly package: string;
   readonly version: string;
   readonly export: string;
+  readonly builtIn?: true;
 }
 
 /**
@@ -143,6 +145,7 @@ const provenanceEffect = Effect.fn("Discovery.importProvenance")(function* (
     package: contract?.package.name ?? state?.packageName ?? "",
     version: contract?.package.version ?? "",
     export: contract?.service ?? "",
+    ...(isBuiltInPackage(contract?.package.name ?? "") ? { builtIn: true } : {}),
   };
   const location = state === undefined ? undefined : exportLocationOf(state.exported);
   if (location === undefined || !location.startsWith("file:")) return provenance;

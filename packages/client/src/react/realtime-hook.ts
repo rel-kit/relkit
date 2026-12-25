@@ -23,6 +23,8 @@ import {
 } from "./realtime-manager.js";
 import type { ChannelSelector } from "./registry.types.js";
 
+const idle: ChannelState = { status: "idle", caughtUp: false };
+
 /**
  * Adapts manager status and explicit subscription leases into React's external store.
  * @returns Manager status and explicit subscription controls.
@@ -46,7 +48,8 @@ export function useRealtime(): UseRealtimeResult {
 }
 
 /**
- * Borrows one shared channel session and projects ordered frames into React state.
+ * Borrows one shared channel session and projects ordered frames into React state. While
+ * `enabled` is false there is no subscription and the state is idle.
  * @typeParam Name - Declared resource or procedure selector.
  * @param name - Declared resource or selector identity.
  * @param options - Existing public configuration and authority.
@@ -62,19 +65,32 @@ export function useChannel<Name extends ChannelSelector>(
     callbacks.current = options;
   }, [options]);
   const subscriptionKey = realtimeSubscriptionKey(name, options.params);
-  const [state, setState] = useState<ChannelState>({ status: "idle", caughtUp: false });
+  const [state, setState] = useState(idle);
+  const enabled =
+    runtime.status === "ready" && runtime.identityKey !== null && options.enabled !== false;
   useEffect(() => {
-    if (runtime.status !== "ready" || runtime.identityKey === null) return;
+    if (!enabled) {
+      setState(idle);
+      return;
+    }
+    let open = true;
+    const update: typeof setState = (value) => {
+      if (open) setState(value);
+    };
     setState({ status: "connecting", caughtUp: false });
-    return runtime.realtime.subscribe(
+    const release = runtime.realtime.subscribe(
       name,
       callbacks.current.params,
       (frame) => {
-        void applyFrame(frame, callbacks.current, setState);
+        void applyFrame(frame, callbacks.current, update);
       },
-      (status) => setState((current) => ({ ...current, status })),
+      (status) => update((current) => ({ ...current, status })),
     );
-  }, [name, subscriptionKey, runtime.identityKey, runtime.realtime, runtime.status]);
+    return () => {
+      open = false;
+      release();
+    };
+  }, [name, subscriptionKey, runtime.identityKey, runtime.realtime, enabled]);
   return state as UseChannelResult<Name>;
 }
 

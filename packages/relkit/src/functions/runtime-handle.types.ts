@@ -47,6 +47,8 @@ declare global {
       interface Hooks {}
       interface Jobs {}
       interface Middleware {}
+      /** Notifications by name (Labs). */
+      interface Notifications {}
       interface Pdfs {}
       interface Prompts {}
       interface Services {}

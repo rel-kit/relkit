@@ -59,6 +59,11 @@ export interface FieldSpec {
   readonly values?: readonly string[];
   /** The length of a `string` column. */
   readonly length?: number;
+  /**
+   * A `string` compared exactly on every database, so `Ada` is not `ada`: MySQL's own comparison
+   * ignores case and accents. Only the entities RelKit ships set it (Labs).
+   */
+  readonly exact?: true;
   /** The dimensions of a `vector` column. */
   readonly dimensions?: number;
   /** A `vector` stored at half precision (`halfvec`), which an index takes up to 4,000 dimensions. */

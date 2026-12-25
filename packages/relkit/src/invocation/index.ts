@@ -7,6 +7,7 @@ export * from "./failure-dependency.js";
 export * from "./error-retry.js";
 export * from "./invocation-observability.js";
 export * from "./failure.js";
+export * from "./access-failure.js";
 export * from "./abort.js";
 export * from "./deadline.js";
 export * from "./handler-bridge.js";

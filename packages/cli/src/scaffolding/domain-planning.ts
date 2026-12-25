@@ -6,6 +6,7 @@
 
 import { Effect } from "effect";
 import { domainError, domainTry } from "create-relkit/generator-errors";
+import { ownServices } from "./own-services.js";
 import { scaffoldServiceBoundary } from "./scaffold-layout.js";
 import { ADD_FAILURE_CODES, AddScaffoldError } from "create-relkit/add-types";
 
@@ -65,7 +66,8 @@ export const resolveDomainEffect = Effect.fn("Scaffold.resolveDomain")(
     const generic = builder.discovery.services.filter(
       (service) => service.capability === "generic",
     );
-    let selected = generic.length === 1 ? generic[0] : undefined;
+    const own = ownServices(builder.discovery);
+    let selected = own.length === 1 ? own[0] : undefined;
     if (request.service) {
       const selectedName = yield* domainTry(() => normalizeArtifactName(request.service ?? ""));
       selected = generic.find((service) =>
@@ -74,7 +76,7 @@ export const resolveDomainEffect = Effect.fn("Scaffold.resolveDomain")(
     }
     if (selected === undefined) {
       let message = "Multiple generic services exist; use --service <name>.";
-      if (generic.length === 0) message = "No generic service exists; use --create-service <name>.";
+      if (own.length === 0) message = "No generic service exists; use --create-service <name>.";
       if (request.service) message = `Unknown generic service: ${request.service}`;
       return yield* domainError(new AddScaffoldError(ADD_FAILURE_CODES.usage, message));
     }

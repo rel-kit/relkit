@@ -29,12 +29,12 @@ export interface ScaffoldPlan {
   readonly profiles: readonly Readonly<{ capability: string; name: string }>[];
   readonly warnings: readonly ScaffoldWarning[];
   readonly nextSteps: readonly string[];
-  /** Lines the result states beside its changes, such as which email entry is used. */
+  /** Lines the result states beside its changes, such as which provider entry is used. */
   readonly notes?: readonly string[];
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/add-types.ts#L179)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/add-types.ts#L190)
 
 ## Example
 

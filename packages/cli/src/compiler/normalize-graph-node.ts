@@ -16,6 +16,7 @@ import { isRecord, refId } from "./normalize-utils.js";
 import { graphIdForDescriptor } from "./normalize-graph-id.js";
 import { accessMetadata } from "./normalize-graph-access.js";
 import { importProvenance } from "./imported-members.js";
+import { notificationNodeData } from "./normalize-graph-notification.js";
 import { templateNodeData } from "./normalize-graph-templates.js";
 import { ownedMiddlewareId } from "./normalize-owned-middleware.js";
 import {
@@ -199,6 +200,8 @@ export const graphNodeForEffect = Effect.fn("Compiler.graphNodeFor")(
       case "email":
       case "pdf":
         return { ...base, kind: descriptor.kind, ...templateNodeData(descriptor, work) };
+      case "notification":
+        return { ...base, kind: "notification", ...notificationNodeData(descriptor, work) };
       default:
         return undefined;
     }

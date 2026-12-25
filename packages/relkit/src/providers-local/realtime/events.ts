@@ -16,6 +16,7 @@ import {
   prunePartition,
   scopeGap,
 } from "./common.js";
+import { dropExpiredPartitions, historyStartOf, isProfileFull } from "./history.js";
 import type { RealtimeStateStoreEffects as RealtimeStateStore } from "./storage.js";
 /**
  * Appends an idempotent channel event with retention and capacity enforcement.
@@ -29,9 +30,9 @@ export const appendEvent = Effect.fn("Realtime.appendEvent")(
     const operationNow = yield* Clock.currentTimeMillis;
     return yield* Effect.flatten(
       localSync(() => {
-        return store.update((state) => {
+        return store.update((stored) => {
           const operationId = request.operationId;
-          const prior = operationId === undefined ? undefined : state.receipts[operationId];
+          const prior = operationId === undefined ? undefined : stored.receipts[operationId];
           if (prior !== undefined) {
             if (prior.semanticDigest !== request.semanticDigest) {
               throw new LocalRealtimeError(
@@ -39,20 +40,18 @@ export const appendEvent = Effect.fn("Realtime.appendEvent")(
                 "Operation ID content conflicts.",
               );
             }
-            return { state, value: { ...prior.receipt, duplicate: true } };
+            return { state: stored, value: { ...prior.receipt, duplicate: true } };
           }
           const key = partitionKey(request);
-          if (
-            state.partitions[key] === undefined &&
-            Object.keys(state.partitions).length >= request.limits.maxPartitions
-          ) {
+          const now = Date.parse(request.occurredAt);
+          const state = dropExpiredPartitions(stored, key, now);
+          const original = state.partitions[key] ?? emptyPartition(state.removed ?? 0);
+          if (isProfileFull(state, key, request, now)) {
             throw new LocalRealtimeError(
               "REALTIME_PROVIDER_OVERLOADED",
               "Realtime partition capacity is full.",
             );
           }
-          const now = Date.parse(request.occurredAt);
-          const original = state.partitions[key] ?? emptyPartition(state.sequence);
           const current = prunePartition(original, now);
           const sequence = state.sequence + 1;
           const expiresAt = new Date(now + (request.retentionMs ?? 300_000)).toISOString();
@@ -68,7 +67,7 @@ export const appendEvent = Effect.fn("Realtime.appendEvent")(
           const selected = [...current.events, provisional].slice(
             -(request.maxEvents ?? Number.MAX_SAFE_INTEGER),
           );
-          const historyStart = selected[0]?.sequence ?? sequence + 1;
+          const historyStart = historyStartOf(current, selected);
           const eventBytes = encodedBytes({
             kind: "event",
             event: request.event,
@@ -100,7 +99,6 @@ export const appendEvent = Effect.fn("Realtime.appendEvent")(
               "Retained channel capacity is full.",
             );
           }
-          const nextHistoryStart = events[0]?.sequence ?? sequence + 1;
           const next = {
             ...state,
             sequence,
@@ -108,14 +106,14 @@ export const appendEvent = Effect.fn("Realtime.appendEvent")(
             retainedBytes,
             partitions: {
               ...state.partitions,
-              [key]: { ...current, historyStart: nextHistoryStart, events },
+              [key]: { ...current, historyStart, events },
             },
           };
           const receipt: TriggerReceipt = {
             accepted: true,
             ...(operationId === undefined ? {} : { operationId }),
             eventId: event.eventId,
-            checkpoint: checkpoint(request, next, sequence, nextHistoryStart, expiresAt),
+            checkpoint: checkpoint(request, next, sequence, historyStart, expiresAt),
             profile: request.profile,
             providerEpoch: state.providerEpoch,
             duplicate: false,
@@ -193,7 +191,7 @@ export const readEvents = Effect.fn("Realtime.readEvents")(
 
     const state = yield* store.read();
     const partition = prunePartition(
-      state.partitions[partitionKey(request)] ?? emptyPartition(state.sequence),
+      state.partitions[partitionKey(request)] ?? emptyPartition(state.removed ?? 0),
       operationNow,
     );
     const tail = partition.events.at(-1)?.sequence ?? state.sequence;
@@ -233,7 +231,9 @@ export const readEvents = Effect.fn("Realtime.readEvents")(
         bytes += event.encodedBytes;
         return true;
       });
-    const last = selected.at(-1)?.sequence ?? after;
+    // With nothing retained the reader has missed nothing, so it moves on with the shared sequence: a
+    // checkpoint that stayed behind would become a gap once another partition is dropped.
+    const last = selected.at(-1)?.sequence ?? (partition.events.length === 0 ? tail : after);
     return {
       events: selected.map((event) => ({
         ...event,

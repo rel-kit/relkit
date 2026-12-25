@@ -57,3 +57,5 @@ export type {
   OutboxEmailStatus,
   OutboxStore,
 } from "./emails/outbox.js";
+export { createLocalPushOutbox } from "./push/outbox.js";
+export type { LocalPushOutbox, LocalPushOutboxOptions, OutboxPush } from "./push/outbox.js";

@@ -1,0 +1,255 @@
+---
+title: Firebase Cloud Messaging
+description: Send the application's pushes to phones and browsers through Firebase Cloud Messaging with @relkit/fcm.
+type: overview
+labs: true
+related:
+  - /docs/api/integrations/fcm
+  - /docs/build/notifications/push
+sidebar:
+  label: Firebase
+  icon: smartphone
+---
+
+Deliver [pushes](/docs/build/notifications/push) through Firebase Cloud Messaging (FCM).
+
+Labs. Tested against the documented Firebase API with a local stand-in, and in a real browser. Not yet
+tested against a live Firebase project: try yours before you ship.
+
+<include>/_snippets/generated/installations/fcm.mdx</include>
+
+## Configure [#configure]
+
+```sh title="Terminal — application root"
+bun run relkit add notification order-shipped --service orders --provider fcm
+```
+
+Installs the package, adds the entry and lists the variables in `.env.example`:
+
+<include
+  source="apps/docs/examples/push-fcm/relkit.config.ts#push"
+  lang="ts"
+  meta='title="relkit.config.ts"'
+>
+  /_snippets/source/apps/docs/examples/push-fcm/relkit.config--push.ts
+</include>
+
+In the Firebase console: **Settings** > **Service accounts** > **Generate new private key**. Copy three
+values from the file:
+
+```sh title=".env"
+FCM_PROJECT_ID="<project_id>"
+FCM_CLIENT_EMAIL="<client_email>"
+FCM_PRIVATE_KEY="<private_key, on one line, with each \n as the file has it>"
+```
+
+<TypeTable
+  type={{
+    projectId: {
+      type: "string | binding",
+      description: "The Firebase project. Reads `FCM_PROJECT_ID` when left out.",
+    },
+    clientEmail: {
+      type: "string | binding",
+      description: "The service account. Reads `FCM_CLIENT_EMAIL` when left out.",
+    },
+    privateKey: {
+      type: "binding",
+      description:
+        "Its private key, from `envVar.secret(...)`. Reads `FCM_PRIVATE_KEY` when left out. A written `\\n` and a real line end both work.",
+    },
+    appUrl: {
+      type: "string",
+      description:
+        "Your app's address. A path in `url` opens under it. Left out: the push arrives without that link, and the server warns once.",
+    },
+    groupPrefix: {
+      type: "string",
+      default: '"relkit_"',
+      description: 'Goes before a group\'s name. `""` for none.',
+    },
+    validateOnly: {
+      type: "boolean",
+      default: "false",
+      description: "FCM checks each message and delivers none. Group changes are still made.",
+    },
+    timeout: {
+      type: "number",
+      default: "30000",
+      description:
+        "Milliseconds each call to Google may take. RelKit stops a push after 30 seconds.",
+    },
+  }}
+/>
+
+The entry `default` reads the plain names. Another key, such as `marketing`, reads
+`MARKETING_FCM_PROJECT_ID` first, then `FCM_PROJECT_ID`, and so on.
+
+Run `bun run start`. A missing variable stops the start with
+[`RELKIT_PROVIDER_ENV_MISSING`](/docs/errors/relkit-provider-env-missing). A key it cannot read:
+[`RELKIT_PROVIDER_CONFIGURATION_INVALID`](/docs/errors/relkit-provider-configuration-invalid). Both name the
+variable.
+
+In a browser, [`usePush`](#browser) registers the device. Another client
+[registers it itself](/docs/build/notifications/push#devices) with `"adapter": "fcm"`. The address is a
+registration token (`token`) or a Firebase installation ID (`fid`).
+
+## Get pushes in the browser [#browser]
+
+Install in the frontend:
+
+<include>/_snippets/generated/installations/fcm-client.mdx</include>
+
+Copy your web app's settings from the Firebase console:
+
+<include
+  source="apps/docs/examples/notifications-browser/src/firebase-config.ts#config"
+  lang="ts"
+  meta='title="src/firebase-config.ts"'
+>
+  /_snippets/source/apps/docs/examples/notifications-browser/src/firebase-config--config.ts
+</include>
+
+`vapidKey` is under **Settings** > **General** > **Cloud Messaging** > **Web configuration** > **Web Push
+certificates**. None yet: **Generate Key Pair**. Both values are public.
+
+Write the service worker. It receives the pushes:
+
+<include
+  source="apps/docs/examples/notifications-browser/src/firebase-messaging-sw.ts#worker"
+  lang="ts"
+  meta='title="src/firebase-messaging-sw.ts"'
+>
+  /_snippets/source/apps/docs/examples/notifications-browser/src/firebase-messaging-sw--worker.ts
+</include>
+
+Bundle it into the folder your site serves at `/`, on each build:
+
+```sh title="Terminal — frontend root"
+bun build src/firebase-messaging-sw.ts --outfile=public/firebase-messaging-sw.js --minify
+```
+
+Give [`usePush`](/docs/build/notifications/browser#push) this adapter:
+
+<include
+  source="apps/docs/examples/notifications-browser/src/push.ts#push"
+  lang="ts"
+  meta='title="src/push.ts"'
+>
+  /_snippets/source/apps/docs/examples/notifications-browser/src/push--push.ts
+</include>
+
+| Needs                       | Is                                                                                                                            |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `/firebase-messaging-sw.js` | At the root of the domain. It has its own scope, beside a service worker you have. An empty file registers and shows nothing. |
+| HTTPS                       | Everywhere but `localhost`.                                                                                                   |
+| `firebase`                  | 12.14 or later.                                                                                                               |
+| Routes                      | [`registerDevice` and `unregisterDevice`](/docs/build/notifications/push#devices). `usePush` sends a `fid`.                   |
+| `locale` in `fcmWeb`        | Optional. The language of this browser's pushes. Default: the browser's.                                                      |
+
+A page of your app is on screen: Firebase shows nothing, and `onMessage` gets the push. After a sign-out:
+[what ends the pushes](/docs/build/notifications/browser#sign-out).
+
+## Grant the role groups need [#role]
+
+| To                     | The service account needs                                             |
+| ---------------------- | --------------------------------------------------------------------- |
+| Send                   | The permission `cloudmessaging.messages.create`.                      |
+| Keep [groups](#groups) | The role `roles/firebasecloudmessaging.admin`, in Google Cloud's IAM. |
+
+Without the role, pushes still leave and group changes fail. The log has
+[`RELKIT_NOTIFICATION_SYNC_FAILED`](/docs/errors/relkit-notification-sync-failed). Grant it, then add the
+users again.
+
+## What FCM gets [#fields]
+
+| RelKit                  | FCM                                                                                                                      |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `title`, `body`         | `notification.title`, `notification.body`                                                                                |
+| `imageUrl`              | `notification.image`                                                                                                     |
+| `url`                   | `data.url`. Also `webpush.fcm_options.link`, for `https:` only.                                                          |
+| `data`                  | `data`                                                                                                                   |
+| `urgency`               | `android.priority`, `apns-priority`, `interruption-level`, web `Urgency`                                                 |
+| `collapseKey`           | `android.collapse_key`, `android.notification.tag`, `apns-collapse-id`, web `Topic`. A header it cannot fit gets a hash. |
+| `ttl`                   | `android.ttl`, `apns-expiration`, web `TTL`. Four weeks at most.                                                         |
+| The notification's name | `fcm_options.analytics_label`. Dropped when over 50 characters.                                                          |
+| The idempotency key     | Dropped. FCM has no field for it: a push can [arrive twice](/docs/build/notifications/delivery#twice).                   |
+| Other languages         | Dropped in a broadcast: it has [one language](/docs/build/notifications/broadcasts#languages).                           |
+
+On the web, `collapseKey` replaces only a push still waiting to arrive. To replace one on the screen,
+set `webpush.notification.tag` too.
+
+## Set FCM's own fields [#provider]
+
+`provider` takes FCM's [`Message`](https://firebase.google.com/docs/reference/fcm/rest/v1/projects.messages),
+laid over the table above:
+
+<include
+  source="apps/docs/examples/push-fcm/src/services/orders/notifications/order-shipped.notification.ts#provider"
+  lang="ts"
+  meta='title="src/services/orders/notifications/order-shipped.notification.ts"'
+>
+  /_snippets/source/apps/docs/examples/push-fcm/src/services/orders/notifications/order-shipped.notification--provider.ts
+</include>
+
+| Field                                        | Does                                                                                                |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `android`, `apns`, `webpush`                 | Sets one platform. Your field wins.                                                                 |
+| `android_v2`                                 | Replaces `android`. RelKit's urgency, `ttl` and `collapseKey` are then left out on Android.         |
+| `raw`                                        | A field the types lack. Laid on last. Nothing checks it, and it cannot change who gets the push.    |
+| `name`, `token`, `fid`, `topic`, `condition` | Refused: [`RELKIT_NOTIFICATION_PROVIDER_OPTION`](/docs/errors/relkit-notification-provider-option). |
+
+## Send to a topic [#topics]
+
+A [broadcast](/docs/build/notifications/broadcasts) takes a topic, or a condition over five topics at most:
+
+<include
+  source="apps/docs/examples/push-fcm/src/services/orders/functions/announce-offer.function.ts#send"
+  lang="ts"
+  meta='title="src/services/orders/functions/announce-offer.function.ts"'
+>
+  /_snippets/source/apps/docs/examples/push-fcm/src/services/orders/functions/announce-offer.function--send.ts
+</include>
+
+Sent as written, without `groupPrefix`.
+
+## Keep groups [#groups]
+
+Each [group](/docs/build/notifications/broadcasts#groups) is a topic: `groupPrefix` and the name. With
+`groupPrefix: "prod_"`, the group `depot-cairo` is the topic `prod_depot-cairo`.
+
+Set the prefix before the first group, one per environment. Change it later and RelKit moves nothing:
+
+- The old topics keep their devices. RelKit no longer sends to them or removes anyone from them.
+- The new topics are empty. Add every user again.
+
+## What FCM answers [#answers]
+
+| FCM says                                                     | Then                                                                         |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------- |
+| `UNREGISTERED`                                               | The device is removed.                                                       |
+| `INVALID_ARGUMENT`                                           | The push fails. The device stays.                                            |
+| `QUOTA_EXCEEDED`                                             | Tried again, after a minute at least.                                        |
+| `SENDER_ID_MISMATCH`: the device is of another project       | Tried again, then fails. The device stays, and nobody else waits.            |
+| `THIRD_PARTY_AUTH_ERROR`: the project's APNs or web push key | Tried again, then fails.                                                     |
+| `404` without FCM's own code, for a push                     | Tried again, then fails. Check `FCM_PROJECT_ID`.                             |
+| A page that is not Google's, such as a proxy's               | Tried again, then fails.                                                     |
+| The service account is refused                               | The entry [rests five minutes](/docs/build/notifications/delivery#outcomes). |
+
+| Limit                 | Is                                        |
+| --------------------- | ----------------------------------------- |
+| A push to a user      | 3,000 bytes                               |
+| A broadcast           | 1,500 bytes. FCM takes 2,048 for a topic. |
+| Topics for one device | 2,000, groups included                    |
+
+## Good to know [#limits]
+
+- Whoever has the private key can push to all your users. Keep the file out of Git and the key out of
+  `defineEnv`; `privateKey` takes a secret binding only.
+- Google advises topics for public news, and every group is one. Send private text to
+  [a list of users](/docs/build/notifications#send).
+- One entry, one Firebase project. A token of another project never gets a push.
+- `cancel` cannot take back a push FCM has. FCM has no call for it.
+- `relkit dev` keeps pushes in the local outbox unless you pass `--send-push`.
+
+<include>/_snippets/generated/related/docs-integrations-fcm.mdx</include>

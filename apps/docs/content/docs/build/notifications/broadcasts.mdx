@@ -1,0 +1,134 @@
+---
+title: Broadcast to a group
+description: Send one push to a group or an audience your provider holds, keep groups in step, and write in the user's language.
+type: how-to
+labs: true
+related:
+  - /docs/api/notifications/broadcastaudience
+  - /docs/build/notifications/push
+sidebar:
+  label: Broadcasts and groups
+  icon: megaphone
+---
+
+Send one push to many people at once. The provider knows who they are.
+
+Needs: a [push entry](/docs/build/notifications/push) whose adapter declares `audiences`, and
+`groups` for a group.
+
+<include
+  source="apps/docs/examples/notifications/road-closed.notification.ts#descriptor"
+  lang="ts"
+  meta='title="src/services/orders/notifications/road-closed.notification.ts"'
+>
+  /_snippets/source/apps/docs/examples/notifications/road-closed.notification--descriptor.ts
+</include>
+
+<include
+  source="apps/docs/examples/notifications/close-road.function.ts#send-group"
+  lang="ts"
+  meta='title="src/services/orders/functions/close-road.function.ts"'
+>
+  /_snippets/source/apps/docs/examples/notifications/close-road.function--send-group.ts
+</include>
+
+One stored row and one call to the provider, for ten people or a million. You get one record:
+
+```json
+{
+  "id": "2c476aac-2513-4651-8f76-1960847ded2b",
+  "duplicate": false,
+  "channels": { "inbox": "off", "push": "queued" }
+}
+```
+
+| `to`           | Reaches                                                     |
+| -------------- | ----------------------------------------------------------- |
+| `{ group }`    | The members you [added](#groups).                           |
+| `{ provider }` | An audience the provider holds. The adapter sets the shape. |
+
+<include
+  source="apps/docs/examples/notifications/close-road.function.ts#send-provider"
+  lang="ts"
+  meta='title="src/services/orders/functions/close-road.function.ts"'
+>
+  /_snippets/source/apps/docs/examples/notifications/close-road.function--send-provider.ts
+</include>
+
+No inbox and no user's choice: `preference`, `inbox: true`, `push: false`, `after` and `unless` fail the
+check with [`RELKIT_NOTIFICATION_BROADCAST`](/docs/errors/relkit-notification-broadcast). For those, send to
+[a list of users](/docs/build/notifications#send).
+
+## Keep groups [#groups]
+
+<include
+  source="apps/docs/examples/notifications/move-driver.function.ts#group"
+  lang="ts"
+  meta='title="src/services/orders/functions/move-driver.function.ts"'
+>
+  /_snippets/source/apps/docs/examples/notifications/move-driver.function--group.ts
+</include>
+
+| Input   | Takes                                                                                   |
+| ------- | --------------------------------------------------------------------------------------- |
+| `group` | 1 to 100 of `a-z`, `A-Z`, `0-9`, `-`, `_`, `.` and `~`. `.` and `..` alone are refused. |
+| `users` | A user ID, or a list of up to 500.                                                      |
+
+Bad input fails with `notifications.groupNotAccepted`, `422`; the message begins with
+[`RELKIT_NOTIFICATION_GROUP`](/docs/errors/relkit-notification-group). The first part is your service's name.
+
+The change commits with the caller. Then the worker tells the provider. New devices join by
+themselves; removed ones leave.
+
+Only handlers call `addToGroup`, `removeFromGroup` and `removeUser`. Name one in a route or a tool and
+`relkit check` fails with [`RELKIT_NOTIFICATION_SERVER_ONLY`](/docs/errors/relkit-notification-server-only): it would
+let any caller act for any user. Write a function that decides, and route to that.
+
+## Write in the user's language [#languages]
+
+<include
+  source="apps/docs/examples/notifications/languages.service.ts#languages"
+  lang="ts"
+  meta='title="src/services/notifications/service.ts"'
+>
+  /_snippets/source/apps/docs/examples/notifications/languages.service--languages.ts
+</include>
+
+`content` runs once per language and gets it as `locale`.
+
+| Channel            | Language                                                                            |
+| ------------------ | ----------------------------------------------------------------------------------- |
+| Push               | The device's. `ar-EG` finds `ar`. No match: `defaultLocale`.                        |
+| Inbox              | That of the device the user used last.                                              |
+| Broadcast          | All of `locales`, when the adapter declares `languages`. Otherwise `defaultLocale`. |
+| `locale` on `send` | This one, everywhere.                                                               |
+
+## Prove who the user is [#identity]
+
+For a provider that keeps users itself. Its client asks your app for a signed proof.
+`relkit add notification` writes the route when the entry is OneSignal:
+
+<include
+  source="apps/docs/examples/notifications/routes/push-identity.route.ts#routes"
+  lang="ts"
+  meta='title="src/routes/notifications/push/identity/route.ts"'
+>
+  /_snippets/source/apps/docs/examples/notifications/routes/push-identity.route--routes.ts
+</include>
+
+Post `{ "adapter": "<adapter id>" }`. Add `connection` when several entries use that adapter, or it
+fails with `notifications.pushEntryUnclear`, `409`. Returns `{ userId, token, expiresAt }`.
+
+## Good to know
+
+- The identity is always the session's user. A user ID in the input is refused. With
+  `identityKey: false` there is no `token`: any page can claim any user, and each start logs
+  [`RELKIT_NOTIFICATION_IDENTITY`](/docs/errors/relkit-notification-identity).
+- Someone added a moment ago can miss a broadcast: the provider may not have them yet.
+- The provider refused a change for good: the log has
+  [`RELKIT_NOTIFICATION_SYNC_FAILED`](/docs/errors/relkit-notification-sync-failed). Fix it, then add the user again.
+  That makes the calls again.
+- `idempotencyKey` counts once for the whole audience.
+- Under `relkit dev`, `getPushIdentity` returns the ID alone. `--send-push` signs.
+
+<include>/_snippets/generated/related/docs-build-notifications-broadcasts.mdx</include>

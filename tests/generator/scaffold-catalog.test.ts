@@ -21,6 +21,8 @@ const OWNERS = {
   "@relkit/resend": "integrations/packages/resend/package.json",
   "@relkit/usesend": "integrations/packages/usesend/package.json",
   "@relkit/ses": "integrations/packages/ses/package.json",
+  "@relkit/fcm": "integrations/packages/fcm/package.json",
+  "@relkit/onesignal": "integrations/packages/onesignal/package.json",
   "@relkit/trigger": "integrations/packages/trigger/package.json",
   "better-auth": "packages/better-auth/package.json",
   "@langchain/core": "integrations/packages/langchain/package.json",
