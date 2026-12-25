@@ -1,30 +1,30 @@
 {
   "protocol": "relkit.metrics",
   "version": 1,
-  "createdAt": "2026-12-07T17:35:35.089Z",
-  "commit": "f9d20e9b8abf75f6b12ca91cd33c8f528b48d885",
+  "createdAt": "2026-12-21T13:34:35.303Z",
+  "commit": "7ee8a89326a8503fa3c11fa9abe2e618758b465a",
   "metrics": [
     {
       "id": "creation-success",
       "name": "Creation success on the latest Bun",
       "target": "100% of templates, checked nightly",
-      "status": "not-met",
-      "value": "2 of 5 templates",
-      "numeric": 40,
-      "detail": "create-relkit@latest on Bun 1.4.5; failing: agent, fullstack, tasks.",
+      "status": "met",
+      "value": "5 of 5 templates",
+      "numeric": 100,
+      "detail": "create-relkit@latest on Bun 1.5.0.",
       "host": "GitHub Actions runner",
-      "measuredAt": "2026-12-07T15:14:03Z"
+      "measuredAt": "2026-12-21T11:45:49Z"
     },
     {
       "id": "time-to-first-route",
       "name": "Time from `create` to a first route",
       "target": "Under 5 min",
-      "status": "met",
-      "value": "15 s",
-      "numeric": 15,
-      "detail": "create-relkit --template minimal --install from the packed candidate, one route added, relkit dev answering it; packing the candidate (8 s) is excluded.",
+      "status": "not-met",
+      "value": "failed",
+      "numeric": null,
+      "detail": "Stopped after route-added: relkit dev exited with 1",
       "host": "github-actions ubuntu24 20261129.29.1",
-      "measuredAt": "2026-12-07T17:23:58.360Z"
+      "measuredAt": "2026-12-21T13:23:58.436Z"
     },
     {
       "id": "image-test",
@@ -35,7 +35,7 @@
       "numeric": 1,
       "detail": "Images built with bun, npm, pnpm (success).",
       "host": "GitHub Actions runner",
-      "measuredAt": "2026-12-07T11:46:50.142Z"
+      "measuredAt": "2026-12-21T07:54:43.103Z"
     },
     {
       "id": "runtimes-http",
@@ -46,7 +46,7 @@
       "numeric": 3,
       "detail": "Both Tier 1 runtimes pass.",
       "host": "GitHub Actions runner",
-      "measuredAt": "2026-12-07T11:42:40.647Z"
+      "measuredAt": "2026-12-21T07:54:10.843Z"
     },
     {
       "id": "creation-node",
@@ -57,7 +57,7 @@
       "numeric": 100,
       "detail": "create-relkit@latest, built for and served on Node.",
       "host": "GitHub Actions runner",
-      "measuredAt": "2026-12-07T15:13:57Z"
+      "measuredAt": "2026-12-21T11:46:32Z"
     },
     {
       "id": "core-nightly",
@@ -66,31 +66,31 @@
       "status": "met",
       "value": "passed",
       "numeric": 1,
-      "detail": "[Nightly run](https://github.com/rel-kit/relkit/actions/runs/47815056488) at commit `f9d20e9b8abf` (success).",
+      "detail": "[Nightly run](https://github.com/rel-kit/relkit/actions/runs/50769952297) at commit `7ee8a89326a8` (success).",
       "host": "GitHub Actions runner",
-      "measuredAt": "2026-12-07T11:56:44Z"
+      "measuredAt": "2026-12-21T09:27:24Z"
     },
     {
       "id": "reload-p95",
       "name": "Save-to-serving p95 for a 100-function app, in the reference container",
       "target": "Under 1000 ms",
       "status": "met",
-      "value": "909 ms",
-      "numeric": 909.2,
-      "detail": "Median of three runs on the reference machine. The GitHub runner, which does not judge it, measured 1020 ms.",
+      "value": "813 ms",
+      "numeric": 812.8,
+      "detail": "Median of three runs on the reference machine. The GitHub runner, which does not judge it, measured 1363 ms.",
       "host": "Apple M1 Pro, 10 cores",
-      "measuredAt": "2026-12-02T20:00:43.925Z"
+      "measuredAt": "2026-12-15T18:12:55.152Z"
     },
     {
       "id": "check-memory",
       "name": "Peak memory `relkit check` adds to `tsc` for a 100-function app, in the reference container",
       "target": "At most 260 MiB",
       "status": "met",
-      "value": "198.8 MiB",
-      "numeric": 198.8,
-      "detail": "Median of three runs on the reference machine. The GitHub runner, which does not judge it, measured 207.7 MiB.",
+      "value": "199.5 MiB",
+      "numeric": 199.5,
+      "detail": "Median of three runs on the reference machine. The GitHub runner, which does not judge it, measured 177.8 MiB.",
       "host": "Apple M1 Pro, 10 cores",
-      "measuredAt": "2026-12-02T20:00:43.925Z"
+      "measuredAt": "2026-12-15T18:12:55.152Z"
     },
     {
       "id": "agent-eval-pass-rate",
@@ -106,9 +106,9 @@
       "name": "Issues and PRs from outside contributors per month",
       "target": "10 or more after launch",
       "status": "not-met",
-      "value": "1 in 30 days",
-      "numeric": 1,
-      "detail": "Opened since 2026-11-07 by people outside the organization; the target applies after launch."
+      "value": "0 in 30 days",
+      "numeric": 0,
+      "detail": "Opened since 2026-11-21 by people outside the organization; the target applies after launch."
     },
     {
       "id": "published-packages",
