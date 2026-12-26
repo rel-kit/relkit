@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 1.6.1 (2026-12-26)
+
+### Fixed
+
+- `context.trigger.delivery.attempt` counts the tries of an event delivery: 2 on the second try, after a `retry: "later"` failure or a worker that crashed. With Postgres it stayed 1 on every try.
+
 ## 1.6.0 (2026-12-25)
 
 ### New

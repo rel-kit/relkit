@@ -1,6 +1,6 @@
 {
   "name": "@relkit/onesignal",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "description": "OneSignal push integration for RelKit.",
   "license": "MIT",
   "repository": {
