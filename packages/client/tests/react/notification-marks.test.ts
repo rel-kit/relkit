@@ -38,6 +38,9 @@ function held(server: InboxServer, route: string) {
   return calls;
 }
 
+/** Waits for the mark at the server: one still on its way when its test ends reaches the next one's. */
+const arrived = (server: InboxServer) => until(() => expect(server.count("markRead")).toBe(1));
+
 const refused = () => Response.json({ status: 500, code: "failed" }, { status: 500 });
 
 beforeEach(() => void channels());
@@ -84,6 +87,7 @@ it("counts a mark once when the counts arrive before the rows", async () => {
   };
   const reads = server.count("getSummary");
   await act(async () => void hook.current().markRead("item-2"));
+  await arrived(server);
   await act(async () => void hook.current().refetch());
   await until(() => expect(server.count("getSummary")).toBe(reads + 1));
   const before = hook.renders.length;
@@ -152,6 +156,7 @@ it("takes read and archived rows out of the filters that do not list them", asyn
   await act(() => hook.current().archive("item-1"));
   expect(hook.current().items.map(({ id }) => id)).toEqual(["item-2"]);
   expect(hook.current().unread).toBe(1);
+  await arrived(server);
   await hook.unmount();
 });
 
@@ -162,6 +167,7 @@ it("leaves a count of 100 alone, for there may be more above it", async () => {
   await act(async () => void hook.current().markRead("item-100"));
   expect(unread(hook.current())).toHaveLength(99);
   expect(hook.current().unread).toBe(100);
+  await arrived(server);
   await hook.unmount();
 });
 
@@ -197,6 +203,7 @@ it("shares a mark between two components of one page", async () => {
   await act(async () => void hook.current().page.markRead("item-1"));
   expect(hook.current().badge.unread).toBe(1);
   expect(hook.current().page.unread).toBe(1);
+  await arrived(server);
   await hook.unmount();
 });
 
@@ -206,6 +213,7 @@ it("counts none of the marks of the user before", async () => {
   const hook = await openInbox(server);
   await act(async () => void hook.current().markRead("item-3"));
   await until(() => expect(hook.current().unread).toBe(2));
+  await arrived(server);
   await act(async () => void hook.current().refetch());
   const before = hook.renders.length;
   server.session = "session-bob";
