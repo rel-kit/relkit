@@ -33,10 +33,29 @@ Needs: a task and a job from [Define tasks and jobs](/docs/build/jobs/define) an
 | `maxDuration`  | On the task, beside `retry`: longest active time of one try. Sleep and retry waits do not count. |
 | `maxElapsed`   | On the task, beside `retry`: longest total time from accept, with waits, sleep and retries.      |
 
-Any throw is tried again until `maxAttempts`, a declared error too. An error's own `retry` changes nothing
-in a task. An [event function](/docs/build/events/consume#retry) is stricter: one try, unless you ask.
+Any throw is tried again until `maxAttempts`. A [declared error](/docs/concepts/errors) the task lists in
+`errors` can change that with its own `retry`:
 
-No `retry`: three attempts, 1 s first delay, 30 s max, factor 2, no jitter. A job can add an
+| Error's `retry`              | Does                                                               |
+| ---------------------------- | ------------------------------------------------------------------ |
+| `"never"`                    | The run fails on this try. No more tries.                          |
+| `{ kind: "later", afterMs }` | The next try waits at least `afterMs`. `maxAttempts` still counts. |
+| `"later"`, or left out       | Follows the task's policy.                                         |
+
+The wait is the longer of `afterMs` and the policy's delay.
+
+| Backend         | A failed run shows                                        |
+| --------------- | --------------------------------------------------------- |
+| Local, Postgres | The declared error's code and message.                    |
+| Inngest         | `INNGEST_RUN_FAILED`. The error itself is in Inngest.     |
+| Trigger.dev     | `TRIGGER_RUN_FAILED`. The error itself is in Trigger.dev. |
+
+`relkit add error` writes `retry: "never"`. Remove that line to follow the task's policy.
+
+An error the task does not list follows the policy, whatever its `retry` says. An
+[event function](/docs/build/events/consume#retry) is stricter: one try, unless you ask.
+
+No `retry` on the task: three attempts, 1 s first delay, 30 s max, factor 2, no jitter. A job can add an
 idempotency key and retention, but it cannot multiply the task's retry budget.
 
 ## 2. Make the handler idempotent [#make-a-handler-idempotent]

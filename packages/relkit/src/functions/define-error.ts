@@ -75,7 +75,8 @@ export class DeclaredError<Id extends string = string, Data = unknown> extends E
 
 /**
  * Defines a typed application error with safe data, transport metadata, and an optional retry hint.
- * The compiler derives omitted IDs. Omitted retry means never; `later` only hints to durable work.
+ * The compiler derives omitted IDs. Omitted retry means never, except in a task that declares the
+ * error: there it means the task's own retry policy. `later` only hints to durable work.
  *
  * @param options - Error schema, message, and retry metadata.
  * @returns Effect yielding the callable descriptor or a tagged validation failure.

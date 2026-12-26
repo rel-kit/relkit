@@ -496,13 +496,13 @@ export const notFound = defineError({
 });
 ```
 
-| Field         | Does                                                                           |
-| ------------- | ------------------------------------------------------------------------------ |
-| `id`          | One word. The code callers branch on is the name: `orders.notFound`.           |
-| `data`        | Schema of the data sent with the error.                                        |
-| `message`     | Text for people, built from `data`.                                            |
-| `http.status` | Status on a route. `500` when left out.                                        |
-| `retry`       | Retry or not: `"never"` (default), `"later"`, or `{ kind: "later", afterMs }`. |
+| Field         | Does                                                                                                                                                       |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`          | One word. The code callers branch on is the name: `orders.notFound`.                                                                                       |
+| `data`        | Schema of the data sent with the error.                                                                                                                    |
+| `message`     | Text for people, built from `data`.                                                                                                                        |
+| `http.status` | Status on a route. `500` when left out.                                                                                                                    |
+| `retry`       | Retry or not: `"never"` (default), `"later"`, or `{ kind: "later", afterMs }`. Left out in a [task](https://relkit.dev/docs/build/jobs/retry): its policy. |
 
 What each field means: [Errors](https://relkit.dev/docs/concepts/errors). All flags:
 [error command](https://relkit.dev/docs/api/cli#relkit-add-error-name).

@@ -135,7 +135,7 @@ describe("local durable event delivery", () => {
   test("uses the policy clock for legacy retryable failures without a hint", async () => {
     const root = await makeRoot();
     let now = 100;
-    let calls = 0;
+    const attempts: (number | undefined)[] = [];
     const delivery = await createEventDelivery(
       join(root, "legacy-retry"),
       {
@@ -147,8 +147,8 @@ describe("local durable event delivery", () => {
           multiplier: 1,
           jitter: "none",
         },
-        invoke: async () => {
-          calls += 1;
+        invoke: async (_envelope, options) => {
+          attempts.push(options?.attempt);
           throw applicationFailure({
             id: "orders.busy",
             message: "Try again",
@@ -179,7 +179,7 @@ describe("local durable event delivery", () => {
       attempt: 2,
       failure: { retry: "later" },
     });
-    expect(calls).toBe(2);
+    expect(attempts).toEqual([1, 2]);
     await delivery.close();
   });
 
