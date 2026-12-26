@@ -1,6 +1,7 @@
 import { createRequire } from "node:module";
 import type { TaskExecutor } from "relkit/jobs/adapter";
 import { bindingFrom, envelopeFrom, number, record, text } from "./task-binding-support.js";
+import { retryDecision } from "./task-failure.js";
 
 /** @experimental */
 export interface TriggerTaskDefinition {
@@ -55,6 +56,7 @@ export function createTriggerTask(
   if (factory === undefined) throw new Error("RELKIT_TRIGGER_TASK_FACTORY_UNAVAILABLE");
   return factory({
     ...createTriggerTaskConfig(definition),
+    catchError: retryDecision,
     run: async (payload: unknown, context: unknown) => {
       const envelope = envelopeFrom(payload, context, definition);
       return executor.execute(envelope, bindingFrom(envelope, context));

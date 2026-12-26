@@ -16,6 +16,7 @@ import { invokeEffect } from "./invoke.js";
 import { materializeTaskContext } from "./task-context.js";
 import { assertEnvelopeEffect, enrichBinding, lookupTask } from "./task-executor-support.js";
 import type { TaskExecutorOptions } from "./task-executor.types.js";
+import { taskFailure } from "./task-executor-failure.js";
 import { taskTarget } from "./task-executor-target.js";
 import { invocationTerminal } from "./invocation-observation.js";
 export type { TaskExecutorOptions } from "./task-executor.types.js";
@@ -174,7 +175,9 @@ const executeTaskWorkflow = Effect.fn("Engine.executeTask.workflow")(function* (
           }),
     },
   };
-  return yield* invokeEffect(invokeOptions, onSuspension);
+  return yield* invokeEffect(invokeOptions, onSuspension).pipe(
+    Effect.mapError((failure) => taskFailure(task, failure)),
+  );
 });
 
 /** Validate and execute a native task envelope without treating suspension as terminal failure.

@@ -27,7 +27,10 @@ export interface DefineErrorOptions<
   readonly message: string | ((data: InferOutput<DataSchema>) => string);
   /** How a route answers with the error; `status` is the HTTP status code. */
   readonly http?: ErrorHttpMapping;
-  /** Whether durable work tries again: `"never"` (default), `"later"` or a minimum delay. */
+  /**
+   * Whether durable work tries again: `"never"` (default), `"later"` or a minimum delay. Omitted in a
+   * task that declares the error, it means the task's own retry policy.
+   */
   readonly retry?: ErrorRetryInput;
 }
 ```

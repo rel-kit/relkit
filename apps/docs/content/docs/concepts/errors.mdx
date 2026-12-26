@@ -57,10 +57,12 @@ Tasks and event functions take `errors` and `context.fail` too. Hooks get no `fa
 | `"never"`                    | Do not retry the same operation automatically.            |
 | `"later"`                    | Allows a durable transport to use its normal backoff.     |
 | `{ kind: "later", afterMs }` | Wait at least `afterMs`. The integration may wait longer. |
+| Left out                     | `"never"`. In a task: the task's own retry policy.        |
 
 HTTP and direct invocation do not automatically retry. Event delivery retries only a `"later"` error, and
 only when the function sets `retry`: [Retry a failed delivery](/docs/build/events/consume#retry). A task
-does not read it: any throw is tried again, up to the task's `maxAttempts`.
+reads it on an error it lists in `errors`, and tries any other throw again, up to its `maxAttempts`:
+[Retry jobs safely](/docs/build/jobs/retry).
 
 ## Find unused errors [#find-unused-errors]
 
@@ -77,13 +79,13 @@ does not read it: any throw is tried again, up to the task's `maxAttempts`.
 
 ## How it ties to its neighbours [#neighbours]
 
-| Neighbour      | Uses a declared error                                                |
-| -------------- | -------------------------------------------------------------------- |
-| Function       | Lists it by name in `errors` and raises it with `context.fail`.      |
-| Route          | Sends `http.status` with the stable `code` and the checked `data`.   |
-| Event function | Reads `retry` to decide whether to try again, within its own policy. |
-| Task           | Tries again after any throw, within its own policy.                  |
-| Service        | A public function's errors are its contract. No service error map.   |
+| Neighbour      | Uses a declared error                                                        |
+| -------------- | ---------------------------------------------------------------------------- |
+| Function       | Lists it by name in `errors` and raises it with `context.fail`.              |
+| Route          | Sends `http.status` with the stable `code` and the checked `data`.           |
+| Event function | Reads `retry` to decide whether to try again, within its own policy.         |
+| Task           | Reads a written `retry`. Tries any other throw again, within its own policy. |
+| Service        | A public function's errors are its contract. No service error map.           |
 
 ## Good to know
 

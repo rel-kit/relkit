@@ -12,6 +12,8 @@ import {
   submitJob,
 } from "../../src/jobs/index.js";
 import type { RunSnapshot } from "../../src/contracts/jobs.js";
+import { defineError } from "../../src/functions/index.js";
+import { bindDescriptorIdentity } from "../../src/invocation/index.js";
 import { s } from "../../src/schema/index.js";
 import { validateCanonicalRun } from "../../src/runtime-hono/jobs/handlers-validation.js";
 import { projectSnapshot, projectWatchFrame } from "../../src/runtime-hono/jobs/projection.js";
@@ -91,6 +93,30 @@ it.effect("projects actual native admission identities through get and watch val
     });
   }).pipe(Effect.scoped),
 );
+
+it("shows a failed run under the stored ID of a declared error whose `id` is one word", () => {
+  const declined = defineError({ id: "declined", data: s.object({}), message: "Declined" });
+  bindDescriptorIdentity(declined, "billing.declined");
+  const task = defineTask({
+    id: "billing.charge",
+    version: "1",
+    input: s.string(),
+    output: s.string(),
+    errors: [declined],
+    handler: async (input) => input,
+  });
+  const job = defineJob({ name: "charge", task });
+  const failed = { ...base, status: "failed" } satisfies RunSnapshot;
+  const shown = { ...policy, fields: ["error"] as const };
+  const errorOf = (code: string) =>
+    projectSnapshot({ ...failed, error: { code, message: "Declined" } }, shown, job).error;
+
+  expect(errorOf("billing.declined")).toMatchObject({
+    code: "billing.declined",
+    message: "Declined",
+  });
+  expect(errorOf("billing.other")).toMatchObject({ code: "RELKIT_JOB_FAILURE" });
+});
 
 it("allows worst-case escaped canonical components within a finite composite bound", () => {
   const identity = stableIdentityTuple(Array.from({ length: 8 }, () => "\u0000".repeat(256)));
