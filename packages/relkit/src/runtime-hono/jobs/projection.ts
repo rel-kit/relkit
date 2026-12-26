@@ -6,6 +6,7 @@ import type {
   RunWatchFrame,
 } from "../../contracts/jobs.js";
 import type { TaskJobNode } from "../../graph/index.js";
+import { getDescriptorIdentity } from "../../invocation/index.js";
 import type { JobDescriptorAny } from "../../jobs/index.js";
 import { projectRunPage, projectRunSnapshot } from "../../jobs/index.js";
 import { assertSafeRun, assertSafeWatchFrame, safeAvailability } from "./projection-validation.js";
@@ -152,13 +153,16 @@ export function projectRetry(
   });
 }
 
-/** Collect declared task error IDs for safe failure projection.
+/** Collect declared task error IDs for safe failure projection. A failed run carries the stored ID,
+ * which an error whose `id` is one word gets when it is bound.
  * @param descriptor - Job descriptor supplying canonical schemas and declared errors.
  * @returns Projection options allowing only the descriptor's declared errors.
  */
 function projectionOptions(descriptor: JobDescriptorAny | undefined) {
   const errors = descriptor?.task.errors;
-  return errors === undefined ? {} : { declaredErrorIds: errors.map((error) => error.id) };
+  return errors === undefined
+    ? {}
+    : { declaredErrorIds: errors.map((error) => getDescriptorIdentity(error)) };
 }
 
 export { projectStreamFrame } from "./projection-stream.js";

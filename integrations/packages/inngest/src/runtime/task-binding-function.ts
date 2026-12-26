@@ -11,6 +11,7 @@ import {
   signalFrom,
   wireInput,
 } from "./task-binding-support.js";
+import { inngestFailure } from "./task-failure.js";
 
 /** @experimental */
 export function createInngestFunction(
@@ -72,6 +73,8 @@ export function createInngestFunction(
       };
       try {
         return await executor.execute(envelope, binding);
+      } catch (failure) {
+        throw inngestFailure(failure, ctx.attempt);
       } finally {
         if (controller !== undefined) activeSignals.delete(controller);
       }
