@@ -118,7 +118,7 @@ async function assertReleaseMetadata(fixture: string) {
   );
   expect(template.devDependencies).toEqual({
     typescript: "5.9.3",
-    "@types/bun": "1.3.10",
+    "@types/bun": "1.4.5",
   });
   expect(template.dependencies.relkit).toBe("0.8.1");
   const testing = JSON.parse(

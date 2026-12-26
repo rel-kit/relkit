@@ -25,8 +25,9 @@ for (const development of [true, false]) {
             code: 0,
             output: "ready\n",
           });
+          // Outside a project Bun installs a missing package from its cache, so that is off here.
           const missing = yield* runFixtureBun(
-            [join(fixture.server, "index.js"), "invoke"],
+            ["--no-install", join(fixture.server, "index.js"), "invoke"],
             fixture.root,
           );
           expect({ code: missing.exitCode, output: missing.stdout + missing.stderr }).toEqual({

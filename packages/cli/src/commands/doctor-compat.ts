@@ -9,7 +9,7 @@ import type { DoctorCheck, PackageJson } from "./doctor.types.js";
 import { doctorDependencies } from "./doctor.schemas.js";
 import { CliDoctorToolchain, doctorToolchainLayer } from "./doctor-toolchain.service.js";
 export type { PackageJson } from "./doctor.types.js";
-import { readJsonEffect, packageManagerVersion, record } from "./doctor-compat-metadata.js";
+import { readJsonEffect, record } from "./doctor-compat-metadata.js";
 import { runtime } from "../runtime/index.js";
 export { readJsonEffect, readJson, isAppDescriptor } from "./doctor-compat-metadata.js";
 
@@ -23,14 +23,13 @@ export const versionChecksEffect = Effect.fn("Doctor.versions")(
   function* (manifest: PackageJson | undefined, root: string) {
     if (manifest === undefined)
       return [{ name: "packages", ok: false, message: "package.json was not found." }];
-    // On Node the runtime check compares Node with the CLI's own `engines.node` range.
+    // The runtime is compared with the CLI's own `engines` range. The project's `packageManager` names
+    // the version it was created with, so a newer pin must not refuse a runtime RelKit supports.
     const runtimeName = runtime.name === "bun" ? "Bun" : "Node";
-    const expectedBun =
-      runtime.name === "bun" ? packageManagerVersion(manifest) : cliEngines().node;
+    const expected = cliEngines()[runtime.name];
     const toolchain = yield* CliDoctorToolchain;
-    const bunVersion = yield* toolchain.bunVersion();
-    const bunOk =
-      expectedBun === undefined || (yield* toolchain.satisfies(bunVersion, expectedBun));
+    const version = yield* toolchain.bunVersion();
+    const runtimeOk = expected === undefined || (yield* toolchain.satisfies(version, expected));
     const resolution = yield* Effect.result(resolveDeclaredDependencies(manifest, root));
     if (resolution._tag === "Failure")
       return [
@@ -55,10 +54,10 @@ export const versionChecksEffect = Effect.fn("Doctor.versions")(
     return [
       {
         name: runtime.name,
-        ok: bunOk,
-        message: bunOk
-          ? `${runtimeName} ${bunVersion} is compatible.`
-          : `${runtimeName} ${bunVersion} does not satisfy ${expectedBun}.`,
+        ok: runtimeOk,
+        message: runtimeOk
+          ? `${runtimeName} ${version} is compatible.`
+          : `${runtimeName} ${version} does not satisfy ${expected}.`,
       },
       {
         name: "typescript",

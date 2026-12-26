@@ -113,7 +113,7 @@ lists which. Core follows semantic versioning, and Labs can change in any releas
 
 ## Develop the repository
 
-The repository requires Bun `1.3.10`.
+The repository requires Bun `1.4.5`.
 
 ```sh
 bun install --frozen-lockfile

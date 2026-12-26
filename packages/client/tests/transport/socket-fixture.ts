@@ -14,6 +14,7 @@ export class TestSocket extends EventTarget implements WebSocket {
   binaryType: WebSocket["binaryType"] = "arraybuffer";
   readonly bufferedAmount = 0;
   readonly extensions = "";
+  readonly isPaused = false;
   readonly protocol = "";
   readonly url: string;
   readyState: WebSocket["readyState"] = 0;
@@ -64,12 +65,22 @@ export class TestSocket extends EventTarget implements WebSocket {
   /** Accepts Bun keepalive traffic without network work.
    * @param _data - Native optional keepalive payload.
    * @returns Nothing; this fixture has no network peer. */
-  ping(_data?: string | ArrayBufferLike | ArrayBufferView): void {}
+  ping(_data?: string | Blob | ArrayBufferLike | ArrayBufferView): void {}
 
   /** Accepts Bun keepalive acknowledgements without network work.
    * @param _data - Native optional keepalive payload.
    * @returns Nothing; this fixture has no network peer. */
-  pong(_data?: string | ArrayBufferLike | ArrayBufferView): void {}
+  pong(_data?: string | Blob | ArrayBufferLike | ArrayBufferView): void {}
+
+  /** @returns False; this fixture has no network peer to hold back. */
+  pause(): boolean {
+    return false;
+  }
+
+  /** @returns False; nothing was held back. */
+  resume(): boolean {
+    return false;
+  }
 
   /** @returns Nothing after recording fixture termination as close ownership. */
   terminate(): void {

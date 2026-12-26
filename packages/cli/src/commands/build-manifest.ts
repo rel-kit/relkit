@@ -46,7 +46,7 @@ export function buildProductionManifest(dependencies: Readonly<Record<string, st
     name: "relkit-production-artifact",
     private: true,
     type: "module",
-    packageManager: "bun@1.3.10",
+    packageManager: "bun@1.4.5",
     dependencies,
   };
   return `${canonicalJson(manifest)}\n`;

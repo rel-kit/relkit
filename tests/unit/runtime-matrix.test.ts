@@ -28,9 +28,10 @@ async function workflow(name: string): Promise<Readonly<Record<string, WorkflowJ
 test("pull requests run the api template's HTTP suite on Bun, Node 22 and Node 24", async () => {
   const job = (await workflow("core-runtimes.yml")).http!;
   expect(job.strategy?.matrix?.runtime).toEqual([
-    { name: "Bun 1.3.10", kind: "bun", node: "24" },
-    { name: "Node 22", kind: "node", node: "22" },
-    { name: "Node 24", kind: "node", node: "24" },
+    { name: "Bun 1.4.5", kind: "bun", node: "24", bun: "1.4.5" },
+    { name: "Bun 1.3.10", kind: "bun", node: "24", bun: "1.3.10" },
+    { name: "Node 22", kind: "node", node: "22", bun: "1.4.5" },
+    { name: "Node 24", kind: "node", node: "24", bun: "1.4.5" },
   ]);
   const runs = (job.steps ?? []).map((step) => step.run ?? "").join("\n");
   expect(runs).toContain(

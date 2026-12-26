@@ -1,12 +1,12 @@
 # Only checksum-verified packed candidate archives enter this build.
 FROM node:22-bookworm-slim AS node
-FROM oven/bun:1.3.10 AS install
+FROM oven/bun:1.4.5 AS install
 WORKDIR /install
 ARG INSPECTOR_IMAGE_INPUT=.relkit/inspector-image
 COPY ${INSPECTOR_IMAGE_INPUT}/ ./
 RUN bun install --production --ignore-scripts --linker=isolated --network-concurrency 1
 
-FROM oven/bun:1.3.10
+FROM oven/bun:1.4.5
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
 COPY --from=node /usr/local/LICENSE /licenses/node-LICENSE
 WORKDIR /app

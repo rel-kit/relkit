@@ -1,21 +1,21 @@
 /**
- * Keeps a client that leaves from ending the server on Bun before 1.4.0. Those versions free the
- * request of a small streamed answer when its last bytes and its end are written in one step, yet
- * keep its close handler; a connection that closes at that moment then stops the whole process.
- * RelKit streams nearly every answer, because it follows the body to its end for the request
- * record. Bytes written while the connection is closing stop it too. Answers therefore pass through
- * here on their way to `Bun.serve`: a body that is ready is handed over whole, and any other stream
- * ends a little after its last bytes and writes nothing once the client has left. Delete this file
- * when RelKit's lowest supported Bun is 1.4.0.
+ * Keeps the server running when a client leaves, on Bun before 1.4.1. RelKit streams nearly every
+ * answer, because it follows the body to its end for the request record. Answers pass through here
+ * on their way to `Bun.serve`: a body that is ready is handed over whole, any other stream ends in a
+ * step of its own, and nothing is written once the client has left. Delete this file when RelKit's
+ * lowest supported Bun is 1.4.1.
  */
 
 /** The part of a body's reader that is used here. */
 type BodyReader = Pick<ReadableStreamDefaultReader<Uint8Array>, "read" | "cancel">;
 
-/** Whether this Bun has the fault. Bun 1.4.0 corrected it, so later versions skip all of this. */
-const AFFECTED = Bun.semver.order(Bun.version, "1.4.0") < 0;
+/**
+ * Whether this Bun needs any of this. Bun 1.4.0 corrected the stop, but it still never cancels the
+ * source of an answer that comes after its client left; 1.4.1 corrected that too.
+ */
+const AFFECTED = Bun.semver.order(Bun.version, "1.4.1") < 0;
 
-/** How much of a ready body is read ahead. Bun sends more than this early, which avoids the fault. */
+/** How much of a ready body is read ahead. */
 const READY_BYTES = 65_536;
 
 /** The body line `Bun.inspect` prints for text, bytes and files, which Bun sends by itself. */
@@ -92,8 +92,7 @@ function completeBody(chunks: readonly Uint8Array[]): ReadableStream<Uint8Array>
 
 /**
  * Builds the body of an answer that is still being produced. Once the client has left it gives Bun
- * nothing more, neither bytes nor an end nor an error. Bun 1.3.10 aborts the signal before it lets go
- * of the connection, and no crash was seen when the writing stops there.
+ * nothing more, neither bytes nor an end nor an error.
  * @param client - Aborted when the client leaves.
  * @param reader - The source, read one chunk at a time as Bun asks.
  * @param ready - Chunks already read, sent first.
@@ -117,7 +116,7 @@ function remainingBody(
     next = undefined;
     if (client.aborted) return cancelSource();
     if (!read.done) return controller.enqueue(read.value);
-    // The first turn may be the one that wrote the last chunk; the second comes after its flush.
+    // Ends the body in a later turn than its last chunk.
     await nextTurn();
     await nextTurn();
     if (!client.aborted) controller.close();

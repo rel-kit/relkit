@@ -18,14 +18,17 @@ function loadedModules(modules: readonly string[]): readonly string[] {
   const script = [
     `await import(${JSON.stringify(`${DIST}main.js`)});`,
     ...modules.map((module) => `await import(${JSON.stringify(`${DIST}${module}`)});`),
-    "console.log(JSON.stringify([...Loader.registry.keys()]));",
+    // Bun lists ES modules here too.
+    "console.log(JSON.stringify(Object.keys(require.cache)));",
   ].join("\n");
   const result = Bun.spawnSync([process.execPath, "-e", script], {
     stdout: "pipe",
     stderr: "pipe",
   });
   expect(result.exitCode).toBe(0);
-  return JSON.parse(result.stdout.toString()) as string[];
+  const loaded = JSON.parse(result.stdout.toString()) as string[];
+  expect(loaded).toContain(`${DIST}main.js`);
+  return loaded;
 }
 
 const barrel = (module: string) => /[\\/]effect[\\/]dist[\\/]index\.js$/u.test(module);

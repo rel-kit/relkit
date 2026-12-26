@@ -91,7 +91,7 @@ function verifyGeneratedManifest(
   manifest: GeneratedManifestValue,
   template: CreationTuple["template"],
 ): void {
-  expect(manifest).toMatchObject({ packageManager: "bun@1.3.10" });
+  expect(manifest).toMatchObject({ packageManager: "bun@1.4.5" });
   expect(manifest.dependencies).toEqual({
     ...(["agent", "fullstack"].includes(template)
       ? {

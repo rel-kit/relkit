@@ -5,7 +5,7 @@
 
 /** Pinned Bun base image of every generated Dockerfile. */
 export const BUN_IMAGE =
-  "oven/bun:1.3.10@sha256:b86c67b531d87b4db11470d9b2bd0c519b1976eee6fcd71634e73abfa6230d2e";
+  "oven/bun:1.4.5@sha256:3aa040e5445efa09d75bb428a64ba50db13e2b3ac9b6b0c7f145615f62b2ee18";
 /** Pinned Node base image of the Node server stage. */
 export const NODE_IMAGE =
   "node:24.22.0-bookworm-slim@sha256:91acba91b842bec0bf7ea6f5e09c644c7ccad72c4996ed9616d861d1c7cd60d4";

@@ -3,7 +3,21 @@ import { afterEach, expect, test } from "bun:test";
 import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { versionChecks } from "../../packages/cli/src/commands/doctor-compat.js";
+import { Effect, Layer, Logger } from "effect";
+import { generatorFileSystemLive } from "create-relkit";
+import cliManifest from "../../packages/cli/package.json" with { type: "json" };
+import {
+  versionChecks,
+  versionChecksEffect,
+} from "../../packages/cli/src/commands/doctor-compat.js";
+import { CliDoctorToolchain } from "../../packages/cli/src/commands/doctor-toolchain.service.js";
+import { fileSystemLayer } from "../../packages/cli/src/services/filesystem.service.js";
+
+/** A project's Bun pin and the Bun its CLI runs on. */
+interface BunCase {
+  readonly packageManager: string;
+  readonly running: string;
+}
 
 const roots: string[] = [];
 afterEach(async () => {
@@ -98,15 +112,37 @@ test("doctor does not hide a broken nearer installation behind a valid hoisted o
   expect(await check(project, { relkit: "0.7.9" })).toMatchObject({ ok: false });
 });
 
-test("doctor treats a pinned packageManager Bun version as the minimum", async () => {
+/** Checks a project with this `packageManager` as if the CLI ran on the `running` version of Bun. */
+async function bunCheck({ packageManager, running }: BunCase) {
   const root = await fixture({});
-  const bun = async (packageManager: string) =>
-    (await versionChecks({ packageManager, dependencies: {} }, root)).find(
-      (result) => result.name === "bun",
-    );
-  const [major, minor] = Bun.version.split(".").map(Number);
-  expect(await bun(`bun@${major}.${minor! - 1 < 0 ? 0 : minor! - 1}.0`)).toMatchObject({
-    ok: true,
+  const toolchain = Layer.succeed(CliDoctorToolchain, {
+    bunVersion: () => Effect.succeed(running),
+    typeScriptPath: () => Effect.succeed(join(root, "package.json")),
+    which: () => Effect.succeed(null),
+    satisfies: (installed, range) => Effect.succeed(Bun.semver.satisfies(installed, range)),
   });
-  expect(await bun(`bun@${major! + 1}.0.0`)).toMatchObject({ ok: false });
+  const checks = await Effect.runPromise(
+    versionChecksEffect({ packageManager, dependencies: {} }, root).pipe(
+      Effect.provide(Layer.mergeAll(fileSystemLayer, generatorFileSystemLive, toolchain)),
+      Effect.provide(Logger.layer([])),
+    ),
+  );
+  return checks.find((result) => result.name === "bun");
+}
+
+test("doctor accepts every Bun that RelKit supports, whatever version the project pins", async () => {
+  const lowest = cliManifest.engines.bun.replace(">=", "");
+  expect(await bunCheck({ packageManager: "bun@99.0.0", running: lowest })).toEqual({
+    name: "bun",
+    ok: true,
+    message: `Bun ${lowest} is compatible.`,
+  });
+});
+
+test("doctor refuses a Bun below RelKit's range, even one the project pins", async () => {
+  expect(await bunCheck({ packageManager: "bun@1.0.0", running: "1.0.0" })).toEqual({
+    name: "bun",
+    ok: false,
+    message: `Bun 1.0.0 does not satisfy ${cliManifest.engines.bun}.`,
+  });
 });
