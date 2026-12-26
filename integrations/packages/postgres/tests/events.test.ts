@@ -93,6 +93,25 @@ describe.skipIf(postgres === undefined)("Postgres events", () => {
     expect(calls.filter((call) => call.startsWith("invoice"))).toHaveLength(2);
   });
 
+  test("each redelivery tells the handler its attempt, counted from 1", async () => {
+    const events = provider("attempts");
+    const attempts: (number | undefined)[] = [];
+    await events.registerTrigger(
+      consumer("receipt", async (_envelope, options) => {
+        attempts.push(options?.attempt);
+        throw applicationFailure({
+          id: "receipt.down",
+          message: "later",
+          data: null,
+          retry: "later",
+        });
+      }),
+    );
+    await events.publish({ orderId: "o-4" }, {}, { ...context, profile: "attempts" });
+    await drain(events);
+    expect(attempts).toEqual([1, 2, 3]);
+  });
+
   test("a delivery that fails without retry is dead-lettered", async () => {
     const events = provider("dead");
     await events.registerTrigger(
@@ -112,16 +131,21 @@ describe.skipIf(postgres === undefined)("Postgres events", () => {
     const crashed = provider("crash", 100);
     const survivor = provider("crash", 100);
     const calls: string[] = [];
-    const trigger = consumer("ship", async (envelope) => void calls.push(envelope.instanceId));
+    const attempts: (number | undefined)[] = [];
+    const trigger = consumer("ship", async (envelope, options) => {
+      calls.push(envelope.instanceId);
+      attempts.push(options?.attempt);
+    });
     await crashed.registerTrigger(trigger);
     await survivor.registerTrigger(trigger);
     await crashed.publish({ orderId: "o-3" }, {}, { ...context, profile: "crash" });
     const leased = await crashed.database.run(
       leaseDelivery(crashed.database.tables, "crash", "ship", "crashed-owner", 100),
     );
-    await trigger.invoke(leased!.envelope);
+    await trigger.invoke(leased!.envelope, { attempt: leased!.attempt });
     await Bun.sleep(150);
     await drain(survivor);
     expect(calls).toEqual([leased!.envelope.instanceId, leased!.envelope.instanceId]);
+    expect(attempts).toEqual([1, 2]);
   });
 });

@@ -26,7 +26,12 @@ export interface PostgresEventTrigger {
   readonly timeoutMs?: number;
   readonly invoke: (
     envelope: UnknownEventEnvelope,
-    options?: { readonly replayed?: boolean; readonly deadlineMs?: number },
+    options?: {
+      /** Which try of this delivery it is, counted from 1. */
+      readonly attempt?: number;
+      readonly replayed?: boolean;
+      readonly deadlineMs?: number;
+    },
   ) => Promise<JsonValue | void | object>;
 }
 ```

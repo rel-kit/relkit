@@ -144,7 +144,7 @@ async function deliver(
   const row = await database.run(leaseDelivery(tables, profile, trigger.id, owner, leaseMs));
   if (row === undefined) return false;
   try {
-    await trigger.invoke(row.envelope, { replayed: row.attempt > 1 });
+    await trigger.invoke(row.envelope, { attempt: row.attempt, replayed: row.attempt > 1 });
     await database.run(settleDelivery(tables, row, owner, { state: "completed" }));
   } catch (error) {
     const plan = planRetry(retryPolicy(trigger.retry), row.attempt, error);
