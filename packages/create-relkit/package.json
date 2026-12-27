@@ -2,6 +2,15 @@
   "name": "create-relkit",
   "version": "1.6.1",
   "description": "The TypeScript backend framework where you write the business logic.",
+  "keywords": [
+    "relkit",
+    "create",
+    "scaffold",
+    "starter",
+    "typescript",
+    "backend",
+    "bun"
+  ],
   "license": "MIT",
   "repository": {
     "type": "git",
