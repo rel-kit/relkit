@@ -22,6 +22,7 @@ import type { ReleaseApi, ReleaseAuthority, ReleaseDecision } from "./release-au
 const SKIPPED_VERSIONS: ReadonlySet<string> = new Set([
   "0.12.1", // Evaluating a large application was about three times slower than in 0.12.0.
   "1.3.0", // Its version commit's CI ran out of its 5-minute types job limit on every attempt.
+  "1.6.1", // Its archives were built with a newer Bun than its capability records name.
 ]);
 
 /**

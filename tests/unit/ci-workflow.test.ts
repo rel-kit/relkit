@@ -70,6 +70,11 @@ test("release writes use the App and recovery cannot rebuild its archives", asyn
       name === "pack" ? "${{ needs.select-release-mode.outputs.sha }}" : "${{ github.sha }}",
     );
   }
+  // A pending release is packed with the Bun its commit pins, even after main upgrades Bun.
+  const packBun = release.jobs.pack.steps.find((step: { uses?: string }) =>
+    step.uses?.startsWith("oven-sh/setup-bun"),
+  );
+  expect(packBun.with).toEqual({ "bun-version-file": "package.json" });
   const packGuard = release.jobs.pack.steps.find(
     (step: { name?: string }) => step.name === "Require the exact verified pack commit",
   );
