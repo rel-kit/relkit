@@ -134,7 +134,7 @@ async function walk(
   const path = (process.env.PATH ?? "")
     .split(delimiter)
     .filter((entry) => runner === "bunx" || !entry.includes(".bun"));
-  // bunx reuses `$TMPDIR/bunx-<uid>-<package>@<version>`; a fresh TMPDIR forces the registry.
+  // bunx reuses an install in TMPDIR, or in its cache from Bun 1.4.4; fresh ones force the registry.
   await mkdir(join(temporary, "tmp"));
   const env: NodeJS.ProcessEnv = {
     ...process.env,
