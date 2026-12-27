@@ -37,7 +37,11 @@ const SQLITE: Dialect = {
 
 /** Runs statements on a server's database. */
 async function onServer<T>(url: string, run: (client: import("bun").SQL) => Promise<T>) {
-  const client = new (await import("bun")).SQL(url);
+  // Bun's MySQL client may refuse a first login without TLS unless it may ask for the server's key.
+  const client = new (await import("bun")).SQL({
+    url,
+    ...(url.startsWith("mysql:") ? { allowPublicKeyRetrieval: true } : {}),
+  });
   try {
     return await run(client);
   } finally {

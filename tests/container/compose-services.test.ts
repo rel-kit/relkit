@@ -105,7 +105,7 @@ test("the MySQL service of the generated compose.yaml takes a connection right a
   const stop = await startCompose(root);
   cleanups.push(stop);
   const env = await envLocal(root);
-  const sql = new Bun.SQL(env.MYSQL_URL!);
+  const sql = new Bun.SQL({ url: env.MYSQL_URL!, allowPublicKeyRetrieval: true });
   try {
     await sql`create table probe (id int primary key)`;
     await sql`insert into probe values (1)`;
