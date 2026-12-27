@@ -102,15 +102,22 @@ for (const dialect of [...DIALECTS, ...MYSQL]) {
       await settled();
       expect(calls("shift")).toEqual(["leave cleo-2"]);
       // One that is seen again joins nothing again.
-      await app.register("eve", "eve-1", installation);
+      await app.add("shift", "eve");
+      await settled();
       stub.answerWith(accept);
       await app.register("eve", "eve-1", installation);
-      expect(await app.waiting()).toBe(0);
+      await settled();
+      expect(calls("shift")).toEqual(["join eve-1"]);
+      stub.answerWith(accept);
+      await app.register("eve", "eve-1", installation);
+      await settled();
+      expect(calls("shift")).toEqual([]);
     });
 
     test("a caller that fails leaves no membership and no call", async () => {
       stub.answerWith(accept);
       await app.register("finn", "finn-1");
+      await settled();
       await app.add("rolled-back", "finn", true);
       expect(await members("rolled-back")).toEqual([]);
       await app.add("rolled-back", "finn");
