@@ -102,11 +102,6 @@ const root = withExamples(
             "Send pushes through the push entry in providers instead of the local outbox",
           ),
           option("port", "integer", "Application port"),
-          option(
-            "inspector-port",
-            "integer",
-            "Retired; configure inspector.connection.port, or run relkit inspector --port",
-          ),
           timings,
           noCache,
           ...devLogOptions,
@@ -190,11 +185,6 @@ const root = withExamples(
         options: [
           projectRoot,
           option("port", "integer", "Application port"),
-          option(
-            "inspector-port",
-            "integer",
-            "Retired; configure inspector.connection.port for the application bridge",
-          ),
           option("no-ports", "boolean", "Skip port availability checks"),
         ],
       }),

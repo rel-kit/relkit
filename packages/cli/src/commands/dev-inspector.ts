@@ -8,7 +8,7 @@ import { pathToFileURL } from "node:url";
 import { Effect, Layer } from "effect";
 import { CliCompiler, compilerLayer } from "../services/compiler.service.js";
 import { CliModules, moduleLayer } from "../services/modules.service.js";
-import { cliTry } from "../cli-errors.js";
+import { CliFailureError, cliTry } from "../cli-errors.js";
 import { observeCli, runCliEffect } from "../cli-runtime.js";
 import type { DevelopmentPorts } from "./dev-inspector.types.js";
 import type { LoadedToolingConfig } from "../compiler/config-loader-types.types.js";
@@ -50,13 +50,16 @@ export const developmentPortsEffect = Effect.fn("Dev.ports")(
 /**
  * Rejects the retired `--inspector-port` flag before any work.
  * @param inspectorPort - The flag's value, when given.
- * @throws TypeError with the standalone-tool guidance.
+ * @throws A `RELKIT_DEV_USAGE` failure with the standalone-tool guidance.
  */
 export function rejectInspectorPort(inspectorPort: number | undefined): void {
   if (inspectorPort !== undefined)
-    throw new TypeError(
-      "--inspector-port moved to the standalone inspector; run relkit inspector --port, and configure inspector.connection.port for the bridge.",
-    );
+    throw new CliFailureError({
+      code: "RELKIT_DEV_USAGE",
+      message:
+        "--inspector-port moved to the standalone inspector; run relkit inspector --port, and configure inspector.connection.port for the bridge.",
+      exitCode: 2,
+    });
 }
 
 /**
