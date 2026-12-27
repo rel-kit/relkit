@@ -2,6 +2,15 @@
   "name": "@relkit/cli",
   "version": "1.6.1",
   "description": "The RelKit CLI: compiler, development server, client generator, build and inspection.",
+  "keywords": [
+    "relkit",
+    "cli",
+    "typescript",
+    "backend",
+    "framework",
+    "bun",
+    "code-generation"
+  ],
   "license": "MIT",
   "repository": {
     "type": "git",

@@ -111,6 +111,25 @@ bun run relkit db migrate status --check
 
 Both pass. `--check` fails on a pending migration or changed entities.
 
+## Turn on optional features [#optional-features]
+
+Some Better Auth features are off until you set them in the Better Auth file:
+
+```ts illustrative="true" title="src/services/auth/better-auth.ts — excerpt"
+user: { deleteUser: { enabled: true } },
+```
+
+The API reference lists these routes even when they are off. Paths are under `/api/auth`.
+
+| Feature            | Set                                                         | Until then                                                              |
+| ------------------ | ----------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Delete account     | `user.deleteUser.enabled`                                   | `POST /delete-user`: empty `404` when signed in                         |
+| Change email       | `user.changeEmail.enabled`                                  | `POST /change-email`: `400` `CHANGE_EMAIL_DISABLED`                     |
+| Email verification | `emailVerification.sendVerificationEmail`, your mail sender | `POST /send-verification-email`: `400` `VERIFICATION_EMAIL_NOT_ENABLED` |
+| Password reset     | `emailAndPassword.sendResetPassword`, your mail sender      | `POST /request-password-reset`: `400` `RESET_PASSWORD_DISABLED`         |
+
+More options: [Customize authentication](/docs/build/auth/customization).
+
 ## Good to know
 
 - Never put the secret in a browser bundle, a public env var, source control or logs. Keep it in

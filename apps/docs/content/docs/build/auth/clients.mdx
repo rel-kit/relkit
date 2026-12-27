@@ -67,7 +67,7 @@ Branch on `code`. `VALIDATION_ERROR` adds `issues`. Some have no body: read the 
 
 | RelKit answers first, as a [problem](/docs/build/routes/responses#read-an-error-response) | Status and code                      |
 | ----------------------------------------------------------------------------------------- | ------------------------------------ |
-| State change from another origin, transport security on                                   | `403` `origin-denied`, `csrf-denied` |
+| State change from another origin, or in production with a cookie and no `Origin`          | `403` `origin-denied`, `csrf-denied` |
 | Body over the limit                                                                       | `413` `payload-too-large`            |
 
 ## Good to know

@@ -185,7 +185,9 @@ Inspector, run through path-scoped middleware, covered by the route collision ch
 
 `importService` has no `basePath`, `mount` or `middleware` option. TypeScript refuses them.
 
-A webhook that needs the request bytes checks them in the package's own middleware.
+A webhook that needs the request bytes checks them in the package's own middleware. Mount it: without
+it, anyone can call the route. The provider's `POST` has no `Origin` and no cookie, and production
+accepts that. See [Receive a webhook](/docs/build/routes/raw-handlers#webhooks).
 
 ## Entries [#entries]
 
