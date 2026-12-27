@@ -71,7 +71,13 @@ async function prepareCoreApp(port: number): Promise<CoreAppRun> {
       ...["--entrypoint", "sh"],
       ...["--", "-c", `mkdir -p /data/${BUCKET} && minio server /data`],
     ]);
-    await untilReady(`http://127.0.0.1:${s3}/minio/health/ready`);
+    // Its health check passes before the S3 API is up; the API answers this unsigned request with 403.
+    await until("MinIO", () =>
+      fetch(`http://127.0.0.1:${s3}/${BUCKET}/ready`).then(
+        (response) => response.status === 403,
+        () => false,
+      ),
+    );
     const database = containers[1]!;
     await until("Postgres", () =>
       // The image starts a first server on a socket only; TCP answers once the real one runs.
@@ -218,15 +224,6 @@ function docker(args: readonly string[]): string {
 
 function succeeds(args: readonly string[]): boolean {
   return Bun.spawnSync(["docker", ...args], { stdout: "ignore", stderr: "ignore" }).exitCode === 0;
-}
-
-async function untilReady(url: string): Promise<void> {
-  await until(url, () =>
-    fetch(url).then(
-      (response) => response.ok,
-      () => false,
-    ),
-  );
 }
 
 async function until(name: string, ready: () => boolean | Promise<boolean>): Promise<void> {

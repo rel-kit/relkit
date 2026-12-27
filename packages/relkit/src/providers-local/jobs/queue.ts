@@ -113,6 +113,7 @@ export function createJobQueue(store: JobStore, options: JobQueueOptions = {}): 
     adminDeadLetter: mutations.adminDeadLetter,
     recover: mutations.recover,
     expire: mutations.expire,
+    promoteDue: mutations.promoteDue,
     selectAvailable: (limit?: number, time?: number) =>
       runLocalSync(
         localOperation(

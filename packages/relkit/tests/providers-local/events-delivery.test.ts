@@ -36,6 +36,23 @@ describe("local durable event delivery", () => {
       await store.close();
     }
   });
+  test("promotes a due delivery once when two runners find it", async () => {
+    let now = 100;
+    const store = await createJobStore(await makeRoot());
+    const queue = createJobQueue(store, { now: () => now });
+    try {
+      await queue.ready();
+      await admitDelivery(queue, envelope("event-due"), "orders.receipt", "default");
+      const leased = await queue.acquire();
+      await queue.transition(leased!.instanceId, "delayed", { availableAt: 110 });
+      now = 110;
+      const promoted = await Promise.all([queue.promoteDue(now), queue.promoteDue(now)]);
+      expect(promoted.map((entries) => entries.length)).toEqual([1, 0]);
+      expect(queue.counts()).toMatchObject({ delayed: 0, available: 1 });
+    } finally {
+      await store.close();
+    }
+  });
   test("retries with a durable cursor and exposes duplicate recovery", async () => {
     const root = await makeRoot();
     let now = 100;

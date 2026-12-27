@@ -4,7 +4,7 @@ import type { JobQueueAdminMutations } from "./queue-admin.js";
 /** Serialized Promise mutations over one local queue state. */
 export type JobQueueMutations = Pick<
   JobQueue,
-  "ready" | "enqueue" | "acquire" | "renew" | "transition" | "recover" | "expire"
+  "ready" | "enqueue" | "acquire" | "renew" | "transition" | "recover" | "expire" | "promoteDue"
 > &
   JobQueueAdminMutations;
 /** Clock, identity and lease policy shared by serialized queue mutations. */

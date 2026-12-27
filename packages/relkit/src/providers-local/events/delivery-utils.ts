@@ -118,23 +118,6 @@ export async function cancelDelivery(
   return resultFrom(entry, triggerId, false, "failed", undefined, entry.failure);
 }
 
-/** Promotes due delayed deliveries before selecting worker work.
- * @param queue - Owning durable queue operations.
- * @param now - Current clock time in milliseconds.
- * @returns A Promise completing after due entries are promoted.
- */
-export async function promoteDue(queue: JobQueue, now: () => number): Promise<void> {
-  const time = now();
-  for (const entry of queue.snapshot()) {
-    if (entry.state === "delayed" && (entry.availableAt ?? Number.MAX_SAFE_INTEGER) <= time) {
-      await queue.transition(entry.instanceId, "available", {
-        expectedState: "delayed",
-        availableAt: time,
-      });
-    }
-  }
-}
-
 /** Applies configured backlog overflow admission before durable acceptance.
  * @param queue - Owning durable queue operations.
  * @param envelope - Validated event envelope.
