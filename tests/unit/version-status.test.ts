@@ -18,16 +18,16 @@ async function plant(path: string, text: string): Promise<void> {
 
 await plant(
   "apps/docs/content/docs/faq.mdx",
-  "# FAQ\n\nPre-1.0, but you can run a production server today.\nMinor releases can\nstill break Core.\n",
+  "# FAQ\n\nPre-1.0, but you can run a production server today.\nCore follows\nsemantic versioning.\n",
 );
 await plant(
   ".github/pull_request_template.md",
   "## Review checklist (stop-doing rules until 1.0)\n\nUntil Core\nreaches 1.0, review rejects it.\n",
 );
-await plant("README.md", "# RelKit\n\nRelKit is at 1.0. Core follows semantic versioning.\n");
+await plant("README.md", "# RelKit\n\nRelKit is at 1.0. A minor release can break Core.\n");
 await plant(
   "apps/docs/content/docs/changelog/0-12.mdx",
-  "Pre-1.0: minor releases can break Core.\n",
+  "From 1.0, Core follows semantic versioning.\n",
 );
 await plant("apps/docs/content/guides/upgrade/relkit-0-9.mdx", "Pre-1.0 upgrade guide.\n");
 await plant("CHANGELOG.md", "## 0.9.0\n\nPre-1.0 release.\n");
@@ -43,7 +43,7 @@ test("planted pre-1.0 and until-1.0 sentences fail at 1.0, also across a line br
     '.github/pull_request_template.md:1: says a rule lasts until 1.0 ("until 1.0")',
     '.github/pull_request_template.md:3: says a rule lasts until 1.0 ("Until Core\nreaches 1.0")',
     'apps/docs/content/docs/faq.mdx:3: calls RelKit pre-1.0 ("Pre-1.0")',
-    'apps/docs/content/docs/faq.mdx:4: says a minor release can break Core ("Minor releases can\nstill break")',
+    'apps/docs/content/docs/faq.mdx:4: says Core follows semantic versioning ("Core follows\nsemantic versioning")',
   ]);
 });
 

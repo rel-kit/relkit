@@ -223,7 +223,7 @@ questions:
     question: From 1.0, how does a breaking change of Core ship?
     routes: /docs/versioning
     expected:
-      - Every breaking change of Core waits for a major release
+      - A breaking change of Core ships in a minor or major release, never in a patch
       - a deprecated Core API keeps working for at least one minor release
       - relkit migrate
       - update the relkit and @relkit/* packages together

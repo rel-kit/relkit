@@ -23,7 +23,7 @@ test("release metadata recognizes the independent tool binary and Node prerequis
     checkManifests(
       items.map((item) =>
         item === tool
-          ? { ...tool, manifest: { ...tool.manifest, engines: { bun: ">=1.3.10" } } }
+          ? { ...tool, manifest: { ...tool.manifest, engines: { bun: ">=1.4.1" } } }
           : item,
       ),
       root,

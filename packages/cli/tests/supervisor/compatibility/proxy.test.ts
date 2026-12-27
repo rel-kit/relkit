@@ -9,9 +9,6 @@ import {
   upgradeProxyWebSocket,
 } from "../../../src/supervisor/proxy-websocket.js";
 import type { ProxySocketData } from "../../../src/supervisor/proxy-websocket.types.js";
-import { joinStoppedProxyListener } from "../../../src/supervisor/proxy-listener-native.js";
-
-const echoSockets = new WeakMap<Bun.Server<undefined>, Set<Bun.ServerWebSocket<undefined>>>();
 
 test("native WebSocket construction failure releases its admitted generation prefix", async () => {
   const parent = Effect.runSync(Scope.make());
@@ -237,44 +234,27 @@ test("WebSocket tunnels remain pinned to the generation selected at upgrade", as
     }
   } finally {
     await proxy.stop();
-    await stopEcho(old);
-    await stopEcho(next);
+    await old.stop(true);
+    await next.stop(true);
   }
 }, 15_000);
 
 /** Opens the native generation echo fixture. @param label - Distinguishable backend identity.
  * @returns The listener; the test stops it in finally. */
 function echoServer(label: string): Bun.Server<undefined> {
-  const sockets = new Set<Bun.ServerWebSocket<undefined>>();
-  const server = Bun.serve<undefined>({
+  return Bun.serve<undefined>({
     port: 0,
     fetch: (request, server) =>
       server.upgrade(request)
         ? new Response(null)
         : new Response("upgrade required", { status: 426 }),
     websocket: {
-      open: (socket) => {
-        sockets.add(socket);
-      },
-      close: (socket) => {
-        sockets.delete(socket);
-      },
       message: (socket, message) => {
         if (message === "close-fixture") socket.close(4321, "fixture close");
         else socket.send(`${label}:${String(message)}`);
       },
     },
   });
-  echoSockets.set(server, sockets);
-  return server;
-}
-
-/** Releases an owned native echo backend despite the pinned Bun counter defect.
- * @param server - Echo fixture with actual close acknowledgements. @returns Verified native release. */
-async function stopEcho(server: Bun.Server<undefined>): Promise<void> {
-  const sockets = echoSockets.get(server);
-  if (sockets === undefined) throw new Error("Unknown native echo fixture owner.");
-  await joinStoppedProxyListener(server, server.stop(true), sockets);
 }
 
 /** Connects to the stable proxy. @param port - Fixture listener port. @returns The accepted native socket. */

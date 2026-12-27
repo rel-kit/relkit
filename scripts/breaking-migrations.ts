@@ -1,17 +1,19 @@
 /**
  * Release check for breaking changesets. A changeset is breaking when versioning would group it
- * under Breaking (`classifyChange`). From 1.0, its summary must link a section of a migration
- * guide under `/guides/upgrade/`, that section must exist in the guide page, and its anchor must
- * be the `guide` anchor of a `relkit migrate` rule, which is how a breaking change names the rule
- * that migrates it. Before 1.0, it needs no rule or guide: its summary must show the old and the
- * new form, as `Before:` and `After:` each followed by a code span. `bun run check` runs it on
- * `.changeset` with the version of the `relkit` package.
+ * under Breaking (`classifyChange`). From 1.0, it is a minor or major change, never a patch, and
+ * its summary must link a section of an upgrade guide under `/guides/upgrade/` that exists. The
+ * section's anchor must be the `guide` anchor of a `relkit migrate` rule, which is how a breaking
+ * change names the rule that migrates it; a change with the sentence `No code changes` needs no
+ * rule. From 2.0, it is a major change. Before 1.0, it needs no rule or guide: its summary must
+ * show the old and the new form, as `Before:` and `After:` each followed by a code span.
+ * `bun run check` runs it on `.changeset` with the version of the `relkit` package.
  */
 import { readdir, readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { classifyChange } from "./version-packages.ts";
 
 const root = resolve(import.meta.dirname, "..");
+const noCode = /(?:^|[.:]\s+)No code changes\b/m;
 const beforeAfter = /\bBefore:\s*`[^`]+`[\s\S]*?\bAfter:\s*`[^`]+`/;
 const link = /\]\((?:https:\/\/relkit\.dev)?(\/guides\/upgrade\/[a-z0-9-]+)#([a-z0-9-]+)\)/g;
 
@@ -26,13 +28,15 @@ export interface BreakingMigrationSources {
 
 /**
  * Lists every breaking changeset that lacks what its release needs: before 1.0 a changelog entry
- * that shows the old and the new form, from 1.0 a migration rule and a migration guide section.
+ * that shows the old and the new form, from 1.0 an upgrade guide section, a minor or major release,
+ * and a migration rule when there is code to rewrite.
  * @param sources - Changeset folder, docs content folder, the rules' guide anchors and the version.
  * @returns One problem line per failing changeset; empty when the release can version.
  */
 export async function breakingMigrationProblems(sources: BreakingMigrationSources) {
   const problems: string[] = [];
-  const beforeOneZero = Number(sources.version.split(".")[0]) < 1;
+  const major = Number(sources.version.split(".")[0]);
+  const beforeOneZero = major < 1;
   const names = (await readdir(sources.changesets)).filter(
     (name) => name.endsWith(".md") && name !== "README.md",
   );
@@ -62,6 +66,11 @@ export async function breakingMigrationProblems(sources: BreakingMigrationSource
         );
       continue;
     }
+    if (major >= 2 && !releases.some(({ type }) => type === "major"))
+      problems.push(`${name}: from 2.0, a breaking change needs a major release.`);
+    else if (releases.every(({ type }) => type === "patch"))
+      problems.push(`${name}: a breaking change needs a minor or major release, not a patch.`);
+    const needsRule = !noCode.test(parts[2]!);
     const sections = [...parts[2]!.matchAll(link)];
     if (sections.length === 0) {
       problems.push(
@@ -70,8 +79,10 @@ export async function breakingMigrationProblems(sources: BreakingMigrationSource
       continue;
     }
     for (const [, page, anchor] of sections) {
-      if (!sources.ruleAnchors.has(anchor!))
-        problems.push(`${name}: #${anchor} is not the guide section of any relkit migrate rule.`);
+      if (needsRule && !sources.ruleAnchors.has(anchor!))
+        problems.push(
+          `${name}: #${anchor} is not the guide section of any relkit migrate rule. Add the rule, or say \`No code changes\` when applications have nothing to rewrite.`,
+        );
       const guide = await readFile(join(sources.guides, `${page}.mdx`), "utf8").catch(() => "");
       if (!guide.includes(`[#${anchor}]`))
         problems.push(`${name}: ${page}#${anchor} is not a section of the migration guide.`);

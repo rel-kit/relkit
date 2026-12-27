@@ -1,8 +1,9 @@
 /**
  * Fails when a current-status surface still says RelKit is pre-1.0, that a rule lasts until 1.0,
- * or that a minor release can break Core, while the release group is at 1.0 or later. Historical pages (the changelog, the 0.x
- * upgrade guides and `CHANGELOG.md`) keep their old wording and are not read. `bun run check` runs
- * it with the version of the `relkit` package.
+ * or that Core follows semantic versioning, which 1.x does not promise, while the release group is
+ * at 1.0 or later. Historical pages (the changelog, the 0.x upgrade guides and `CHANGELOG.md`) keep
+ * their old wording and are not read. `bun run check` runs it with the version of the `relkit`
+ * package.
  */
 import { readdir, readFile } from "node:fs/promises";
 import { join, relative, resolve } from "node:path";
@@ -39,8 +40,8 @@ const stale: readonly { readonly pattern: RegExp; readonly says: string }[] = [
     says: "says a rule lasts until 1.0",
   },
   {
-    pattern: /\bminor\s+releases?\s+(?:can|may|might|could)\s+(?:still\s+)?break\b/giu,
-    says: "says a minor release can break Core",
+    pattern: /\bCore\s+follows\s+semantic\s+versioning\b/giu,
+    says: "says Core follows semantic versioning",
   },
   { pattern: /\bRelKit\s+is\s+experimental\b/giu, says: "calls RelKit experimental" },
 ];
@@ -98,7 +99,7 @@ if (import.meta.main) {
   if (problems.length > 0) {
     console.error(
       `RelKit is at ${version}, but ${problems.length} current-status sentence(s) say otherwise. ` +
-        "Core follows semantic versioning and Labs can change in any release; see " +
+        "Core changes incompatibly only in a minor or major release, and Labs in any; see " +
         "apps/docs/content/docs/versioning.mdx.",
     );
     process.exitCode = 1;

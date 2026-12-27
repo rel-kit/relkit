@@ -34,7 +34,7 @@ interface Matchers {
 /**
  * Declares the front cases.
  * @param runner - The suite's runner functions.
- * @param pipelining - Whether the runtime's listener answers pipelined requests; Bun 1.3.10's
+ * @param pipelining - Whether the runtime's listener answers pipelined requests; Bun's
  * does not (see the Bun suite).
  */
 export function declareFrontSuite(runner: SuiteRunner, pipelining: boolean): void {

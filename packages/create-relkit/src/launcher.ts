@@ -31,7 +31,7 @@ export function launchBun(
       cleanup();
       reject(
         "code" in cause && cause.code === "ENOENT"
-          ? new Error("RELKIT_BUN_REQUIRED: Install Bun >=1.3.10 and make bun available on PATH.", {
+          ? new Error("RELKIT_BUN_REQUIRED: Install Bun >=1.4.1 and make bun available on PATH.", {
               cause,
             })
           : cause,

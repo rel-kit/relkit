@@ -31,12 +31,17 @@ check SHALL fail when they disagree.
 
 ### Requirement: Semantic versioning for Core
 
-From 1.0, Core APIs SHALL follow semantic versioning: incompatible changes SHALL ship only in major
-releases.
+In 1.x, an incompatible change of a Core API SHALL ship only in a minor or major release, never in a patch.
+From 2.0, it SHALL ship only in a major release. Its changelog entry SHALL be marked Breaking.
 
 #### Scenario: Breaking change after 1.0
 
-- **WHEN** a Core API changes incompatibly after 1.0
+- **WHEN** a Core API changes incompatibly in 1.x
+- **THEN** the change ships in a minor or major release, and the repository check refuses it as a patch
+
+#### Scenario: Breaking change after 2.0
+
+- **WHEN** a Core API changes incompatibly from 2.0 on
 - **THEN** the change ships only in a new major version
 
 ### Requirement: Deprecation window
@@ -58,8 +63,10 @@ warning period.
 
 ### Requirement: Migrations for breaking changes
 
-From 1.0, every breaking change SHALL ship with an automated migration run by `relkit migrate` and a migration
-note in the changelog. Changes the migration cannot apply SHALL be reported with file and line. Before
+From 1.0, every breaking change SHALL link its section of an upgrade guide from the changelog. When
+application code has to change, it SHALL also ship with an automated migration run by `relkit migrate`, and
+changes the migration cannot apply SHALL be reported with file and line. When there is no code to rewrite,
+such as a newer runtime version, the changelog entry SHALL say so, and no migration rule is required. Before
 1.0, a breaking change SHALL ship with a changelog entry that shows the new form, and the release check SHALL
 require that entry instead of a migration rule.
 
@@ -68,6 +75,11 @@ require that entry instead of a migration rule.
 - **WHEN** a developer runs `relkit migrate` after upgrading
 - **THEN** supported changes are applied, the rest are listed with file and line, and `relkit check`
   passes on the migrated repository examples
+
+#### Scenario: Breaking change with no code to rewrite
+
+- **WHEN** a breaking changeset says `No code changes` and links an existing upgrade guide section
+- **THEN** the release check passes without a `relkit migrate` rule
 
 #### Scenario: Breaking change before 1.0
 
@@ -160,7 +172,7 @@ mode.
 #### Scenario: The release check from 1.0
 
 - **WHEN** a breaking changeset is added after the version is `1.0.0`
-- **THEN** the release check requires its migration guide link and its `relkit migrate` rule
+- **THEN** the release check requires its upgrade guide link, and its `relkit migrate` rule unless it says `No code changes`
 
 ### Requirement: The gate record is checked
 

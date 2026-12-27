@@ -164,7 +164,7 @@ The next run checks from the start when one of these changes:
 
 Create app files and wire them to a new or existing service.
 
-Needs: an installed app and Bun 1.3.10 or later. Run from the app root. Every kind:
+Needs: an installed app and Bun 1.4.1 or later. Run from the app root. Every kind:
 [Use the CLI](https://relkit.dev/docs/operate/cli#commands-by-artifact-type).
 
 ### Choose what to install

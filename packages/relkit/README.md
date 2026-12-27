@@ -39,4 +39,4 @@ bunx relkit --help
 `relkit create` runs `create-relkit`. Inside a project, `relkit` runs the project's
 installed `@relkit/cli` at the same release version, and prints installation guidance
 when it is missing or at a different version. `npx relkit create my-app` also works when
-Bun 1.3.10 or newer is on `PATH`; Bun is the application runtime.
+Bun 1.4.1 or newer is on `PATH`; Bun is the application runtime.

@@ -77,7 +77,8 @@ export function doctorPromise<A>(
  * Probes a finite native listener with acquisition before cleanup ownership.
  * @param port - Port to probe, including the dynamic zero value.
  * @param hostname - Selected listener bind host, loopback unless explicitly configured.
- * @returns Availability only after the acquired listener has physically stopped.
+ * @returns Availability only after the acquired listener has physically stopped, or `unchecked` on
+ * a Bun that is too old to serve, which says nothing about the port.
  */
 export const availablePortEffect = Effect.fn("Doctor.port")(
   function* (port: number, hostname = "127.0.0.1") {
@@ -86,7 +87,7 @@ export const availablePortEffect = Effect.fn("Doctor.port")(
       Effect.acquireRelease(
         Effect.tryPromise({
           try: () => runtime.serve({ hostname, port, fetch: () => new Response() }),
-          catch: () => false,
+          catch: (error) => error,
         }),
         (server) =>
           cleanupEffect(
@@ -97,7 +98,15 @@ export const availablePortEffect = Effect.fn("Doctor.port")(
           ).pipe(Effect.provideService(CliCleanup, cleanup)),
       ).pipe(
         Effect.as(true),
-        Effect.catch(() => Effect.succeed(false)),
+        Effect.catch((error) =>
+          Effect.succeed(
+            error instanceof Error &&
+              "code" in error &&
+              error.code === "RELKIT_BUN_VERSION_UNSUPPORTED"
+              ? ("unchecked" as const)
+              : false,
+          ),
+        ),
       ),
     );
   },

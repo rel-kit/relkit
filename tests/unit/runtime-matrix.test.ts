@@ -29,7 +29,7 @@ test("pull requests run the api template's HTTP suite on Bun, Node 22 and Node 2
   const job = (await workflow("core-runtimes.yml")).http!;
   expect(job.strategy?.matrix?.runtime).toEqual([
     { name: "Bun 1.4.5", kind: "bun", node: "24", bun: "1.4.5" },
-    { name: "Bun 1.3.10", kind: "bun", node: "24", bun: "1.3.10" },
+    { name: "Bun 1.4.1", kind: "bun", node: "24", bun: "1.4.1" },
     { name: "Node 22", kind: "node", node: "22", bun: "1.4.5" },
     { name: "Node 24", kind: "node", node: "24", bun: "1.4.5" },
   ]);

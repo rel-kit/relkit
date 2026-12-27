@@ -90,5 +90,8 @@ export function checkLockfile(root: string, runner?: DoctorCommandRunner): Promi
  * @returns Availability after listener close.
  */
 export function availablePort(port: number): Promise<boolean> {
-  return runCliEffect(availablePortEffect(port), cleanupLayer);
+  return runCliEffect(
+    availablePortEffect(port).pipe(Effect.map((available) => available === true)),
+    cleanupLayer,
+  );
 }

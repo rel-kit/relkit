@@ -107,7 +107,10 @@ Coding agents can read the [documentation index](https://relkit.dev/llms.txt) or
 ## Stability and versions
 
 RelKit is at 1.0. Every feature is Core or Labs: [Core and Labs](https://relkit.dev/docs/maturity)
-lists which. Core follows semantic versioning, and Labs can change in any release.
+lists which. Labs can change in any release. In 1.x, Core is not strict semantic versioning:
+a minor release can contain a breaking change, marked Breaking in the changelog with a link to its
+upgrade guide section. A patch release never does. Pin the minor, for example `~1.7.0`, if an
+upgrade must never need work.
 [Versioning and upgrades](https://relkit.dev/docs/versioning) states the deprecation window, how
 `relkit migrate` carries you across breaking changes, and the 1.0 criteria as they were measured.
 

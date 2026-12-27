@@ -5,7 +5,6 @@ import { drainResponse } from "./proxy-forward.js";
 import { createProxyLayer, SupervisorProxyOwner } from "./proxy-service.js";
 import { validateHostname, validatePort } from "./proxy-validation.js";
 import { proxyWebSocketHandler, upgradeProxyWebSocket } from "./proxy-websocket.js";
-import { joinStoppedProxyListener } from "./proxy-listener-native.js";
 import { internalErrorResponse, publicRequest } from "./proxy-target.js";
 import { listenNodeProxy } from "./proxy-listener.node.js";
 import { runtime } from "../runtime/index.js";
@@ -37,7 +36,6 @@ export class SupervisorProxy {
   /** The listener on Node, where `server` stays undefined. */
   private nodeServer: RuntimeServer | undefined;
   private stopping: Promise<void> | undefined;
-  private readonly nativeSockets = new Set<Bun.ServerWebSocket<ProxySocketData>>();
 
   /** Acquires a service without listening. @param options - Native capabilities and listener policy. */
   constructor(options: SupervisorProxyOptions = {}) {
@@ -73,11 +71,9 @@ export class SupervisorProxy {
 
   /** Opens or reopens the stable listener. @returns This proxy once listening. */
   async listen(): Promise<this> {
-    // Bun's adapter makes Bun calls as it loads, so Node must not import it.
-    const adapter = runtime.name === "node" ? undefined : await import("relkit/runtime/bun");
     if (this.server !== undefined || this.nodeServer !== undefined) return this;
     if (this.stopping !== undefined) await this.stopping;
-    if (adapter === undefined) {
+    if (runtime.name === "node") {
       this.nodeServer = await listenNodeProxy(runtime, this.hostname, this.configuredPort, {
         handle: (request) => this.handle(request),
         upgrade: (request, accept) => this.upgradeWith(request, accept),
@@ -90,21 +86,11 @@ export class SupervisorProxy {
       // Never Bun's development error page, whatever NODE_ENV says: it shows source and paths.
       development: false,
       error: () => internalErrorResponse(),
-      websocket: {
-        ...proxyWebSocketHandler,
-        open: (socket) => {
-          this.nativeSockets.add(socket);
-          proxyWebSocketHandler.open!(socket);
-        },
-        close: (socket, code, reason) => {
-          this.nativeSockets.delete(socket);
-          proxyWebSocketHandler.close!(socket, code, reason);
-        },
-      },
+      websocket: proxyWebSocketHandler,
       fetch: async (request, server) =>
         request.headers.get("upgrade")?.toLowerCase() === "websocket"
           ? this.upgrade(request, server)
-          : adapter.safeAnswer(request, await this.handle(request)),
+          : this.handle(request),
     });
     return this;
   }
@@ -166,7 +152,6 @@ export class SupervisorProxy {
     const server = this.server;
     const nodeServer = this.nodeServer;
     const service = this.service;
-    const sockets = this.nativeSockets;
     this.server = undefined;
     this.nodeServer = undefined;
     this.stopping = this.unwrap(
@@ -179,8 +164,7 @@ export class SupervisorProxy {
           yield* Scope.close(scope, Exit.interrupt());
           if (stopped !== undefined)
             yield* Effect.tryPromise({
-              try: () =>
-                server === undefined ? stopped : joinStoppedProxyListener(server, stopped, sockets),
+              try: () => stopped,
               catch: (error) => error,
             });
           yield* service.finishStop;

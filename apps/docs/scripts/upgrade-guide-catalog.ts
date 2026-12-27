@@ -1,8 +1,9 @@
-/** Upgrade guides: one page per release from 0.9, the optional layout move, and their evidence. */
+/** Upgrade guides: one page per release from 0.9, runtime moves, the optional layout move, and their evidence. */
 import { group, relation } from "./guide-catalog-helpers.js";
 
 export const upgradeGuideGroup = group("guides/upgrade", "Upgrade guides", [
   "index",
+  "bun-1-4-1",
   "relkit-1-3",
   "relkit-1-0",
   "relkit-0-14",
@@ -33,4 +34,5 @@ export const upgradeGuideRelations = [
   relation("guides/upgrade/relkit-1-3", ["services", "cli-api"], []),
   relation("guides/upgrade/relkit-1-0", ["app"], []),
   relation("guides/upgrade/relkit-0-14", ["app"], []),
+  relation("guides/upgrade/bun-1-4-1", ["cli-api"], []),
 ] as const;

@@ -6,10 +6,10 @@
 import { upgradeWebSocket, websocket } from "hono/bun";
 import type { BunWebSocketData } from "hono/bun";
 import { processEnvironment } from "../process-environment.js";
-import { safeAnswer } from "./answer-body.js";
 import { answerThenClose } from "./closing-answer.js";
 import { bunModules, bunProcesses } from "./processes.js";
 import { acceptedRequest, internalErrorResponse } from "./request-target.js";
+import { assertSupportedBun } from "./supported-version.js";
 import type {
   RuntimeAdapter,
   RuntimeServeOptions,
@@ -20,8 +20,10 @@ import type {
  * Starts a Bun listener whose fetch handler receives the Bun server as its request bindings.
  * @param options - Address, port and fetch handler.
  * @returns The bound server.
+ * @throws When the running Bun is older than RelKit supports.
  */
 async function serve(options: RuntimeServeOptions): Promise<RuntimeServer> {
+  assertSupportedBun(Bun.version);
   const server = Bun.serve<BunWebSocketData>({
     hostname: options.hostname,
     port: options.port,
@@ -38,8 +40,7 @@ async function serve(options: RuntimeServeOptions): Promise<RuntimeServer> {
     fetch: async (request, bunServer) => {
       const accepted = acceptedRequest(request, bunServer.url.host);
       if (accepted instanceof Response) return answerThenClose(request, () => accepted);
-      const response = await answerThenClose(accepted, (given) => options.fetch(given, bunServer));
-      return safeAnswer(accepted, response);
+      return answerThenClose(accepted, (given) => options.fetch(given, bunServer));
     },
   });
   return Object.freeze({
@@ -69,6 +70,6 @@ export const bunRuntime: RuntimeAdapter = Object.freeze({
   modules: bunModules,
 });
 
-export { answerThenClose, safeAnswer, upgradeWebSocket };
+export { answerThenClose, upgradeWebSocket };
 /** Hono's Bun WebSocket handler, for callers that start `Bun.serve` themselves. */
 export const honoWebSocket = websocket;

@@ -46,10 +46,13 @@ are covered by the stability promise; Labs features can change in any release, c
 package or a Labs docs page.
 
 The [versioning and upgrades page](https://relkit.dev/docs/versioning) holds the stability policy,
-the 1.0 criteria and the 1.0 release date. From 1.0, Core follows semantic versioning, and a
-deprecated Core API keeps working for one minor release with a `RELKIT_DEPRECATED_*` warning that
-names its replacement (use `deprecated()` from `relkit/diagnostics`). From 1.0, every breaking change ships
-with a `relkit migrate` rule and a changelog link to its section of a migration guide. Before 1.0, a
+the 1.0 criteria and the 1.0 release date. In 1.x, a breaking change of Core may ship in a minor
+release, never in a patch; from 2.0, it waits for a major. A deprecated Core API keeps working for at
+least one minor release with a `RELKIT_DEPRECATED_*` warning that names its replacement (use
+`deprecated()` from `relkit/diagnostics`), and the forms deprecated by 1.3 keep working for all of
+1.x. From 1.0, every breaking change is marked Breaking in the changelog and links its section of an
+upgrade guide. When application code has to change, a `relkit migrate` rule rewrites it; when there
+is no code to rewrite, such as a newer runtime version, the guide section is enough. Before 1.0, a
 breaking change that an approved change listed shipped with a changelog entry that showed the old
 and the new form, and no rule or guide.
 
@@ -76,12 +79,12 @@ rules as the review checklist.
 
 ## Development
 
-RelKit is at 1.0: Core follows semantic versioning, and current consumers include the repository
-samples. Update affected samples directly within a scoped change; preserve data and applied
-migration history. A breaking change of Core waits for a major release and ships with a
-`relkit migrate` rule and its migration guide section, and repository samples are rewritten in the
-same change. Do not add legacy upgrade commands or compatibility layers merely to retain a sample's
-old layout.
+RelKit is at 1.0: Core is covered by the stability policy, and current consumers include the
+repository samples. Update affected samples directly within a scoped change; preserve data and
+applied migration history. A breaking change of Core ships in a minor or major release with its
+upgrade guide section, and with a `relkit migrate` rule when application code has to change.
+Repository samples are rewritten in the same change. Do not add legacy upgrade commands or
+compatibility layers merely to retain a sample's old layout.
 
 Pre-release and patched dependencies are listed with an owner and an exit plan in the
 [dependency policy](docs/dependencies.md).
