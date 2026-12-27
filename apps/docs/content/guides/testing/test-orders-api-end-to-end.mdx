@@ -89,8 +89,8 @@ Stop the server and run the test again: both fail with `Unable to connect`, so t
 ## Good to know
 
 - `testApp.fakes` and other in-process members throw in server mode.
-- The test sends an `Origin` header. `curl` `POST` without one: `403` `origin-denied` in production
-  mode. Add `-H 'origin: http://127.0.0.1:3000'`.
+- The test sends an `Origin` header. `curl` `POST` without one passes too, but with a cookie it gets
+  `403` `origin-denied` in production mode. Then add `-H 'origin: http://127.0.0.1:3000'`.
 - Function tests and store fakes: [Test a RelKit app](/docs/operate/testing).
 
 ## Related tasks

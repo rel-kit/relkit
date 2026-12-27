@@ -30,7 +30,13 @@ function transportSecurityRegistration() {
   const allowedOrigins = configured === undefined
     ? []
     : configured.split(",").map((value) => value.trim()).filter(Boolean);
-  return { allowedOrigins, trustedService: (request) => environment !== "production" && request.headers.get("origin") === null, validateCsrf: (request, token) => cookieValue(request, "relkit_csrf") === token };
+  return { allowedOrigins, trustedService: trustedServiceCall, validateCsrf: (request, token) => cookieValue(request, "relkit_csrf") === token };
+}
+function trustedServiceCall(request) {
+  if (request.headers.get("origin") !== null) return false;
+  if (environment !== "production") return true;
+  // Production: a webhook or another server, which sends no cookie. A WebSocket needs its Origin.
+  return request.headers.get("cookie") === null && request.headers.get("upgrade")?.toLowerCase() !== "websocket";
 }
 function cookieValue(request, name) {
   const match = request.headers.get("cookie")?.split(";").map((value) => value.trim()).find((value) => value.startsWith(name + "="));

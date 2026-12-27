@@ -15,7 +15,7 @@ export async function call(
 ): Promise<{ readonly status: number; readonly body: any; readonly headers: Headers }> {
   const response = await fetch(server + path, {
     method,
-    // In production a write has to come from the application's own origin.
+    // As a browser on the application's own origin sends it.
     headers: {
       origin: server,
       ...(body === undefined ? {} : { "content-type": "application/json" }),
