@@ -1,5 +1,5 @@
 # @relkit/sentry
 
-## 1.7.0
+## 1.8.0
 
 See the root CHANGELOG.md for this release batch.
