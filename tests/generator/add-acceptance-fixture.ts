@@ -157,7 +157,7 @@ const linkInstalledDependencies = Effect.fn("AddFixture.dependencies")(function*
     ["packages/relkit/node_modules/@scalar/hono-api-reference", "@scalar/hono-api-reference"],
     ["integrations/packages/langchain/node_modules/@langchain/langgraph", "@langchain/langgraph"],
     ["packages/better-auth/node_modules/better-auth", "better-auth"],
-    ["node_modules/.bun/@types+bun@1.3.10/node_modules/@types/bun", "@types/bun"],
+    ["node_modules/.bun/@types+bun@1.4.5/node_modules/@types/bun", "@types/bun"],
   ] as const;
   for (const [source, destination] of aliases)
     yield* link(join(repository, source), join(root, "node_modules", destination));

@@ -10,7 +10,7 @@ FROM node:24.11.1-bookworm@sha256:9a2ed90cd91b1f3412affe080b62e69b057ba8661d9844
 RUN apt-get update \
   && apt-get install -y --no-install-recommends git procps util-linux \
   && rm -rf /var/lib/apt/lists/* \
-  && npm install -g bun@1.3.10 \
+  && npm install -g bun@1.4.5 \
   && bun --version
 
 # Bun's runtime transpiler cache and Node's compile cache live on the benchmark's volume, not in

@@ -31,20 +31,6 @@ export function readJson(path: string): Promise<PackageJson | undefined> {
   return runCliEffect(readJsonEffect(path), fileSystemLayer);
 }
 
-/** Resolves the authored Bun compatibility pin without retaining other metadata.
- * @param manifest - Object metadata boundary.
- * @returns Minimum Bun version from a pinned packageManager, the engine range, or undefined.
- */
-export function packageManagerVersion(manifest: PackageJson): string | undefined {
-  const value = typeof manifest.packageManager === "string" ? manifest.packageManager : "";
-  const engine = record(manifest.engines).bun;
-  const pinned = /^bun@(.+)$/.exec(value)?.[1];
-  // A pinned packageManager names the version the project was created with; newer
-  // Bun releases remain supported, matching the creator's declared engine range.
-  if (pinned !== undefined) return /^\d+\.\d+\.\d+$/.test(pinned) ? `>=${pinned}` : pinned;
-  return typeof engine === "string" ? engine : undefined;
-}
-
 /** Preserves the opaque application/defineEnv marker compatibility contract.
  * @param value - Imported descriptor candidate.
  * @returns Whether the application and environment markers are present.

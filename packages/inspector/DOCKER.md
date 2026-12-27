@@ -1,6 +1,6 @@
 # Run the standalone Inspector in Docker
 
-The image contains the packed tool, Bun 1.3.10, Node 22, the production Next UI
+The image contains the packed tool, Bun 1.4.5, Node 22, the production Next UI
 and native DuckDB dependencies. It runs as a non-root user. Application source,
 dependencies, environment files and Docker sockets are not tool mounts.
 

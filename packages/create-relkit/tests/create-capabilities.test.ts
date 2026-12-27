@@ -18,6 +18,12 @@ import { applies, runtimeName } from "../src/create-capabilities-match.js";
 // every Bun entry with the same release and Bun identity, so the first one stands for them all.
 const identity = CREATE_CAPABILITY_TABLE.entries[0]!.identity;
 const bunProject = { ...identity, packageManager: "bun" } as const;
+/** The recorded Bun major.minor, which moves when a release is measured on a newer Bun. */
+const recordedLine = identity.bun.split(".", 2).join(".");
+/** Another patch of the recorded Bun, which its evidence covers. */
+const otherPatch = { ...identity, bun: `${recordedLine}.99` } as const;
+/** A Bun older than any release supports, so no evidence covers it. */
+const unrecordedBun = { ...identity, bun: "1.2.0" } as const;
 /**
  * True on a versioned commit, where the table describes the bytes being released. With changesets
  * pending, main has moved past the recorded release: an edited template or catalog no longer
@@ -58,17 +64,15 @@ describe("creation capability evidence", () => {
 
   it("matches evidence by release, template and runtime major.minor", () => {
     expect(checkCreateCapability(supported, { identity })).toBeUndefined();
-    expect(checkCreateCapability(supported, { identity: { ...identity, bun: "1.3.11" } })).toBe(
-      undefined,
-    );
+    expect(checkCreateCapability(supported, { identity: otherPatch })).toBeUndefined();
     expect(
       checkCreateCapability(supported, {
         identity: { ...identity, typescript: "5.9.4", packageCatalogDigest: "other" },
       }),
     ).toBeUndefined();
-    expect(checkCreateCapability(supported, { identity: { ...identity, bun: "1.4.4" } })).toEqual({
+    expect(checkCreateCapability(supported, { identity: unrecordedBun })).toEqual({
       code: "RELKIT_CREATE_UNTESTED",
-      message: expect.stringContaining("for a Bun project created on Bun 1.4"),
+      message: expect.stringContaining("for a Bun project created on Bun 1.2"),
       docs: CREATE_UNTESTED_DOCS,
     });
     expect(
@@ -89,9 +93,7 @@ describe("creation capability evidence", () => {
       docs: CREATE_UNTESTED_DOCS,
     });
     expect(warning?.message).toContain("pass --strict");
-    expect(checkCreateCapability(supported, { identity: { ...identity, bun: "1.3.11" } })).toBe(
-      undefined,
-    );
+    expect(checkCreateCapability(supported, { identity: otherPatch })).toBeUndefined();
   });
 
   it("refuses untested combinations in strict mode and lists the tested ones", () => {
@@ -101,14 +103,14 @@ describe("creation capability evidence", () => {
     expect(() => checkCreateCapability(untested, { strict: true, identity })).toThrow(
       "Tested: template=minimal/examples=on",
     );
-    expect(() => assertCreateCapability(supported, { ...identity, bun: "1.4.4" })).toThrow(
-      `Tested: none for RelKit ${identity.release} for a Bun project created on Bun 1.4.`,
+    expect(() => assertCreateCapability(supported, unrecordedBun)).toThrow(
+      `Tested: none for RelKit ${identity.release} for a Bun project created on Bun 1.2.`,
     );
     // On Node the refusal names the project and Node; no release records Node 21.
     expect(() => assertCreateCapability(supported, { ...identity, bun: "node-21.7.0" })).toThrow(
       `Tested: none for RelKit ${identity.release} for an npm project created on Node 21.`,
     );
-    expect(() => assertCreateCapability(supported, { ...identity, bun: "1.3.11" })).not.toThrow();
+    expect(() => assertCreateCapability(supported, otherPatch)).not.toThrow();
   });
 
   it("matches Node evidence by release, template and Node major version only", () => {
@@ -211,7 +213,7 @@ describe("creation capability evidence", () => {
     expect(
       checkCreateCapability({ ...supported, packageManager: "npm" }, { identity })?.message,
     ).toBe(
-      `template=minimal/examples=on has not been tested with RelKit ${identity.release} for an npm project created on Bun 1.3. Creation continues; pass --strict to refuse untested combinations.`,
+      `template=minimal/examples=on has not been tested with RelKit ${identity.release} for an npm project created on Bun ${recordedLine}. Creation continues; pass --strict to refuse untested combinations.`,
     );
     expect(checkCreateCapability({ ...supported, packageManager: "bun" }, { identity })).toBe(
       undefined,

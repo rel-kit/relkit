@@ -30,7 +30,7 @@ export async function wrapperContext(
   )(await readFile(join(dirname(npmScript), "../package.json"), "utf8"));
   await mkdir(tools);
   await mkdir(consumer);
-  await mkdir(join(temporary, "bun-tmp"));
+  await mkdir(join(temporary, "bun/tmp"), { recursive: true });
   await symlink(process.execPath, join(tools, "bun"));
   await symlink(await realpath(node), join(tools, "node"));
   // `relkit create` under npm runs the creator through `npx`, so the runner needs it on PATH.
@@ -42,10 +42,10 @@ export async function wrapperContext(
   );
   const env = {
     PATH: `${tools}:/usr/bin:/bin`,
-    BUN_TMPDIR: join(temporary, "bun-tmp"),
-    TMPDIR: join(temporary, "bun-tmp"),
-    TEMP: join(temporary, "bun-tmp"),
-    BUN_INSTALL_CACHE_DIR: join(temporary, "bun-cache"),
+    BUN_TMPDIR: join(temporary, "bun/tmp"),
+    TMPDIR: join(temporary, "bun/tmp"),
+    TEMP: join(temporary, "bun/tmp"),
+    BUN_INSTALL_CACHE_DIR: join(temporary, "bun/cache"),
     npm_config_cache: join(temporary, "npm-cache"),
     BUN_CONFIG_REGISTRY: registry,
     npm_config_registry: registry,
@@ -76,7 +76,8 @@ export function wrapperRunners(context: PackedWrapperContext): readonly PackedWr
       name: "bun",
       executable: "bun",
       prefix: ["x", `relkit@${context.wrapperVersion}`],
-      cache: join(context.temporary, "bun-tmp"),
+      // `bunx` installs in the temporary folder, and from Bun 1.4.4 in the package cache.
+      cache: join(context.temporary, "bun"),
     },
     {
       name: "npm",

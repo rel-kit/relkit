@@ -235,7 +235,7 @@ OpenSpec evidence, recorded evidence and vendored repositories are excluded.
 For a same-repository Dependabot PR, a read-only preparation job promotes changed
 catalog-owned pins from active manifests to the root catalog, restores historical
 evidence, synchronizes templates/integration metadata, regenerates `bun.lock`
-with Bun 1.3.10, and proves a frozen install plus a second clean synchronization.
+with Bun 1.4.5, and proves a frozen install plus a second clean synchronization.
 The trusted workflow admits only the exact run's bounded data artifact and known
 tracked dependency files; archived evidence must match its original bytes.
 All acceptance jobs continue to install with `--frozen-lockfile`.

@@ -1,5 +1,6 @@
 /** Retains original creation assertions for add-resolver, registered by the owning suite. */
 import { expect } from "bun:test";
+import { checkCreateCapability } from "../../packages/create-relkit/src/create-capabilities.js";
 import {
   resolveCreateOptionsDetails,
   type PromptDriver,
@@ -34,6 +35,8 @@ export async function case5Creation() {
     promptDriver: prompt,
   });
   expect(questions).toEqual(["Project name", "Starter template", "Destination"]);
+  // The defaults are untested on this Bun until versioning measures the release on it.
+  const untested = checkCreateCapability({ template: "minimal", examples: true });
   expect(resolved).toEqual({
     prompted: true,
     options: {
@@ -46,7 +49,7 @@ export async function case5Creation() {
       forceEmptyDirectory: false,
       json: false,
     },
-    warnings: [],
+    warnings: untested === undefined ? [] : [untested],
   });
 }
 

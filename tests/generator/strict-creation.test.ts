@@ -47,7 +47,8 @@ for (const [label, command] of [
     expect(code, error).toBe(2);
     expect(JSON.parse(output).error).toMatchObject({
       code: "RELKIT_CREATE_UNTESTED",
-      message: expect.stringContaining("Tested: template=minimal"),
+      // Until a release is measured on this Bun, nothing is listed as tested on it.
+      message: expect.stringMatching(/Tested: (?:template=minimal|none for RelKit)/u),
     });
     expect(await readdir(destination)).toEqual([]);
     expect(await readdir(parent)).toEqual(["app"]);

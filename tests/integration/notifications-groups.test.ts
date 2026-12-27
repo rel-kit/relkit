@@ -102,15 +102,22 @@ for (const dialect of [...DIALECTS, ...MYSQL]) {
       await settled();
       expect(calls("shift")).toEqual(["leave cleo-2"]);
       // One that is seen again joins nothing again.
-      await app.register("eve", "eve-1", installation);
+      await app.add("shift", "eve");
+      await settled();
       stub.answerWith(accept);
       await app.register("eve", "eve-1", installation);
-      expect(await app.waiting()).toBe(0);
+      await settled();
+      expect(calls("shift")).toEqual(["join eve-1"]);
+      stub.answerWith(accept);
+      await app.register("eve", "eve-1", installation);
+      await settled();
+      expect(calls("shift")).toEqual([]);
     });
 
     test("a caller that fails leaves no membership and no call", async () => {
       stub.answerWith(accept);
       await app.register("finn", "finn-1");
+      await settled();
       await app.add("rolled-back", "finn", true);
       expect(await members("rolled-back")).toEqual([]);
       await app.add("rolled-back", "finn");
@@ -155,10 +162,14 @@ for (const dialect of [...DIALECTS, ...MYSQL]) {
       }));
       await app.add("refused", "gwen");
       await settled();
-      const lines = server
-        .output()
-        .split("\n")
-        .filter((line) => line.includes("RELKIT_NOTIFICATION_SYNC_FAILED"));
+      const lines = await eventually(
+        () =>
+          server
+            .output()
+            .split("\n")
+            .filter((line) => line.includes("RELKIT_NOTIFICATION_SYNC_FAILED")),
+        (found) => found.length > 0,
+      );
       expect(lines.join("\n")).toContain("A join of the group refused did not reach the provider");
       expect(server.output()).not.toContain("gwen");
       const rows = await server.query(

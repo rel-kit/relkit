@@ -22,8 +22,11 @@ Create, develop and build on Bun or Node LTS. Pick the server's runtime when you
 Each package's `engines` field lists its runtimes. `@relkit/testing` runs on both: a Bun project
 tests with `bun test`, an npm or pnpm project with Vitest on Node.
 
-Bun before 1.4.0 can stop the server when a client leaves mid-answer. Bun 1.4.0 corrects it; RelKit
-1.6.0 and later protect older versions.
+Use Bun 1.4.5, the `relkit create` default, with RelKit 1.7.0 or later. Bun before 1.4.0 can stop
+the server unexpectedly; RelKit protects it since 1.6.0. Up to 1.4.0, work for a client that left
+can keep running; RelKit stops it on Bun 1.3 since 1.6.0, on 1.4.0 since 1.7.0. From 1.4.0 until
+1.5.0, an answer that closes the connection during an upload can be lost; RelKit protects it since
+1.7.0.
 
 ## Integrations on Node [#integrations-on-node]
 

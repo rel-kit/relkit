@@ -106,11 +106,12 @@ Inspector registration, while core and business transports remain independent.
 
 ## Build and start
 
-`relkit build` checks the project, emits deterministic files under
-`.relkit/build`, and writes a production Dockerfile based on Bun `1.3.10`. The
-image runs as a non-root user, excludes `.env` and local state, exposes health
-endpoints, and handles `SIGTERM` by stopping new traffic, draining or
-cancelling in-flight work, flushing telemetry, and exiting within its bound.
+`relkit build` checks the project and emits deterministic files under
+`.relkit/build`. `relkit docker` writes a production Dockerfile; for a project
+with `bun.lock` it is based on Bun `1.4.5`. The image runs as a non-root user,
+excludes `.env` and local state, exposes health endpoints, and handles `SIGTERM`
+by stopping new traffic, draining or cancelling in-flight work, flushing
+telemetry, and exiting within its bound.
 
 `relkit start` starts the built server only after validating the graph and
 manifest hash. The health endpoints are:

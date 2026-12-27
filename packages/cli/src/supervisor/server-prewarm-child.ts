@@ -6,6 +6,7 @@
  * Then it waits: the first candidate's entry and environment come over IPC, and from then on the
  * process is that candidate, as if it had been started with the entry.
  */
+import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 import { join, sep } from "node:path";
 import { fileStamp, manifestModules } from "./server-prewarm-files.js";
@@ -51,7 +52,8 @@ const warmed: Promise<void> = (async () => {
   for (const file of manifestModules(process.cwd(), manifest)) {
     // Stamped before the import: a save after the stamp makes the CLI drop this process.
     stamps[file] = fileStamp(process.cwd(), file);
-    await import(pathToFileURL(file).href).catch(() => undefined);
+    // A failed module stays failed in this process, and the registry does not list what broke it.
+    await import(pathToFileURL(file).href).catch(() => (stamps[file] = "failed to load"));
   }
   process.env = real;
   // The other project files the imports loaded: helpers, schemas, platform and configuration.
@@ -67,9 +69,8 @@ const warmed: Promise<void> = (async () => {
  * @returns Absolute paths.
  */
 function loadedProjectFiles(root: string): readonly string[] {
-  const loaded = (globalThis as { readonly Loader?: { readonly registry: Map<string, unknown> } })
-    .Loader;
-  return [...(loaded?.registry.keys() ?? [])].filter(
+  // Bun lists ES modules here too.
+  return Object.keys(createRequire(import.meta.url).cache).filter(
     (file) =>
       file.startsWith(`${root}${sep}`) &&
       !file.includes(`${sep}node_modules${sep}`) &&

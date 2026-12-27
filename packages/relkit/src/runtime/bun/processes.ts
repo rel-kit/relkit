@@ -36,7 +36,8 @@ function spawn(command: readonly string[], options: RuntimeSpawnOptions = {}): R
       return child.exitCode;
     },
     get signalCode() {
-      return child.signalCode;
+      // Bun gives the number of a signal that has no name, such as a Linux real-time signal.
+      return child.signalCode === null ? null : String(child.signalCode);
     },
     // Bun already resolves with 128 + the signal number after a signal.
     exited: child.exited,

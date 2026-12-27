@@ -61,12 +61,12 @@ export async function createTestHttpListener(
  * @returns The server, its URL and its stop function.
  */
 async function serveBun(fetch: NodeFetchHandler, options: TestHttpListenerOptions) {
-  const { safeAnswer } = await import("relkit/runtime/bun");
+  const { answerThenClose, safeAnswer } = await import("relkit/runtime/bun");
   const server = Bun.serve({
     hostname: options.hostname ?? "127.0.0.1",
     port: options.port ?? 0,
     ...(options.idleTimeout === undefined ? {} : { idleTimeout: options.idleTimeout }),
-    fetch: async (request) => safeAnswer(request, await fetch(request)),
+    fetch: async (request) => safeAnswer(request, await answerThenClose(request, fetch)),
   });
   return {
     url: server.url,

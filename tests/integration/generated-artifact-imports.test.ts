@@ -97,7 +97,10 @@ test("preserves invalid output and native missing-module errors", () =>
     await expect(loadTestApplicationArtifacts(root)).rejects.toMatchObject({
       name: "ResolveMessage",
       code: "ERR_MODULE_NOT_FOUND",
-      message: `Cannot find package 'missing-owned-runtime' from '${directory}'`,
+      // Bun 1.4 says "imported from <directory>" where 1.3 says "from '<directory>'".
+      message: expect.stringMatching(
+        /^Cannot find package 'missing-owned-runtime' (imported )?from .*[\\/]\.relkit[\\/]generated\b/u,
+      ),
     });
     await rm(generated);
     expect((await loadTestApplicationArtifacts(root))?.runtimeIntegrationModules).toEqual([]);

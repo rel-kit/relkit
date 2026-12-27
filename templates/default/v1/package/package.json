@@ -2,7 +2,7 @@
   "name": "my-app",
   "version": "0.1.0",
   "type": "module",
-  "packageManager": "bun@1.3.10",
+  "packageManager": "bun@1.4.5",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
@@ -31,7 +31,7 @@
     "@relkit/cli": "1.6.1",
     "@relkit/testing": "1.6.1",
     "@scalar/hono-api-reference": "0.12.9",
-    "@types/bun": "1.3.10",
+    "@types/bun": "1.4.5",
     "relkit": "1.6.1",
     "typescript": "5.9.3"
   }

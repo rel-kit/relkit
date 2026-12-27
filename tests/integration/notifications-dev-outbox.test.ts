@@ -74,8 +74,10 @@ describe("without the flag", () => {
     await server?.stop();
   });
 
-  test("the server starts without the keys and says where pushes go", () => {
-    expect(server.output()).toContain(`${LINE} sends them through providers.push.default`);
+  test("the server starts without the keys and says where pushes go", async () => {
+    await eventually(server.output, (output) =>
+      output.includes(`${LINE} sends them through providers.push.default`),
+    );
   });
 
   test("a push to a device is stored with what it shows, and without the address", async () => {
@@ -173,7 +175,9 @@ test("an application without a push entry starts, and its pushes appear in the o
   };
   const server = await notificationsDevServer(SQLITE, { files, env: NO_KEYS });
   try {
-    expect(server.output()).toContain(`${LINE} needs a push entry in providers`);
+    await eventually(server.output, (output) =>
+      output.includes(`${LINE} needs a push entry in providers`),
+    );
     await place(server, "arrived", "visitor");
     expect(await storedFor(server, "visitor")).toMatchObject([{ entry: null, noDevice: true }]);
   } finally {

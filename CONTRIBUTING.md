@@ -2,7 +2,7 @@
 
 ## Quickstart
 
-Needs Bun 1.3.10 and Node.js 24.
+Needs Bun 1.4.5 and Node.js 24.
 
 ```sh
 git clone https://github.com/rel-kit/relkit && cd relkit

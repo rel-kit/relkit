@@ -9,6 +9,7 @@ import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { fileStamp } from "../../src/supervisor/server-prewarm-files.js";
 
 const CHILD = fileURLToPath(
   new URL("../../src/supervisor/server-prewarm-child.ts", import.meta.url),
@@ -52,7 +53,15 @@ async function report(root: string): Promise<Report> {
   }
 }
 
-test("the early server process stamps every project file it loaded and each variable read", async () => {
+/**
+ * Runs the process over a project of one function and the helper it imports.
+ * @param helper - Source of the helper.
+ * @param check - Receives the project root and the report.
+ */
+async function withHelper(
+  helper: string,
+  check: (root: string, received: Report) => void,
+): Promise<void> {
   const root = await realpath(await mkdtemp(join(tmpdir(), "relkit-prewarm-child-")));
   try {
     await mkdir(join(root, ".relkit", "cache"), { recursive: true });
@@ -67,19 +76,31 @@ test("the early server process stamps every project file it loaded and each vari
       join(root, "src", "orders", "function.ts"),
       'import { label } from "./helper.ts";\nexport const handler = () => label;\n',
     );
-    await writeFile(
-      join(root, "src", "orders", "helper.ts"),
-      'export const label = Object.hasOwn(process.env, "ORDERS_LABEL") ? "set" : "unset";\n',
-    );
+    await writeFile(join(root, "src", "orders", "helper.ts"), helper);
 
-    const { stamps, read } = await report(root);
-
-    expect(Object.keys(stamps).sort()).toEqual([
-      join(root, "src", "orders", "function.ts"),
-      join(root, "src", "orders", "helper.ts"),
-    ]);
-    expect(read).toContain("ORDERS_LABEL");
+    check(root, await report(root));
   } finally {
     await rm(root, { recursive: true, force: true });
   }
-});
+}
+
+test("the early server process stamps every project file it loaded and each variable read", () =>
+  withHelper(
+    'export const label = Object.hasOwn(process.env, "ORDERS_LABEL") ? "set" : "unset";\n',
+    (root, { stamps, read }) => {
+      expect(Object.keys(stamps).sort()).toEqual([
+        join(root, "src", "orders", "function.ts"),
+        join(root, "src", "orders", "helper.ts"),
+      ]);
+      expect(read).toContain("ORDERS_LABEL");
+    },
+  ));
+
+// The process keeps the failure, and the registry does not name the helper that caused it.
+test("a function that failed to load never matches its file, so the process is not used", () =>
+  withHelper('throw new Error("not yet");\nexport const label = "";\n', (root, { stamps }) => {
+    const file = join(root, "src", "orders", "function.ts");
+
+    expect(stamps[file]).toBeDefined();
+    expect(stamps[file]).not.toBe(fileStamp(root, file));
+  }));
