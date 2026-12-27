@@ -6,6 +6,7 @@ import { afterAll, beforeAll, expect, test } from "bun:test";
 import { DIALECTS } from "./imported-service-dialects.ts";
 import { GROUP_FILES } from "./notifications-groups-app.ts";
 import { PUSH_CONFIG } from "./notifications-push-adapters.ts";
+import { eventually } from "./notifications-push-stub.ts";
 import {
   notificationsServer,
   startBuilt,
@@ -74,7 +75,10 @@ test("a key the adapter cannot read is in no answer and in no line", async () =>
   try {
     const { status, text } = await askOf(broken);
     expect(status).toBe(500);
-    expect(broken.output()).toContain("providers.push.users could not sign the identity");
+    // What a server wrote before its answer can arrive after it.
+    await eventually(broken.output, (output) =>
+      output.includes("providers.push.users could not sign the identity"),
+    );
     expect(text + broken.output()).not.toContain(KEY);
   } finally {
     await broken.stop();
@@ -109,10 +113,14 @@ test("an entry that is turned off says so at the start, once, and gives the ID a
     const { body } = await off.request("ada", "POST", "/push/identity", { adapter: "herald" });
     expect(body).toEqual({ userId: "ada" });
     await off.request("bo", "POST", "/push/identity", { adapter: "herald" });
-    const lines = off
-      .output()
-      .split("\n")
-      .filter((line) => line.includes("RELKIT_NOTIFICATION_IDENTITY: "));
+    const lines = await eventually(
+      () =>
+        off
+          .output()
+          .split("\n")
+          .filter((line) => line.includes("RELKIT_NOTIFICATION_IDENTITY: ")),
+      (found) => found.length > 0,
+    );
     expect(lines).toHaveLength(1);
     expect(lines[0]).toContain("providers.push.users has identityKey: false");
   } finally {

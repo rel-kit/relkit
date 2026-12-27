@@ -162,10 +162,14 @@ for (const dialect of [...DIALECTS, ...MYSQL]) {
       }));
       await app.add("refused", "gwen");
       await settled();
-      const lines = server
-        .output()
-        .split("\n")
-        .filter((line) => line.includes("RELKIT_NOTIFICATION_SYNC_FAILED"));
+      const lines = await eventually(
+        () =>
+          server
+            .output()
+            .split("\n")
+            .filter((line) => line.includes("RELKIT_NOTIFICATION_SYNC_FAILED")),
+        (found) => found.length > 0,
+      );
       expect(lines.join("\n")).toContain("A join of the group refused did not reach the provider");
       expect(server.output()).not.toContain("gwen");
       const rows = await server.query(

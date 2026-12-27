@@ -8,6 +8,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { startRedis } from "../fixtures/services/containers.ts";
 import { DIALECTS } from "./imported-service-dialects.ts";
 import { LIVE_FILES } from "./notifications-live-config.ts";
+import { eventually } from "./notifications-push-stub.ts";
 import {
   notificationsDevServer,
   notificationsServer,
@@ -161,7 +162,8 @@ describe.if(enabled)("the live inbox", () => {
       const answer = await ship("ord_2");
       expect(answer.status, JSON.stringify(answer.body)).toBe(200);
       expect(await server.query("select id from alerts_items")).toHaveLength(2);
-      expect(server.output()).toContain("RELKIT_DB_HELD_SEND_FAILED");
+      // What a server wrote before its answer can arrive after it.
+      await eventually(server.output, (text) => text.includes("RELKIT_DB_HELD_SEND_FAILED"));
       expect(server.output()).not.toMatch(/unreached-user|Falcon Freight|on its way/u);
     } finally {
       proxy.cut();
@@ -180,6 +182,8 @@ describe.if(enabled)("the live inbox", () => {
         .output()
         .split("\n")
         .filter((line) => /to alerts\.inbox (?:was|failed)/u.test(line));
+    // What a server wrote before its answer can arrive after it.
+    const recorded = (count: number) => eventually(records, (lines) => lines.length >= count);
     /** Sends to 500 users and returns how long the answer took. */
     const shipAll = async (orderId: string) => {
       const to = Array.from({ length: 500 }, (_, index) => `silent-user-${index}`);
@@ -195,13 +199,13 @@ describe.if(enabled)("the live inbox", () => {
       const healthy = await shipAll("ord_1");
       expect(await received(last, 1)).toHaveLength(1);
       last.close();
-      expect(records()).toEqual([expect.stringContaining("was sent")]);
+      expect(await recorded(1)).toEqual([expect.stringContaining("was sent")]);
 
       proxy.hang();
       // Both store 500 rows; the time limit of the events is all that this one adds.
       expect((await shipAll("ord_2")) - healthy).toBeLessThan(4_000);
       expect(await server.query("select id from alerts_items")).toHaveLength(1_000);
-      expect(records().slice(1)).toEqual([
+      expect((await recorded(3)).slice(1)).toEqual([
         expect.stringContaining("was failed"),
         expect.stringContaining("RELKIT_DB_HELD_SEND_FAILED"),
       ]);
