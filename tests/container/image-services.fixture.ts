@@ -9,7 +9,13 @@ import { expect } from "bun:test";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { publishedPorts } from "../../scripts/dev-readiness/compose-services.ts";
-import { containerLogs, docker, freePort, waitForStatus } from "./docker.fixture.ts";
+import {
+  appPort,
+  containerLogs,
+  docker,
+  PUBLISH_APP_PORT,
+  waitForStatus,
+} from "./docker.fixture.ts";
 
 /** Running development services of one project. */
 export interface ImageServices {
@@ -75,13 +81,12 @@ export async function startApp(
   name: string,
   options: { services?: ImageServices; env?: Readonly<Record<string, string>> } = {},
 ): Promise<AppContainer> {
-  const port = freePort();
   const env = { ...options.services?.env, ...options.env };
   const args = ["run", "--detach", "--read-only", "--tmpfs", "/tmp", "--name", name];
   if (options.services !== undefined) args.push("--network", options.services.network);
   for (const [key, value] of Object.entries(env)) args.push("--env", `${key}=${value}`);
-  expect(await docker([...args, "-p", `127.0.0.1:${port}:3000`, image])).toBe(0);
-  return { name, port };
+  expect(await docker([...args, ...PUBLISH_APP_PORT, image])).toBe(0);
+  return { name, port: await appPort(name) };
 }
 
 /**

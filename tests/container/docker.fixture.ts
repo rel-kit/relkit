@@ -37,9 +37,20 @@ export async function containerLogs(name: string): Promise<string> {
   return out + err;
 }
 
-/** @returns A random high port for a published container port. */
-export function freePort(): number {
-  return 30_000 + Math.floor(Math.random() * 20_000);
+/** Publishes the application's port on a free loopback port that Docker picks. */
+export const PUBLISH_APP_PORT = ["--publish", "127.0.0.1::3000"] as const;
+
+/**
+ * Reads the host port Docker picked for a container started with `PUBLISH_APP_PORT`.
+ * @param name - Running container.
+ * @returns The port on 127.0.0.1.
+ */
+export async function appPort(name: string): Promise<number> {
+  const address = await dockerOutput(["port", name, "3000/tcp"]);
+  const port = Number(address.split(":").at(-1));
+  if (!Number.isInteger(port) || port === 0)
+    throw new Error(`${name} publishes no port: ${address}\n${await containerLogs(name)}`);
+  return port;
 }
 
 /**
