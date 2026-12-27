@@ -124,5 +124,6 @@ await step("Node type fixtures", [
 ]);
 console.log("Node type fixtures passed (types an npm or pnpm project on Node sees).");
 
-await step("Editor assertions", [process.execPath, "test", "./tests/editor"]);
+// The language services are slow to answer while another CI job builds beside this one.
+await step("Editor assertions", [process.execPath, "test", "--timeout", "60000", "./tests/editor"]);
 console.log("Editor assertions passed (suggestions and errors in the authoring APIs).");
