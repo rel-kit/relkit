@@ -82,7 +82,7 @@ Outside the range: fails with
 ## Good to know [#limits]
 
 - Only `@relkit` adapters load. The server imports `@relkit/<id>/runtime` for each agent's adapter.
-- Semver covers `relkit/agent-adapters` (interface v1, shared loop, tool bridge, AG-UI mapping),
+- The [Core promise](/docs/versioning) covers `relkit/agent-adapters` (interface v1, shared loop, tool bridge, AG-UI mapping),
   `@relkit/langchain` (`langchain()` and options, graph workflows, `defineCheckpointerDb`,
   `defineMemoryDb`, `langchainModel`, `./testing`) and `@relkit/ai-sdk` (`aiSdk()`, options,
   `aiSdkModel`). SDK-typed values follow their SDK.

@@ -43,11 +43,18 @@ export const checkPortsEffect = Effect.fn("Doctor.ports")(
         ? availablePortEffect(port, host)
         : doctorPromise("doctor.injectedPort", () => probe(port));
     const backendAvailable = yield* check(backend, "127.0.0.1");
+    if (backendAvailable === "unchecked")
+      return {
+        name: "ports",
+        ok: true,
+        message: "Ports were not checked, because RelKit does not serve on this Bun.",
+        details,
+      };
     const bridgeAvailable =
       inspector === undefined || inspector === 0
         ? true
         : yield* check(inspector, config?.inspector.connection.host ?? "127.0.0.1");
-    const ok = backendAvailable && bridgeAvailable;
+    const ok = backendAvailable && bridgeAvailable === true;
     return {
       name: "ports",
       ok,

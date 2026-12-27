@@ -76,7 +76,6 @@ test("check reports a source file that imports a removed package with its replac
   expect(["RELKIT_CHECK_FAILED", "RELKIT_EVALUATOR_IMPORT_FAILED"]).toContain(
     diagnostics[0]?.code ?? "",
   );
-  // Bun 1.4 names the package, and Bun 1.3 the whole import.
   expect(diagnostics[0]?.message).toContain("@relkit/effect-mq");
   expect(diagnostics[0]?.message).toContain(POSTGRES_JOBS);
 }, 60_000);

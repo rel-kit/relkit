@@ -1,0 +1,5 @@
+---
+"relkit": patch
+---
+
+Breaking: `defineError` requires an `id`. See the [0.9 migration guide](https://relkit.dev/guides/upgrade/relkit-0-9#error-ids).

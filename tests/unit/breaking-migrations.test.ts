@@ -1,8 +1,9 @@
 /**
  * Checks the release rule for breaking changesets. From 1.0 each names a `relkit migrate` rule
- * through the migration guide section it links: a fixture with an uncovered, a page-only and an
- * unlinked breaking change fails. Before 1.0 each shows its old and new form instead, and needs no
- * rule. The repository's own changesets pass at the repository's version.
+ * through the upgrade guide section it links, unless it says `No code changes`: a fixture with an
+ * uncovered, a page-only, an unlinked and a patch-level breaking change fails. Before 1.0 each
+ * shows its old and new form instead, and needs no rule. The repository's own changesets pass at
+ * the repository's version.
  */
 import { expect, test } from "bun:test";
 import { join, resolve } from "node:path";
@@ -24,8 +25,10 @@ test("fails on breaking changesets without a relkit migrate rule or guide sectio
   });
   expect(problems).toEqual([
     "no-link.md: breaking change has no migration guide link.",
-    "no-rule.md: #problem-details is not the guide section of any relkit migrate rule.",
+    "no-rule.md: #problem-details is not the guide section of any relkit migrate rule. Add the rule, or say `No code changes` when applications have nothing to rewrite.",
     "page-only.md: link the migration guide section of this change (/guides/upgrade/<page>#<section>).",
+    "patch.md: a breaking change needs a minor or major release, not a patch.",
+    "some-code-changes.md: #problem-details is not the guide section of any relkit migrate rule. Add the rule, or say `No code changes` when applications have nothing to rewrite.",
   ]);
 });
 
@@ -52,6 +55,17 @@ test("from 1.0 the new form alone does not replace the migration rule", async ()
   expect(problems).toContain(
     "shows-new-form.md: link the migration guide section of this change (/guides/upgrade/<page>#<section>).",
   );
+});
+
+test("from 2.0 a breaking change needs a major release", async () => {
+  const problems = await breakingMigrationProblems({
+    changesets: join(fixture, "changesets"),
+    guides: join(fixture, "guides"),
+    ruleAnchors: new Set(["error-ids"]),
+    version: "2.1.0",
+  });
+  expect(problems).toContain("covered.md: from 2.0, a breaking change needs a major release.");
+  expect(problems).toContain("patch.md: from 2.0, a breaking change needs a major release.");
 });
 
 test("at 1.0.0 a breaking changeset needs a guide link and a rule, and passes with both", async () => {

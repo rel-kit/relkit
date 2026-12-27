@@ -64,7 +64,7 @@ export function launchBun(
         "code" in cause && cause.code === "ENOENT"
           ? new Error(
               command.bun
-                ? "RELKIT_BUN_REQUIRED: Install Bun >=1.3.10 and make bun available on PATH."
+                ? "RELKIT_BUN_REQUIRED: Install Bun >=1.4.1 and make bun available on PATH."
                 : `${command.executable} is not available on PATH.`,
               { cause },
             )

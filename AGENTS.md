@@ -16,7 +16,7 @@ over this file. Read it before editing.
 
 ## Repository
 
-RelKit is at 1.0: Core follows semantic versioning, and current consumers
+RelKit is at 1.0: Core follows the stability policy below, and current consumers
 include the repository samples. Update affected samples directly
 within the task while preserving their data and applied migration history. This
 does not authorize data deletion or new legacy upgrade commands or
@@ -26,12 +26,15 @@ Every feature is Core or Labs. Core is covered by the stability policy; Labs can
 change in any release and carries the `@experimental` tag. The
 [maturity table](apps/docs/content/docs/maturity.mdx) lists which is which, and
 the [versioning and upgrades page](apps/docs/content/docs/versioning.mdx) holds
-the stability policy and the 1.0 criteria as measured: semantic versioning for
-Core, a deprecated Core API keeps working with a coded `RELKIT_DEPRECATED_*`
-warning for one minor release, and every breaking change ships with a
-`relkit migrate` rule and the migration guide section it links
-(`bun scripts/breaking-migrations.ts` checks it); repository samples are
-rewritten in the same change. The
+the stability policy and the 1.0 criteria as measured. In 1.x, a breaking change
+of Core may ship in a minor release, never in a patch; from 2.0, it waits for a
+major. Its changelog line is marked Breaking and links its upgrade guide section
+(`bun scripts/breaking-migrations.ts` checks it). When application code has to
+change, a `relkit migrate` rule rewrites it; with no code to rewrite, such as a
+newer runtime version, the guide section is enough. A deprecated Core API keeps
+working with a coded `RELKIT_DEPRECATED_*` warning for at least one minor release,
+and the forms deprecated by 1.3 keep working for all of 1.x. Repository samples
+are rewritten in the same change. The
 `0.9.0` release kept its
 [migration guide](apps/docs/content/guides/upgrade/relkit-0-9.mdx).
 

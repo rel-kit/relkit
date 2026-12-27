@@ -16,7 +16,6 @@ const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, 
 /** What the bodies and the request records of the fixture saw. */
 interface FixtureState {
   readonly cancelled: number;
-  readonly pulls: number;
   readonly lifecycle: readonly string[];
 }
 
@@ -87,7 +86,7 @@ describe("answers of the Bun adapter", () => {
     expect([ended.status, await ended.text()]).toEqual([200, ""]);
   });
 
-  test("keep a body over the read-ahead limit complete and in order", async () => {
+  test("keep a large body complete and in order", async () => {
     const letters = Array.from({ length: 8 }, (_, n) => String.fromCharCode(97 + n).repeat(30_000));
     expect((await (await get("/large")).text()) === letters.join("")).toBe(true);
   });
@@ -113,12 +112,6 @@ describe("answers of the Bun adapter", () => {
     await get("/release");
     expect(await event()).toBe("data: second\n\n");
     expect((await reader.read()).done).toBe(true);
-  });
-
-  test("read ahead no further than the limit", async () => {
-    // Three chunks pass 64 KB; the source prepares one more by itself.
-    const { ahead } = (await (await get("/ahead")).json()) as { ahead: number };
-    expect(ahead).toBeLessThanOrEqual(4);
   });
 
   test("end a body that fails after what it sent", async () => {

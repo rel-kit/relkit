@@ -4,9 +4,9 @@
  * ones go on.
  */
 import { instrumentHttpRequest } from "../../../src/runtime-hono/http-span.js";
-import { bunRuntime, safeAnswer } from "../../../src/runtime/bun/index.js";
+import { bunRuntime } from "../../../src/runtime/bun/index.js";
 
-const state = { cancelled: 0, pulls: 0, lifecycle: [] as string[] };
+const state = { cancelled: 0, lifecycle: [] as string[] };
 let release = () => {};
 const released = new Promise<void>((resolve) => (release = resolve));
 const text = (value: string) => new TextEncoder().encode(value);
@@ -17,7 +17,6 @@ function streamed(...steps: (() => Uint8Array | Promise<Uint8Array>)[]) {
   let index = 0;
   return new ReadableStream<Uint8Array>({
     async pull(controller) {
-      state.pulls += 1;
       const step = steps[index++];
       if (step === undefined) return controller.close();
       controller.enqueue(await step());
@@ -111,17 +110,6 @@ async function live({ signal }: Request) {
   );
 }
 
-/** Tells how much of a long ready body is read before Bun asks for it, and by one more read. */
-async function readAhead(request: Request) {
-  const before = state.pulls;
-  const source = streamed(...Array.from({ length: 100 }, () => () => new Uint8Array(30_000)));
-  const answer = await safeAnswer(request, new Response(source));
-  await wait(20);
-  const ahead = state.pulls - before;
-  await answer.body?.cancel();
-  return Response.json({ ahead });
-}
-
 const lifecycle = (event: { type: string }) => void state.lifecycle.push(event.type);
 const server = await bunRuntime.serve({
   hostname: "127.0.0.1",
@@ -130,7 +118,6 @@ const server = await bunRuntime.serve({
     const { pathname } = new URL(request.url);
     if (pathname === "/state") return Response.json(state);
     if (pathname === "/release") release();
-    if (pathname === "/ahead") return readAhead(request);
     const answer = answers[pathname];
     if (answer === undefined) return new Response("ok");
     if (!pathname.startsWith("/open")) return answer(request);

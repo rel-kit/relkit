@@ -5,7 +5,7 @@
  */
 
 /** Supported Bun releases. */
-export const BUN_ENGINE = ">=1.3.10";
+export const BUN_ENGINE = ">=1.4.1";
 
 /** Supported Node LTS releases; 22.17 is the first Node 22 that MikroORM 7, the database module, supports. */
 export const NODE_ENGINE = ">=22.17.0";

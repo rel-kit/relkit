@@ -27,7 +27,7 @@ test("private UI and published launcher have unique names and separate ownership
     bin: { "relkit-inspector": "./dist/bin.js" },
   });
   expect(tool.private).not.toBe(true);
-  expect(tool.engines).toMatchObject({ bun: ">=1.3.10", node: ">=20.9.0" });
+  expect(tool.engines).toMatchObject({ bun: ">=1.4.1", node: ">=20.9.0" });
 });
 
 test("the CLI declares no UI/store dependencies or retired generated assets", async () => {

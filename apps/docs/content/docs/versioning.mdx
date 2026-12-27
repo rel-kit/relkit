@@ -1,6 +1,6 @@
 ---
 title: Versioning and upgrades
-description: What semantic versioning covers in RelKit 1.0, how deprecations and migrations work, and the 1.0 criteria as they were measured.
+description: What a patch, minor and major release of RelKit can change, how deprecations and migrations work, and the 1.0 criteria as they were measured.
 type: project
 sidebar:
   icon: git-branch
@@ -10,11 +10,28 @@ What you can rely on. RelKit is at 1.0. All RelKit packages share one version.
 
 <include>/_snippets/generated/release-date.mdx</include>
 
-## What semantic versioning covers
+## What each release can change [#what-semantic-versioning-covers]
 
-**Core** features follow [semantic versioning](https://semver.org/): incompatible changes only in a
-major release, features in minor, fixes in patch. [Core and Labs](/docs/maturity) lists the Core
-features.
+In 1.x, Core is not strict [semantic versioning](https://semver.org/): a minor release can break it.
+[Core and Labs](/docs/maturity) lists the Core features.
+
+| Release                   | What it can do to Core                                                                             |
+| ------------------------- | -------------------------------------------------------------------------------------------------- |
+| Patch, `1.7.0` to `1.7.1` | Fixes. Never a breaking change.                                                                    |
+| Minor, `1.7` to `1.8`     | Features, deprecations and breaking changes. Each breaking change is marked, with a guide section. |
+| Major, `2.0`              | Released once no large breaking changes are expected. From 2.0, breaking changes wait for a major. |
+
+An upgrade must never need work? Pin the minor on `relkit` and every `@relkit/*` package:
+
+```json title="package.json"
+{
+  "dependencies": {
+    "relkit": "~1.7.0"
+  }
+}
+```
+
+What the promise covers:
 
 | Covered                                                                       | Not covered                                                    |
 | ----------------------------------------------------------------------------- | -------------------------------------------------------------- |
@@ -26,14 +43,13 @@ Labs APIs carry the `@experimental` tag; their docs pages show a Labs badge.
 
 ## Deprecations
 
-A deprecated Core API keeps working for at least one minor release, then goes in the next major.
-While it works, using it prints a warning with a `RELKIT_DEPRECATED_*` code, the replacement and a
-link to the code's docs page. Each warning prints once per process, so a hot path does not flood
-your log.
+A deprecated Core API keeps working for at least one minor release. While it works, using it
+prints a warning with a `RELKIT_DEPRECATED_*` code, the replacement and a link to the code's docs
+page. Each warning prints once per process, so a hot path does not flood your log.
 
 RelKit 1.3 deprecates the import-based forms: default exports, dependency maps, error instances,
-route exports and stored-ID references. Each still works and warns with its code. `relkit migrate`
-rewrites them: [Upgrade to RelKit 1.3](/guides/upgrade/relkit-1-3).
+route exports and stored-ID references. Each keeps working for all of 1.x and warns with its code.
+`relkit migrate` rewrites them: [Upgrade to RelKit 1.3](/guides/upgrade/relkit-1-3).
 
 Every API deprecated before 1.0 was removed in `1.0.0`:
 
@@ -49,13 +65,14 @@ How to move: [Upgrade to RelKit 1.0](/guides/upgrade/relkit-1-0).
 
 ## Upgrades and migrations
 
-Every breaking change of Core waits for a major release and ships with an automated migration:
+A breaking change of Core ships in a minor or major release, never in a patch:
 
-1. The changelog entry links a section of a migration guide. `bun run check` fails when a breaking
-   change has no such link or no `relkit migrate` rule behind it (`scripts/breaking-migrations.ts`).
-2. `relkit migrate` previews its changes, applies them with `--write`, and undoes them with
-   `--rollback <receipt>`.
+1. The changelog marks it Breaking and links a section of an [upgrade guide](/guides/upgrade).
+   `bun run check` fails without the link (`scripts/breaking-migrations.ts`).
+2. Your code has to change? A `relkit migrate` rule rewrites it. It previews its changes, applies
+   them with `--write`, and undoes them with `--rollback <receipt>`.
 3. What it cannot apply is listed with file and line. You finish those by hand.
+4. No code to rewrite, such as a newer Bun? The guide section alone tells you what to do.
 
 A major release also needs its gate record: on one candidate commit the criteria are met, the Core
 nightly and the creation canary passed, the reference machine measured the budgets and `metrics.yml`

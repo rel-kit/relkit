@@ -73,8 +73,9 @@ The provider contract that the kit documents SHALL be Core and SHALL follow the 
 
 #### Scenario: Provider contract change after 1.0
 
-- **WHEN** the provider contract changes incompatibly after 1.0
-- **THEN** the change ships only in a major release with a migration
+- **WHEN** the provider contract changes incompatibly in 1.x
+- **THEN** the change ships in a minor or major release with an upgrade guide section, and with a migration
+  when provider code has to change
 
 ### Requirement: The email adapter contract is public and Labs
 

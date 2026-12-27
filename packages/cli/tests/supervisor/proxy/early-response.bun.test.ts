@@ -33,13 +33,14 @@ afterAll(async () => {
 
 for (const framing of ["length", "chunked"] as const)
   test(`a request after an early 403 with a late ${framing} body never gets a bare 400`, async () => {
-    // The 403 says the connection closes. Bun 1.3 still answers the next request on it; Bun 1.4 does
-    // close it, and the client sends the request again on a new connection.
+    // The 403 says the connection closes. Most Bun releases close it, and the client sends the next
+    // request again on a new connection; some still answer it on this one.
     for (let attempt = 0; attempt < 5; attempt++)
       expect([["403"], ["403", "200"]]).toContainEqual(
         statusCodes(await lateBodyExchange(port, framing)),
       );
-  });
+    // A closed connection uses the whole wait of each exchange, 3 seconds.
+  }, 30_000);
 
 test("an early answer to a body still arriving tells the client to close", async () => {
   const raw = await lateBodyExchange(port, "chunked");

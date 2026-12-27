@@ -3,7 +3,7 @@ title: Show live order status
 description: Publish an order's status changes on a realtime channel so that a page can show each change as it happens.
 type: how-to
 prerequisites:
-  - Bun 1.3.10 or later
+  - Bun 1.4.1 or later
   - A running Docker daemon
 related:
   - /docs/build/realtime
@@ -16,7 +16,7 @@ sidebar:
 An endpoint that changes an order's status and publishes it on the order's channel partition. A
 subscribed page updates without a reload.
 
-Needs: Bun 1.3.10 or later, a running Docker daemon for Redis. When to use a channel:
+Needs: Bun 1.4.1 or later, a running Docker daemon for Redis. When to use a channel:
 [Realtime](/docs/build/realtime).
 
 ## 1. Create the app and add Redis [#create-the-app]
