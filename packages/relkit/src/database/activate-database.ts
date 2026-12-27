@@ -22,6 +22,7 @@ import type {
 import { databaseTelemetry, observeDatabaseCall } from "./database-telemetry.js";
 import { databaseLogger } from "./database-logger.js";
 import { assertReplicaSet } from "./mongo-activation.js";
+import { keepRawFragments } from "./raw-fragments.js";
 import { openReplicas } from "./replica-activation.js";
 import { auditEntity } from "./audit-entity.js";
 import { assertCausalSecret } from "./causal-keys.js";
@@ -59,6 +60,7 @@ export async function activateDatabaseService<S extends DatabaseService<any, any
     options.requireCausalSecret,
   );
   const core = await import("@mikro-orm/core");
+  keepRawFragments();
   const { dialect, settings, module } = await driverSettings(options);
   assertVectorDialect(declaration.entities, dialect);
   assertDialectCapabilities(declaration.entities, dialect, connection.entry);

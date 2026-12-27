@@ -92,6 +92,8 @@ case "$suite" in
     strip_types packages/relkit/tests/database/conformance/labs-conformance.ts
     strip_types packages/relkit/tests/database/conformance/views-conformance.ts
     vitest packages/relkit/tests/database/contract/query-builder
+    # Only Bun can lose a statement's raw fragments, so its leg is the one that proves the guard.
+    vitest packages/relkit/tests/database/raw-fragments.test.ts
     ;;
   postgres-capabilities)
     strip_types integrations/packages/postgres/tests/conformance/labs-conformance.ts
