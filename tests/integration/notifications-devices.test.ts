@@ -90,11 +90,9 @@ for (const dialect of [...DIALECTS, ...MYSQL]) {
     });
 
     test("requests that claim one installation, one address or both at once leave one row", async () => {
-      const claims = async (
-        name: string,
-        of: (index: number) => readonly [string, string],
-        requests = 8,
-      ) => {
+      const claims = async (name: string, of: (index: number) => readonly [string, string]) => {
+        // MySQL can undo one of many requests in a deadlock; the crowd below covers that.
+        const requests = dialect.name === "mysql" ? 2 : 8;
         const answers = await Promise.all(
           Array.from({ length: requests }, (_, index) =>
             register(`${name}-${index % 3}`, ...of(index)),
@@ -114,12 +112,7 @@ for (const dialect of [...DIALECTS, ...MYSQL]) {
         expect(
           await claims(`inst${round}`, (index) => [one, `inst${round}-${index}`]),
         ).toHaveLength(1);
-        const address = await claims(
-          `addr${round}`,
-          () => [crypto.randomUUID(), `addr${round}`],
-          // From three installations on, MySQL can undo a request in a deadlock.
-          dialect.name === "mysql" ? 2 : 8,
-        );
+        const address = await claims(`addr${round}`, () => [crypto.randomUUID(), `addr${round}`]);
         expect(address).toHaveLength(1);
       }
     }, 120_000);
@@ -127,16 +120,26 @@ for (const dialect of [...DIALECTS, ...MYSQL]) {
     test.if(dialect.name === "mysql")(
       "more requests than MySQL can order fail whole or store one row, and never two",
       async () => {
-        const installation = crypto.randomUUID();
-        const answers = await Promise.all(
-          Array.from({ length: 24 }, (_, index) =>
-            register(`crowd-${index % 3}`, installation, "crowded"),
-          ),
-        );
-        const statuses = answers.map(({ status }) => status);
-        expect(statuses.filter((status) => status !== 200 && status !== 500)).toEqual([]);
-        expect(await devices("address = 'crowded'")).toHaveLength(statuses.includes(200) ? 1 : 0);
+        const [installation, shared] = [crypto.randomUUID(), crypto.randomUUID()];
+        const crowds: Record<string, (index: number) => readonly [string, string]> = {
+          both: () => [installation, "crowded"],
+          installation: (index) => [shared, `crowded-${index}`],
+          address: () => [crypto.randomUUID(), "crowded-address"],
+        };
+        for (const [name, of] of Object.entries(crowds)) {
+          const answers = await Promise.all(
+            Array.from({ length: 24 }, (_, index) =>
+              register(`crowd-${name}-${index % 3}`, ...of(index)),
+            ),
+          );
+          const statuses = answers.map(({ status }) => status);
+          expect(statuses.filter((status) => status !== 200 && status !== 500)).toEqual([]);
+          expect(await devices(`user_id like 'crowd-${name}-%'`), name).toHaveLength(
+            statuses.includes(200) ? 1 : 0,
+          );
+        }
       },
+      60_000,
     );
 
     test("the twenty-first device takes the place of the one seen longest ago", async () => {
