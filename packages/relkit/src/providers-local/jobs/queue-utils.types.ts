@@ -141,6 +141,8 @@ export interface JobQueue {
   ) => Promise<JobQueueEntry>;
   readonly recover: (now?: number) => Promise<readonly JobQueueEntry[]>;
   readonly expire: (now?: number) => Promise<readonly JobQueueEntry[]>;
+  /** Makes delayed entries whose time has come available; safe for concurrent runners. */
+  readonly promoteDue: (now?: number) => Promise<readonly JobQueueEntry[]>;
   readonly selectAvailable: (limit?: number, now?: number) => readonly JobQueueEntry[];
   readonly get: (instanceId: string) => JobQueueEntry | undefined;
   readonly counts: () => JobQueueCounts;

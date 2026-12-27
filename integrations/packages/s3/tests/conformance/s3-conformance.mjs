@@ -41,8 +41,10 @@ const container = docker(
 try {
   const api = Number(docker("port", container, "9000/tcp").split("\n")[0].split(":").at(-1));
   for (let attempt = 0; ; attempt += 1) {
-    const ready = await fetch(`http://127.0.0.1:${api}/minio/health/ready`).then(
-      (response) => response.ok,
+    // Its health check passes before its S3 API is up, which answers 503 until then. Once up, the
+    // API refuses this unsigned request.
+    const ready = await fetch(`http://127.0.0.1:${api}/${BUCKET}/ready`).then(
+      (response) => response.status === 403,
       () => false,
     );
     if (ready) break;

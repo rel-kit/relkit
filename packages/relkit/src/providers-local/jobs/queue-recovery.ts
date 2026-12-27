@@ -40,3 +40,28 @@ export async function recoverQueueEntries(
   }
   return Object.freeze(recovered);
 }
+
+/** Makes delayed entries whose time has come available.
+ * @param store - Owning persisted-state or journal operations.
+ * @param entries - Persisted entries in the owning index.
+ * @param time - Clock time in milliseconds.
+ * @param clock - Replaceable millisecond clock.
+ * @returns Entries promoted by this call.
+ */
+export async function promoteDueEntries(
+  store: JobStore,
+  entries: Map<string, JobQueueEntry>,
+  time: number,
+  clock: () => number,
+): Promise<readonly JobQueueEntry[]> {
+  assertTime(time, "promotion time");
+  const promoted: JobQueueEntry[] = [];
+  for (const current of orderedQueueEntries(entries)) {
+    if (current.state !== "delayed" || (current.availableAt ?? Infinity) > time) continue;
+    const next = nextEntry(current, "available", { availableAt: time }, clock);
+    await persist(store, next);
+    entries.set(current.instanceId, next);
+    promoted.push(next);
+  }
+  return Object.freeze(promoted);
+}

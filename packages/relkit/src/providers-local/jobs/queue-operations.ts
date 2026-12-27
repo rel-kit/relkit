@@ -20,7 +20,7 @@ import {
 import { assertLeaseOwner, leaseTransitionOptions } from "./lease-utils.js";
 import { acquireQueueLease } from "./queue-lease.js";
 import { createJobQueueAdminMutations } from "./queue-admin.js";
-import { orderedQueueEntries, recoverQueueEntries } from "./queue-recovery.js";
+import { orderedQueueEntries, promoteDueEntries, recoverQueueEntries } from "./queue-recovery.js";
 
 export type { JobQueueMutations } from "./queue-operations.types.js";
 
@@ -197,29 +197,32 @@ export function createJobQueueMutations(
       )(),
     );
 
+  const sweep = (name: string, work: () => Promise<readonly JobQueueEntry[]>) =>
+    serialize(localOperation(name, localPromise(work)));
   /**
-   * Recovers abandoned leases and promotes accepted or due work.
+   * Recovers abandoned leases and promotes accepted work.
    * @param time - Clock time in milliseconds.
    * @returns The entries changed by recovery.
    */
-  const recover = (time = options.clock()): Promise<readonly JobQueueEntry[]> =>
-    serialize(
-      localOperation(
-        "JobQueue.recover",
-        localPromise(() => recoverQueueEntries(store, state.entries, time, true, options.clock)),
-      ),
+  const recover = (time = options.clock()) =>
+    sweep("JobQueue.recover", () =>
+      recoverQueueEntries(store, state.entries, time, true, options.clock),
     );
   /**
-   * Processes expired leases and due entries without promoting fresh acceptances.
-   * @param time - Clock time in milliseconds.
-   * @returns The entries changed by expiry processing.
+   * Processes expired leases without promoting fresh acceptances.
+   * @param time - Clock time in milliseconds. @returns The entries changed by expiry processing.
    */
-  const expire = (time = options.clock()): Promise<readonly JobQueueEntry[]> =>
-    serialize(
-      localOperation(
-        "JobQueue.expire",
-        localPromise(() => recoverQueueEntries(store, state.entries, time, false, options.clock)),
-      ),
+  const expire = (time = options.clock()) =>
+    sweep("JobQueue.expire", () =>
+      recoverQueueEntries(store, state.entries, time, false, options.clock),
+    );
+  /**
+   * Promotes due delayed work in one step, so concurrent runners never race for an entry.
+   * @param time - Clock time in milliseconds. @returns The entries this call promoted.
+   */
+  const promoteDue = (time = options.clock()) =>
+    sweep("JobQueue.promoteDue", () =>
+      promoteDueEntries(store, state.entries, time, options.clock),
     );
   const admin = createJobQueueAdminMutations(store, state.entries, {
     clock: options.clock,
@@ -241,5 +244,6 @@ export function createJobQueueMutations(
     ...admin,
     recover,
     expire,
+    promoteDue,
   };
 }
