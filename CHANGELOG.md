@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 1.8.0 (2026-12-27)
+
+### Breaking
+
+- RelKit needs Bun 1.4.1 or later, before 1.3.10. On an older Bun the server refuses to start with `RELKIT_BUN_VERSION_UNSUPPORTED`, because older releases can stop the whole server when a client leaves early. No code changes: run `bun upgrade`, then move `packageManager`, your `Dockerfile` and CI. Node 22 and 24 are unaffected. See [Require Bun 1.4.1](https://relkit.dev/guides/upgrade/bun-1-4-1#bun-1-4-1).
+
 ## 1.7.0 (2026-12-27)
 
 ### New

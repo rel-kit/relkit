@@ -1,6 +1,6 @@
 {
   "name": "create-relkit",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "description": "The TypeScript backend framework where you write the business logic.",
   "license": "MIT",
   "repository": {
@@ -215,22 +215,22 @@
       "effectVersion": "4.2.1"
     },
     "providerVersions": {
-      "@relkit/langchain": "1.7.0",
-      "@relkit/ai-sdk": "1.7.0",
-      "@relkit/inngest": "1.7.0",
-      "@relkit/trigger": "1.7.0",
-      "@relkit/postgres": "1.7.0",
-      "@relkit/mysql": "1.7.0",
-      "@relkit/mongodb": "1.7.0",
-      "@relkit/better-auth": "1.7.0",
-      "@relkit/redis": "1.7.0",
-      "@relkit/s3": "1.7.0",
-      "@relkit/resend": "1.7.0",
-      "@relkit/usesend": "1.7.0",
-      "@relkit/ses": "1.7.0",
-      "@relkit/fcm": "1.7.0",
-      "@relkit/onesignal": "1.7.0",
-      "@relkit/inspector": "1.7.0"
+      "@relkit/langchain": "1.8.0",
+      "@relkit/ai-sdk": "1.8.0",
+      "@relkit/inngest": "1.8.0",
+      "@relkit/trigger": "1.8.0",
+      "@relkit/postgres": "1.8.0",
+      "@relkit/mysql": "1.8.0",
+      "@relkit/mongodb": "1.8.0",
+      "@relkit/better-auth": "1.8.0",
+      "@relkit/redis": "1.8.0",
+      "@relkit/s3": "1.8.0",
+      "@relkit/resend": "1.8.0",
+      "@relkit/usesend": "1.8.0",
+      "@relkit/ses": "1.8.0",
+      "@relkit/fcm": "1.8.0",
+      "@relkit/onesignal": "1.8.0",
+      "@relkit/inspector": "1.8.0"
     },
     "integrations": [
       {
