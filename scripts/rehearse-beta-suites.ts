@@ -6,6 +6,7 @@
  */
 import { spawn } from "node:child_process";
 import { join } from "node:path";
+import { freePort } from "./node-creation-process.js";
 
 /** Environment that points Bun and npm at the rehearsal registry. */
 export type RegistryEnvironment = NodeJS.ProcessEnv;
@@ -63,13 +64,12 @@ export async function creationSuite(
  * Serves the built project on Bun and on Node and calls its hello route.
  * @param app - Project created by `creationSuite`.
  * @param env - Registry environment.
- * @param port - Free port for the server.
  * @returns After both runtimes answered.
  */
-export async function runtimeSuite(app: string, env: RegistryEnvironment, port: number) {
-  await serve(["bun", "run", "start"], app, env, port);
+export async function runtimeSuite(app: string, env: RegistryEnvironment) {
+  await serve(["bun", "run", "start"], app, env);
   await step(["bun", "x", "relkit", "build", "--runtime", "node"], app, env);
-  await serve(["node", ".relkit/build/server/index.js"], app, env, port);
+  await serve(["node", ".relkit/build/server/index.js"], app, env);
 }
 
 /**
@@ -77,15 +77,10 @@ export async function runtimeSuite(app: string, env: RegistryEnvironment, port: 
  * @param command - Server command.
  * @param cwd - Project folder.
  * @param env - Environment.
- * @param port - Port the server listens on.
  * @returns After the greeting answered and the server exited.
  */
-async function serve(
-  command: readonly string[],
-  cwd: string,
-  env: RegistryEnvironment,
-  port: number,
-) {
+async function serve(command: readonly string[], cwd: string, env: RegistryEnvironment) {
+  const port = await freePort();
   console.log(`$ ${command.join(" ")}  (PORT=${port})`);
   const child = spawn(command[0]!, command.slice(1), {
     cwd,

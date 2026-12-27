@@ -66,11 +66,10 @@ async function main(): Promise<void> {
     servers.push(registry);
     const url = `http://127.0.0.1:${registry.port}`;
     const env = { ...process.env, BUN_CONFIG_REGISTRY: url, NPM_CONFIG_REGISTRY: url, CI: "1" };
-    const port = 39_000 + Math.floor(Math.random() * 1_000);
     const created: string[] = [];
     for (const template of templates)
       created.push(await creationSuite(temporary, env, version, template));
-    await runtimeSuite(created[0]!, env, port);
+    await runtimeSuite(created[0]!, env);
     succeeded = true;
     console.log(
       `Beta rehearsal passed for ${version}: ${templates.join(", ")} created and served on Bun and Node.`,
