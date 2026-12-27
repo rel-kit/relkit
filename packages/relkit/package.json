@@ -2,6 +2,16 @@
   "name": "relkit",
   "version": "1.6.1",
   "description": "The TypeScript backend framework where you write the business logic.",
+  "keywords": [
+    "typescript",
+    "backend",
+    "framework",
+    "bun",
+    "nodejs",
+    "api",
+    "jobs",
+    "effect"
+  ],
   "license": "MIT",
   "repository": {
     "type": "git",

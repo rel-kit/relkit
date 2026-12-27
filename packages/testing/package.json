@@ -2,6 +2,14 @@
   "name": "@relkit/testing",
   "version": "1.6.1",
   "description": "Testing utilities and local providers for RelKit applications.",
+  "keywords": [
+    "relkit",
+    "testing",
+    "integration-testing",
+    "typescript",
+    "backend",
+    "bun"
+  ],
   "license": "MIT",
   "repository": {
     "type": "git",

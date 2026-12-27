@@ -9,6 +9,7 @@ A quick reference generated from these pages of the RelKit docs. The docs are au
 - [Use transactions](https://relkit.dev/docs/build/database/transactions)
 - [Create and apply migrations](https://relkit.dev/docs/build/database/migrations)
 - [Auth](https://relkit.dev/docs/build/auth)
+- [Set up Better Auth](https://relkit.dev/docs/build/auth/better-auth)
 - [Protect routes](https://relkit.dev/docs/build/auth/protect-routes)
 - [Cache](https://relkit.dev/docs/build/cache)
 - [Buckets](https://relkit.dev/docs/build/buckets)
@@ -215,6 +216,27 @@ The browser calls the auth endpoints with Better Auth's own client.
 - Better Auth writes through its own adapter, not `context.database`. An `extend` method on an auth
   entity does not change what it writes.
 - Reference: [Better Auth API](https://relkit.dev/docs/api/better-auth).
+
+## Set up Better Auth
+
+### Turn on optional features
+
+Some Better Auth features are off until you set them in the Better Auth file:
+
+```ts title="src/services/auth/better-auth.ts — excerpt"
+user: { deleteUser: { enabled: true } },
+```
+
+The API reference lists these routes even when they are off. Paths are under `/api/auth`.
+
+| Feature            | Set                                                         | Until then                                                              |
+| ------------------ | ----------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Delete account     | `user.deleteUser.enabled`                                   | `POST /delete-user`: empty `404` when signed in                         |
+| Change email       | `user.changeEmail.enabled`                                  | `POST /change-email`: `400` `CHANGE_EMAIL_DISABLED`                     |
+| Email verification | `emailVerification.sendVerificationEmail`, your mail sender | `POST /send-verification-email`: `400` `VERIFICATION_EMAIL_NOT_ENABLED` |
+| Password reset     | `emailAndPassword.sendResetPassword`, your mail sender      | `POST /request-password-reset`: `400` `RESET_PASSWORD_DISABLED`         |
+
+More options: [Customize authentication](https://relkit.dev/docs/build/auth/customization).
 
 ## Protect routes
 

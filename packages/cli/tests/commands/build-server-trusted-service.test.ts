@@ -1,7 +1,7 @@
 /**
  * The transport security the generated server registers admits a state-changing request without
- * `Origin` as a trusted service call outside production, and never when a browser's own headers
- * (`Referer`, `Sec-Fetch-Site`) show where the request came from.
+ * `Origin` as a trusted service call, in production only when it carries no cookie and opens no WebSocket, and never
+ * when a browser's own headers (`Referer`, `Sec-Fetch-Site`) show where the request came from.
  */
 import { expect, test } from "bun:test";
 import {
@@ -67,9 +67,32 @@ test("in development a foreign Referer or a cross-site fetch is not a service ca
   expect(await post("development", { cookie, referer: "http://localhost:3000/page" })).toBe(200);
 });
 
-test("in production no request without Origin is a service call", async () => {
-  expect(await post("production", {})).toBe(403);
+test("in production a request without Origin and cookies, such as a webhook, is a service call", async () => {
+  expect(await post("production", {})).toBe(200);
+  expect(await post("production", { "x-signature": "sha256=1" })).toBe(200);
   expect(await post("production", { origin: "http://localhost:3000" })).toBe(200);
+});
+
+test("in production a request with a cookie or a browser's headers answers to the origin rules", async () => {
+  const cookie = "relkit_visitor=1; relkit_csrf=1";
+  expect(await post("production", { cookie })).toBe(403);
+  expect(await post("production", { origin: "https://evil.example" })).toBe(403);
+  expect(await post("production", { referer: "https://evil.example/form" })).toBe(403);
+  expect(await post("production", { "sec-fetch-site": "cross-site" })).toBe(403);
+  expect(await post("production", { "sec-fetch-site": "same-site" })).toBe(403);
+  expect(await post("production", { cookie: "" })).toBe(403);
+  expect(await post("production", { origin: "null" })).toBe(403);
+});
+
+test("a WebSocket upgrade without Origin is a service call outside production only", () => {
+  const upgrade = (environment: string, protocol: string) =>
+    registration(environment).trustedService?.(
+      new Request(url, { headers: { upgrade: protocol } }),
+    );
+  expect(upgrade("development", "websocket")).toBe(true);
+  expect(upgrade("production", "websocket")).toBe(false);
+  expect(upgrade("production", "WebSocket")).toBe(false);
+  expect(upgrade("production", "h2c")).toBe(true);
 });
 
 function rawPlan(): RegistrationPlan {

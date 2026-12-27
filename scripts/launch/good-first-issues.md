@@ -1,6 +1,6 @@
 # Good first issue drafts
 
-Nine small, self-contained issues grounded in gaps found in the repository on 2026-11-05.
+Five small, self-contained issues grounded in gaps found in the repository on 2026-11-05.
 `scripts/launch/apply-github.ts` creates them (dry run by default). Each entry is a `##` heading
 (the issue title), a `Labels:` line, and the body. The existing issue #174 (a docs gap in the Better
 Auth reference) also gets the `good first issue` label; it is listed in the apply script.
@@ -49,52 +49,6 @@ Labels: good first issue, documentation
 
 **Done when** `bun run check` passes.
 
-## chore: add npm keywords to the first-party packages
-
-Labels: good first issue
-
-None of the six first-party packages (`relkit`, `@relkit/cli`, `@relkit/client`, `@relkit/inspector`,
-`@relkit/testing`, `create-relkit`) sets `keywords` in `package.json`, which makes them harder to find
-on npm.
-
-**What to do**
-
-- Add 5 to 8 relevant keywords to each manifest, for example `typescript`, `backend`, `framework`,
-  `bun`, `effect`.
-- Add a Changeset for the packages you touched (`bun run changeset`).
-
-**Done when** `bun run check` passes and the release check
-(`bun run release:check`) still validates the manifests.
-
-## docs: add "pick your first issue" to CONTRIBUTING
-
-Labels: good first issue, documentation
-
-`CONTRIBUTING.md` explains setup and the checks, but not how to find a first task.
-
-**What to do**
-
-- Add a short section before "Pull requests" that says: filter issues by the `good first issue` label,
-  comment on the issue before you start, and that maintainers answer within a few days.
-- Keep it under ten lines.
-
-**Done when** `bun run check` and the contributor quickstart job pass.
-
-## docs: link GitHub Discussions from the issue template chooser
-
-Labels: good first issue, documentation
-
-`.github/ISSUE_TEMPLATE/config.yml` offers a security link and the docs but not Discussions, so
-questions end up as issues.
-
-**What to do**
-
-- Once Discussions is enabled, add a `contact_links` entry named "Ask a question" that points at
-  https://github.com/rel-kit/relkit/discussions.
-- Check the `question.yml` template: say that questions belong in Discussions.
-
-**Done when** the issue chooser on GitHub shows the new link.
-
 ## fix(templates): type-check event functions in a new project
 
 Labels: good first issue, bug
@@ -112,23 +66,6 @@ The templates' `tsconfig.json` lists `.relkit/generated/route-module-checks.ts` 
   (see the commit "re-pin the minimal template digest" for the pattern).
 
 **Done when** a project created from the template and given an event function passes `bun run typecheck`.
-
-## fix(cli): hide the retired --inspector-port flag from relkit dev --help
-
-Labels: good first issue, bug
-
-`relkit dev --help` still lists `--inspector-port integer  Retired; configure
-inspector.connection.port, or run relkit inspector --port`. A retired flag adds noise to the help of
-a command people read first.
-
-**What to do**
-
-- Stop listing the flag in the help output of `relkit dev` but keep rejecting it with the existing
-  message (see `packages/cli/src/commands/dev-inspector.ts`).
-- Update the help snapshot and the generated CLI reference.
-
-**Done when** `relkit dev --help` no longer shows the flag and `relkit dev --inspector-port 1` still
-prints the retirement message.
 
 ## docs: link the jobs integrations from RELKIT_TASK_RUNTIME_UNAVAILABLE
 

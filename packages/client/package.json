@@ -2,6 +2,14 @@
   "name": "@relkit/client",
   "version": "1.6.1",
   "description": "Typed RelKit client helpers, including TanStack Query integration.",
+  "keywords": [
+    "relkit",
+    "typescript",
+    "api-client",
+    "rpc",
+    "tanstack-query",
+    "react"
+  ],
   "license": "MIT",
   "repository": {
     "type": "git",

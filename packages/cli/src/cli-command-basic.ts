@@ -1,6 +1,6 @@
 /** Builds direct-command syntax as pure metadata without acquiring domain services. */
 import { Effect, Option } from "effect";
-import { Command } from "effect/cli";
+import { Command, Flag } from "effect/cli";
 import {
   booleanArgs,
   booleanFlag,
@@ -88,7 +88,7 @@ function createCommand(select: SelectInvocation) {
  * @param name - Command name.
  *
  * @param port - Includes the application port.
- * @param inspectorPort - Includes inspector flags.
+ * @param inspectorPort - Accepts the retired inspector port, which the command rejects.
  *
  * @returns A pure command retaining existing argument serialization.
  */
@@ -105,7 +105,7 @@ function projectCommand(
       {
         projectRoot: optionalString(path, "project-root"),
         ...(port ? { port: optionalInteger(path, "port", true) } : {}),
-        ...(inspectorPort ? { inspectorPort: optionalInteger(path, "inspector-port") } : {}),
+        ...(inspectorPort ? { inspectorPort: retiredInteger("inspector-port") } : {}),
         ...(name === "build" ? { runtime: optionalChoice(path, "runtime") } : {}),
         ...(name === "check" ? { includeOutputs: booleanFlag(path, "include-outputs") } : {}),
         ...(TIMED_COMMANDS.has(name)
@@ -163,7 +163,7 @@ function doctorCommand(select: SelectInvocation) {
       {
         projectRoot: optionalString(path, "project-root"),
         port: optionalInteger(path, "port", true),
-        inspectorPort: optionalInteger(path, "inspector-port"),
+        inspectorPort: retiredInteger("inspector-port"),
         noPorts: booleanFlag(path, "no-ports"),
       },
       (value) =>
@@ -178,4 +178,13 @@ function doctorCommand(select: SelectInvocation) {
     ),
     path,
   );
+}
+
+/**
+ * Builds a retired integer flag: help leaves it out, and its command still explains the replacement.
+ * @param name - Flag name.
+ * @returns Optional integer syntax without help metadata.
+ */
+function retiredInteger(name: string) {
+  return Flag.Int(name).pipe(Flag.withHidden, Flag.optional);
 }

@@ -100,3 +100,22 @@ test("terminal help prints the examples and the notes", async () => {
 test("check lists --include-outputs", () => {
   expect(findCliHelp(["check"])!.options.map(({ name }) => name)).toContain("include-outputs");
 });
+
+test.each(["dev", "doctor"])(
+  "%s hides the retired --inspector-port and rejects it",
+  async (name) => {
+    const lines: string[] = [];
+    const options = {
+      io: {
+        stdout: (line: string) => lines.push(line),
+        stderr: (line: string) => lines.push(line),
+      },
+      installSignalHandlers: false,
+    };
+    await runCli([name, "--help"], options);
+    expect(lines.join("\n")).not.toContain("inspector-port");
+    lines.length = 0;
+    expect(await runCli([name, "--inspector-port", "1"], options)).toBe(2);
+    expect(lines.join("\n")).toContain(`RELKIT_${name.toUpperCase()}_USAGE: --inspector-port`);
+  },
+);
