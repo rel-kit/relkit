@@ -11,7 +11,14 @@ import { rm } from "node:fs/promises";
 import { join } from "node:path";
 import { createImageApp, IMAGE_MANAGERS, type ImageManager } from "./image-app.fixture.ts";
 import { composeUp, expectReady, startApp } from "./image-services.fixture.ts";
-import { containerLogs, docker, dockerOutput, freePort, waitForStatus } from "./docker.fixture.ts";
+import {
+  appPort,
+  containerLogs,
+  docker,
+  dockerOutput,
+  PUBLISH_APP_PORT,
+  waitForStatus,
+} from "./docker.fixture.ts";
 
 const roots: string[] = [];
 const images: string[] = [];
@@ -203,7 +210,6 @@ for (const manager of managers) {
     ).toBe(0);
     const name = `${tag.replace(/[:]/g, "-")}-start`;
     containers.push(name);
-    const port = freePort();
     expect(
       await docker([
         "run",
@@ -217,13 +223,12 @@ for (const manager of managers) {
         `${volume}:/data`,
         "--env",
         "DATABASE_PATH=/data/app.sqlite",
-        "-p",
-        `127.0.0.1:${port}:3000`,
+        ...PUBLISH_APP_PORT,
         tag,
       ]),
     ).toBe(0);
     expect(
-      await waitForStatus(`http://127.0.0.1:${port}/healthz`, 200),
+      await waitForStatus(`http://127.0.0.1:${await appPort(name)}/healthz`, 200),
       await containerLogs(name),
     ).toBe(true);
     expect(await containerLogs(name)).toContain("db migrate up");

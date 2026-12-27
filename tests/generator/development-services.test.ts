@@ -12,6 +12,7 @@ import { buildProject } from "../../packages/cli/src/commands/build.ts";
 import { checkProject } from "../../packages/cli/src/commands/check.ts";
 import { runCli } from "../../packages/cli/src/main.js";
 import { startCompose } from "../../scripts/dev-readiness/compose-services.ts";
+import { freePort } from "../../scripts/node-creation-process.ts";
 import {
   add,
   addTest as test,
@@ -30,7 +31,7 @@ const repository = join(import.meta.dir, "../..");
  * @returns The last status and the command's output.
  */
 async function devUntilReady(root: string): Promise<{ status: number; output: string }> {
-  const port = 42000 + Math.floor(Math.random() * 8000);
+  const port = await freePort();
   // `bun test` sets NODE_ENV=test, which skips `.env.local`; `relkit dev` runs in development.
   const child = Bun.spawn(
     [process.execPath, join(repository, "packages/cli/src/bin.ts"), "dev", "--port", String(port)],

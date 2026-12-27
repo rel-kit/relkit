@@ -134,7 +134,7 @@ inspectorTest(
       cwd: root,
       env: {
         ...process.env,
-        RELKIT_FIXTURE_PORT: String(20_000 + Math.floor(Math.random() * 20_000)),
+        RELKIT_FIXTURE_PORT: "0",
         RELKIT_FIXTURE_PROJECT: project,
       },
       stdio: "ignore",

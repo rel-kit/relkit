@@ -4,9 +4,10 @@
  * neither creates local state in place of the store.
  */
 import { afterEach, expect, test } from "bun:test";
-import { access, mkdir, rm, symlink, writeFile } from "node:fs/promises";
+import { access, mkdir, readdir, rm, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { buildProject } from "../../packages/cli/src/commands/build.ts";
+import { freePort } from "../../scripts/node-creation-process.ts";
 import { copyProject, roots } from "../container/lifecycle.fixture.ts";
 
 const repository = join(import.meta.dir, "../..");
@@ -76,7 +77,7 @@ async function run(
   probe?: (port: number) => Promise<number>,
   waitMs = 20_000,
 ) {
-  const port = 41000 + Math.floor(Math.random() * 9000);
+  const port = await freePort();
   const child = Bun.spawn([...command], {
     cwd,
     env: { PATH: process.env.PATH!, HOME: process.env.HOME!, PORT: String(port), ...env },
@@ -90,6 +91,16 @@ async function run(
   const output =
     (await new Response(child.stdout).text()) + (await new Response(child.stderr).text());
   return { output, exitCode: exited, status };
+}
+
+/**
+ * Lists the local state of a project, without the record of names that `relkit check` keeps.
+ * @param root - Project root.
+ * @returns Names in `.relkit/state`; none when the folder does not exist.
+ */
+async function localState(root: string): Promise<readonly string[]> {
+  const names = await readdir(join(root, ".relkit/state")).catch(() => []);
+  return names.filter((name) => name !== "identities.json");
 }
 
 test("a built server stays not ready and names the variables, without the commands", async () => {
@@ -110,7 +121,7 @@ test("a built server stays not ready and names the variables, without the comman
   expect(result.output).toMatch(/database\.default\s+needs DATABASE_URL/u);
   expect(result.output).not.toContain("docker compose up -d");
   expect(result.output).not.toContain("u:p@");
-  await expect(access(join(root, ".relkit/state"))).rejects.toThrow();
+  expect(await localState(root)).toEqual([]);
   await expect(access(join(root, ".relkit/build/.relkit/state"))).rejects.toThrow();
 }, 120_000);
 
@@ -126,5 +137,5 @@ test("relkit dev stops, names the variables and the two commands, and creates no
   expect(result.output).toContain("needs REDIS_URL");
   expect(result.output).toContain("needs DATABASE_URL");
   expect(result.output).toContain("Run `relkit docker`, then `docker compose up -d`.");
-  await expect(access(join(root, ".relkit/state"))).rejects.toThrow();
+  expect(await localState(root)).toEqual([]);
 }, 120_000);
