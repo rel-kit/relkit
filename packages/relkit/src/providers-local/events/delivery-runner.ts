@@ -3,7 +3,7 @@ import { Effect, Option } from "effect";
 import { localOperation, localPromise } from "../local-effect.js";
 import { applyRetry, safeFailureMetadata } from "../jobs/retry.js";
 import { isReplayDeliveryId, normalizeEnvelope } from "./router-records.js";
-import { promoteDue, records, resultFrom } from "./delivery-utils.js";
+import { records, resultFrom } from "./delivery-utils.js";
 import type { EventDeliveryEffects } from "./delivery.service.types.js";
 
 /**
@@ -25,7 +25,7 @@ export function makeDeliveryRunner(owner: DeliveryRunnerOptions): EventDeliveryE
       const result = yield* executions.withPermitsIfAvailable(1)(
         Effect.gen(function* () {
           yield* localPromise(() => queue.recover(clock()));
-          yield* localPromise(() => promoteDue(queue, clock));
+          yield* localPromise(() => queue.promoteDue(clock()));
           const candidate = deliveryId === undefined ? undefined : queue.get(deliveryId);
           if (
             deliveryId !== undefined &&

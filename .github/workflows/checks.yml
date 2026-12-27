@@ -348,6 +348,14 @@ jobs:
           --filter=./examples/relkit-moyasar --output-logs=errors-only
       - name: Type-check the workspace and the commerce example
         run: bun run typecheck
+      - name: Require current generated API pages
+        # Full CI runs this with the docs checks, but a pull request that changes only package
+        # source leaves those out, and its stale pages then stop the release on main.
+        working-directory: apps/docs
+        env:
+          # Six packages at a time, the default, starve the jobs beside this one in scripts/ci-local.ts.
+          RELKIT_DOCGEN_CONCURRENCY: "2"
+        run: bun run generate:check
 
   postgres-backend:
     name: Postgres durable backend

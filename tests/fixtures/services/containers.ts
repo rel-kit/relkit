@@ -61,7 +61,8 @@ export function startMinio(bucket = "relkit"): MinioContainer {
     ...["--env", `MINIO_ROOT_PASSWORD=${credentials.secretAccessKey}`],
     ...["--entrypoint", "sh", MINIO, "-c", `mkdir -p /data/${bucket} && minio server /data`],
   ]);
-  const probe = String.raw`exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /minio/health/ready HTTP/1.1\r\nHost: s3\r\nConnection: close\r\n\r\n' >&3 && read -r status <&3 && [[ $status == *' 200 '* ]]`;
+  // Its health check passes before the S3 API is up; the API answers this unsigned request with 403.
+  const probe = String.raw`exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /${bucket}/ready HTTP/1.1\r\nHost: s3\r\nConnection: close\r\n\r\n' >&3 && read -r status <&3 && [[ $status == *' 403 '* ]]`;
   const service = ready(id, `http://127.0.0.1:${port(id, 9000)}`, ["bash", "-c", probe]);
   return { ...service, bucket, region: "us-east-1", credentials };
 }
