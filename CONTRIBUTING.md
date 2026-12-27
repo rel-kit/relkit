@@ -138,6 +138,14 @@ and CI run. Rules without a check are advisory and say so.
 When a change adds a mandatory rule, it adds the check in the same pull request or labels the rule
 advisory here.
 
+## Pick a first issue
+
+1. Filter the open issues by the
+   [`good first issue`](https://github.com/rel-kit/relkit/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)
+   label.
+2. Comment on the issue before you start, so two people do not do the same work.
+3. A maintainer answers within a few days.
+
 ## Pull requests
 
 Keep changes focused, add the smallest regression check that proves non-trivial behavior, and update

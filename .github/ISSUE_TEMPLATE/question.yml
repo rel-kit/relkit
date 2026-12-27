@@ -1,11 +1,11 @@
 name: Question
-description: Ask how to do something with RelKit.
+description: Questions belong in GitHub Discussions.
 title: "question: "
 labels: [question]
 body:
   - type: markdown
     attributes:
-      value: Check the [documentation](https://relkit.dev) first. If something is broken, use the bug report instead.
+      value: Questions belong in [GitHub Discussions](https://github.com/rel-kit/relkit/discussions). Check the [documentation](https://relkit.dev) first. If something is broken, use the bug report instead.
   - type: textarea
     id: question
     attributes:

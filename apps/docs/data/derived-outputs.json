@@ -97,6 +97,11 @@
           "sections": ["Good to know"]
         },
         {
+          "route": "/docs/build/auth/better-auth",
+          "intro": false,
+          "sections": ["Turn on optional features"]
+        },
+        {
           "route": "/docs/build/auth/protect-routes",
           "intro": false,
           "sections": ["Require a session on a route"]
