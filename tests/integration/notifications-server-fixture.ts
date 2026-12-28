@@ -35,6 +35,8 @@ export interface Subscriber {
 export interface NotificationsServer {
   readonly root: string;
   readonly origin: string;
+  /** The process of a built server, for what measures it. */
+  readonly pid?: number;
   /** The variables it was started with. */
   readonly environment: Readonly<Record<string, string>>;
   /** Everything the server wrote to its output. */
@@ -56,6 +58,7 @@ export interface NotificationsServer {
 /** A started process, whichever way the application runs. */
 export interface Running {
   readonly origin: string;
+  readonly pid?: number;
   readonly output: () => string;
   readonly stop: () => Promise<void>;
 }
@@ -139,6 +142,7 @@ export async function startBuilt(
   });
   return {
     origin: `http://127.0.0.1:${started.port}`,
+    pid: started.process.pid,
     output: () => output.join("\n"),
     stop: () => started.stop(),
   };
@@ -176,7 +180,7 @@ export function notificationsDevServer(
 function serverOf(
   dialect: Dialect,
   { root, environment }: Pick<NotificationsServer, "root" | "environment">,
-  { origin, output, stop }: Running,
+  { origin, pid, output, stop }: Running,
 ): NotificationsServer {
   const headersOf = (user: string | null) => ({
     origin,
@@ -185,6 +189,7 @@ function serverOf(
   return {
     root,
     origin,
+    ...(pid === undefined ? {} : { pid }),
     environment,
     output,
     request: async <Body>(user: string | null, method: string, path: string, body?: object) => {
