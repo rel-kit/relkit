@@ -1491,6 +1491,7 @@
     { "path": "guides/upgrade/relkit-1-3", "api": ["services", "cli-api"], "examples": [] },
     { "path": "guides/upgrade/relkit-1-0", "api": ["app"], "examples": [] },
     { "path": "guides/upgrade/relkit-0-14", "api": ["app"], "examples": [] },
-    { "path": "guides/upgrade/bun-1-4-1", "api": ["cli-api"], "examples": [] }
+    { "path": "guides/upgrade/bun-1-4-1", "api": ["cli-api"], "examples": [] },
+    { "path": "guides/upgrade/better-auth-1-7-32", "api": ["better-auth"], "examples": [] }
   ]
 }
