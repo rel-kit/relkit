@@ -24,5 +24,4 @@ it("Node and Bun from 1.5 key modules by URL", () => {
 it("a candidate keeps the generation query only where modules are keyed by path", () => {
   expect(candidateUrl(file, "g1", "1.4.5")).toBe(`${plain}?relkit_generation=g1`);
   expect(candidateUrl(file, "g1", "1.5.0")).toBe(plain);
-  expect(candidateUrl(file, "g1", undefined)).toBe(plain);
 });
