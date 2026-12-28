@@ -1,0 +1,93 @@
+---
+title: Require Better Auth 1.7.32
+description: Move an app with auth to Better Auth 1.7.32, the only version RelKit 1.9 accepts, and clear unverified phone numbers if you use the phone number plugin.
+type: upgrade
+since: 1.9.0
+sidebar:
+  label: "Better Auth 1.7.32"
+  icon: arrow-up-circle
+---
+
+RelKit needs Better Auth 1.7.32. It was 1.7.7. RelKit's own API is the same, so no `relkit migrate`
+rule. No database migration.
+
+## Who must act [#who-must-act]
+
+| Your app                     | Do                                                                                                                 |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Uses the phone number plugin | [Upgrade](#better-auth-1-7-32) first: a security hole. Then [clear unverified numbers](#clear-unverified-numbers). |
+| Uses `@relkit/better-auth`   | [Upgrade](#better-auth-1-7-32). Read [what Better Auth changed](#better-auth-changes).                             |
+| Has no auth                  | Nothing.                                                                                                           |
+
+## Move to Better Auth 1.7.32 [#better-auth-1-7-32]
+
+Install it with the RelKit packages, in one go:
+
+```sh title="Terminal"
+bun add relkit@1.9 @relkit/better-auth@1.9 better-auth@1.7.32
+bun add -d @relkit/cli@1.9
+```
+
+Exactly `1.7.32`: RelKit accepts no other version. Move your other `@relkit/*` packages to 1.9 too.
+
+## Clear unverified phone numbers [#clear-unverified-numbers]
+
+Only for the phone number plugin. Before Better Auth 1.7.16, an attacker could save a victim's number
+on the attacker's own account. The victim then signs in by phone code and lands in the attacker's
+account: [GHSA-q747-mqgr-4gh7](https://github.com/advisories/GHSA-q747-mqgr-4gh7), high severity.
+
+The upgrade stops new unverified numbers. Numbers saved before it stay. Clear them after you deploy.
+This erases data: back up first. On PostgreSQL, with the default names:
+
+```sql
+UPDATE "user" SET "phoneNumber" = NULL
+WHERE "phoneNumber" IS NOT NULL AND "phoneNumberVerified" IS NOT TRUE;
+```
+
+A user who had not finished verification adds the number again.
+
+## What Better Auth changed [#better-auth-changes]
+
+From 1.7.8 to 1.7.32, what an app can notice:
+
+| Your app                                                          | Now                                           | Do                                                       | Since  |
+| ----------------------------------------------------------------- | --------------------------------------------- | -------------------------------------------------------- | ------ |
+| Signs in with an ID token, provider has no `clientId`             | Token rejected                                | Set `clientId` to every client ID your apps sign in with | 1.7.12 |
+| Sends `phoneNumber` in a sign-up or sign-in request               | Request rejected                              | Add the number after sign-up, through verification       | 1.7.16 |
+| Is an OAuth provider with an `http` issuer behind a TLS proxy     | Issuer stays `http`                           | Set `baseURL` to the public `https` URL                  | 1.7.20 |
+| Throws in `sendVerificationEmail` to reject a sign-up             | Error logged, sign-up succeeds                | Reject in a `databaseHooks.user.create.before` hook      | 1.7.21 |
+| Calls `/sign-in/anonymous` from an origin not in `trustedOrigins` | `403`                                         | Add the origin to `trustedOrigins`                       | 1.7.27 |
+| Blocks a user delete in a hook                                    | `FAILED_TO_DELETE_USER`, no longer a success  | Handle the error                                         | 1.7.28 |
+| Signs users in with Email OTP `verifyEmail`                       | No sign-in when the email is already verified | Use `signIn.emailOtp`                                    | 1.7.32 |
+
+The rest: [Better Auth releases](https://github.com/better-auth/better-auth/releases).
+
+## If you stay on 1.7.7 [#older-better-auth]
+
+`relkit check`, `relkit build` and the server refuse it:
+
+```text
+error RELKIT_DEPENDENCY_VERSION_UNSUPPORTED: better-auth@1.7.32 (better-auth); installed: 1.7.7. Install: bun add better-auth@1.7.32
+  next: Run the install command shown in the output to install a supported version.
+  docs: https://relkit.dev/docs/errors/relkit-dependency-version-unsupported
+```
+
+Cannot move yet? Pin RelKit's minor, `~1.8.0`. It keeps Better Auth 1.7.7, phone number hole included:
+until you upgrade, let no public request save `phoneNumber` before verification.
+
+## Verify [#verify]
+
+```sh title="Terminal"
+bun run relkit check
+bun run relkit db migrate status --check
+```
+
+Both exit with code `0`. Then sign up a new user and sign in with an old one.
+
+## Related tasks
+
+- [Versioning and upgrades](/docs/versioning): what a minor release can change.
+- [Customize authentication](/docs/build/auth/customization): email flows, plugins, `trustedOrigins`.
+- [`RELKIT_DEPENDENCY_VERSION_UNSUPPORTED`](/docs/errors/relkit-dependency-version-unsupported): the error page.
+
+<include>/_snippets/generated/related/guides-upgrade-better-auth-1-7-32.mdx</include>

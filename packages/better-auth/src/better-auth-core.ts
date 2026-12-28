@@ -14,7 +14,7 @@ export interface SchemaTable {
   }[];
 }
 
-/** The helpers RelKit's adapter uses, as `@better-auth/core` 1.7.7 exports them. */
+/** The helpers RelKit's adapter uses, as `@better-auth/core` 1.7.32 exports them. */
 export interface BetterAuthSchemaHelpers {
   readonly registerSchemaCheck: (adapter: object, check: unknown) => void;
   readonly createSchemaCheck: (find: () => Promise<unknown>, source: "database") => unknown;

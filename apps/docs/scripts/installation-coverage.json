@@ -328,5 +328,6 @@
   "docs/integrations/author-a-push-adapter": ["update", "concept", ""],
   "docs/build/notifications/browser": ["update", "concept", ""],
   "docs/build/notifications/testing": ["update", "concept", ""],
-  "guides/upgrade/bun-1-4-1": ["update", "concept", ""]
+  "guides/upgrade/bun-1-4-1": ["update", "concept", ""],
+  "guides/upgrade/better-auth-1-7-32": ["update", "concept", ""]
 }

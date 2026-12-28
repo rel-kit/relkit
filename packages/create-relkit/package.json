@@ -192,7 +192,7 @@
         "@types/react-dom": "19.2.7",
         "@vitest/coverage-v8": "5.0.1",
         "ai": "7.0.153",
-        "better-auth": "1.7.7",
+        "better-auth": "1.7.32",
         "deepagents": "1.13.3",
         "effect": "4.2.1",
         "hono": "4.13.16",

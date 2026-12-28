@@ -140,7 +140,7 @@ export const configureTutorial = Effect.fn("Tutorial.dependencies")(function* (
   // SQLite needs no package beyond relkit: `sqlite()` and the entities come from relkit/database.
   if (auth) {
     dependencies["@relkit/better-auth"] = version;
-    dependencies["better-auth"] = "1.7.7";
+    dependencies["better-auth"] = "1.7.32";
   }
   yield* Effect.tryPromise({
     try: () =>
