@@ -213,6 +213,10 @@
           "sections": ["Pick the sender"]
         },
         {
+          "route": "/docs/build/emails/failures",
+          "sections": ["Good to know"]
+        },
+        {
           "route": "/docs/build/emails/local-outbox",
           "sections": []
         },
@@ -381,7 +385,8 @@
             "Serve it over HTTP",
             "Read its tables",
             "Upgrade the package",
-            "Remove an import"
+            "Remove an import",
+            "Good to know"
           ]
         }
       ]

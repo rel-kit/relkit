@@ -66,15 +66,15 @@ when only some are set). Inside a container, `127.0.0.1` is the container itself
 
 ## What the host must provide
 
-| A host must provide                                                 | Why                                                             |
-| ------------------------------------------------------------------- | --------------------------------------------------------------- |
-| One always-on container, Linux, HTTP on `PORT`                      | Workers, schedules and event delivery run in the server process |
-| `DATABASE_URL` to Postgres, when jobs, events or schedules are used | Durable state is not kept in the container                      |
-| Redis and S3 variables, when the config names them                  | Cache, realtime, agent state, uploads                           |
-| A health check on `/healthz`, HTTP 200 when ready                   | Traffic must wait for providers                                 |
-| SIGTERM and 70 s before kill                                        | The server drains for 60 s, or `RELKIT_DRAIN_TIMEOUT_MS`        |
-| WebSocket pass-through, when realtime is used                       | Long connections                                                |
-| `RELKIT_TRUST_PROXY=1`, only behind a trusted TLS proxy             | Otherwise clients could forge the scheme                        |
+| A host must provide                                                         | Why                                                             |
+| --------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| One always-on container, Linux, HTTP on `PORT`                              | Workers, schedules and event delivery run in the server process |
+| `DATABASE_URL` to Postgres, when jobs, events or schedules are used         | Durable state is not kept in the container                      |
+| Redis and S3 variables, when the config names them                          | Cache, realtime, agent state, uploads                           |
+| A health check on `/healthz`, HTTP 200 when ready                           | Traffic must wait for providers                                 |
+| SIGTERM and 70 s before kill; more when `RELKIT_DRAIN_TIMEOUT_MS` is raised | The server drains for 60 s, or for that variable                |
+| WebSocket pass-through, when realtime is used                               | Long connections                                                |
+| `RELKIT_TRUST_PROXY=1`, only behind a trusted TLS proxy                     | Otherwise clients could forge the scheme                        |
 
 The image runs as a non-root user, needs no writable root file system and holds no `.env`
 values; set secrets in the host's secret store. Several containers on one Postgres share the

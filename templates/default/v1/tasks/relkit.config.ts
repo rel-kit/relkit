@@ -11,7 +11,6 @@ export default defineApp({
     dependencyUnused: "error",
     handleInHandler: "error",
     handleOutsideStartup: "error",
-    unusedErrors: "warn",
   },
   // Jobs and schedules run on this Postgres; it reads DATABASE_URL.
   database: { default: postgres() },

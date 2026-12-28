@@ -464,3 +464,16 @@ Removes `src/services/payments`, its variables in `.env.example` and the mount f
 `payments`. Lists each file that still refers to `payments`. Keeps its tables.
 
 `--drop-tables` also creates the migration that drops them. Run `relkit db migrate up` to apply it.
+
+### Good to know
+
+- Tables stay after `relkit remove service`, but the next `relkit db migrate create` writes a
+  migration that drops them. Read it before `relkit db migrate up`.
+- An imported package runs as trusted code in your app's process. The check rules guard honest
+  packages only. Provenance tells where a package was built. It says nothing about whether its
+  code is safe. No provenance, or no answer from the registry: the import and `--update` print
+  one warning and go on.
+- The read-only guard covers repositories only. Raw SQL through your own connection can still
+  write the import's tables, unchecked.
+- Other services call only the functions the package's service lists.
+- Upgrade the package and `relkit check` runs again, even with no change to your files.

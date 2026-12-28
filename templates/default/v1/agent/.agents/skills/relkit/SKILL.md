@@ -56,9 +56,10 @@ Infer the kind of request; do not ask the user to classify it.
   request, keep the discussion part read-only.
 - **New app:** ask together, before writing files, which database engine (or none) and whether
   sign-in is needed. Sign-in needs a database. Then run
-  `bunx create-relkit@latest <name> --template minimal|api|agent|fullstack|tasks`. Add
-  `--package-manager npm|pnpm` for a Node project, whose tests run on Vitest, `--export` for a
-  package that exports a service, and `--no-agents` to leave out `AGENTS.md`. The creator warns
+  `bunx create-relkit@latest <name> --template minimal|api|agent|fullstack|tasks`. For a
+  package that exports a service, pass `--export` in place of `--template`; the two together
+  fail. Add `--package-manager npm|pnpm` for a Node project, whose tests run on Vitest, and
+  `--no-agents` to leave out `AGENTS.md`. The creator warns
   about combinations the tests have not covered; `--strict` refuses them. Do not invent options.
 - Reuse choices the user or the project already made. Do not restart onboarding for an unrelated fix.
 - Build backend work unless asked for more: add no pages, `app.js`, `assets.css` or demo
@@ -74,8 +75,9 @@ question for the user, not a guess.
 
 1. **Owner:** which service owns this rule and its state? Why not an existing one?
 2. **Kind:** which descriptor is it, and why not the others? A function for a call that answers
-   now, a task for work that can wait or must be retried, an event for a fact others react to, a
-   route only to map HTTP to a public function.
+   now, a task for work that can wait or must be retried, a job to give a task its public name,
+   schedule and client access, an event for a fact others react to, a route to map HTTP to a
+   public function or to mount a raw handler.
 3. **Calls:** which names does it list in `dependencies`? Is each one public in its own service?
 4. **Exposure:** which members become public in `service.ts`, and which get a route, a tool or a
    channel? Everything else stays private.
@@ -161,9 +163,9 @@ question for the user, not a guess.
    databases.
 8. A webhook is a route like any other. In production the server lets through a `POST`, `PUT`,
    `PATCH` or `DELETE` with no `Origin`, `Referer`, `Sec-Fetch-Site` or cookie, as providers send
-   it, so the route is public until it checks: verify the provider's signature in the handler or
-   in middleware. Read the body through `context.req`, never `context.req.raw`, so the route still
-   gets the bytes. See
+   it, so the route is public until it checks: verify the provider's signature in a raw handler
+   or in middleware. A raw handler reads the `Request` it is given. Middleware reads the body
+   through `context.req`, never `context.req.raw`, so the route still gets the bytes. See
    [Receive a webhook](https://relkit.dev/docs/build/routes/raw-handlers#webhooks).
 9. Verify the change (see Verify the change).
 
@@ -179,7 +181,10 @@ Auth needs a database service; add one first when the app has none. Read
 
 RelKit runs on one Better Auth version, 1.7.32 since RelKit 1.9. On another one, `relkit check`,
 `relkit build` and the server stop with `RELKIT_DEPENDENCY_VERSION_UNSUPPORTED`: install the
-version the message names, such as `bun add better-auth@1.7.32`, and do not pin around it.
+version the message names, such as `bun add better-auth@1.7.32`, and do not pin around it. An
+application with the phone number plugin that comes from an older Better Auth must also
+[clear the unverified numbers](https://relkit.dev/guides/upgrade/better-auth-1-7-32#clear-unverified-numbers)
+it saved: until then a victim's sign-in by phone code can open an attacker's account.
 
 1. Run `bun run relkit add auth --adapter better-auth` once. It adds the Better Auth file
    `src/services/auth/better-auth.ts` and its service, and installs the packages. It creates no
@@ -245,7 +250,8 @@ Labs. Read [Emails](https://relkit.dev/docs/build/emails) or
 3. List it under `dependencies.emails` or `dependencies.pdfs`, then call
    `context.emails.<service>.<name>.send({ to, input })` or
    `context.pdfs.<service>.<name>.render(input)`. `render` returns `{ bytes, filename,
-contentType }` for an attachment or a bucket. RelKit does not retry a failed send.
+contentType }` for an attachment or a bucket. RelKit does not retry a failed send. After a
+   timeout the email may have gone out: retry only with an `idempotencyKey`, or it can send twice.
 4. `relkit dev` keeps every email in the local outbox under `.relkit/state/emails` and sends
    nothing. Pass `--send-emails` only on the user's word: it reaches real inboxes. Preview a
    template in the Inspector.
@@ -267,8 +273,10 @@ Labs. Read [Import a service](https://relkit.dev/docs/build/services/import) or
 - **Before a new version:** `bun run relkit service diff <folder> --to <version>` shows what it
   changes; `bun run relkit add service <folder> --from <package> --update` adds what it asks for and
   keeps your lines.
-- **Remove:** `bun run relkit remove service <folder>`. `--drop-tables` writes a migration that
-  drops its tables: get the user's word first, and review it before applying.
+- **Remove:** `bun run relkit remove service <folder>`. Its tables stay, but the next
+  `relkit db migrate create` writes a migration that drops them, and `--drop-tables` writes that
+  migration at once. Either way the rows are lost when it is applied: get the user's word first,
+  and read every migration before `relkit db migrate up`.
 - **Export:** wrap the service in `src/services/<name>/export.ts` with `exportService`, declare
   `props` and hooks there, and give `dev` values so `relkit dev` runs it alone. `relkit build` then
   builds a library in `dist/` with its contract; `relkit` must be in `peerDependencies`.
@@ -280,14 +288,16 @@ Labs. Read [Import a service](https://relkit.dev/docs/build/services/import) or
 2. Open [Upgrade guides](https://relkit.dev/guides/upgrade) and work one release at a time,
    starting with the release after the installed one. Where the guide names a `relkit migrate`
    rule, run `bun run relkit migrate` to preview, then add `--write`; apply every other Before and
-   After change by hand. Commit first: `--write` skips a file with uncommitted changes.
+   After change by hand. Commit first: `--write` refuses to run, with `RELKIT_MIGRATE_DIRTY`,
+   when a file it would change has uncommitted changes.
    In 1.x, a minor release can break Core: the changelog marks the change Breaking and links its
    guide section, and `relkit migrate` rewrites the code that has to change. A patch never does.
    A minor release can also deprecate a form: it keeps working, `relkit check` warns with a
    `RELKIT_DEPRECATED_*` or other coded warning, and `relkit migrate` rewrites it, as in 1.3.
    A breaking change can also raise a requirement, with no code to rewrite: 1.8 needs Bun 1.4.1 or
    later (`bun upgrade`, then move `packageManager`, the `Dockerfile` and CI), and 1.9 needs Better
-   Auth 1.7.32 (`bun add better-auth@1.7.32`). The server refuses to start on an older Bun with
+   Auth 1.7.32 (`bun add better-auth@1.7.32`, then clear unverified phone numbers if the
+   application uses the phone number plugin: see Add auth). The server refuses to start on an older Bun with
    `RELKIT_BUN_VERSION_UNSUPPORTED`. Node 22 and 24 are unaffected.
    Releases before 1.0 had no deprecation window and no migration rule, except the 0.9 guide, where
    `relkit migrate` rewrites most changes. Read
@@ -332,15 +342,30 @@ Compare the final services and route targets with the ownership map and the desi
 capability has real operations under its owner, imports use public contracts, and no catch-all
 hides behind empty services. Passing `relkit check` validates structure, not cohesion.
 
-| `relkit check` enforces                                                                                               | You must hold                                                  |
-| --------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| Imports across a service or from Platform (`RELKIT_DOMAIN_BOUNDARY`)                                                  | One cohesive responsibility per service; no catch-all          |
-| A listed name that exists and is public (`RELKIT_MISSING_TARGET`, `RELKIT_DEPENDENCY_PRIVATE`)                        | The right kind: function, task, event or route                 |
-| No cycle between functions (`RELKIT_DEPENDENCY_CYCLE`)                                                                | Rules in the function, transport only in the route             |
-| Calls declared in `dependencies` (`RELKIT_HANDLE_IN_HANDLER`, `RELKIT_HANDLE_UNDECLARED`, `RELKIT_DEPENDENCY_UNUSED`) | The owner from the session, never from input                   |
-| Current API forms (`RELKIT_DEPRECATED_*`, `RELKIT_EXPORT_NAME`)                                                       | The same result when a task, consumer or webhook runs twice    |
-| Names and IDs (`RELKIT_ID_FORMAT`, `RELKIT_NAME_COLLISION`)                                                           | One transaction per database; events and jobs after the commit |
-| Types of every call, by `bun run typecheck`                                                                           | Labs APIs only with the user's word                            |
+`relkit check` enforces these, and stops on each at level `"error"`:
+
+- An import that crosses a service or leaves Platform (`RELKIT_DOMAIN_BOUNDARY`).
+- A listed name that names nothing or is private (`RELKIT_MISSING_TARGET`,
+  `RELKIT_DEPENDENCY_PRIVATE`).
+- Functions that list each other in a cycle (`RELKIT_DEPENDENCY_CYCLE`).
+- A listed name the handler never reads (`RELKIT_DEPENDENCY_UNUSED`).
+- `getRelkit()` in a handler, in place of `dependencies` (`RELKIT_HANDLE_IN_HANDLER`,
+  `RELKIT_HANDLE_UNDECLARED`).
+- An older API form (`RELKIT_DEPRECATED_*`, `RELKIT_EXPORT_NAME`).
+- Names and IDs (`RELKIT_ID_FORMAT`, `RELKIT_NAME_COLLISION`).
+- The types of every call: the check runs the type-check too.
+
+No check sees these; you must hold them:
+
+- One cohesive responsibility per service, and no catch-all.
+- The right kind: function, task, job, event or route.
+- Rules in the function, transport only in the route.
+- The owner from the session, never from input.
+- The same result when a task, an event function or a webhook runs twice.
+- One transaction per database; events and jobs leave after the commit.
+- A declared error raised where it applies: no rule reports an error listed by name and never
+  raised.
+- A Labs API only after telling the user.
 
 Several of these rules only warn, or are off, until the config raises them. A new project
 has these levels in `relkit.config.ts`; where they are missing, set them when the user agrees:
@@ -352,12 +377,10 @@ check: {
   dependencyUnused: "error",
   handleInHandler: "error",
   handleOutsideStartup: "error",
-  unusedErrors: "warn",
 },
 ```
 
-`unusedErrors` stays a warning: it looks only inside the handler, so an error a helper raises
-counts as unused. Never lower a level or add an `as never` cast to pass a check; fix the code, or
+Never lower a level or add an `as never` cast to pass a check; fix the code, or
 stop and tell the user. See [check levels](references/config-environments.md).
 
 Review the diff and the CLI's created and updated files, then run the scripts `package.json`

@@ -11,7 +11,6 @@ export default defineApp({
     dependencyUnused: "error",
     handleInHandler: "error",
     handleOutsideStartup: "error",
-    unusedErrors: "warn",
   },
   // Channels and agent threads use this Redis; it reads REDIS_URL.
   cache: { default: redis() },

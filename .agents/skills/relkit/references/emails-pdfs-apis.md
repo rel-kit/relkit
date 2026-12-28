@@ -6,6 +6,7 @@ A quick reference generated from these pages of the RelKit docs. The docs are au
 
 - [Emails](https://relkit.dev/docs/build/emails)
 - [Send an email](https://relkit.dev/docs/build/emails/send)
+- [Handle a failed email](https://relkit.dev/docs/build/emails/failures)
 - [Keep development emails in the local outbox](https://relkit.dev/docs/build/emails/local-outbox)
 - [Test emails](https://relkit.dev/docs/build/emails/testing)
 - [PDFs](https://relkit.dev/docs/build/pdfs)
@@ -147,6 +148,55 @@ Returns `{ id }`, the adapter's id. RelKit renders the HTML and a text part from
 
 None through an entry: [`RELKIT_EMAIL_SENDER_MISSING`](https://relkit.dev/docs/errors/relkit-email-sender-missing),
 no request made. The first `relkit add email` adds `EMAIL_FROM` to the environment example.
+
+## Handle a failed email
+
+Return a failed send as a declared error, and retry only when it is safe.
+
+```ts title="src/services/orders/functions/send-receipt.function.ts"
+errors: [emailSendFailed],
+  try {
+    const sent = await context.emails.orders.receipt.send({
+      to: input.customerEmail,
+      input: { customerName: input.customerName, orderId: input.orderId, totalCents },
+      attachments: [pdf],
+      bcc: "audit@acme.dev",
+      replyTo: "support@acme.dev",
+      headers: { "List-Unsubscribe": "<https://acme.dev/unsubscribe>" },
+      tags: { kind: "receipt" },
+      idempotencyKey: `receipt/${input.orderId}`,
+    });
+    return { emailId: sent.id };
+  } catch (error) {
+    // reason, status and retryable say why. RelKit does not retry.
+    if (error instanceof emailSendFailed) return error;
+    throw error;
+  }
+```
+
+| Error                  | From                      | Data                                                           |
+| ---------------------- | ------------------------- | -------------------------------------------------------------- |
+| `emailSendFailed`      | `send`, `sendBatch`       | `email`, `entry`, `reason`, `status`, `retryable`              |
+| `emailOperationFailed` | `get`, `update`, `cancel` | `email`, `operation`, `entry`, `reason`, `status`, `retryable` |
+
+| `reason`   | When                            | `retryable`                     |
+| ---------- | ------------------------------- | ------------------------------- |
+| `provider` | The provider answered an error. | `true` for a 429 and a 5xx only |
+| `network`  | No answer.                      | `true`                          |
+| `timeout`  | No answer within the timeout.   | `true`                          |
+
+Both errors answer HTTP `502`. `status` is the provider's HTTP status, or `null` with no answer.
+`entry` is the `providers` key, or `outbox`.
+
+### Good to know
+
+- After a timeout the email may have gone out. Retry only with an `idempotencyKey`, or you can send
+  it twice.
+- RelKit never retries. Retry from the job or task that sends.
+- Each provider call times out after 30 seconds. Change it with the entry's `timeout`, such as
+  `resend({ timeout: 60_000 })`.
+- Neither error carries the recipient, subject or body.
+- Both come from `relkit/emails`, whatever the adapter.
 
 ## Keep development emails in the local outbox
 

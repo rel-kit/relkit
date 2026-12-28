@@ -20,7 +20,7 @@ Else: nothing to do.
 
 ## Run the migration [#run-relkit-migrate]
 
-Commit your work first. `relkit migrate --write` skips a file with uncommitted changes.
+Commit your work first. `relkit migrate --write` refuses to run when a file it would change has uncommitted changes.
 
 ```sh title="Terminal"
 bun add relkit@1
