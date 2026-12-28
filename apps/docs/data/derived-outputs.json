@@ -42,6 +42,27 @@
             "Add routes",
             "Review and apply safely"
           ]
+        },
+        {
+          "route": "/docs/operate/mcp",
+          "sections": ["Add the server to your agent", "Tools"]
+        }
+      ]
+    },
+    "client-apis.md": {
+      "title": "Client and React hooks",
+      "pages": [
+        {
+          "route": "/docs/build/client",
+          "sections": ["Example", "Set up", "Good to know"]
+        },
+        {
+          "route": "/docs/build/client/routes",
+          "sections": ["Handle errors", "Load more pages"]
+        },
+        {
+          "route": "/docs/build/client/mutations",
+          "sections": ["Handle errors"]
         }
       ]
     },
@@ -165,9 +186,43 @@
           "sections": ["Define the event", "Publish from a function"]
         },
         {
+          "route": "/docs/build/events/consume",
+          "intro": false,
+          "sections": [
+            "Create the subscriber",
+            "Retry a failed delivery",
+            "Make the handler idempotent"
+          ]
+        },
+        {
           "route": "/docs/build/services/errors",
           "intro": false,
           "sections": ["Scaffold a typed error", "Return the error from a function"]
+        }
+      ]
+    },
+    "emails-pdfs-apis.md": {
+      "title": "Emails and PDFs",
+      "pages": [
+        {
+          "route": "/docs/build/emails",
+          "sections": ["Scaffold an email", "Set up", "Good to know"]
+        },
+        {
+          "route": "/docs/build/emails/send",
+          "sections": ["Pick the sender"]
+        },
+        {
+          "route": "/docs/build/emails/local-outbox",
+          "sections": []
+        },
+        {
+          "route": "/docs/build/emails/testing",
+          "sections": []
+        },
+        {
+          "route": "/docs/build/pdfs",
+          "sections": ["Scaffold a PDF", "Set up", "Good to know"]
         }
       ]
     },
@@ -196,7 +251,11 @@
         {
           "route": "/docs/build/routes/raw-handlers",
           "intro": false,
-          "sections": ["Mount an HTTP integration", "Call what the handler uses"]
+          "sections": [
+            "Mount an HTTP integration",
+            "Call what the handler uses",
+            "Receive a webhook"
+          ]
         },
         {
           "route": "/docs/build/routes/middleware",
@@ -242,6 +301,28 @@
         }
       ]
     },
+    "notifications-apis.md": {
+      "title": "Notifications",
+      "pages": [
+        {
+          "route": "/docs/build/notifications",
+          "sections": [
+            "Scaffold a notification",
+            "Write it and send it",
+            "Send to a user or a list",
+            "What commits when"
+          ]
+        },
+        {
+          "route": "/docs/build/notifications/push",
+          "sections": ["Register devices"]
+        },
+        {
+          "route": "/docs/build/notifications/testing",
+          "sections": ["Play the provider"]
+        }
+      ]
+    },
     "observability-apis.md": {
       "title": "Observability and tracing",
       "pages": [
@@ -275,6 +356,33 @@
           "route": "/docs/build/realtime/access",
           "intro": false,
           "sections": ["Call services in the guard"]
+        }
+      ]
+    },
+    "service-packages.md": {
+      "title": "Exported and imported services",
+      "pages": [
+        {
+          "route": "/docs/build/services/export",
+          "sections": ["Wrap the service", "Declare props", "Declare and call hooks"]
+        },
+        {
+          "route": "/docs/build/services/export-build",
+          "intro": false,
+          "sections": ["Create the package", "Build"]
+        },
+        {
+          "route": "/docs/build/services/import",
+          "sections": [
+            "Install the package",
+            "Import it",
+            "Call it by the folder's name",
+            "Mount its middleware",
+            "Serve it over HTTP",
+            "Read its tables",
+            "Upgrade the package",
+            "Remove an import"
+          ]
         }
       ]
     },

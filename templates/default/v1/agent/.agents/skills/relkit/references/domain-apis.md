@@ -10,6 +10,7 @@ A quick reference generated from these pages of the RelKit docs. The docs are au
 - [Service naming and discovery rules](https://relkit.dev/docs/build/services/naming-and-discovery)
 - [Events](https://relkit.dev/docs/build/events)
 - [Define and publish an event](https://relkit.dev/docs/build/events/define)
+- [Consume an event](https://relkit.dev/docs/build/events/consume)
 - [Declare an error](https://relkit.dev/docs/build/services/errors)
 
 ## Services
@@ -470,6 +471,110 @@ bun run check
 
 Passes when the event and the function's dependencies are valid. Next:
 [Consume an event](https://relkit.dev/docs/build/events/consume).
+
+## Consume an event
+
+### Create the subscriber
+
+```ts title="src/services/orders/functions/order-confirmation.function.ts"
+import { defineEventFunction } from "relkit/events";
+
+export const orderConfirmation = defineEventFunction({
+  id: "confirmation",
+  event: "orders.created",
+  handler: async (order, context) => {
+    context.log.info("order.confirmation.requested", { orderId: order.orderId });
+  },
+});
+```
+
+`event` is the exact event ID. `handler` gets the event data. RelKit calls it; you never do. More
+reactions: more event functions, each with its own `id`.
+
+### Retry a failed delivery
+
+One try is the default. More takes two things. First, an error that says `retry: "later"`:
+
+```ts title="src/services/orders/errors/mail-unavailable.error.ts"
+/** The mail service gave no answer or refused. `retry` lets a durable delivery try again. */
+import { defineError } from "relkit/functions";
+import { z } from "zod";
+
+export const mailUnavailable = defineError({
+  id: "mailUnavailable",
+  data: z.object({ orderId: z.string() }),
+  message: "The mail service is unavailable",
+  retry: "later",
+});
+```
+
+Then `retry` on the function, and a handler that fails with that error:
+
+```ts title="src/services/orders/functions/idempotent-confirmation.function.ts"
+errors: ["orders.mailUnavailable"],
+retry: { maxAttempts: 5, initialDelayMs: 1_000, maxDelayMs: 60_000, multiplier: 2 },
+  const response = await fetch("https://mail.example.com/confirmations", {
+    method: "POST",
+    headers: { "content-type": "application/json", "idempotency-key": key },
+    body: JSON.stringify({ orderId: order.orderId }),
+    signal: context.signal,
+  }).catch(() => undefined);
+  if (!response?.ok) context.fail("orders.mailUnavailable", { orderId: order.orderId });
+```
+
+| The handler                                        | The delivery                                      |
+| -------------------------------------------------- | ------------------------------------------------- |
+| Fails with a `retry: "later"` error, tries left    | Runs again, after the wait.                       |
+| Fails with a `retry: "later"` error, no tries left | Ends as `dead-lettered`.                          |
+| Throws anything else, or a time limit ends it      | Ends as `dead-lettered`, after its first try too. |
+
+`context.trigger.delivery.attempt` is the try number, from `1`. A try cut short by a crash counts.
+
+| `retry` option   | Does                                                           | Default  |
+| ---------------- | -------------------------------------------------------------- | -------- |
+| `maxAttempts`    | Most tries, the first one counted.                             | `1`      |
+| `initialDelayMs` | Wait before the second try. An error's `afterMs` can raise it. | `0`      |
+| `maxDelayMs`     | Longest wait. At least `initialDelayMs`.                       | `0`      |
+| `multiplier`     | Growth of the wait per try.                                    | `1`      |
+| `jitter`         | Random spread on the wait: `"none"`, `"full"` or `"equal"`.    | `"none"` |
+
+### Make the handler idempotent
+
+Durable delivery is at least once. `context.trigger.event.instanceId` is the same on every
+redelivery. Use it as the key:
+
+```ts title="src/services/orders/functions/idempotent-confirmation.function.ts"
+import { defineEventFunction } from "relkit/events";
+
+export const idempotentConfirmation = defineEventFunction({
+  event: "orders.created",
+  delivery: "durable",
+  errors: ["orders.mailUnavailable"],
+  retry: { maxAttempts: 5, initialDelayMs: 1_000, maxDelayMs: 60_000, multiplier: 2 },
+  handler: async (order, context) => {
+    // The instance ID is the same on every redelivery of this event, so it makes a stable key.
+    const key = `confirmation:${context.trigger.event.instanceId}`;
+    context.log.info("order.confirmation.sending", {
+      orderId: order.orderId,
+      attempt: context.trigger.delivery.attempt,
+    });
+    const response = await fetch("https://mail.example.com/confirmations", {
+      method: "POST",
+      headers: { "content-type": "application/json", "idempotency-key": key },
+      body: JSON.stringify({ orderId: order.orderId }),
+      signal: context.signal,
+    }).catch(() => undefined);
+    if (!response?.ok) context.fail("orders.mailUnavailable", { orderId: order.orderId });
+  },
+});
+```
+
+```sh title="Terminal"
+bun run check
+```
+
+Passes when the graph, with the new function, is valid. To see it run:
+[React to order events](https://relkit.dev/guides/events/react-to-order-events).
 
 ## Declare an error
 
