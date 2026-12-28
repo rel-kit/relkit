@@ -141,18 +141,35 @@ export function isMainModule(url: string): boolean {
 }
 
 /**
- * Builds the import URL of one candidate. Bun keys modules by path, so the generation query keeps
- * a re-import distinct; Node keys them by URL, where the query would load a second instance next
- * to the one other candidates import, so a one-shot Node child imports the plain path.
+ * Whether the runtime keys a loaded module by its whole URL, query included. Node does, and so does
+ * Bun from 1.5; earlier Bun releases key it by path.
+ * @param bun - Version of the running Bun, or undefined on Node.
+ * @returns True when a query would load a second instance of the module.
+ */
+export function keysModulesByUrl(bun: string | undefined): boolean {
+  if (bun === undefined) return true;
+  const [major = 0, minor = 0] = bun.split(".").map(Number);
+  return major > 1 || (major === 1 && minor >= 5);
+}
+
+/**
+ * Builds the import URL of one candidate. A Bun that keys modules by path takes the generation
+ * query, which keeps a re-import distinct. Where modules are keyed by URL, the query would load a
+ * second instance next to the one other candidates import, so two files would hold two copies of
+ * one descriptor; there the candidate is imported by its plain path, and the warm child's eviction
+ * makes a re-import fresh.
  * @param file - Absolute candidate path.
  * @param generationId - Generation identity.
+ * @param bun - Version of the running Bun, or undefined on Node.
  * @returns The URL to import.
  */
-export function candidateUrl(file: string, generationId: string): string {
+export function candidateUrl(
+  file: string,
+  generationId: string,
+  bun: string | undefined = process.versions.bun,
+): string {
   const url = pathToFileURL(file).href;
-  return typeof process.versions.bun === "string"
-    ? `${url}?relkit_generation=${generationId}`
-    : url;
+  return keysModulesByUrl(bun) ? url : `${url}?relkit_generation=${generationId}`;
 }
 
 /**
