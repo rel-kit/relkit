@@ -25,6 +25,7 @@ export const packageLeafExports: Readonly<Record<string, ReleaseExports>> = {
     "./generator-process.types": esm("generator-process.types"),
     "./generator-prompt": esm("generator-prompt"),
     "./generator-runtime": esm("generator-runtime"),
+    "./nested-result": esm("nested-result"),
     "./options": esm("options"),
     "./package-manager": esm("package-manager"),
     "./progress-line": esm("progress-line"),
@@ -34,6 +35,7 @@ export const packageLeafExports: Readonly<Record<string, ReleaseExports>> = {
     "./scaffold-catalog": esm("scaffold-catalog"),
     "./scaffold-catalog.types": esm("scaffold-catalog.types"),
     "./validate-paths": esm("validate-paths"),
+    "./written-files": esm("written-files"),
     "./catalog-resolution": {
       types: "./src/catalog-resolution.ts",
       bun: "./src/catalog-resolution.ts",

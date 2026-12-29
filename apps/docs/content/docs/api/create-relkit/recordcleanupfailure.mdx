@@ -19,7 +19,7 @@ declare const recordCleanupFailure: (
   exit: Exit.Exit<unknown, unknown>,
   operation: GeneratorCleanupFailure["operation"],
   cause: unknown,
-  ownerOverride?: unknown,
+  { owner: ownerOverride, files }?: CleanupFailureOptions,
 ) => Effect.Effect<void>;
 ```
 

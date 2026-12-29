@@ -77,7 +77,9 @@ test("an unreachable registry fails with its code and writes nothing", async () 
       (error: unknown) => error,
     );
     expect(failure).toMatchObject({ code: ADD_FAILURE_CODES.pdfBlockRegistry });
-    expect(String((failure as Error).message)).toContain("Nothing was written");
+    expect(String((failure as Error).message)).toContain(
+      "Could not read the pdfcn block invoice-minimal",
+    );
   } finally {
     globalThis.fetch = fetch;
   }

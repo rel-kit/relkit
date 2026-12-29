@@ -1,7 +1,7 @@
 /** The terminal form: one headline, labelled fields for each cause, then the outcome. */
 
 import type { Failure, FailureOutput, FailureRelated } from "../failure/index.js";
-import { ownAdvice, shownFailures, type Shown } from "./advice.js";
+import { adviceOnce, ownAdvice, shownFailures, type Shown } from "./advice.js";
 import type { Advice, TerminalOptions } from "./failure-printer.types.js";
 import { frameLines } from "./frame.js";
 import { FIELD_PAD, labelled, wrapped } from "./labelled.js";
@@ -29,7 +29,7 @@ export function terminalLines(failure: Failure, options: TerminalOptions = {}): 
   const layout = { ...options, columns: options.columns ?? 80 };
   const headline = failure.headline ?? failure.message;
   const mark = MARKS[failure.severity];
-  const shown = shownFailures(failure, options);
+  const shown = adviceOnce(shownFailures(failure, options));
 
   return [
     ...wrapped(headline, layout.columns, { first: mark, rest: " ".repeat(mark.length) }),

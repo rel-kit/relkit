@@ -2,16 +2,15 @@
 
 import { observeExecution } from "relkit/contracts/operation";
 import { causeOf, createFailure, failureOf, systemFailure } from "relkit/diagnostics/failure";
-import { basename } from "node:path";
 import { Effect } from "effect";
 
 import { GeneratorProcess, generatorProcessLayer } from "./generator-process.js";
 import { domainError, domainTry, publicFailure } from "./generator-errors.js";
 import { runGeneratorPromise } from "./generator-runtime.js";
+import { stepFailure } from "./step-failure.js";
 
 import {
   GenerateProjectError,
-  type GenerateCommandResult,
   type GenerateFailurePoint,
   type GenerateProjectContext,
 } from "./generate-types.js";
@@ -120,35 +119,11 @@ export const runProjectStepEffect = Effect.fn("ProjectGeneration.step")(
     const result = yield* (yield* GeneratorProcess).run(command, cwd);
     yield* domainTry(() => throwIfAborted(context.signal));
     if (result.exitCode !== 0) {
-      return yield* Effect.fail(domainError(stepFailure(command, step, result)));
+      return yield* Effect.fail(domainError(stepFailure({ command, step, result })));
     }
   },
   (effect) => observeExecution("generator", "generation.step", effect),
 );
-/** Keeps what the program printed apart from the message, both streams in one text. */
-function stepFailure(
-  command: readonly string[],
-  step: string,
-  { exitCode, stdout = "", stderr = "" }: GenerateCommandResult,
-): GenerateProjectError {
-  const [executable = step, ...args] = command;
-  const source = [basename(executable), ...args.slice(0, 1)].join(" ");
-  const text = [stdout, stderr]
-    .map((part) => part.trim())
-    .filter((part) => part !== "")
-    .join("\n");
-  const code = `RELKIT_CREATE_${step.toUpperCase()}_FAILED`;
-  const message = `${step} failed with exit code ${exitCode}.`;
-
-  return new GenerateProjectError(
-    code,
-    message,
-    undefined,
-    undefined,
-    createFailure({ code, message, ...(text === "" ? {} : { output: { source, text } }) }),
-  );
-}
-
 /**
  * Preserves generation step's public Promise adapter.
  * @param context - Caller-owned settings and cancellation.

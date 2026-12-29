@@ -12,7 +12,6 @@ import { recordOf, toFailure, withStack } from "./cli-failure.js";
 import { halfDone, outcomeOf } from "./cli-outcome.js";
 import { createReporter, failureLines } from "./cli-reporter.js";
 import { isStopSignal, STOPPED_LINE, type ClosingLineTracker } from "./cli-stop-line.js";
-import { failureReport, failureReportLines } from "./failure-report.js";
 import { isUncaught } from "./invocation-signals.js";
 import type { CliFailure, CliReporter } from "./main-support-types.js";
 import type { CleanupIssue } from "./services/cleanup.types.js";
@@ -70,9 +69,14 @@ export function invocationPresentation(options: PresentationOptions): Invocation
     } else if (form.json) direct.failure(failure);
     else failureLines(failure, form, command).forEach((line) => io.stderr(line));
   };
-  const printEnd = (failure: Failure | undefined, outcome: string | undefined) => {
+  const printEnd = (failure: Failure | undefined, ending: string | undefined) => {
+    const outcome = failure?.outcome ?? ending;
     const last = outcome === undefined ? {} : { outcome };
-    if (failure !== undefined) print(evidence.length === 0 ? { ...last, ...failure } : failure);
+    // The outcome is the last line, so it follows the cleanup failures when there are any.
+    if (failure !== undefined) {
+      const { outcome: _, ...open } = failure;
+      print(evidence.length === 0 ? { ...open, ...last } : open);
+    }
     if (evidence.length > 0) {
       if (form.json) io.stderr(canonicalJson(cleanupRecord(evidence)));
       else print({ ...cleanupFailure(evidence), ...last });
@@ -97,20 +101,14 @@ export function invocationPresentation(options: PresentationOptions): Invocation
   };
   const fail = (thrown: unknown, failure: CliFailure) => {
     const { exitCode } = failure;
-    const report = form.json ? undefined : failureReport(failure);
-    if (report === undefined) {
-      const last = recordOf(failure);
-      // The command had reported its failure when something else ended it, such as its cleanup.
-      const record =
-        held === undefined
-          ? last
-          : createFailure({ ...held, causes: [...(held.causes ?? []), last] });
-      const outcome = outcomeOf({ command, exitCode, reported: false });
-      printEnd(form.verbose ? withStack(record, thrown) : record, outcome);
-    } else {
-      failureReportLines(report, form.columns).forEach((line) => io.stderr(line));
-      printEnd(undefined, undefined);
-    }
+    const last = recordOf(failure);
+    // The command had reported its failure when something else ended it, such as its cleanup.
+    const record =
+      held === undefined
+        ? last
+        : createFailure({ ...held, causes: [...(held.causes ?? []), last] });
+    const outcome = outcomeOf({ command, exitCode, reported: false });
+    printEnd(form.verbose ? withStack(record, thrown) : record, outcome);
 
     return exitCode;
   };

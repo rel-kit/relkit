@@ -1,10 +1,4 @@
-export {
-  ADD_FAILURE_CODES,
-  AddScaffoldError,
-  type AddFailureCode,
-  type AddFailureFinding,
-  type AddFailureReport,
-} from "./add-errors.js";
+export { ADD_FAILURE_CODES, AddScaffoldError, type AddFailureCode } from "./add-errors.js";
 
 /** Supported artifact kinds accepted by relkit add. */
 export const ADD_KINDS = [

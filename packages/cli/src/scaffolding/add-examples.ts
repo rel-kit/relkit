@@ -26,5 +26,5 @@ export function missingPart(kind: AddKind, message: string): AddScaffoldError {
   const command = `relkit add ${kind} ${EXAMPLES[kind] ?? "example --service orders"}`;
   const fix = { text: "Add the missing part, as in this example:", command };
 
-  return new AddScaffoldError(code, message, undefined, createFailure({ code, message, fix }));
+  return new AddScaffoldError(code, message, createFailure({ code, message, fix }));
 }

@@ -42,9 +42,9 @@ test("dev props, a dev hook and a default run; a missing dev value fails", async
     expect(
       await app.runtime.invoke(createPayment!, { orderId: "o-1", amount: 5 } as never),
     ).toEqual({ email: "o-1@example.com", amount: "5 SAR", sandbox: true, note: "Thank you" });
-    await expect(app.runtime.invoke(refund!, { orderId: "o-1" } as never)).rejects.toThrow(
-      "RELKIT_SERVICE_EXPORT_DEV_VALUE",
-    );
+    await expect(app.runtime.invoke(refund!, { orderId: "o-1" } as never)).rejects.toMatchObject({
+      code: "RELKIT_SERVICE_EXPORT_DEV_VALUE",
+    });
   } finally {
     await app.close();
   }

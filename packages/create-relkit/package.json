@@ -106,6 +106,10 @@
       "types": "./dist/generator-runtime.d.ts",
       "import": "./dist/generator-runtime.js"
     },
+    "./nested-result": {
+      "types": "./dist/nested-result.d.ts",
+      "import": "./dist/nested-result.js"
+    },
     "./options": {
       "types": "./dist/options.d.ts",
       "import": "./dist/options.js"
@@ -141,6 +145,10 @@
     "./validate-paths": {
       "types": "./dist/validate-paths.d.ts",
       "import": "./dist/validate-paths.js"
+    },
+    "./written-files": {
+      "types": "./dist/written-files.d.ts",
+      "import": "./dist/written-files.js"
     },
     "./catalog-resolution": {
       "types": "./src/catalog-resolution.ts",

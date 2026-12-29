@@ -3,6 +3,7 @@
 const NOT_DONE: Readonly<Record<string, string>> = {
   build: "Nothing was built.",
   check: "The project did not pass the check.",
+  create: "The project was not created.",
   dev: "The development server is not running.",
   start: "The server is not running.",
 };

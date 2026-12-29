@@ -25,8 +25,9 @@ export const cliCodes = [
   {
     code: "RELKIT_ADD_INSTALLATION_FAILED",
     title: "Dependency installation failed after relkit add",
-    happened: "`relkit add` updated your project, but installing the new dependencies failed.",
-    fix: "Install the project's dependencies again with your package manager to see the full error, fix it (often network or registry access), then run `relkit add` again.",
+    happened:
+      "Installing the packages the added code needs failed, so the changes to your project were not kept.",
+    fix: "Read the package manager's output, fix the cause (often network or registry access), then run `relkit add` again. `--no-install` skips this step.",
   },
   {
     code: "RELKIT_ADD_INVALID_PROJECT",
@@ -53,8 +54,8 @@ export const cliCodes = [
     code: "RELKIT_ADD_VALIDATION_FAILED",
     title: "Project check failed after relkit add",
     happened:
-      "`relkit add` made its changes, but the follow-up run of the project's `check` script reported errors, so the changes were not kept.",
-    fix: "Run `relkit check` to see the errors in your project, fix them, then run `relkit add` again. When every error is in a file the command generated, the message says so: that is likely a bug in RelKit, so report it with the command you ran.",
+      "`relkit add` made its changes and ran the project check, which found errors, so the changes were not kept. When every error is in a file the command wrote, it is likely a bug in RelKit, and the message says where to report it.",
+    fix: "Fix the errors the message lists in your project, then run `relkit add` again.",
   },
   {
     code: "RELKIT_ARTIFACT_WRITE_FAILED",

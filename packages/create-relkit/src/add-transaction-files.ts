@@ -27,20 +27,51 @@ export function operationPath(root: string, path: string): string {
     );
   return absolute;
 }
+/** The files an install may write. */
+const LOCKFILES = [
+  "bun.lock",
+  "bun.lockb",
+  "pnpm-lock.yaml",
+  "package-lock.json",
+  "npm-shrinkwrap.json",
+  "yarn.lock",
+] as const;
+
 /**
- * Snapshots bytes and modes, including both Bun lock formats when installation is required.
+ * Lists the lockfiles an install in the project may change. A workspace keeps its own at its root.
+ * @param root - Absolute project root.
+ * @returns Every name in the project, and those of the nearest folder above it that has one.
+ */
+const lockfilesEffect = Effect.fn("ScaffoldFiles.lockfiles")(function* (root: string) {
+  const fs = yield* GeneratorFileSystem;
+  const inFolder = (folder: string) => LOCKFILES.map((name) => resolve(folder, name));
+  const existing = (folder: string) =>
+    Effect.filter(inFolder(folder), (path) =>
+      Effect.map(fs.metadata(path), (metadata) => metadata !== undefined),
+    );
+  let folder = root;
+  let found = yield* existing(folder);
+  while (found.length === 0 && dirname(folder) !== folder) {
+    folder = dirname(folder);
+    found = yield* existing(folder);
+  }
+
+  return [...inFolder(root), ...found];
+});
+
+/**
+ * Snapshots bytes and modes, including the lockfiles when installation is required.
  * @param root - Absolute project or owned resource root.
  * @param operations - Ordered planned create/update file operations.
- * @param includeLock - Whether install may mutate either Bun lock format.
- * @returns Original bytes/modes for touched files and required Bun lockfiles, read with bounded concurrency.
+ * @param includeLock - Whether an install may change a lockfile.
+ * @returns Original bytes/modes for touched files and the lockfiles, read with bounded concurrency.
  */
 export const snapshotFilesEffect = Effect.fn("ScaffoldFiles.snapshot")(
   function* (root: string, operations: readonly ScaffoldFileOperation[], includeLock: boolean) {
     const fs = yield* GeneratorFileSystem;
     const paths = new Set(operations.map((operation) => operationPath(root, operation.path)));
     if (includeLock) {
-      paths.add(resolve(root, "bun.lock"));
-      paths.add(resolve(root, "bun.lockb"));
+      for (const path of yield* lockfilesEffect(root)) paths.add(path);
     }
     return yield* Effect.forEach(
       [...paths],

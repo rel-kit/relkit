@@ -35,6 +35,7 @@ describe("redactText", () => {
     ["a quoted value cut short", 'password="hunter2 an', 'password="***"'],
     ["a quoted authorization header", '{"authorization":"Token abc"}', '{"authorization":"***"}'],
     ["a cookie header", "Cookie: sid=abc; theme=dark\nnext", "Cookie: ***\nnext"],
+    ["a registry login", "//npm.test/:_auth=dXNlcg==", "//npm.test/:_auth=***"],
     ["a bearer value", "sent Bearer abcdefgh12", "sent Bearer ***"],
     ["a basic value", "sent Basic dXNlcjpwYXNz", "sent Basic ***"],
     ["a plain pair", "DB_PASSWORD=hunter2, retry", "DB_PASSWORD=***, retry"],

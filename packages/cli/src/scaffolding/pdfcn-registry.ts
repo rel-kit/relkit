@@ -7,6 +7,7 @@
 import { Effect, Schema } from "effect";
 import { ADD_FAILURE_CODES, AddScaffoldError } from "create-relkit/add-types";
 import { domainError } from "create-relkit/generator-errors";
+import { causeOf, createFailure, systemFailure } from "relkit/diagnostics/failure";
 import { PDF_BLOCK_SOURCE } from "./template-engines.js";
 
 /** The blocks `relkit add pdf-block` offers; a test renders each at the recorded revision. */
@@ -87,6 +88,9 @@ export const fetchPdfcnBlockEffect = Effect.fn("Scaffold.fetchPdfcnBlock")(funct
   return { files, packages: [...packages] } satisfies PdfcnBlock;
 });
 
+/** A registry that has not answered by now will not. */
+const REQUEST_LIMIT = "15 seconds";
+
 /**
  * Fetches and decodes one item.
  * @param block - The block the command adds, named in a failure.
@@ -98,23 +102,45 @@ const fetchItemEffect = Effect.fn("Scaffold.fetchPdfcnItem")(function* (
   item: string,
 ) {
   const url = pdfcnItemUrl(item);
-  const failure = (reason: string) =>
-    domainError(
-      new AddScaffoldError(
-        ADD_FAILURE_CODES.pdfBlockRegistry,
-        `Could not read the pdfcn block ${block} from ${url}: ${reason}. Nothing was written. Check the network, then run the command again.`,
-      ),
-    );
-  const text = yield* Effect.tryPromise({
+  const what = `Could not read the pdfcn block ${block} from ${url}`;
+  const response = yield* Effect.tryPromise({
     try: async (signal) => {
-      const response = await globalThis.fetch(url, { signal });
-      if (!response.ok) throw new Error(`the registry answered ${response.status}`);
-      return response.text();
+      const answer = await globalThis.fetch(url, { signal });
+
+      return { ok: answer.ok, status: answer.status, text: await answer.text() };
     },
-    catch: (cause) => (cause instanceof Error ? cause.message : String(cause)),
-  }).pipe(Effect.mapError(failure));
+    catch: (cause) => registryFailure(`${what}.`, cause),
+  }).pipe(
+    Effect.timeoutOrElse({
+      duration: REQUEST_LIMIT,
+      orElse: () =>
+        Effect.fail(
+          registryFailure(`${what}: the registry did not answer within ${REQUEST_LIMIT}.`),
+        ),
+    }),
+  );
+  if (!response.ok) {
+    return yield* Effect.fail(
+      registryFailure(`${what}: the registry answered ${response.status}.`),
+    );
+  }
+
   return yield* Effect.try({
-    try: () => Schema.decodeUnknownSync(RegistryItem)(JSON.parse(text)),
-    catch: () => "the registry item is not valid JSON of the expected shape",
-  }).pipe(Effect.mapError(failure));
+    try: () => Schema.decodeUnknownSync(RegistryItem)(JSON.parse(response.text)),
+    catch: (cause) =>
+      registryFailure(`${what}: the item is not valid JSON of the expected shape.`, cause),
+  });
 });
+
+/** Names what could not be read, with what was thrown as its cause. */
+function registryFailure(message: string, thrown?: unknown) {
+  const code = ADD_FAILURE_CODES.pdfBlockRegistry;
+  // Under Node, `fetch` says only that it failed; its cause has the reason, such as a certificate.
+  const reason = thrown instanceof TypeError && thrown.cause !== undefined ? thrown.cause : thrown;
+  const causes =
+    thrown === undefined ? {} : { causes: [systemFailure(thrown) ?? causeOf(reason, code)] };
+
+  return domainError(
+    new AddScaffoldError(code, message, createFailure({ code, message, ...causes })),
+  );
+}

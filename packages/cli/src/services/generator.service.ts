@@ -1,4 +1,5 @@
 import { Context, Effect, Layer } from "effect";
+import { transferCleanupFailures } from "create-relkit/generator-cleanup";
 import { cliAdapterError, cliPromise } from "../cli-errors.js";
 import { observeCli } from "../cli-runtime.js";
 import { fail, isGeneratorApi, loadCreateRelkitEffect } from "../main-support.js";
@@ -58,13 +59,8 @@ export function generatorLayer(runtime: CliRuntime) {
         generate: (options, context) =>
           observeCli(
             "generator.generate",
-            settledGeneratorCall((signal) =>
-              Promise.resolve(
-                api.generateProject(options, {
-                  ...context,
-                  signal: AbortSignal.any([signal, context.signal]),
-                }),
-              ),
+            settledGeneratorCall(context.signal, (signal) =>
+              Promise.resolve(api.generateProject(options, { ...context, signal })),
             ),
           ),
         resolveAdd: (args, context) =>
@@ -89,12 +85,9 @@ export function generatorLayer(runtime: CliRuntime) {
         applyAdd: (plan, context) =>
           observeCli(
             "generator.apply-add",
-            settledGeneratorCall((signal) =>
+            settledGeneratorCall(context.signal, (signal) =>
               api.applyScaffoldPlan
-                ? api.applyScaffoldPlan(plan, {
-                    ...context,
-                    signal: AbortSignal.any([signal, context.signal]),
-                  })
+                ? api.applyScaffoldPlan(plan, { ...context, signal })
                 : Promise.reject(unavailableAdd()),
             ),
           ),
@@ -106,20 +99,22 @@ export function generatorLayer(runtime: CliRuntime) {
 /**
  * Owns physical mutation completion at the foreign Promise compatibility boundary.
  * @typeParam A - Foreign generator result.
+ * @param caller - The invocation's signal, which also keeps what a stopped rollback left behind.
  * @param call - One foreign mutation receiving its owned cancellation signal.
  * @returns Completion only after generator rollback/finalizers settle on interruption.
  * @remarks The generator owns its internal file/process scope; this adapter owns only
  * its cancellation receipt. It never detaches a transaction Promise.
  */
-function settledGeneratorCall<A>(call: (signal: AbortSignal) => Promise<A>) {
+function settledGeneratorCall<A>(caller: AbortSignal, call: (signal: AbortSignal) => Promise<A>) {
   return Effect.scoped(
     Effect.gen(function* () {
       const owned = yield* Effect.acquireRelease(
         Effect.sync(() => {
           const controller = new AbortController();
-          const promise = Promise.resolve().then(() => call(controller.signal));
+          const signal = AbortSignal.any([controller.signal, caller]);
+          const promise = Promise.resolve().then(() => call(signal));
           void promise.catch(() => undefined);
-          return { controller, promise };
+          return { controller, promise, signal };
         }),
         (owned) =>
           Effect.gen(function* () {
@@ -132,6 +127,7 @@ function settledGeneratorCall<A>(call: (signal: AbortSignal) => Promise<A>) {
                 () => undefined,
               ),
             );
+            yield* Effect.sync(() => transferCleanupFailures(owned.signal, caller));
           }),
       );
       return yield* cliPromise("generator.mutate", () => owned.promise);

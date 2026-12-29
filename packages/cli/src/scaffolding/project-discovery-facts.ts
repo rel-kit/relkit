@@ -9,7 +9,7 @@ import { discoverApplicationLayout, type AstSourceModule } from "../compiler/ind
 import type { ProjectDiscovery } from "./project-discovery-types.js";
 import { readAppDiscovery } from "./project-discovery-app.js";
 import { collectProjectArtifacts } from "./project-discovery-artifacts.js";
-import { ADD_FAILURE_CODES, AddScaffoldError } from "create-relkit/add-types";
+import { layoutFailure } from "./layout-failure.js";
 
 /**
  * Converts authored syntax into layout-aware scaffold discovery records.
@@ -25,11 +25,7 @@ export function discoveryFacts(
   modules: readonly AstSourceModule[],
 ): ProjectDiscovery {
   const layout = discoverApplicationLayout(modules, root);
-  if (layout.issues.length)
-    throw new AddScaffoldError(
-      ADD_FAILURE_CODES.invalidProject,
-      layout.issues.map((issue) => `${issue.file}: ${issue.message}`).join("\n"),
-    );
+  if (layout.issues.length) throw layoutFailure(layout.issues);
   const appPath = join(root, "relkit.config.ts");
   const { services, artifacts } = collectProjectArtifacts(root, modules);
   const app = readAppDiscovery(appSource, appPath, root);

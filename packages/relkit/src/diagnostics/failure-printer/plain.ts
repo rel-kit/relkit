@@ -1,7 +1,7 @@
 /** The redirected form, which scripts and CI logs read: one line per failure, then indented hints. */
 
 import type { Failure, FailureSeverity } from "../failure/index.js";
-import { shownFailures, type Shown } from "./advice.js";
+import { adviceOnce, shownFailures, type Shown } from "./advice.js";
 import type { PlainOptions } from "./failure-printer.types.js";
 import { frameLines } from "./frame.js";
 import { position } from "./position.js";
@@ -16,7 +16,7 @@ const COLORS = { error: 31, warning: 33, info: 36 } as const;
  * @example plainLines(failure); // ["RELKIT_A: It failed.", "  next: …", "  docs: …"]
  */
 export function plainLines(failure: Failure, options: PlainOptions = {}): readonly string[] {
-  const shown = shownFailures(failure, options);
+  const shown = adviceOnce(shownFailures(failure, options));
 
   return shown[0]?.failure === failure
     ? shown.flatMap((each) => [firstLine(failure, options), ...hintLines(each, options)])

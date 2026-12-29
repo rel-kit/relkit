@@ -56,6 +56,8 @@ const RULES: readonly (readonly [pattern: RegExp, replacement: string])[] = [
     `$1$2${MASK}$2`,
   ],
   [new RegExp(`(${SECRET_NAME}\\s*[=:]\\s*)(?:[^\\s,;)&"'}]|,(?=[^\\s,]))+`, "giu"), `$1${MASK}`],
+  // The login of a registry in an `.npmrc`, which is base64.
+  [/\b(_auth\s*=\s*)[^\s"']+/gu, `$1${MASK}`],
   [/([?&](?:key|sig|auth|code|sslpassword|[a-z0-9_-]{0,64}signature)=)[^\s&#"'`]+/giu, `$1${MASK}`],
   [/(?<![\w-])eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*/gu, MASK],
   [

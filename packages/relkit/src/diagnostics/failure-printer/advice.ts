@@ -27,6 +27,21 @@ export function shownFailures(failure: Failure, context: AdviceContext): readonl
 }
 
 /**
+ * Keeps an advice only under the last of the neighbours that share it, so it prints once.
+ * @param shown - The failures in print order.
+ * @returns The same failures.
+ */
+export function adviceOnce(shown: readonly Shown[]): readonly Shown[] {
+  return shown.map((each, index) => {
+    const next = shown[index + 1];
+
+    return next !== undefined && hasStep(each.advice) && sameAdvice(each.advice, next.advice)
+      ? { failure: each.failure, advice: {} }
+      : each;
+  });
+}
+
+/**
  * Chooses the advice of one failure, without looking at its causes.
  * @param failure - The failure.
  * @param context - The command that failed and the code catalog.
@@ -74,6 +89,12 @@ function innermost(failure: Failure, context: AdviceContext, around: Around): re
   return causes.length === 0
     ? [{ failure, advice }]
     : causes.flatMap((cause) => innermost(cause, context, { code, advice }));
+}
+
+function sameAdvice(one: Advice, other: Advice): boolean {
+  return (["suggestion", "fix", "command", "note", "docs"] as const).every(
+    (field) => one[field] === other[field],
+  );
 }
 
 function hasStep({ fix, suggestion }: Advice): boolean {

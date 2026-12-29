@@ -13,11 +13,11 @@ sidebar:
 
 ## What happened
 
-`relkit add` made its changes, but the follow-up run of the project's `check` script reported errors, so the changes were not kept.
+`relkit add` made its changes and ran the project check, which found errors, so the changes were not kept. When every error is in a file the command wrote, it is likely a bug in RelKit, and the message says where to report it.
 
 ## What to do
 
-Run `relkit check` to see the errors in your project, fix them, then run `relkit add` again. When every error is in a file the command generated, the message says so: that is likely a bug in RelKit, so report it with the command you ran.
+Fix the errors the message lists in your project, then run `relkit add` again.
 
 Reported by `create-relkit`, `relkit/diagnostics`.
 

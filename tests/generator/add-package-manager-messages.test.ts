@@ -12,11 +12,14 @@ import {
   normalizeAddRequest,
   planAdd,
 } from "../../packages/cli/src/scaffolding/index.ts";
-import { errorLines } from "../../packages/cli/src/main-support.js";
+import type { Failure } from "relkit/diagnostics/failure";
+import { printFailure } from "relkit/diagnostics/failure-printer";
 import { packageManagerCommands } from "../../packages/create-relkit/src/package-manager.ts";
 import { addTest as test, project, registerAddCleanup } from "./add-acceptance-fixture.js";
 
 registerAddCleanup();
+
+const FORM = { json: false, terminal: false, verbose: false, color: false, columns: 80 } as const;
 
 /** The two managers that are not Bun, with a `packageManager` field each. */
 const MANAGERS = [
@@ -119,7 +122,8 @@ for (const { name, field } of MANAGERS) {
     const { result } = run(root, ["inspector"], 1, "registry unreachable");
     await expect(result).rejects.toMatchObject({
       code: "RELKIT_ADD_INSTALLATION_FAILED",
-      message: `${manager.installText} failed: registry unreachable`,
+      message: `\`${manager.installText}\` failed with exit code 1.`,
+      failure: { output: { source: manager.installText, text: "registry unreachable" } },
     });
   }, 60_000);
 
@@ -128,14 +132,16 @@ for (const { name, field } of MANAGERS) {
     const { result } = run(root, ["inspector"], 1, "registry unreachable");
     const failure = await result.then(
       () => undefined,
-      (cause: { readonly code: string; readonly message: string }) => cause,
+      (cause: { readonly code: string; readonly failure: Failure }) => cause,
     );
     expect(failure?.code).toBe("RELKIT_ADD_INSTALLATION_FAILED");
-    const lines = errorLines(failure!.code, failure!.message);
+    const lines = printFailure(failure!.failure, FORM, "add").lines;
     expect(lines).toEqual([
-      `RELKIT_ADD_INSTALLATION_FAILED: ${manager.installText} failed: registry unreachable`,
-      expect.stringMatching(/^ {2}next: Install the project's dependencies again/),
+      `RELKIT_ADD_INSTALLATION_FAILED: \`${manager.installText}\` failed with exit code 1.`,
+      expect.stringMatching(/^ {2}next: Read the package manager's output/),
       "  docs: https://relkit.dev/docs/errors/relkit-add-installation-failed",
+      `  output of ${manager.installText}:`,
+      "registry unreachable",
     ]);
     for (const line of lines) expect(line).not.toMatch(/\bbun\b/i);
   }, 60_000);

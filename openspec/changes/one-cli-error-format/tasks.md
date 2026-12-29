@@ -47,12 +47,12 @@
 
 ## 4. `relkit add` and `relkit create`
 
-- [ ] 4.1 Run the nested check with `--json`, read the result from stdout only, accept the check result and the gate's error object, set `owner` from the plan, decide pending steps from codes (D7). Verify `tests/generator/add-transaction.test.ts`, an add that leaves `RELKIT_AUTH_ENTITIES_STALE` pending and keeps its files, a warning on stderr beside a good result, and a 1.9.0 result, mixed output lines, no JSON and a crash.
-- [ ] 4.2 Build the add failure as a record, delete the patterns in `add-check-failure.ts` and the `report` field with its two types from `create-relkit`; show what a name was normalized to. Verify `packages/cli/tests/scaffolding/add-check-failure.test.ts` rewritten on data, a generated file that clashes with a project file, and the regenerated API pages.
-- [ ] 4.3 Fix the remaining sites of inventory section C: own codes for file, permission and registry failures; a fetch timeout; "Nothing was changed" only after a successful rollback, else the files left behind; package-manager output passed through. Verify one test per line.
-- [ ] 4.4 `create`: read the nested `relkit dev --prepare --json` and doctor as data from stdout; pass install and git output through. Verify the generator tests for a failed install and a failed check.
-- [ ] 4.5 Run `relkit add service pub_settings` and an add in a project with its own error in a copy of a generated project, in a real terminal and redirected. Verify against the `cli-scaffolding` scenarios and keep both outputs in the ignored `.relkit/one-cli-error-format/` for the pull request.
-- [ ] 4.6 Have the `effect-reviewer` agent review the phase diff, and fix what it finds. Verify the phase's tests again.
+- [x] 4.1 Run the nested check with `--json`, read the result from stdout only, accept the check result and the gate's error object, set `owner` from the plan, decide pending steps from codes (D7). Verify `tests/generator/add-transaction.test.ts`, an add that leaves `RELKIT_AUTH_ENTITIES_STALE` pending and keeps its files, a warning on stderr beside a good result, and a 1.9.0 result, mixed output lines, no JSON and a crash.
+- [x] 4.2 Build the add failure as a record, delete the patterns in `add-check-failure.ts` and the `report` field with its two types from `create-relkit`; show what a name was normalized to. Verify `packages/cli/tests/scaffolding/add-check-failure.test.ts` rewritten on data, a generated file that clashes with a project file, and the regenerated API pages.
+- [x] 4.3 Fix the remaining sites of inventory section C: own codes for file, permission and registry failures; a fetch timeout; "Nothing was changed" only after a successful rollback, else the files left behind; package-manager output passed through. Verify one test per line.
+- [x] 4.4 `create`: read the nested `relkit dev --prepare --json` and doctor as data from stdout; pass install and git output through. Verify the generator tests for a failed install and a failed check.
+- [x] 4.5 Run `relkit add service pub_settings` and an add in a project with its own error in a copy of a generated project, in a real terminal and redirected. Verify against the `cli-scaffolding` scenarios and keep both outputs in the ignored `.relkit/one-cli-error-format/` for the pull request.
+- [x] 4.6 Have the `effect-reviewer` agent review the phase diff, and fix what it finds. Verify the phase's tests again.
 
 ## 5. `relkit dev`
 
@@ -139,6 +139,11 @@
 - A project without TypeScript of its own still gets a type check from RelKit's own. Only when that check finds a type error does `RELKIT_TYPESCRIPT_MISSING` say so: a clean project has nothing to explain.
 - The probe reader keeps comparing the compiler's own text: a probe is a type the compiler prints, and it has no other channel.
 - With 100 functions on the reference machine, an unchanged start takes 517 ms and an unchanged build 262 ms.
+- Redirected and `--json` output of a failed `relkit add` does not say that nothing was changed: the outcome line is for a terminal (D3), and the exit status and the cleanup failure tell a script the rest.
+- A failed `relkit add` brings back the lockfile of every package manager, also the one at the root of a workspace. What an install put in `node_modules` stays, so the outcome says so instead of "Nothing was changed."
+- After a failed rollback the cleanup failure names what stayed, and the outcome says only that not every change could be undone, so the list prints once.
+- A nested result is a check or doctor report first, and an error object only with a `RELKIT_*` code: the application may log an object with an `error` of its own.
+- Every file of a project under creation counts as RelKit's, except `node_modules`, so an error in it asks for a bug report.
 
 ## Workflow follow-up
 

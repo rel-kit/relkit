@@ -19,7 +19,7 @@ An add operation SHALL return created files, updated files, installed packages, 
 #### Scenario: The scaffold fails its own check
 
 - **WHEN** `relkit add service pub_settings` writes a function whose ID fails the project check
-- **THEN** the failure names `pub_settings`, says nothing was changed, shows the ID found beside the one expected, marks the file as generated and rolled back, and says where to report it
+- **THEN** the failure names `pub_settings`, says in a terminal that nothing was changed, shows the ID found beside the one expected, marks the file as generated and rolled back, and says where to report it
 
 #### Scenario: The project already had an error
 
