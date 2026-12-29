@@ -3,9 +3,10 @@
  * middleware <service>.<word>` and `relkit remove service`. Each failure is a `CliFailureError` with
  * its code and a plain message, which the CLI's error policy prints; a test checks every code
  * against the diagnostics catalog. `publicFailure` turns what the scaffold layer and the prompts
- * reject with into that form, keeping a `RELKIT_*` code they carry.
+ * reject with into that form, keeping the record they carry.
  */
-import { CliFailureError } from "../cli-errors.js";
+import { CliFailureError, cliOriginalError } from "../cli-errors.js";
+import { failWith, recordOf } from "../cli-failure.js";
 import { CLI_EXIT_CODES, fail } from "../main-support.js";
 
 /**
@@ -44,21 +45,21 @@ export function importFailure(
 
 /**
  * The public form of a rejection from the scaffold layer, a prompt or an adapter.
- * @param error - The rejection, possibly wrapped in `cause`.
- * @returns A `CliFailureError` with the first `RELKIT_*` code along the cause chain, else
- *   `RELKIT_INTERNAL_ERROR` with the message.
+ * @typeParam Thrown - The rejection, possibly wrapped in `cause`.
+ * @param thrown - The rejection.
+ * @returns A `CliFailureError` with the record of the rejection: its fix, place and causes stay.
  * @experimental
  */
-export function publicFailure(error: unknown): CliFailureError {
-  for (let current: unknown = error; current instanceof Error; current = current.cause) {
-    if (current instanceof CliFailureError) return current;
-    const code = (current as Error & { readonly code?: string }).code;
-    if (typeof code === "string" && code.startsWith("RELKIT_"))
-      return fail(
-        code,
-        current.message,
-        code === IMPORT_COMMAND_CODES.usage ? CLI_EXIT_CODES.usage : CLI_EXIT_CODES.failure,
-      );
+export function publicFailure<Thrown>(thrown: Thrown): CliFailureError {
+  const original = cliOriginalError(thrown);
+  if (original instanceof CliFailureError) {
+    return original;
   }
-  return fail("RELKIT_INTERNAL_ERROR", error instanceof Error ? error.message : String(error));
+
+  const record = recordOf(original);
+
+  return failWith(
+    record,
+    record.code === IMPORT_COMMAND_CODES.usage ? CLI_EXIT_CODES.usage : CLI_EXIT_CODES.failure,
+  );
 }

@@ -6,6 +6,7 @@
  */
 import { join } from "node:path";
 import { Effect, Option } from "effect";
+import { failWith, recordOf } from "../cli-failure.js";
 import { CliFileSystem } from "../services/filesystem.service.js";
 
 /**
@@ -60,7 +61,7 @@ const REQUIREMENT_OF: Readonly<Record<string, string>> = {
 /**
  * Reads the application's generated graph.
  * @param projectRoot - The application root.
- * @returns The graph, or none before the first `relkit check` or when it is not JSON.
+ * @returns The graph, or none before the first `relkit check`. A graph that is not JSON fails.
  * @experimental
  */
 export const applicationGraphEffect = Effect.fn("Imports.applicationGraph")(function* (
@@ -69,10 +70,19 @@ export const applicationGraphEffect = Effect.fn("Imports.applicationGraph")(func
   const files = yield* CliFileSystem;
   const file = join(projectRoot, GRAPH_FILE);
   if (!(yield* files.exists(file))) return Option.none<Graph>();
-  const maybeText = yield* files.readText(file).pipe(Effect.option);
-  return Option.flatMap(maybeText, (value) =>
-    Option.liftThrowable(() => JSON.parse(value) as Graph)(),
-  );
+  const text = yield* files.readText(file);
+  const graph = yield* Effect.try({
+    try: () => JSON.parse(text) as Graph,
+    catch: (error) =>
+      failWith({
+        code: "RELKIT_GRAPH_INVALID",
+        message: `${GRAPH_FILE} is not valid JSON.`,
+        causes: [recordOf(error, "RELKIT_GRAPH_INVALID")],
+        fix: { text: "Write it again:", command: "relkit check" },
+      }),
+  });
+
+  return Option.some(graph);
 });
 
 /**

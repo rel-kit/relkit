@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { Effect, Option } from "effect";
 import { camelCaseSegment } from "relkit/contracts";
 import type { ExportContract } from "relkit/services";
-import { fail } from "../main-support.js";
+import { fail, failWith, recordOf } from "../cli-failure.js";
 import { CliFileSystem } from "../services/filesystem.service.js";
 import type { FileSystemCapabilities } from "../services/filesystem.types.js";
 import { installedContractsEffect } from "./installed-contract.js";
@@ -18,6 +18,8 @@ import { installedContractsEffect } from "./installed-contract.js";
  * @experimental
  */
 export const SERVICE_UNKNOWN = "RELKIT_SERVICE_UNKNOWN";
+
+const CONTRACT_INVALID = "RELKIT_SERVICE_CONTRACT_INVALID";
 
 /**
  * A named service with its local contract.
@@ -83,9 +85,7 @@ export const importTargetEffect = Effect.fn("Imports.importTarget")(function* (
     const maybeBinding = importedBinding(text);
     if (Option.isNone(maybeBinding)) continue;
     const imported = maybeBinding.value;
-    const maybeInstalled = yield* installedContractsEffect(projectRoot, imported.packageName).pipe(
-      Effect.mapError((error) => fail(SERVICE_UNKNOWN, error.message)),
-    );
+    const maybeInstalled = yield* installedContractsEffect(projectRoot, imported.packageName);
     if (Option.isNone(maybeInstalled))
       return yield* Effect.fail(
         fail(SERVICE_UNKNOWN, `${file} imports ${imported.packageName}, which is not installed.`),
@@ -174,12 +174,19 @@ function onlyKey(record: Readonly<Record<string, unknown>>): string {
   return keys.length === 1 ? keys[0]! : "";
 }
 
-/** Reads a JSON file, failing with a coded error that names it. */
+/** Reads a JSON file. One that is not JSON is named; a failed read keeps its own error. */
 function readJson<Value>(files: FileSystemCapabilities, file: string) {
   return files.readText(file).pipe(
     Effect.flatMap((text) =>
-      Effect.try({ try: () => JSON.parse(text) as Value, catch: () => new Error(file) }),
+      Effect.try({
+        try: () => JSON.parse(text) as Value,
+        catch: (error) =>
+          failWith({
+            code: CONTRACT_INVALID,
+            message: `${file} is not valid JSON.`,
+            causes: [recordOf(error, CONTRACT_INVALID)],
+          }),
+      }),
     ),
-    Effect.mapError(() => fail(SERVICE_UNKNOWN, `${file} could not be read as JSON.`)),
   );
 }

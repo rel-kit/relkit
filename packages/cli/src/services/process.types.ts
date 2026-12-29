@@ -10,6 +10,8 @@ export interface ProcessRequest {
   readonly cwd: string;
   readonly environment?: Readonly<Record<string, string | undefined>>;
   readonly maximumOutputBytes?: number;
+  /** What more output does: end the process with a failure, or drop the oldest of it. */
+  readonly overflow?: "fail" | "keep-end";
 }
 
 /** Completed native process output, available only after its owned readers and child settle. */

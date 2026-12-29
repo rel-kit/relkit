@@ -5,6 +5,7 @@
  */
 import { Effect } from "effect";
 import { causeOf } from "relkit/diagnostics/failure";
+import { CliFailureError } from "./cli-errors.js";
 import { failWith } from "./cli-failure.js";
 import { observeCli } from "./cli-runtime.js";
 
@@ -30,6 +31,10 @@ export function loadCommand<M, A, E, R>(
 }
 
 function rethrowLoad(error: unknown): never {
+  if (error instanceof CliFailureError) {
+    throw error;
+  }
+
   const code = "RELKIT_CLI_START_FAILED";
 
   throw failWith({

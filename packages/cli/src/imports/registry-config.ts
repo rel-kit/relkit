@@ -7,7 +7,7 @@
  */
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { Effect, Option, Redacted } from "effect";
+import { Effect, Redacted } from "effect";
 import { CliFileSystem } from "../services/filesystem.service.js";
 
 /**
@@ -44,7 +44,8 @@ export interface RegistryConfig {
  * Reads the registry a package installs from.
  * @param projectRoot - The project root, whose `.npmrc` is read.
  * @param packageName - The package, such as `@acme/moyasar`; its scope may name its own registry.
- * @returns The registry, where it was set, and the tokens. Missing files are skipped.
+ * @returns The registry, where it was set, and the tokens. Missing files are skipped;
+ *   one that cannot be read fails, because it may name the registry or its token.
  * @experimental
  */
 export const registryConfigEffect = Effect.fn("Imports.registryConfig")(function* (
@@ -115,15 +116,15 @@ export function parseNpmrc(
   return values;
 }
 
-/** Reads one `.npmrc`; a missing file has no keys. */
+/** Reads one `.npmrc`; a missing file has no keys, and one that cannot be read fails. */
 const npmrcEffect = Effect.fn("Imports.npmrc")(function* (
   file: string,
   env: Readonly<Record<string, string | undefined>>,
 ) {
   const files = yield* CliFileSystem;
   if (!(yield* files.exists(file))) return {};
-  const maybeText = yield* files.readText(file).pipe(Effect.option);
-  return Option.isSome(maybeText) ? parseNpmrc(maybeText.value, env) : {};
+
+  return parseNpmrc(yield* files.readText(file), env);
 });
 
 /** The settings, with the registry ending in `/`. */

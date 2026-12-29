@@ -7,7 +7,7 @@
 import { Effect } from "effect";
 import { cliPromise } from "../cli-errors.js";
 import { observeCli } from "../cli-runtime.js";
-import { fail } from "../main-support.js";
+import { fail, failWith, recordOf } from "../cli-failure.js";
 import { CliFileSystem } from "../services/filesystem.service.js";
 import { LayoutFiles } from "./layout-files.service.js";
 import { migrationFile } from "./layout-paths.js";
@@ -46,11 +46,12 @@ export const planCodeMigration = Effect.fn("Migration.code.plan")(
     const context = yield* cliPromise("migration.code.context", () =>
       loadCodeContext(root, files, options.contract),
     ).pipe(
-      Effect.mapError(() =>
-        fail(
-          "RELKIT_MIGRATE_CONTRACT_UNAVAILABLE",
-          "The client contract passed with --contract could not be read.",
-        ),
+      Effect.mapError((error) =>
+        failWith({
+          code: "RELKIT_MIGRATE_CONTRACT_UNAVAILABLE",
+          message: "The client contract passed with --contract could not be read.",
+          causes: [recordOf(error, "RELKIT_MIGRATE_CONTRACT_UNAVAILABLE")],
+        }),
       ),
     );
     const { changes, findings } = applyCodeRules(

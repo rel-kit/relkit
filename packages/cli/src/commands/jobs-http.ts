@@ -1,12 +1,16 @@
 import { resolve } from "node:path";
-import { Effect, Schema } from "effect";
+import { Effect, Result, Schema } from "effect";
+import { createFailure, redactFailure } from "relkit/diagnostics/failure";
 import { oneShotEnvironment } from "../runtime/one-shot-environment.js";
 import { observeCli } from "../cli-runtime.js";
 import { CliHttp } from "../services/http.service.js";
 import { cliAdapterError } from "../cli-errors.js";
 import { JobsCommandError } from "./jobs-error.js";
 import { JobsIdentitySchema } from "./jobs.schemas.js";
+import { jobsRecord, jobsText } from "./jobs-rpc-support.js";
 import type { JobsRequestOptions, ParsedJobs } from "./jobs.types.js";
+
+const REQUEST_FAILED = "RELKIT_JOBS_REQUEST_FAILED";
 
 /**
  * Obtains backend-issued identity and visitor cookies through scoped HTTP authority.
@@ -72,19 +76,51 @@ export const fetchJobsJsonEffect = Effect.fn("Jobs.request")(
       headers,
       ...(options.body === undefined ? {} : { body: JSON.stringify(options.body) }),
     });
-    const body = yield* http
-      .json(response, 1_048_576)
-      .pipe(
-        Effect.catchTag("CliAdapterError", (error) =>
-          error.cause instanceof SyntaxError ? Effect.succeed({}) : Effect.fail(error),
-        ),
+    if (response.status === 204) {
+      return {};
+    }
+
+    const body = yield* http.json(response, 1_048_576).pipe(Effect.result);
+    if (!response.ok) {
+      return yield* Effect.fail(
+        refused(response.status, Result.getOrUndefined(body), token === undefined ? [] : [token]),
       );
-    if (!response.ok)
-      return yield* Effect.fail(jobsFailure(`Jobs service returned ${response.status}.`));
-    return body;
+    }
+
+    return yield* Effect.fromResult(body).pipe(
+      Effect.mapError((error) =>
+        error.cause instanceof SyntaxError
+          ? jobsFailure(`Jobs service returned ${response.status} with something that is not JSON.`)
+          : error,
+      ),
+    );
   },
   (effect) => observeCli("jobs.request.workflow", effect),
 );
+
+/** Keeps what the server said about a request it refused, without the token of the request. */
+function refused(status: number, body: unknown, secrets: readonly string[]) {
+  const said = jobsRecord(jobsRecord(body)?.error) ?? jobsRecord(body);
+  const reason = jobsText(said?.message);
+  const code = jobsText(said?.code);
+  const message = `Jobs service returned ${status}${reason === undefined ? "." : `: ${reason}`}`;
+
+  return cliAdapterError(
+    "jobs.protocol",
+    new JobsCommandError(
+      REQUEST_FAILED,
+      `Jobs service returned ${status}.`,
+      redactFailure(
+        createFailure({
+          code: REQUEST_FAILED,
+          message,
+          ...(code === undefined ? {} : { found: code }),
+        }),
+        secrets,
+      ),
+    ),
+  );
+}
 
 /**
  * Retains existing filtering, exclusion and repeated-tag ordering.
@@ -117,8 +153,5 @@ function jobsQuery(parsed: ParsedJobs): URLSearchParams {
  * @returns The typed failure preserving public constructor/code identity.
  */
 function jobsFailure(message: string) {
-  return cliAdapterError(
-    "jobs.protocol",
-    new JobsCommandError("RELKIT_JOBS_REQUEST_FAILED", message),
-  );
+  return cliAdapterError("jobs.protocol", new JobsCommandError(REQUEST_FAILED, message));
 }

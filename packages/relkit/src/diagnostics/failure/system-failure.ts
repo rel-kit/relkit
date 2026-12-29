@@ -58,6 +58,14 @@ const RULES: ReadonlyMap<string, SystemRule> = new Map([
   ["ENOENT", missing],
   ["ENOTDIR", mismatched],
   ["EISDIR", mismatched],
+  [
+    "ENOTEMPTY",
+    {
+      code: "RELKIT_FILE_ACCESS",
+      message: ({ path }) =>
+        `${path ?? "A folder"} still holds files, so it could not be removed or replaced.`,
+    },
+  ],
   ["EMFILE", { code: "RELKIT_FILES_LIMIT", message: () => "Too many files are open." }],
   ["ENFILE", { code: "RELKIT_FILES_LIMIT", message: () => "Too many files are open." }],
   ["EPIPE", unreachable],

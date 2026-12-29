@@ -13,11 +13,11 @@ sidebar:
 
 ## What happened
 
-A migration statement failed. RelKit did not retry it, and a rollback is not guaranteed.
+A migration, or the connection to the database, failed. RelKit did not retry it. The message says what was applied, and the cause is the error of the database.
 
 ## What to do
 
-Check your database connection settings and the failing SQL in the output, fix them, then run `relkit db migrate` again.
+Check your database connection settings and the failing migration, fix them, then run the command again.
 
 Reported by `@relkit/cli`, `relkit/diagnostics`.
 

@@ -14,7 +14,11 @@ export class AuthoredSourceInspectionError extends Data.TaggedError(
   readonly file: string;
   /** Original native filesystem error; retained for diagnostics, never source bytes. */
   readonly causeError: Error;
-}> {}
+}> {
+  override get message(): string {
+    return `${this.file} could not be inspected: ${this.causeError.message}`;
+  }
+}
 
 /**
  * Normalizes complete authored inputs and rejects case/real-file aliases before evaluation.

@@ -12,7 +12,11 @@ export class JobsCommandError extends Error {
    */
   constructor(
     readonly code:
-      "RELKIT_JOBS_USAGE" | "RELKIT_JOBS_REQUEST_FAILED" | "RELKIT_JOB_SUBMISSION_UNKNOWN",
+      | "RELKIT_JOBS_USAGE"
+      | "RELKIT_JOBS_INPUT_INVALID"
+      | "RELKIT_JOBS_MANIFEST_INVALID"
+      | "RELKIT_JOBS_REQUEST_FAILED"
+      | "RELKIT_JOB_SUBMISSION_UNKNOWN",
     message: string,
     readonly failure?: Failure,
   ) {

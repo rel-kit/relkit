@@ -10,6 +10,12 @@ export const renameCodes = [
     fix: "Run `relkit rename <kind> <old> <new>`, such as `relkit rename function orders.getOrder orders.fetchOrder`.",
   },
   {
+    code: "RELKIT_RENAME_FAILED",
+    title: "relkit rename failed",
+    happened: "`relkit rename` stopped because of an error it does not know.",
+    fix: "Fix the cause in the message, then run `relkit rename` again.",
+  },
+  {
     code: "RELKIT_RENAME_UNKNOWN",
     title: "No descriptor has that name",
     happened: "No descriptor of the kind given has the old name.",

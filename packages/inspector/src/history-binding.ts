@@ -33,7 +33,9 @@ export const bindInspectorHistory = Effect.fn("Inspector.bindHistory")(function*
           connectionAttempt("history.marker-close", () => file.close()).pipe(
             Effect.andThen(connectionAttempt("history.temporary-remove", () => unlink(temporary))),
             Effect.catchTag("InspectionConnectionError", () =>
-              Effect.logWarning("History marker cleanup failed"),
+              Effect.logWarning("History marker cleanup failed", {
+                code: "RELKIT_INSPECTOR_CLEANUP_FAILED",
+              }),
             ),
           ),
       );
@@ -64,7 +66,9 @@ const readBinding = Effect.fn("Inspector.readHistoryBinding")((path: string) =>
         (file) =>
           connectionAttempt("history.marker-close", () => file.close()).pipe(
             Effect.catchTag("InspectionConnectionError", () =>
-              Effect.logWarning("History marker close failed"),
+              Effect.logWarning("History marker close failed", {
+                code: "RELKIT_INSPECTOR_CLEANUP_FAILED",
+              }),
             ),
           ),
       );

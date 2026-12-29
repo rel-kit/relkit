@@ -5,6 +5,7 @@
  * prints the entry each requirement is bound to.
  */
 import { expect, test } from "bun:test";
+import { rm } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import {
@@ -51,7 +52,8 @@ test("an import's bindings come from the graph's imported field when it has one"
 });
 
 test("without a graph, an import's bindings say to run the check", async () => {
-  const root = await application({ ".relkit/generated/application.graph.json": "" });
+  const root = await application();
+  await rm(join(root, ".relkit/generated/application.graph.json"));
   const result = await cli(root, "service", "info", "payments");
   expect(result.output).toContain("Bound to\n  nothing yet: run relkit check");
 });

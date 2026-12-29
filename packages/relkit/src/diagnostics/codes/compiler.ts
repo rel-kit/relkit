@@ -359,7 +359,7 @@ export const compilerCodes = [
     code: "RELKIT_JOBS_MANIFEST_INVALID",
     title: "Jobs manifest is invalid",
     happened: "The generated jobs manifest is missing information or could not be read.",
-    fix: "Run `relkit build` again. If the error persists, report this on the RelKit issue tracker with the full output.",
+    fix: "Run `relkit check` in a project, or `relkit build` for a built server, to write it again. If the error persists, report this on the RelKit issue tracker with the full output.",
   },
   {
     code: "RELKIT_JOB_BINDING_INVALID",

@@ -12,6 +12,7 @@ import {
   type CliAdapterError,
   type CliFailureError,
 } from "../cli-errors.js";
+import { failWith, recordOf } from "../cli-failure.js";
 import { observeCli } from "../cli-runtime.js";
 import { fail } from "../main-support.js";
 import { clientManifest, checkClientContractEffect } from "../commands/client-check.js";
@@ -39,6 +40,25 @@ export const clientSettingsLayer = Layer.effect(
     });
   }),
 );
+
+/** No answer of the server, without what a URL may carry for signing in. */
+function pullFailure(url: URL, error: CliAdapterError): CliFailureError {
+  return failWith({
+    code: "RELKIT_CLIENT_PULL_FAILED",
+    message: `The client contract could not be downloaded from ${url.host}.`,
+    causes: [recordOf(error, "RELKIT_CLIENT_PULL_FAILED")],
+  });
+}
+
+function downloadFailure(url: URL, error: CliAdapterError): CliFailureError {
+  if (error.operation === "http.limit") {
+    return fail("RELKIT_CLIENT_CONTRACT_TOO_LARGE", "Client contract exceeds the download limit");
+  } else if (error.operation === "http.json") {
+    return fail("RELKIT_CLIENT_CONTRACT_INVALID", "Client contract is not valid JSON");
+  }
+
+  return pullFailure(url, error);
+}
 
 /** Contract pull/check domain, with all required authority captured at Layer acquisition. */
 export class CliClient extends Context.Service<CliClient, ClientCapabilities>()(
@@ -70,33 +90,16 @@ export const clientLayer = Layer.effect(
       const headers = new Headers();
       if (Option.isSome(settings.token) && Redacted.value(settings.token.value) !== "")
         headers.set("authorization", `Bearer ${Redacted.value(settings.token.value)}`);
-      const response = yield* http.request(new URL("_relkit/v1/client-contract.json", url), {
-        headers,
-      });
+      const response = yield* http
+        .request(new URL("_relkit/v1/client-contract.json", url), { headers })
+        .pipe(Effect.mapError((error) => pullFailure(url, error)));
       if (!response.ok)
         return yield* Effect.fail(
           fail("RELKIT_CLIENT_PULL_FAILED", `Client contract returned HTTP ${response.status}`),
         );
       const value = yield* http
         .json(response, MAX_CONTRACT_BYTES)
-        .pipe(
-          Effect.catchTag(
-            "CliAdapterError",
-            (error): Effect.Effect<never, CliAdapterError | CliFailureError> =>
-              error.operation === "http.limit"
-                ? Effect.fail(
-                    fail(
-                      "RELKIT_CLIENT_CONTRACT_TOO_LARGE",
-                      "Client contract exceeds the download limit",
-                    ),
-                  )
-                : error.operation === "http.json"
-                  ? Effect.fail(
-                      fail("RELKIT_CLIENT_CONTRACT_INVALID", "Client contract is not valid JSON"),
-                    )
-                  : Effect.fail(error),
-          ),
-        );
+        .pipe(Effect.mapError((error) => downloadFailure(url, error)));
       return yield* cliValidation(() => decodeClientDocument(value));
     });
     return CliClient.of({
@@ -114,7 +117,6 @@ export const clientLayer = Layer.effect(
             ),
           );
           const outputs: ReadonlyArray<readonly [string, string]> = [
-            ["client-contract.json", `${canonicalJson(document)}\n`],
             ["contract.ts", contract],
             [
               "client.ts",
@@ -124,10 +126,21 @@ export const clientLayer = Layer.effect(
             ["client-manifest.json", clientManifest(document)],
           ];
           yield* files.mkdir(directory);
-          const writes = yield* Effect.forEach(
-            outputs,
-            ([name, text]) => compiler.writeChanged(`${directory}/${name}`, text),
-            { concurrency: 4 },
+          const write = ([name, text]: readonly [string, string]) =>
+            compiler.writeChanged(`${directory}/${name}`, text);
+          // `client check` compares the contract alone, so it is written after the files it is for.
+          const writes = yield* Effect.forEach(outputs, write, { concurrency: 4 }).pipe(
+            Effect.flatMap((written) =>
+              write(["client-contract.json", `${canonicalJson(document)}\n`]).pipe(
+                Effect.map((last) => [...written, last]),
+              ),
+            ),
+            Effect.mapError((error) =>
+              failWith({
+                ...recordOf(error, "RELKIT_CLIENT_PULL_FAILED"),
+                outcome: `Some files of the client in ${directory} may be new and others old. Pull again before you build with them.`,
+              }),
+            ),
           );
           return {
             directory,

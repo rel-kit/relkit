@@ -103,9 +103,11 @@ test("a registry that never answers gives the provenance warning, not a hang", a
       Effect.provideService(RegistryLimits, limits(60_000)),
     ),
   );
-  expect(Option.getOrThrow(line)).toBe(
-    "@acme/moyasar@1.5.0: could not check its provenance. The registry did not answer in 200ms.",
-  );
+  expect(Option.getOrThrow(line)).toMatchObject({
+    severity: "warning",
+    message: "The provenance of @acme/moyasar@1.5.0 could not be checked.",
+    causes: [{ message: "The registry did not answer in 200ms." }],
+  });
 });
 
 test("a registry that never answers fails a contract read as unreachable", async () => {

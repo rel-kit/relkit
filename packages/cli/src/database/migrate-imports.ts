@@ -4,11 +4,14 @@
  * is loaded, and its import is bound to a database service as startup binds it, so the import's
  * prefixed tables are in the service's schema. An application without an import loads nothing more.
  */
-import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { namesMountingCall } from "../compiler/mounting-calls.js";
-import { appModule, usage, type DatabaseTarget } from "./migrate-application.js";
+import { codedFailure } from "relkit/diagnostics/failure";
+import { failWith } from "../cli-failure.js";
+import { listOptionalFolder, readOptionalFile } from "../optional-files.js";
+import { appModule } from "./application-modules.js";
+import type { DatabaseTarget } from "./migrate-application.js";
 
 /**
  * Binds the application's imports to its database services.
@@ -16,7 +19,7 @@ import { appModule, usage, type DatabaseTarget } from "./migrate-application.js"
  * @param application - The value `defineApp` returned.
  * @param services - The application's database services.
  * @returns Once each import is bound; at once without an import.
- * @throws MigrateFailure `RELKIT_DB_CONFIG` when an import cannot be bound.
+ * @throws CliFailureError `RELKIT_DB_CONFIG` when an import cannot be bound.
  * @experimental
  */
 export async function bindMigrationImports(
@@ -26,7 +29,7 @@ export async function bindMigrationImports(
 ): Promise<void> {
   const files: { readonly file: string; readonly folder: string }[] = [];
   for (const base of [join(root, "src/services"), join(root, "src")]) {
-    const entries = await readdir(base, { withFileTypes: true }).catch(() => []);
+    const entries = await listOptionalFolder(base);
     for (const entry of entries)
       if (entry.isDirectory())
         files.push({ file: join(base, entry.name, "service.ts"), folder: entry.name });
@@ -34,13 +37,13 @@ export async function bindMigrationImports(
   const sources = await Promise.all(
     files.map(async (item) => ({
       ...item,
-      text: await readFile(item.file, "utf8").catch(() => ""),
+      text: (await readOptionalFile(item.file)) ?? "",
     })),
   );
   const importing = sources.filter((item) => namesMountingCall(item.text));
   if (importing.length === 0) return;
-  const relkit = await appModule(root, "relkit/services", "relkit");
-  const contracts = await appModule(root, "relkit/contracts", "relkit");
+  const relkit = await appModule(root, "relkit/services");
+  const contracts = await appModule(root, "relkit/contracts");
   const imports = new Map<object, string>();
   for (const { file, folder } of importing) {
     const module = (await import(pathToFileURL(file).href)) as Record<string, unknown>;
@@ -57,5 +60,14 @@ export async function bindMigrationImports(
     application,
     Object.fromEntries(services.map((target) => [target.id, target.service])),
   ) as readonly { readonly code: string; readonly message: string }[];
-  if (issues.length > 0) throw usage(issues.map((issue) => issue.message).join("\n"));
+  if (issues.length > 0) {
+    throw failWith(
+      {
+        code: "RELKIT_DB_CONFIG",
+        message: "The imported services cannot be connected to a database.",
+        causes: issues.map((issue) => codedFailure(issue)),
+      },
+      2,
+    );
+  }
 }

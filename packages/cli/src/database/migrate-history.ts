@@ -3,10 +3,14 @@
  * must load and export a migration class, and the snapshot, when there is one, must be JSON. A
  * folder that fails is `RELKIT_DB_HISTORY` (exit 2), so a broken file is never half-applied.
  */
-import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { MigrateFailure } from "./migrate.schemas.js";
+import type { Failure } from "relkit/diagnostics/failure";
+import type { CliFailureError } from "../cli-errors.js";
+import { failWith, recordOf } from "../cli-failure.js";
+import { listOptionalFolder, readOptionalFile } from "../optional-files.js";
+
+const HISTORY = "RELKIT_DB_HISTORY";
 
 /** A migration file: TypeScript or JavaScript, not a declaration. */
 const MIGRATION_FILE = /^(?!.*\.d\.ts$).+\.(?:ts|js)$/;
@@ -16,45 +20,78 @@ const MIGRATION_FILE = /^(?!.*\.d\.ts$).+\.(?:ts|js)$/;
  * @param folder - The service's migration folder.
  * @param relative - The folder as the message shows it.
  * @returns Each migration's name and class, in order; none when the folder does not exist.
- * @throws MigrateFailure `RELKIT_DB_HISTORY` naming the first file that does not load.
+ * @throws CliFailureError `RELKIT_DB_HISTORY` naming the first file that does not load.
  */
 export async function preflightHistory(
   folder: string,
   relative: string,
 ): Promise<{ name: string; class: new (...args: never[]) => object }[]> {
-  const files = (await readdir(folder).catch(() => [] as string[])).filter((file) =>
-    MIGRATION_FILE.test(file),
-  );
-  const fail = (what: string) =>
-    new MigrateFailure({
-      code: "RELKIT_DB_HISTORY",
-      exitCode: 2,
-      message: `Migration history in ${relative} is unreadable: ${what}. Restore the file from version control; never edit a migration that has been applied.`,
-    });
+  const files = await migrationFiles(folder);
+  const broken = (file: string, what: string, causes?: readonly Failure[]) =>
+    brokenHistory(join(relative, file), what, causes);
   const list: { name: string; class: new (...args: never[]) => object }[] = [];
-  for (const file of files.sort()) {
+  for (const file of files) {
     let module: Record<string, unknown>;
     try {
       module = (await import(pathToFileURL(join(folder, file)).href)) as Record<string, unknown>;
-    } catch {
-      throw fail(`${file} does not load`);
+    } catch (error) {
+      throw broken(file, "could not be loaded", [recordOf(error, HISTORY)]);
     }
     const exported = Object.values(module).find(
       (value) => typeof value === "function" && typeof value.prototype?.up === "function",
     );
-    if (exported === undefined) throw fail(`${file} exports no migration class`);
+    if (exported === undefined) throw broken(file, "exports no migration class");
     list.push({
-      name: file.replace(/\.(?:ts|js)$/, ""),
+      name: withoutExtension(file),
       class: exported as new (...args: never[]) => object,
     });
   }
-  const snapshot = await readFile(join(folder, ".snapshot.json"), "utf8").catch(() => undefined);
+  const snapshot = await readOptionalFile(join(folder, ".snapshot.json"));
   if (snapshot !== undefined) {
     try {
       JSON.parse(snapshot);
-    } catch {
-      throw fail(".snapshot.json is not JSON");
+    } catch (error) {
+      throw broken(".snapshot.json", "is not valid JSON", [recordOf(error, HISTORY)]);
     }
   }
   return list;
+}
+
+/**
+ * Lists the migrations of a folder without loading them.
+ * @param folder - The service's migration folder.
+ * @returns Their names, in order; none when the folder does not exist.
+ */
+export async function migrationNames(folder: string): Promise<readonly string[]> {
+  return (await migrationFiles(folder)).map(withoutExtension);
+}
+
+async function migrationFiles(folder: string): Promise<readonly string[]> {
+  const entries = await listOptionalFolder(folder);
+
+  return entries
+    .map(({ name }) => name)
+    .filter((name) => MIGRATION_FILE.test(name))
+    .sort();
+}
+
+function withoutExtension(file: string): string {
+  return file.replace(/\.(?:ts|js)$/, "");
+}
+
+/** Names the file that stops a run before it touches the database. */
+function brokenHistory(
+  file: string,
+  what: string,
+  causes: readonly Failure[] = [],
+): CliFailureError {
+  return failWith(
+    {
+      code: HISTORY,
+      message: `The migration file ${file} ${what}.`,
+      where: { file },
+      ...(causes.length === 0 ? {} : { causes }),
+    },
+    2,
+  );
 }

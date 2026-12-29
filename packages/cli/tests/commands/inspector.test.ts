@@ -149,3 +149,21 @@ test("an installed manifest without the bin fails as invalid instead of missing"
   if (Exit.isFailure(exit))
     expect(JSON.stringify(exit.cause)).toContain("RELKIT_INSPECTOR_INVALID");
 });
+
+test("a manifest that cannot be read is not a missing package", async () => {
+  const root = await application(false);
+  await mkdir(join(root, "node_modules/@relkit/inspector/package.json"), { recursive: true });
+  const exit = await Effect.runPromiseExit(
+    runInspectorEffect([], context(root)).pipe(
+      Effect.provide(
+        Layer.merge(
+          fileSystemLayer,
+          Layer.succeed(ContributorTerminal, { run: () => Effect.succeed(0) }),
+        ),
+      ),
+    ),
+  );
+
+  expect(Exit.isFailure(exit)).toBe(true);
+  expect(String(exit)).not.toContain("RELKIT_INSPECTOR_MISSING");
+});

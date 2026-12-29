@@ -107,7 +107,7 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_CLIENT_CONTRACT_TOO_LARGE`](/docs/errors/relkit-client-contract-too-large)                                       | Client contract is too large                                                   |
 | [`RELKIT_CLIENT_PROTOCOL_UNSUPPORTED`](/docs/errors/relkit-client-protocol-unsupported)                                   | Client contract version is not supported                                       |
 | [`RELKIT_CLIENT_PULL_FAILED`](/docs/errors/relkit-client-pull-failed)                                                     | Client contract download failed                                                |
-| [`RELKIT_CLIENT_URL_INVALID`](/docs/errors/relkit-client-url-invalid)                                                     | Client base URL is not HTTP or HTTPS                                           |
+| [`RELKIT_CLIENT_URL_INVALID`](/docs/errors/relkit-client-url-invalid)                                                     | Client base URL is not an HTTP URL                                             |
 | [`RELKIT_CLIENT_USAGE`](/docs/errors/relkit-client-usage)                                                                 | Invalid relkit client arguments                                                |
 | [`RELKIT_COMMAND_UNAVAILABLE`](/docs/errors/relkit-command-unavailable)                                                   | Command is not implemented                                                     |
 | [`RELKIT_CONFIG_APPLICATION_BEHAVIOR`](/docs/errors/relkit-config-application-behavior)                                   | Tooling config has an invalid value                                            |
@@ -154,6 +154,7 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_DB_CONNECTION_FAILED`](/docs/errors/relkit-db-connection-failed)                                                 | The database could not be reached                                              |
 | [`RELKIT_DB_CROSS_DATABASE`](/docs/errors/relkit-db-cross-database)                                                       | One invocation wrote to two databases                                          |
 | [`RELKIT_DB_DEPENDENCY`](/docs/errors/relkit-db-dependency)                                                               | A database package is not installed                                            |
+| [`RELKIT_DB_DEPENDENCY_VERSION`](/docs/errors/relkit-db-dependency-version)                                               | An installed package does not fit this version of RelKit                       |
 | [`RELKIT_DB_FILTER_PARAMS`](/docs/errors/relkit-db-filter-params)                                                         | A filter is on without its params                                              |
 | [`RELKIT_DB_FILTER_UNDEFINED`](/docs/errors/relkit-db-filter-undefined)                                                   | A bulk write filter holds undefined                                            |
 | [`RELKIT_DB_FOREIGN_KEY_VIOLATION`](/docs/errors/relkit-db-foreign-key-violation)                                         | A write breaks a foreign key                                                   |
@@ -255,7 +256,7 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_ENV_NOT_FOUND`](/docs/errors/relkit-env-not-found)                                                               | Environment file not found                                                     |
 | [`RELKIT_ENV_UNKNOWN`](/docs/errors/relkit-env-unknown)                                                                   | Unknown environment variable                                                   |
 | [`RELKIT_ENV_USAGE`](/docs/errors/relkit-env-usage)                                                                       | Invalid relkit env arguments                                                   |
-| [`RELKIT_ENVIRONMENT_INVALID`](/docs/errors/relkit-environment-invalid)                                                   | Environment variables are invalid at startup                                   |
+| [`RELKIT_ENVIRONMENT_INVALID`](/docs/errors/relkit-environment-invalid)                                                   | Environment variables are not valid                                            |
 | [`RELKIT_ERROR_ID_REQUIRED`](/docs/errors/relkit-error-id-required)                                                       | Error has no ID                                                                |
 | [`RELKIT_EVALUATOR_BUN_RUNTIME_REQUIRED`](/docs/errors/relkit-evaluator-bun-runtime-required)                             | A source file imports a module that needs Bun                                  |
 | [`RELKIT_EVALUATOR_IMPORT_FAILED`](/docs/errors/relkit-evaluator-import-failed)                                           | A source file failed to load                                                   |
@@ -330,10 +331,14 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_INSPECTOR_ACTIONS_UNAVAILABLE`](/docs/errors/relkit-inspector-actions-unavailable)                               | Inspector actions are not available                                            |
 | [`RELKIT_INSPECTOR_API_VERSION_UNSUPPORTED`](/docs/errors/relkit-inspector-api-version-unsupported)                       | Inspector API version not supported                                            |
 | [`RELKIT_INSPECTOR_APPROVAL_STATE_INELIGIBLE`](/docs/errors/relkit-inspector-approval-state-ineligible)                   | Approval is no longer pending                                                  |
+| [`RELKIT_INSPECTOR_CLEANUP_FAILED`](/docs/errors/relkit-inspector-cleanup-failed)                                         | Inspector could not clean up                                                   |
+| [`RELKIT_INSPECTOR_CONTAINER`](/docs/errors/relkit-inspector-container)                                                   | Inspector container is not set up correctly                                    |
 | [`RELKIT_INSPECTOR_EMAIL_SEND_UNCONFIRMED`](/docs/errors/relkit-inspector-email-send-unconfirmed)                         | Test email was not confirmed                                                   |
 | [`RELKIT_INSPECTOR_ENVIRONMENT_MISMATCH`](/docs/errors/relkit-inspector-environment-mismatch)                             | Inspector is pointed at another environment                                    |
+| [`RELKIT_INSPECTOR_FAILED`](/docs/errors/relkit-inspector-failed)                                                         | Inspector stopped                                                              |
 | [`RELKIT_INSPECTOR_GENERATION_NOT_ACTIVE`](/docs/errors/relkit-inspector-generation-not-active)                           | App changed since the Inspector loaded                                         |
 | [`RELKIT_INSPECTOR_GRAPH_UNAVAILABLE`](/docs/errors/relkit-inspector-graph-unavailable)                                   | App graph is not available                                                     |
+| [`RELKIT_INSPECTOR_HISTORY_UNAVAILABLE`](/docs/errors/relkit-inspector-history-unavailable)                               | Inspector runs without history                                                 |
 | [`RELKIT_INSPECTOR_IDEMPOTENCY_CONFLICT`](/docs/errors/relkit-inspector-idempotency-conflict)                             | Action ID reused for a different action                                        |
 | [`RELKIT_INSPECTOR_INTERNAL`](/docs/errors/relkit-inspector-internal)                                                     | Inspector endpoint error                                                       |
 | [`RELKIT_INSPECTOR_INVALID`](/docs/errors/relkit-inspector-invalid)                                                       | Inspector package is broken                                                    |
@@ -346,12 +351,15 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_INSPECTOR_JOBS_OPERATION_UNSUPPORTED`](/docs/errors/relkit-inspector-jobs-operation-unsupported)                 | Job action not supported by this provider                                      |
 | [`RELKIT_INSPECTOR_JOBS_UNAVAILABLE`](/docs/errors/relkit-inspector-jobs-unavailable)                                     | Jobs are not available in the Inspector                                        |
 | [`RELKIT_INSPECTOR_MISSING`](/docs/errors/relkit-inspector-missing)                                                       | Inspector is not installed                                                     |
+| [`RELKIT_INSPECTOR_NODE_REQUIRED`](/docs/errors/relkit-inspector-node-required)                                           | Inspector needs Node.js                                                        |
+| [`RELKIT_INSPECTOR_NOT_CONNECTED`](/docs/errors/relkit-inspector-not-connected)                                           | Inspector has no session to show                                               |
 | [`RELKIT_INSPECTOR_NOT_FOUND`](/docs/errors/relkit-inspector-not-found)                                                   | Inspector item not found                                                       |
 | [`RELKIT_INSPECTOR_NOTIFICATION_BROADCAST`](/docs/errors/relkit-inspector-notification-broadcast)                         | A broadcast has no test send                                                   |
 | [`RELKIT_INSPECTOR_NOTIFICATION_SEND_UNCONFIRMED`](/docs/errors/relkit-inspector-notification-send-unconfirmed)           | Test notification was not confirmed                                            |
 | [`RELKIT_INSPECTOR_PROTOCOL_UNSUPPORTED`](/docs/errors/relkit-inspector-protocol-unsupported)                             | Inspector protocol not supported                                               |
 | [`RELKIT_INSPECTOR_QUERY_INVALID`](/docs/errors/relkit-inspector-query-invalid)                                           | Inspector query is invalid                                                     |
 | [`RELKIT_INSPECTOR_RUNTIME_UNAVAILABLE`](/docs/errors/relkit-inspector-runtime-unavailable)                               | Inspector cannot reach the runtime                                             |
+| [`RELKIT_INSPECTOR_UI_FAILED`](/docs/errors/relkit-inspector-ui-failed)                                                   | Inspector interface stopped                                                    |
 | [`RELKIT_INSPECTOR_UNAUTHORIZED`](/docs/errors/relkit-inspector-unauthorized)                                             | Inspector request is not authorized                                            |
 | [`RELKIT_INSPECTOR_USAGE`](/docs/errors/relkit-inspector-usage)                                                           | Invalid relkit inspector arguments                                             |
 | [`RELKIT_INTERNAL_ERROR`](/docs/errors/relkit-internal-error)                                                             | Unexpected internal error                                                      |
@@ -406,6 +414,7 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_JOB_WATCH_UNAVAILABLE`](/docs/errors/relkit-job-watch-unavailable)                                               | Job run has no ID to watch                                                     |
 | [`RELKIT_JOB_WORKER_IMMUTABLE_CONFLICT`](/docs/errors/relkit-job-worker-immutable-conflict)                               | Job worker file already exists with different content                          |
 | [`RELKIT_JOBS_FAILED`](/docs/errors/relkit-jobs-failed)                                                                   | relkit jobs could not finish                                                   |
+| [`RELKIT_JOBS_INPUT_INVALID`](/docs/errors/relkit-jobs-input-invalid)                                                     | Job input file is not JSON                                                     |
 | [`RELKIT_JOBS_MANIFEST_GRAPH_MISMATCH`](/docs/errors/relkit-jobs-manifest-graph-mismatch)                                 | Jobs build files are out of sync                                               |
 | [`RELKIT_JOBS_MANIFEST_INVALID`](/docs/errors/relkit-jobs-manifest-invalid)                                               | Jobs manifest is invalid                                                       |
 | [`RELKIT_JOBS_REQUEST_FAILED`](/docs/errors/relkit-jobs-request-failed)                                                   | Jobs request to the server failed                                              |
@@ -442,10 +451,13 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_MANIFEST_VERSION_UNSUPPORTED`](/docs/errors/relkit-manifest-version-unsupported)                                 | Build format is not supported                                                  |
 | [`RELKIT_MAPPING_INCOMPATIBLE`](/docs/errors/relkit-mapping-incompatible)                                                 | Route request does not match the function input                                |
 | [`RELKIT_MCP_APPROVAL_REQUIRED`](/docs/errors/relkit-mcp-approval-required)                                               | MCP tool needs approval                                                        |
+| [`RELKIT_MCP_COMMAND_TIMEOUT`](/docs/errors/relkit-mcp-command-timeout)                                                   | Command took too long for the MCP client                                       |
 | [`RELKIT_MCP_NO_SESSION`](/docs/errors/relkit-mcp-no-session)                                                             | No development session is running                                              |
+| [`RELKIT_MCP_SERVER_FAILED`](/docs/errors/relkit-mcp-server-failed)                                                       | MCP server did not start                                                       |
 | [`RELKIT_MCP_SERVER_MISSING`](/docs/errors/relkit-mcp-server-missing)                                                     | MCP server package is not installed                                            |
 | [`RELKIT_MCP_SESSION_AMBIGUOUS`](/docs/errors/relkit-mcp-session-ambiguous)                                               | More than one development session is running                                   |
 | [`RELKIT_MCP_SESSION_LOST`](/docs/errors/relkit-mcp-session-lost)                                                         | Development session stopped answering                                          |
+| [`RELKIT_MCP_SESSION_UNUSABLE`](/docs/errors/relkit-mcp-session-unusable)                                                 | Development session cannot be used                                             |
 | [`RELKIT_MCP_USAGE`](/docs/errors/relkit-mcp-usage)                                                                       | Invalid relkit mcp arguments                                                   |
 | [`RELKIT_METHOD_INVALID`](/docs/errors/relkit-method-invalid)                                                             | HTTP method is invalid                                                         |
 | [`RELKIT_MIDDLEWARE_INPUT_INCOMPATIBLE`](/docs/errors/relkit-middleware-input-incompatible)                               | Middleware input does not match the route                                      |
@@ -456,9 +468,13 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_MIGRATE_CONCURRENT_EDIT`](/docs/errors/relkit-migrate-concurrent-edit)                                           | A file changed while relkit migrate was writing                                |
 | [`RELKIT_MIGRATE_CONTRACT_UNAVAILABLE`](/docs/errors/relkit-migrate-contract-unavailable)                                 | The client contract could not be read                                          |
 | [`RELKIT_MIGRATE_DIRTY`](/docs/errors/relkit-migrate-dirty)                                                               | Files to migrate have uncommitted changes                                      |
+| [`RELKIT_MIGRATE_FAILED`](/docs/errors/relkit-migrate-failed)                                                             | relkit migrate failed                                                          |
+| [`RELKIT_MIGRATE_GIT_UNAVAILABLE`](/docs/errors/relkit-migrate-git-unavailable)                                           | Git status could not be read                                                   |
 | [`RELKIT_MIGRATE_INVALID_PROJECT`](/docs/errors/relkit-migrate-invalid-project)                                           | relkit migrate needs a project folder                                          |
 | [`RELKIT_MIGRATE_RECEIPT_INVALID`](/docs/errors/relkit-migrate-receipt-invalid)                                           | Migration record is invalid                                                    |
 | [`RELKIT_MIGRATE_RECOVERY_CONFLICT`](/docs/errors/relkit-migrate-recovery-conflict)                                       | Rollback kept a later edit                                                     |
+| [`RELKIT_MIGRATE_RECOVERY_FAILED`](/docs/errors/relkit-migrate-recovery-failed)                                           | Changed files were not put back                                                |
+| [`RELKIT_MIGRATE_UNSETTLED`](/docs/errors/relkit-migrate-unsettled)                                                       | A migration did not settle                                                     |
 | [`RELKIT_MIGRATE_USAGE`](/docs/errors/relkit-migrate-usage)                                                               | Invalid relkit migrate arguments                                               |
 | [`RELKIT_MISSING_MIDDLEWARE`](/docs/errors/relkit-missing-middleware)                                                     | Middleware is not defined                                                      |
 | [`RELKIT_MISSING_TARGET`](/docs/errors/relkit-missing-target)                                                             | Reference does not point at anything                                           |
@@ -547,6 +563,7 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_RATE_LIMIT_STORE_REQUIRED`](/docs/errors/relkit-rate-limit-store-required)                                       | Rate limit needs a shared store                                                |
 | [`RELKIT_RATE_LIMIT_STORE_UNAVAILABLE`](/docs/errors/relkit-rate-limit-store-unavailable)                                 | Rate-limit store is not usable                                                 |
 | [`RELKIT_RECURSION_DENIED`](/docs/errors/relkit-recursion-denied)                                                         | Function called itself in a loop                                               |
+| [`RELKIT_RENAME_FAILED`](/docs/errors/relkit-rename-failed)                                                               | relkit rename failed                                                           |
 | [`RELKIT_RENAME_IDENTITY`](/docs/errors/relkit-rename-identity)                                                           | The rename changes a stored ID                                                 |
 | [`RELKIT_RENAME_INVALID`](/docs/errors/relkit-rename-invalid)                                                             | The new name is not a name                                                     |
 | [`RELKIT_RENAME_MAP_SERVICE`](/docs/errors/relkit-rename-map-service)                                                     | A map service names its functions by key                                       |
@@ -571,6 +588,7 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_RUNTIME_INTEGRATION_PLAN_VERSION_UNSUPPORTED`](/docs/errors/relkit-runtime-integration-plan-version-unsupported) | Runtime integration plan version is not supported                              |
 | [`RELKIT_RUNTIME_INTEGRATION_REGISTRATION_DUPLICATE`](/docs/errors/relkit-runtime-integration-registration-duplicate)     | Two integrations provide the same feature                                      |
 | [`RELKIT_SCHEMA_UNAVAILABLE`](/docs/errors/relkit-schema-unavailable)                                                     | Schema has no JSON Schema                                                      |
+| [`RELKIT_SERVICE_CONTRACT_INVALID`](/docs/errors/relkit-service-contract-invalid)                                         | A service contract cannot be read                                              |
 | [`RELKIT_SERVICE_EXPORT_CROSS_SERVICE`](/docs/errors/relkit-service-export-cross-service)                                 | An exported service depends on a service the package does not export           |
 | [`RELKIT_SERVICE_EXPORT_DEV_VALUE`](/docs/errors/relkit-service-export-dev-value)                                         | A required prop or hook has no development value                               |
 | [`RELKIT_SERVICE_EXPORT_DRIVER_WIDENED`](/docs/errors/relkit-service-export-driver-widened)                               | An exported service lists a database driver its entities rule out              |
@@ -601,7 +619,9 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_SERVICE_IMPORT_SIBLING_MISSING`](/docs/errors/relkit-service-import-sibling-missing)                             | An imported service calls a sibling the application does not import            |
 | [`RELKIT_SERVICE_IMPORT_WRITE_DENIED`](/docs/errors/relkit-service-import-write-denied)                                   | Application code writes an imported entity                                     |
 | [`RELKIT_SERVICE_LAYOUT`](/docs/errors/relkit-service-layout)                                                             | Service files are in the wrong place                                           |
+| [`RELKIT_SERVICE_PROVENANCE_UNKNOWN`](/docs/errors/relkit-service-provenance-unknown)                                     | Where a package was built is not known                                         |
 | [`RELKIT_SERVICE_REGISTRY_CONTRACT`](/docs/errors/relkit-service-registry-contract)                                       | A published version has no RelKit contract                                     |
+| [`RELKIT_SERVICE_REGISTRY_DENIED`](/docs/errors/relkit-service-registry-denied)                                           | The package registry refused the login                                         |
 | [`RELKIT_SERVICE_REGISTRY_NOT_FOUND`](/docs/errors/relkit-service-registry-not-found)                                     | The registry has no such package or version                                    |
 | [`RELKIT_SERVICE_REGISTRY_UNREACHABLE`](/docs/errors/relkit-service-registry-unreachable)                                 | The package registry could not be reached                                      |
 | [`RELKIT_SERVICE_REMOVE_NOT_IMPORT`](/docs/errors/relkit-service-remove-not-import)                                       | The service to remove is not an import                                         |

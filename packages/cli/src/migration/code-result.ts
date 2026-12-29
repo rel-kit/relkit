@@ -99,7 +99,9 @@ export function renderCodeMigration(result: CodeMigrationResult): string {
     lines.push(`  ${changeVerb(change)} ${change.path}${rules}`);
   }
   const done = result.findings.filter((finding) => finding.applied === true);
-  const manual = result.findings.filter((finding) => finding.applied !== true);
+  const manual = result.findings.filter(
+    (finding) => finding.applied !== true && finding.code === undefined,
+  );
   const heading = result.status === "committed" ? "Changed" : "Planned changes";
   for (const [title, findings] of [
     [heading, done],

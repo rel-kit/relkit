@@ -3,63 +3,73 @@
  * writes the graph only when it passes, so "run relkit check" alone cannot help after a failure.
  */
 import { join } from "node:path";
-import { Effect } from "effect";
+import { Effect, Schema } from "effect";
+import { createFailure, type Failure } from "relkit/diagnostics/failure";
+import { recordOf } from "../cli-failure.js";
+import { cliTry, isMissingFile, type CliAdapterError } from "../cli-errors.js";
 import { GENERATED_ARTIFACT_FILES } from "../compiler/index.js";
 
-/** Fields of a written diagnostic that the summary names. */
-interface WrittenDiagnostic {
-  readonly code?: unknown;
-  readonly severity?: unknown;
-  readonly message?: unknown;
-  readonly file?: unknown;
-  readonly line?: unknown;
-  readonly column?: unknown;
-}
+/** Fields of a written diagnostic that name the error; the others stay in the file. */
+const WrittenDiagnostics = Schema.Array(
+  Schema.Struct({
+    code: Schema.String,
+    severity: Schema.Literals(["error", "warning", "info"]),
+    message: Schema.String,
+    file: Schema.optionalKey(Schema.String),
+    line: Schema.optionalKey(Schema.Number),
+    column: Schema.optionalKey(Schema.Number),
+    suggestion: Schema.optionalKey(Schema.String),
+  }),
+);
+
+const readDiagnostics = Schema.decodeUnknownSync(WrittenDiagnostics);
 
 /**
- * Summarizes the errors of the last check in a generated directory.
+ * Reads the errors of the last check in a generated directory.
  * @param files - Filesystem capability; only `readText` is used.
  * @param directory - Directory that should hold the graph.
- * @returns Lazily, a sentence starting with a space that gives the error count and the first
- * error, or an empty string when no diagnostics file exists or it holds no error. Never fails.
+ * @returns One record per error; none without a diagnostics file or an error in it. A file that
+ *   cannot be read is itself the record. Never fails.
  * @example
  * ```ts
- * const detail = yield* lastCheckFailure(files, "/app/.relkit/generated");
- * // " The last relkit check failed with 1 error; the first is src/a.ts:2:1 RELKIT_…: …"
+ * const causes = yield* lastCheckFailure(files, "/app/.relkit/generated");
  * ```
  */
-export const lastCheckFailure = Effect.fn("GraphFiles.lastCheckFailure")(function* <E>(
-  files: { readonly readText: (path: string) => Effect.Effect<string, E> },
+export const lastCheckFailure = Effect.fn("GraphFiles.lastCheckFailure")(function* (
+  files: { readonly readText: (path: string) => Effect.Effect<string, CliAdapterError> },
   directory: string,
 ) {
-  const text = yield* files
-    .readText(join(directory, GENERATED_ARTIFACT_FILES.diagnostics))
-    .pipe(Effect.orElseSucceed(() => "[]"));
-  const errors = parseDiagnostics(text).filter((entry) => entry.severity === "error");
-  const first = errors[0];
-  if (first === undefined) return "";
-  const location =
-    typeof first.file === "string"
-      ? `${first.file}:${String(first.line)}:${String(first.column)} `
-      : "";
-  const count = errors.length === 1 ? "1 error" : `${errors.length} errors`;
-  return ` The last relkit check failed with ${count}; the first is ${location}${String(first.code)}: ${String(first.message)}`;
+  const path = join(directory, GENERATED_ARTIFACT_FILES.diagnostics);
+
+  return yield* files.readText(path).pipe(
+    Effect.flatMap((text) =>
+      cliTry("graph.diagnostics", () => readDiagnostics(JSON.parse(text)).flatMap(errorRecord)),
+    ),
+    Effect.catch((error) =>
+      Effect.succeed(isMissingFile(error) ? [] : [recordOf(error, "RELKIT_GRAPH_FAILED")]),
+    ),
+  );
 });
 
-/**
- * Reads a diagnostics file leniently.
- * @param text - File contents.
- * @returns Its entries, or none when it is not a JSON array.
- */
-function parseDiagnostics(text: string): readonly WrittenDiagnostic[] {
-  try {
-    const value: unknown = JSON.parse(text);
-    return Array.isArray(value)
-      ? value.filter(
-          (entry): entry is WrittenDiagnostic => typeof entry === "object" && entry !== null,
-        )
-      : [];
-  } catch {
+function errorRecord({
+  file,
+  line,
+  column,
+  ...diagnostic
+}: Schema.Schema.Type<typeof WrittenDiagnostics>[number]): readonly Failure[] {
+  if (diagnostic.severity !== "error") {
     return [];
   }
+
+  const position = {
+    ...(line === undefined ? {} : { line }),
+    ...(column === undefined ? {} : { column }),
+  };
+
+  return [
+    createFailure({
+      ...diagnostic,
+      ...(file === undefined ? {} : { where: { file, ...position } }),
+    }),
+  ];
 }

@@ -2,8 +2,13 @@ import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { ConfigValidationError, loadConfig, type LoadedToolingConfig } from "../compiler/index.js";
 import { Effect } from "effect";
+import { failureOfDiagnostic } from "relkit/diagnostics";
+import { createFailure } from "relkit/diagnostics/failure";
 import { cliOriginalError, cliTry } from "../cli-errors.js";
 import { observeCli } from "../cli-runtime.js";
+import { CliFileSystem } from "../services/filesystem.service.js";
+import { applicationFailure } from "../supervisor/application-failure.js";
+import { checkFailureDiagnosticsEffect } from "./check-support.js";
 import { CliModules } from "../services/modules.service.js";
 import { isAppDescriptor } from "./doctor-compat.js";
 import type { DoctorCheck } from "./doctor.types.js";
@@ -30,17 +35,53 @@ export const checkConfigEffect = Effect.fn("Doctor.config")(
         check: { name: "config", ok: true, message: "relkit.config.ts is valid." },
       };
     const error = cliOriginalError(result.failure);
-    const detail =
-      error instanceof ConfigValidationError
-        ? error.issues.map((issue) => `${issue.path}:${issue.code}`).join(", ")
-        : "file is missing or could not be loaded";
+    const path = join(root, "relkit.config.ts");
+    const missing = !(yield* (yield* CliFileSystem).exists(path));
+
     return {
       config: undefined,
-      check: { name: "config", ok: false, message: `Invalid relkit.config.ts (${detail}).` },
+      check: {
+        name: "config",
+        ok: false,
+        message: missing
+          ? "relkit.config.ts was not found."
+          : `Invalid relkit.config.ts (${invalidDetail(error)}).`,
+        ...(missing ? {} : { failure: yield* configFailure(error, root, path) }),
+      },
     };
   },
   (effect) => observeCli("doctor.config", effect),
 );
+
+function invalidDetail<Thrown>(error: Thrown): string {
+  return error instanceof ConfigValidationError
+    ? error.issues.map((issue) => `${issue.path}:${issue.code}`).join(", ")
+    : "file could not be loaded";
+}
+
+/** Says which settings are wrong and where, or what the file threw. */
+const configFailure = Effect.fnUntraced(function* <Thrown>(
+  error: Thrown,
+  root: string,
+  path: string,
+) {
+  if (!(error instanceof ConfigValidationError)) {
+    return applicationFailure(error, root);
+  }
+
+  const causes = (yield* checkFailureDiagnosticsEffect(error, root, path)).map((diagnostic) =>
+    failureOfDiagnostic(diagnostic),
+  );
+  const [first] = causes;
+
+  return first !== undefined && causes.length === 1
+    ? first
+    : createFailure({
+        code: "RELKIT_CHECK_FAILED",
+        message: `${causes.length} settings are not valid.`,
+        causes,
+      });
+});
 
 /**
  * Checks the application's descriptor using the existing opaque marker contract.
@@ -72,11 +113,12 @@ export const checkAppEffect = Effect.fn("Doctor.app")(
               : "relkit.config.ts is not a valid app config.",
           };
         }),
-        Effect.catchTag("CliAdapterError", () =>
+        Effect.catchTag("CliAdapterError", (error) =>
           Effect.succeed({
             name: "app",
             ok: false,
             message: "relkit.config.ts could not be loaded.",
+            failure: applicationFailure(cliOriginalError(error), root),
           }),
         ),
       );

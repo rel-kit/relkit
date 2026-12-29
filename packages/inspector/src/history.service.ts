@@ -28,6 +28,7 @@ export class InspectorHistory extends Context.Service<
               Effect.tap((value) => validateHistoryReply(command, value)),
               Effect.tapError((error) =>
                 Effect.logWarning("Inspection history command failed", {
+                  code: "RELKIT_INSPECTOR_HISTORY_UNAVAILABLE",
                   command: command.type,
                   failure: error.operation,
                   reason:

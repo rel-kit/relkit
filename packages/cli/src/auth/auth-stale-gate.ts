@@ -11,19 +11,10 @@ import { observeCli } from "../cli-runtime.js";
 import { processLayer } from "../services/process.service.js";
 import { fileSystemLayer } from "../services/filesystem.service.js";
 import { findAuthConfig, findDatabaseFolder } from "./auth-application.js";
-import { createFailure, type Failure } from "relkit/diagnostics/failure";
-import type { AuthError, AuthResponse } from "./auth.schemas.js";
+import { CliFailureError, cliPromise } from "../cli-errors.js";
+import type { AuthResponse } from "./auth.schemas.js";
 
 export { projectRootOf } from "../project-root-option.js";
-
-/**
- * Builds the record of a failed stale check.
- * @param stale - What the auth worker answered.
- * @returns The failure the command reports.
- */
-export function staleFailure({ code, message }: typeof AuthError.Type): Failure {
-  return createFailure({ code, message });
-}
 
 /**
  * Runs the stale check when it applies.
@@ -32,11 +23,12 @@ export function staleFailure({ code, message }: typeof AuthError.Type): Failure 
  */
 export const authStaleGate = Effect.fn("Cli.auth.stale")(
   function* (root: string) {
-    const applies = yield* Effect.promise(async () => {
-      const config = await findAuthConfig(root).catch(() => undefined);
+    const applies = yield* cliPromise("auth.staleGate.read", async () => {
+      // With several configs, none of them is the one a file was generated from.
+      const config = await findAuthConfig(root).catch(whenAmbiguous(undefined));
       if (config === undefined) return false;
       // Several database services make the folder ambiguous; the worker then picks the generated one.
-      return (await findDatabaseFolder(root, undefined).catch(() => root)) !== undefined;
+      return (await findDatabaseFolder(root, undefined).catch(whenAmbiguous(root))) !== undefined;
     });
     if (!applies) return undefined;
     const result: AuthResponse = yield* runAuthWorker(root, ["check"]).pipe(
@@ -47,3 +39,14 @@ export const authStaleGate = Effect.fn("Cli.auth.stale")(
   },
   (effect) => observeCli("auth.staleGate", effect),
 );
+
+/** Only a refusal to choose has an answer here: a file that cannot be read fails the command. */
+function whenAmbiguous<Value>(value: Value) {
+  return (error: unknown): Value => {
+    if (!(error instanceof CliFailureError)) {
+      throw error;
+    }
+
+    return value;
+  };
+}

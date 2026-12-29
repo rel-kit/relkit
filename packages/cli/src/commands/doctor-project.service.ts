@@ -6,8 +6,10 @@ import { CliFileSystem, fileSystemLayer } from "../services/filesystem.service.j
 import { CliModules, moduleLayer } from "../services/modules.service.js";
 import { CliProcess, processLayer } from "../services/process.service.js";
 import { CliCleanup, cleanupLayer } from "../services/cleanup.service.js";
+import type { CliAdapterError } from "../cli-errors.js";
+import { recordOf } from "../cli-failure.js";
 import { observeCli, runCliEffect } from "../cli-runtime.js";
-import { readJsonEffect, versionChecksEffect } from "./doctor-compat.js";
+import { readManifestEffect, versionChecksEffect } from "./doctor-compat.js";
 import { checkConfigEffect, checkAppEffect } from "./doctor-config.js";
 import { checkRootsEffect, checkPortsEffect, checkLockfileEffect } from "./doctor-checks.js";
 import type { DoctorCheck, DoctorOperations, DoctorOptions, DoctorResult } from "./doctor.types.js";
@@ -107,6 +109,23 @@ export function doctorProject(options: DoctorOptions = {}): Promise<DoctorResult
   return runCliEffect(doctorProjectEffect(options), doctorLiveLayer(options));
 }
 
+/** Keeps a check that cannot run, such as one without its program, from ending the others. */
+function reported(name: string) {
+  return <Requirements>(
+    check: Effect.Effect<DoctorCheck, CliAdapterError, Requirements>,
+  ): Effect.Effect<DoctorCheck, never, Requirements> =>
+    check.pipe(
+      Effect.catch((error) =>
+        Effect.succeed({
+          name,
+          ok: false,
+          message: "The check could not run.",
+          failure: recordOf(error, "RELKIT_DOCTOR_FAILED"),
+        }),
+      ),
+    );
+}
+
 /** Executes checks lazily under the exact service authorities captured for this invocation. */
 const collectDoctorChecks = Effect.fnUntraced(function* (
   defaults: DoctorOptions,
@@ -114,21 +133,24 @@ const collectDoctorChecks = Effect.fnUntraced(function* (
 ) {
   const options = { ...defaults, ...overrides };
   const root = resolve(options.projectRoot ?? process.cwd());
-  const manifest = yield* readJsonEffect(join(root, "package.json"));
-  const checks: DoctorCheck[] = [...(yield* versionChecksEffect(manifest, root))];
+  const { manifest, failure } = yield* readManifestEffect(join(root, "package.json"));
+  const checks: DoctorCheck[] = [...(yield* versionChecksEffect(manifest, root, failure))];
   const config = yield* checkConfigEffect(root);
   checks.push(config.check, yield* checkAppEffect(root, config.config));
-  checks.push(yield* checkRuntimeImportsEffect(root, config.config));
-  checks.push(yield* checkEnvironmentFilesEffect(root));
+  checks.push(
+    yield* checkRuntimeImportsEffect(root, config.config).pipe(reported("runtime-imports")),
+    yield* checkEnvironmentFilesEffect(root).pipe(reported("environment-files")),
+  );
   const workspace = yield* (yield* CliFileSystem).exists(join(root, "pnpm-workspace.yaml"));
   checks.push(checkManifestFields(projectPackageManager(root), manifest ?? {}, workspace));
-  checks.push(yield* checkRootsEffect(root));
+  checks.push(yield* checkRootsEffect(root).pipe(reported("relkit-roots")));
   checks.push(
     options.skipPorts
       ? { name: "ports", ok: true, message: "Port availability check skipped." }
-      : yield* checkPortsEffect(config.config, options, options.portProbe),
+      : yield* checkPortsEffect(config.config, options, options.portProbe).pipe(reported("ports")),
   );
-  checks.push(yield* checkLockfileEffect(root, options.commandRunner));
+  checks.push(yield* checkLockfileEffect(root, options.commandRunner).pipe(reported("lockfile")));
+
   return Object.freeze({
     ok: checks.every((check) => check.ok),
     command: "doctor" as const,

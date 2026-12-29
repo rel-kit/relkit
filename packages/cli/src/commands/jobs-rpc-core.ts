@@ -1,12 +1,12 @@
 import { Effect, Stream } from "effect";
 import { observeCli } from "../cli-runtime.js";
 import { CliJobsSdk } from "../services/jobs-sdk.service.js";
-import { cliAdapterError, cliOriginalError, cliTry } from "../cli-errors.js";
+import { cliAdapterError, cliOriginalError, cliTry, type CliAdapterError } from "../cli-errors.js";
 import { jobsIdentityHeadersEffect, fetchJobsJsonEffect } from "./jobs-http.js";
 import { readJobsJsonFileEffect, readJobsManifestEffect } from "./jobs-json.js";
 import { requireOption, usage } from "./jobs-support.js";
 import { JobsCommandError } from "./jobs-error.js";
-import { findJobName, jobsRecord, jobsText, triggerError } from "./jobs-rpc-support.js";
+import { findJobName, jobsRecord, jobsText, triggerError, watchError } from "./jobs-rpc-support.js";
 import type { JobsManifestView, JobsWatchContext, ParsedJobs } from "./jobs.types.js";
 
 /**
@@ -37,16 +37,22 @@ export const triggerJobEffect = Effect.fn("Jobs.trigger")(
     const job = yield* resolveJobNameEffect(baseUrl, parsed, parsed.options.job!, manifest);
     const headers = yield* rpcHeaders(baseUrl, manifest);
     const sdk = yield* CliJobsSdk;
-    return yield* sdk
-      .trigger(baseUrl, headers, job, { input, options }, signal)
-      .pipe(
-        Effect.mapError((error) =>
-          cliAdapterError(
-            "jobs.trigger",
-            triggerError(cliOriginalError(error), operationId, idempotencyKey),
-          ),
+    return yield* sdk.trigger(baseUrl, headers, job, { input, options }, signal).pipe(
+      Effect.mapError((error) =>
+        cliAdapterError(
+          "jobs.trigger",
+          triggerError(cliOriginalError(error), {
+            job: parsed.options.job!,
+            inputFile,
+            operationId,
+            idempotencyKey,
+            delay: parsed.options.delay,
+            at: parsed.options.at,
+            projectRoot: parsed.options["project-root"],
+          }),
         ),
-      );
+      ),
+    );
   },
   (effect) => observeCli("jobs.trigger.workflow", effect),
 );
@@ -85,19 +91,23 @@ export const watchJobEffect = Effect.fn("Jobs.watch")(
     const job = yield* resolveJobNameEffect(baseUrl, parsed, jobId, manifest, `run ${runId}`);
     const headers = yield* rpcHeaders(baseUrl, manifest);
     const sdk = yield* CliJobsSdk;
-    const iterator = yield* sdk.watch(
-      baseUrl,
-      headers,
-      job,
-      {
-        runId,
-        ...(parsed.options.after === undefined ? {} : { after: parsed.options.after }),
-      },
-      context.signal,
-    );
+    const stopped = (error: CliAdapterError) =>
+      cliAdapterError("jobs.watch-read", watchError(cliOriginalError(error), runId));
+    const iterator = yield* sdk
+      .watch(
+        baseUrl,
+        headers,
+        job,
+        {
+          runId,
+          ...(parsed.options.after === undefined ? {} : { after: parsed.options.after }),
+        },
+        context.signal,
+      )
+      .pipe(Effect.mapError(stopped));
     yield* Stream.fromAsyncIterable(
       { [Symbol.asyncIterator]: () => ({ next: () => iterator.next() }) },
-      (cause) => cliAdapterError("jobs.watch-read", cause),
+      (cause) => stopped(cliAdapterError("jobs.watch-read", cause)),
     ).pipe(Stream.runForEach((value) => Effect.sync(() => context.reporter.output(value))));
   },
   (effect) => observeCli("jobs.watch.workflow", effect),

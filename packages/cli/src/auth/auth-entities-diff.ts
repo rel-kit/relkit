@@ -106,10 +106,11 @@ export function staleMessage(config: string, file: string, changes: readonly Aut
           .map((field) => `${change.name}.${field.slice(1)}`),
       ),
   ];
-  return [
-    `${config} and ${file} differ: the file was generated from another Better Auth config.`,
-    ...(missing.length === 0 ? [] : [`Missing: ${missing.join(", ")}`]),
-    ...(extra.length === 0 ? [] : [`No longer in the config: ${extra.join(", ")}`]),
-    ...(missing.length + extra.length === 0 ? ["A field's type or options changed."] : []),
-  ].join("\n");
+  const differences = [
+    ...(missing.length === 0 ? [] : [`the file has no ${missing.join(", ")}`]),
+    ...(extra.length === 0 ? [] : [`the config no longer has ${extra.join(", ")}`]),
+    ...(missing.length + extra.length === 0 ? ["a field's type or options changed"] : []),
+  ];
+
+  return `${file} was generated from another ${config}: ${differences.join(", and ")}.`;
 }

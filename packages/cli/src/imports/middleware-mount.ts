@@ -7,6 +7,8 @@
  */
 import { Effect, Option } from "effect";
 import { camelCaseSegment } from "relkit/contracts";
+import type { Failure } from "relkit/diagnostics/failure";
+import { failWith, recordOf } from "../cli-failure.js";
 import { cliPromise } from "../cli-errors.js";
 import { CLI_EXIT_CODES, type CliCommandContext } from "../main-support.js";
 import { one, parseAddArguments } from "../scaffolding/add-options-parser.js";
@@ -39,10 +41,18 @@ export const middlewareMountEffect = Effect.fn("Imports.middlewareMount")(functi
   const root = request.projectRoot;
   const name = request.positional!;
   const known = new Map<string, string | undefined>();
+  // The middleware of such a package is unknown, which matters only for a name nobody owns.
+  const unreadable: Failure[] = [];
   for (const owned of yield* ownedMiddlewareEffect(root)) known.set(owned, undefined);
   for (const { folder, facts } of yield* projectImportsEffect(root)) {
     const installed = yield* installedContractsEffect(root, facts.packageName).pipe(
-      Effect.orElseSucceed(() => Option.none()),
+      Effect.catch((error) =>
+        Effect.sync(() => {
+          unreadable.push(recordOf(error));
+
+          return Option.none();
+        }),
+      ),
     );
     const contract = Option.isSome(installed)
       ? installed.value.contracts[facts.exportName]
@@ -57,14 +67,15 @@ export const middlewareMountEffect = Effect.fn("Imports.middlewareMount")(functi
   }
   if (!known.has(name))
     return yield* Effect.fail(
-      importFailure(
-        IMPORT_COMMAND_CODES.unknownMiddleware,
-        `No service owns the middleware ${name}, so nothing was written. ${
+      failWith({
+        code: IMPORT_COMMAND_CODES.unknownMiddleware,
+        message: `No service owns the middleware ${name}, so nothing was written. ${
           known.size === 0
             ? "No service owns any middleware."
             : `Middleware that exist: ${[...known.keys()].sort().join(", ")}.`
         }`,
-      ),
+        ...(unreadable.length === 0 ? {} : { causes: unreadable }),
+      }),
     );
   let path = one(request.values, "path") ?? known.get(name);
   if (path === undefined && asker !== undefined)

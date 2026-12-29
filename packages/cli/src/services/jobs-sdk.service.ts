@@ -5,6 +5,7 @@ import { observeCli } from "../cli-runtime.js";
 import { CliCleanup, cleanupEffect, cleanupLayer } from "./cleanup.service.js";
 import { JobsIterableSchema, JobsIteratorSchema } from "../commands/jobs.schemas.js";
 import type { JobsSdkOperations } from "./jobs-sdk.types.js";
+import { JobsCommandError } from "../commands/jobs-error.js";
 import { boundedJobsFetch } from "./jobs-sdk-fetch.js";
 
 /** Native client proxy authority, adapted only at individual SDK call boundaries. */
@@ -137,10 +138,11 @@ async function invokeProcedure(
     headers,
     fetch: boundedJobsFetch(globalThis.fetch, reportCleanup),
   });
+  // Nothing of this is sent, so an error here leaves no job behind.
   const entry = proxyField(proxyField(client, "jobs"), job);
   const parent = action === "watch" ? proxyField(entry, "runs") : entry;
   const procedure = proxyField(parent, action);
-  if (typeof procedure !== "function") throw new TypeError("Jobs RPC procedure is unavailable.");
+  if (typeof procedure !== "function") throw unavailable("procedure");
   const value: unknown = Reflect.apply(procedure, parent, [input, { signal }]);
   return value;
 }
@@ -153,8 +155,12 @@ async function invokeProcedure(
  */
 function proxyField(value: unknown, name: string): unknown {
   if (value === null || (typeof value !== "object" && typeof value !== "function"))
-    throw new TypeError("Jobs RPC namespace is unavailable.");
+    throw unavailable("namespace");
   return Reflect.get(value, name);
+}
+
+function unavailable(part: string): JobsCommandError {
+  return new JobsCommandError("RELKIT_JOBS_REQUEST_FAILED", `Jobs RPC ${part} is unavailable.`);
 }
 
 /**

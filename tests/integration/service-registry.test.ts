@@ -4,6 +4,8 @@
  * no provenance or an unreachable registry, none for an attested version.
  */
 import { expect, test } from "bun:test";
+import { mkdir, rm } from "node:fs/promises";
+import { join } from "node:path";
 import { Effect, Option } from "effect";
 import { provenanceWarningEffect } from "../../packages/cli/src/imports/provenance.ts";
 import {
@@ -32,7 +34,11 @@ function settings(root: string, name = PACKAGE) {
 
 /** The provenance warning of a version. */
 function warning(root: string, version: string) {
-  return Effect.runPromise(provenanceWarningEffect(root, PACKAGE, version));
+  return Effect.runPromise(
+    provenanceWarningEffect(root, PACKAGE, version).pipe(
+      Effect.map(Option.map(({ message }) => message)),
+    ),
+  );
 }
 
 test("a version with provenance gives no warning", async () => {
@@ -49,13 +55,13 @@ test("a version without provenance gives one warning naming the package and vers
 test("an unreachable registry gives one warning and never fails", async () => {
   const root = await application({ ".npmrc": "registry=http://127.0.0.1:1/\n" });
   const line = Option.getOrThrow(await warning(root, "1.6.0"));
-  expect(line).toStartWith("@acme/moyasar@1.6.0: could not check its provenance.");
+  expect(line).toStartWith("The provenance of @acme/moyasar@1.6.0 could not be checked.");
   expect(line.split("\n")).toHaveLength(1);
 });
 
 test("an unknown version gives the warning too", async () => {
   const line = Option.getOrThrow(await warning(await application(), "9.9.9"));
-  expect(line).toStartWith("@acme/moyasar@9.9.9: could not check its provenance.");
+  expect(line).toStartWith("The provenance of @acme/moyasar@9.9.9 could not be checked.");
 });
 
 test("npm_config_registry wins over the project's .npmrc", async () => {
@@ -113,9 +119,19 @@ test("an _authToken for the registry's host is sent, read with ${VAR} expanded",
 test("without the token the registry's answer is printed", async () => {
   const result = await cli(await application(), "service", "info", "@acme/private@1.6.0");
   expect(result.code).toBe(1);
+  expect(result.output).toContain("RELKIT_SERVICE_REGISTRY_DENIED");
   expect(result.output).toContain(
     'answered 401 Unauthorized for @acme/private: {"error":"unauthorized"}',
   );
+});
+
+test("an .npmrc that cannot be read is not taken for an absent one", async () => {
+  const root = await application();
+  await rm(join(root, ".npmrc"));
+  await mkdir(join(root, ".npmrc"));
+  const result = await cli(root, "service", "info", "@acme/moyasar@1.6.0");
+  expect(result.code).toBe(1);
+  expect(result.output).toContain("RELKIT_FILE_KIND");
 });
 
 test(".npmrc lines: comments, quotes and spaces", () => {

@@ -7,7 +7,8 @@ import {
   cliTry,
   type CliAdapterError,
 } from "../cli-errors.js";
-import { failWith } from "../cli-failure.js";
+import { createFailure, type Failure } from "relkit/diagnostics/failure";
+import { failWith, recordOf } from "../cli-failure.js";
 import { observeCli } from "../cli-runtime.js";
 import { CliProcess, processLayer } from "../services/process.service.js";
 import type { PortProbeOperations } from "./port-availability.types.js";
@@ -139,6 +140,28 @@ export function isPortTaken(error: CliAdapterError): boolean {
   const original = cliOriginalError(error);
 
   return original instanceof CliFailureError && original.code === PORT_TAKEN;
+}
+
+/**
+ * Says why a port cannot be used, without looking for the program that uses it.
+ * @typeParam Thrown - What the listener threw, narrowed here.
+ * @param thrown - The failed bind.
+ * @param address - The port and the host it was tried on.
+ * @returns The record, which names the port.
+ */
+export function portFailure<Thrown>(
+  thrown: Thrown,
+  { port, hostname }: { readonly port: number; readonly hostname: string },
+): Failure {
+  const error = cliAdapterError("port.bind", thrown);
+
+  return isAddressInUse(thrown)
+    ? createFailure({
+        code: PORT_TAKEN,
+        message: `Port ${port} on ${hostname} is already in use.`,
+        fix: { text: "Stop the program that listens on it, or choose another port." },
+      })
+    : recordOf(unusableAddress(error, port, hostname));
 }
 
 /** Names the address a server may not listen on, or does not have; other errors are unchanged. */

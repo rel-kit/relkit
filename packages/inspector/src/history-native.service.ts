@@ -33,13 +33,13 @@ const acquireNative = Effect.fn("Inspector.acquireNativeHistory")(function* (
       Effect.catchCause((cause) => Effect.failCause(Cause.map(cause, historyNativeFailure))),
     ),
     (worker) =>
-      worker
-        .close()
-        .pipe(
-          Effect.catchTag("LocalWorkerError", () =>
-            Effect.logWarning("Inspection history flush incomplete; existing data preserved"),
-          ),
+      worker.close().pipe(
+        Effect.catchTag("LocalWorkerError", () =>
+          Effect.logWarning("Inspection history flush incomplete; existing data preserved", {
+            code: "RELKIT_INSPECTOR_CLEANUP_FAILED",
+          }),
         ),
+      ),
   );
   yield* worker.call({ type: "open", root }).pipe(
     Effect.timeout(10_000),

@@ -75,18 +75,18 @@
 
 ## 7. The other commands
 
-- [ ] 7.1 `db migrate`, per inventory section F: records through the worker schema, any catalog code accepted, the real cause redacted, a true statement per subcommand of what was applied, distinct codes for a bad `package.json`, a version mismatch and a missing package. Verify one test per line, including a password in the URL.
-- [ ] 7.2 `auth generate`, `add auth`, `remove auth`, per section E: the same, and the right code and exit status for a database failure. Verify one test per line.
-- [ ] 7.3 Imports, `remove service` and the middleware mount, per the first seven lines of section D. Verify one test per line.
-- [ ] 7.4 `service diff`, `service info` and the registry client, per the rest of section D: 401 and 403 as an authentication failure, replies redacted. Verify one test per line.
-- [ ] 7.5 `migrate`, `migrate layout` and `rename`, per section G: a `Cause` with several failures, the recovery code and record path first, no `RELKIT_LAYOUT_FAILED` for `rename` or code migrations. Verify one test per line, including a publish failure whose restore also fails, a missing `git` and a missing rollback record.
-- [ ] 7.6 `graph` and `env`, per section M. Verify one test per line.
-- [ ] 7.7 `doctor`, `client`, `cache` and `docker`'s shared reads, per section M. Verify one test per line.
-- [ ] 7.8 `jobs`, per section N: a 2xx reply that cannot be read is a failure, the body of a failed reply is kept redacted, local errors keep their own code. Verify one test per line.
-- [ ] 7.9 `inspector`, per section N, in the CLI and in `packages/inspector/src`. Verify one test per line.
-- [ ] 7.10 `mcp`, per section N. Verify one test per line.
-- [ ] 7.11 Delete the remaining text readers named in the inventory. Verify `rg` finds no pattern on `next:` or a leading code in `packages/cli/src` and `packages/relkit/src`.
-- [ ] 7.12 Have the `effect-reviewer` agent review the phase diff, and fix what it finds. Verify the phase's tests again.
+- [x] 7.1 `db migrate`, per inventory section F: records through the worker schema, any catalog code accepted, the real cause redacted, a true statement per subcommand of what was applied, distinct codes for a bad `package.json`, a version mismatch and a missing package. Verify one test per line, including a password in the URL.
+- [x] 7.2 `auth generate`, `add auth`, `remove auth`, per section E: the same, and the right code and exit status for a database failure. Verify one test per line.
+- [x] 7.3 Imports, `remove service` and the middleware mount, per the first seven lines of section D. Verify one test per line.
+- [x] 7.4 `service diff`, `service info` and the registry client, per the rest of section D: 401 and 403 as an authentication failure, replies redacted. Verify one test per line.
+- [x] 7.5 `migrate`, `migrate layout` and `rename`, per section G: a `Cause` with several failures, the recovery code and record path first, no `RELKIT_LAYOUT_FAILED` for `rename` or code migrations. Verify one test per line, including a publish failure whose restore also fails, a missing `git` and a missing rollback record.
+- [x] 7.6 `graph` and `env`, per section M. Verify one test per line.
+- [x] 7.7 `doctor`, `client`, `cache` and `docker`'s shared reads, per section M. Verify one test per line.
+- [x] 7.8 `jobs`, per section N: a 2xx reply that cannot be read is a failure, the body of a failed reply is kept redacted, local errors keep their own code. Verify one test per line.
+- [x] 7.9 `inspector`, per section N, in the CLI and in `packages/inspector/src`. Verify one test per line.
+- [x] 7.10 `mcp`, per section N. Verify one test per line.
+- [x] 7.11 Delete the remaining text readers named in the inventory. Verify `rg` finds no pattern on `next:` or a leading code in `packages/cli/src` and `packages/relkit/src`.
+- [x] 7.12 Have the `effect-reviewer` agent review the phase diff, and fix what it finds. Verify the phase's tests again.
 
 ## 8. Runtime request errors
 
@@ -115,7 +115,6 @@
 - `relkit/diagnostics/failure` and the printer stay free of Effect (D1), so the traits that ask for Effect array helpers, `Option` and namespace imports do not apply there. The documented-exports rule of this repository wins over `explain-surprises-not-statements`.
 - The printer takes the catalog as an option: a server prints the advice its errors carry and never loads the catalog.
 - An editor's deprecation message stays one text with its code, because the editor shows a single field.
-- `relkit check` still reads a `RELKIT_*: ` prefix in a message, for applications whose installed `relkit` is older than the CLI.
 - A stored job failure keeps the record of a coded error without its causes: a database driver quotes the row it refused. An error of the application adds no words, as before.
 - `groupNotAccepted` answers a caller, so its message has no code and no docs link; its catalog page names the error.
 - Every catalog fix that names a command was reviewed. Only `RELKIT_DB_DEPENDENCY` surfaces under commands its fix does not fit; ten others now say "run the command again" or "build or start the app again". The rest are raised by the command they name, or repair a stale build under any command.
@@ -156,6 +155,18 @@
 - An error while the modules of a built server load comes before its logger, so outside `relkit start` the runtime prints it raw, as before. `relkit start` shows it with its secrets masked.
 - A production server that esbuild bundles has lines of at most 500 characters: Node prints the whole line that threw, and the error after it was lost in a full pipe. `bun build` has no such setting, so a server for Node that Bun bundled can still lose it.
 - `relkit docker` reads the config after it wrote the Docker files, so a config it cannot read fails with those files in place. It ended with status 0 and a `note` before; the change of status and the removed field are Breaking (9.3).
+- A pool that fails to close after its `relkit db` command finished does not change the result of the command. The auth worker accepts an in-memory database when it only writes a migration.
+- `remove service` deletes the import's folder last, so a failure before it leaves an import that can be removed again.
+- A `relkit doctor` check that cannot run is a failed check that says why, and the checks after it still run.
+- `client-contract.json` is written last, so a pull that stops part way is not taken for a finished one.
+- The Inspector prints the words of an error only when they are its own or its launcher's. Another error may carry a session credential, so its operation and the system's error are named instead.
+- A job trigger is of unknown outcome only when the server was reached and its answer was lost. A refusal and a server that was never reached are `RELKIT_JOBS_REQUEST_FAILED`.
+- `relkit check` no longer reads a code from the start of a message. Every package of this repository raises coded errors; an error of an older package keeps its words under `RELKIT_CHECK_FAILED`.
+- A failed `relkit db migrate` shows the driver's error, which can quote the statement and a refused value: whoever runs it owns the database and cannot repair a migration without it. The connection's URL and password are masked. A stored job failure goes to readers of the run, so it stays without causes.
+- A connection password is masked in what the application, the driver and the database said, not in RelKit's own words: a password such as `postgres` would garble the names and commands in them.
+- `relkit rename` and `relkit migrate` report files that could not be put back also after Ctrl+C; the exit status stays the signal's.
+- The Inspector's contributor server keeps its inherited output: it runs only in this repository, and its own failure follows it.
+- Breaking moves of phase 7 for 9.3: `graph --hash` with a bad value (exit 1 to 2); database failures of the auth commands (`RELKIT_AUTH_CONFIG` with 2 to their own code with 1); a refused or unsent `jobs trigger` (`RELKIT_JOB_SUBMISSION_UNKNOWN` to `RELKIT_JOBS_REQUEST_FAILED`); 401 and 403 of a registry (`RELKIT_SERVICE_REGISTRY_UNREACHABLE` to `RELKIT_SERVICE_REGISTRY_DENIED`); a broken service contract (`RELKIT_SERVICE_UNKNOWN` to `RELKIT_SERVICE_CONTRACT_INVALID`); failures of `rename` and `migrate` without a code (`RELKIT_LAYOUT_FAILED` to their own); an MCP session that is there and unusable (`RELKIT_MCP_NO_SESSION` to `RELKIT_MCP_SESSION_UNUSABLE`); a wrong Inspector option (exit 1 to 2).
 
 ## Workflow follow-up
 

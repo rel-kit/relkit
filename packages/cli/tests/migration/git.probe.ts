@@ -32,7 +32,7 @@ const verifyTouched = Effect.fn("test.migration.git.touched")(function* (root: s
     const result = yield* Effect.exit(assertLayoutWritePolicy(yield* migration.preview(root)));
     assert(Exit.isFailure(result));
     if (Exit.isFailure(result))
-      assert.match(String(Cause.squash(result.cause)), /Touched tracked file is dirty/);
+      assert.match(String(Cause.squash(result.cause)), /has uncommitted changes/);
   }
   yield* Effect.promise(() => writeFile(path, original));
   yield* fixtureGit(root, ["add", "src/hello/service.ts"]);

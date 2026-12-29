@@ -4,15 +4,19 @@
  * `--write` and undo with `--rollback <record>`.
  */
 import { Effect } from "effect";
+import { createFailure, type Failure } from "relkit/diagnostics/failure";
+import { failureJson } from "relkit/diagnostics/failure-printer";
 import { cliValidation } from "../cli-errors.js";
 import { CLI_EXIT_CODES, fail, type CliCommandContext } from "../main-support.js";
 import { LayoutMigration } from "../migration/layout-migration.service.js";
 import { layoutMigrationResult } from "../migration/layout-result.js";
 import { CodeMigration } from "../migration/code-migration.service.js";
 import { renderCodeMigration } from "../migration/code-result.js";
-import { reportMigrationFailure } from "./migrate-failure.js";
-import type { MigrationResult } from "../migration/layout.types.js";
+import { failureText, reportingMigrationFailure } from "./migrate-failure.js";
+import type { MigrationFinding, MigrationResult } from "../migration/layout.types.js";
 import type { CodeMigrationResult } from "../migration/code-migration.types.js";
+
+const LAYOUT_CONFLICT = "RELKIT_LAYOUT_CONFLICT";
 
 /**
  * Executes a normalized migrate invocation; invalid flag combinations are usage failures.
@@ -38,11 +42,21 @@ export const runMigrateEffect = Effect.fn("Cli.migrate")(
     let result: MigrationResult;
     if (options.write) result = yield* migration.write(options.root);
     else result = layoutMigrationResult(yield* migration.preview(options.root), "preview");
-    context.reporter.output(result, JSON.stringify(result, null, 2));
+    const conflicts = result.ok ? undefined : conflictFailure(result.conflicts);
+    context.reporter.output(
+      conflicts === undefined
+        ? result
+        : { ...result, error: failureJson(conflicts, { command: context.command }) },
+      conflicts === undefined ? JSON.stringify(result, null, 2) : failureText(conflicts, context),
+    );
     return result.ok ? CLI_EXIT_CODES.success : CLI_EXIT_CODES.failure;
   },
-  (effect, _args, context) =>
-    effect.pipe(Effect.catchCause((cause) => reportMigrationFailure(cause, context))),
+  (effect, args, context) =>
+    reportingMigrationFailure(
+      effect,
+      context,
+      args[0] === "layout" ? "RELKIT_LAYOUT_FAILED" : "RELKIT_MIGRATE_FAILED",
+    ),
 );
 
 /**
@@ -66,9 +80,37 @@ const runCodeMigration = Effect.fn("Cli.migrate.code")(function* (
     result = yield* migration.rollback(options.root, options.rollback);
   else if (options.write) result = yield* migration.write(options.root, settings);
   else result = yield* migration.preview(options.root, settings);
-  context.reporter.output(result, renderCodeMigration(result));
+  context.reporter.output(result, migrationText(result, context));
   return result.ok ? CLI_EXIT_CODES.success : CLI_EXIT_CODES.failure;
 });
+
+/** The summary, then what the migration says about itself. */
+function migrationText(result: CodeMigrationResult, context: CliCommandContext): string {
+  const warnings = result.findings.flatMap(({ code, file, message }) =>
+    code === undefined
+      ? []
+      : [createFailure({ code, message, severity: "warning", where: { file } })],
+  );
+
+  return [
+    renderCodeMigration(result),
+    ...warnings.map((warning) => failureText(warning, context)),
+  ].join("\n");
+}
+
+/** Every file a layout migration cannot move, as one failure. */
+function conflictFailure(conflicts: readonly MigrationFinding[]): Failure {
+  return createFailure({
+    code: LAYOUT_CONFLICT,
+    message:
+      conflicts.length === 1
+        ? "One file cannot be moved, so no file was."
+        : `${conflicts.length} files cannot be moved, so no file was.`,
+    causes: conflicts.map(({ file, message }) =>
+      createFailure({ code: LAYOUT_CONFLICT, message, where: { file } }),
+    ),
+  });
+}
 
 /**
  * Parses already-normalized flags and rejects conflicting mutation operations.

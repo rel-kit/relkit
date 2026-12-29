@@ -7,9 +7,12 @@
  * Under `--json` the migration's result is part of the one document printed.
  */
 import { Effect, Option } from "effect";
+import type { Failure } from "relkit/diagnostics/failure";
+import { failureJson } from "relkit/diagnostics/failure-printer";
 import { CLI_EXIT_CODES, type CliCommandContext } from "../main-support.js";
 import { dbStepEffect, type DbStepResult } from "./import-db-step.js";
 import type { InstalledContracts } from "./installed-contract.js";
+import { warningLines, warningsField } from "./import-warnings.js";
 import { provenanceWarningEffect } from "./provenance.js";
 
 /**
@@ -23,6 +26,8 @@ export interface ImportSummary {
   readonly next: string[];
   /** Suggestions left out, each with the flag or command that mounts it. */
   readonly skipped: string[];
+  /** What does not fit any more, as coded findings. */
+  readonly warnings?: readonly Failure[];
 }
 
 /**
@@ -63,17 +68,18 @@ export const finishImportEffect = Effect.fn("Imports.finish")(function* (
     next.push(
       status === CLI_EXIT_CODES.success
         ? "Apply the migration with relkit db migrate up."
-        : "The migration was not created. Fix the error above, then run relkit db migrate create.",
+        : "The migration was not created. Fix the error, then run relkit db migrate create.",
     );
   }
-  const warning = yield* provenanceWarningEffect(root, installed.name, installed.version);
+  const provenance = yield* provenanceWarningEffect(root, installed.name, installed.version);
+  const warnings = [...(outcome.warnings ?? []), ...Option.toArray(provenance)];
   const lines = [
     ...outcome.lines,
     ...outcome.created.map((file) => `  Created ${file}`),
     ...outcome.updated.map((file) => `  Updated ${file}`),
     ...outcome.skipped,
     ...next.map((line) => `Next: ${line}`),
-    ...(Option.isSome(warning) ? [`Warning: ${warning.value}`] : []),
+    ...warningLines(context, warnings),
   ];
   context.reporter.output(
     {
@@ -85,7 +91,8 @@ export const finishImportEffect = Effect.fn("Imports.finish")(function* (
       skipped: outcome.skipped,
       next,
       ...step,
-      ...(Option.isSome(warning) ? { warning: warning.value } : {}),
+      ...(Option.isSome(provenance) ? { warning: failureJson(provenance.value).message } : {}),
+      ...warningsField(warnings),
     },
     lines.join("\n"),
   );

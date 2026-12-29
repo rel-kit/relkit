@@ -11,6 +11,7 @@ const NOT_DONE: Readonly<Record<string, string>> = {
 const HALF_DONE: Readonly<Record<string, string>> = {
   db: "Some migrations may already be applied. Run `relkit db migrate status` to see which.",
   migrate: "Some files may already be changed. The records in `.relkit/migrations` name them.",
+  rename: "Some files may already be changed. The records in `.relkit/migrations` name them.",
 };
 
 /** How a command ended. */

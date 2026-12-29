@@ -5,14 +5,15 @@
  * Each returns one secret-free result.
  */
 import { resolve } from "node:path";
-import { Effect, Exit } from "effect";
+import { Effect } from "effect";
 import { observeCli } from "../cli-runtime.js";
 import { fail } from "../main-support.js";
-import { CliProcess } from "../services/process.service.js";
 import { planCodeMigration } from "./code-plan.js";
 import { createCodeReceipt, readCodeReceipt } from "./code-receipt.js";
 import { publishCodeEdits, restoreCodeEdits } from "./code-publication.js";
 import { codeMigrationResult, codeRollbackResult } from "./code-result.js";
+import { uncommittedFile } from "./git-status.js";
+import { publishGuarded } from "./recovery.js";
 import type { CodeMigrationOptions } from "./code-migration.types.js";
 
 /**
@@ -43,17 +44,14 @@ export const writeCodeMigration = Effect.fn("Migration.code.write")(
       plan.root,
       edits.map((edit) => edit.path),
     );
-    return yield* Effect.acquireUseRelease(
-      createCodeReceipt(plan.root, edits),
-      ({ path, receipt }) =>
+    return yield* publishGuarded(createCodeReceipt(plan.root, edits), {
+      publish: ({ path, receipt }) =>
         publishCodeEdits(path, receipt).pipe(
           Effect.as(codeMigrationResult(plan, "committed", path)),
         ),
-      ({ path, receipt }, exit) =>
-        Exit.isFailure(exit)
-          ? restoreCodeEdits(path, receipt, true).pipe(Effect.asVoid, Effect.orDie)
-          : Effect.void,
-    );
+      restore: ({ path, receipt }) => restoreCodeEdits(path, receipt, true),
+      rollback: "relkit migrate --rollback",
+    });
   },
   (effect) => observeCli("migration.code.write", effect),
 );
@@ -83,31 +81,13 @@ export const assertTouchedFilesClean = Effect.fn("Migration.code.guard.dirty")(f
   root: string,
   paths: readonly string[],
 ) {
-  const process = yield* CliProcess;
-  const repo = yield* process.run({
-    command: "git",
-    args: ["rev-parse", "--show-prefix"],
-    cwd: root,
-  });
-  if (repo.exitCode === 128) return;
-  if (repo.exitCode !== 0)
+  const changed = yield* uncommittedFile(root, paths, "RELKIT_MIGRATE_GIT_UNAVAILABLE");
+  if (changed !== undefined) {
     return yield* Effect.fail(
-      fail("RELKIT_MIGRATE_DIRTY", "Unable to inspect uncommitted Git changes."),
+      fail(
+        "RELKIT_MIGRATE_DIRTY",
+        `${changed} has uncommitted changes that the command would overwrite.`,
+      ),
     );
-  const touched = new Set(paths.map((path) => repo.stdout.trim() + path));
-  for (const flags of [[], ["--cached"]]) {
-    const dirty = yield* process.run({
-      command: "git",
-      args: ["diff", ...flags, "--name-only", "-z"],
-      cwd: root,
-    });
-    const conflict = dirty.stdout.split("\0").find((path) => touched.has(path));
-    if (dirty.exitCode !== 0 || conflict !== undefined)
-      return yield* Effect.fail(
-        fail(
-          "RELKIT_MIGRATE_DIRTY",
-          `Commit or stash your changes to ${conflict ?? "the project"} before relkit migrate --write.`,
-        ),
-      );
   }
 });

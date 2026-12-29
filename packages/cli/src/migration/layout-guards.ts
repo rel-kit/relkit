@@ -1,9 +1,9 @@
 /** Rechecks authored epochs and touched Git dirtiness without changing repository or runtime state. */
 import { Effect } from "effect";
-import { CliProcess } from "../services/process.service.js";
 import { CliFileSystem } from "../services/filesystem.service.js";
 import { cliValidation } from "../cli-errors.js";
 import { fail } from "../main-support.js";
+import { uncommittedFile } from "./git-status.js";
 import { LayoutFiles } from "./layout-files.service.js";
 import type { MigrationFile, MigrationPlan } from "./layout.types.js";
 import { assertNoActiveLayoutDev } from "./layout-active-dev.js";
@@ -38,7 +38,6 @@ export const assertLayoutEpoch = Effect.fn("Migration.guard.epoch")(function* (
 export const assertLayoutWritePolicy = Effect.fn("Migration.guard.write")(function* (
   plan: MigrationPlan,
 ) {
-  const process = yield* CliProcess;
   const fs = yield* CliFileSystem;
   yield* assertNoActiveLayoutDev(plan.root);
   yield* cliValidation(() => {
@@ -54,34 +53,16 @@ export const assertLayoutWritePolicy = Effect.fn("Migration.guard.write")(functi
         fail("RELKIT_LAYOUT_DESTINATION_EXISTS", `Destination already exists: ${move.to}`),
       );
   }
-  const repo = yield* process.run({
-    command: "git",
-    args: ["rev-parse", "--show-prefix"],
-    cwd: plan.root,
-  });
-  if (repo.exitCode === 0) {
-    const prefix = repo.stdout.trim();
-    for (const flags of [[], ["--cached"]]) {
-      const dirty = yield* process.run({
-        command: "git",
-        args: ["diff", ...flags, "--name-only", "-z"],
-        cwd: plan.root,
-      });
-      if (dirty.exitCode !== 0)
-        return yield* Effect.fail(
-          fail("RELKIT_LAYOUT_GIT_UNAVAILABLE", "Unable to inspect tracked changes."),
-        );
-      const touched = new Set(plan.edits.map((edit) => prefix + edit.before.path));
-      const conflict = dirty.stdout.split("\0").find((path) => touched.has(path));
-      if (conflict !== undefined)
-        return yield* Effect.fail(
-          fail("RELKIT_LAYOUT_DIRTY", `Touched tracked file is dirty: ${conflict}`),
-        );
-    }
-  } else if (repo.exitCode !== 128)
+  const changed = yield* uncommittedFile(
+    plan.root,
+    plan.edits.map((edit) => edit.before.path),
+    "RELKIT_LAYOUT_GIT_UNAVAILABLE",
+  );
+  if (changed !== undefined) {
     return yield* Effect.fail(
-      fail("RELKIT_LAYOUT_GIT_UNAVAILABLE", "Unable to determine Git ownership."),
+      fail("RELKIT_LAYOUT_DIRTY", `${changed} has uncommitted changes and would be moved.`),
     );
+  }
 });
 
 /**

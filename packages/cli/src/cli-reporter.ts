@@ -18,7 +18,7 @@ export interface ReporterOptions {
   readonly command?: string | undefined;
 }
 
-const PIPED: OutputForm = {
+export const PIPED: OutputForm = {
   json: false,
   terminal: false,
   verbose: false,

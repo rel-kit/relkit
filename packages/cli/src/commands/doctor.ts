@@ -1,5 +1,6 @@
 import { thrownOf } from "../cli-cause-evidence.js";
 import { recordOf } from "../cli-failure.js";
+import { failureJson } from "relkit/diagnostics/failure-printer";
 import { Cause, Effect } from "effect";
 import { CLI_EXIT_CODES, type CliCommandContext } from "../main-support.js";
 import { cliOriginalError } from "../cli-errors.js";
@@ -9,6 +10,7 @@ import {
   formatDoctor,
   parseDoctorArgs,
   type DoctorOptions,
+  type DoctorResult,
 } from "./doctor-support.js";
 import { doctorLiveLayer, doctorProjectEffect } from "./doctor-project.service.js";
 export * from "./doctor-support.js";
@@ -34,7 +36,7 @@ export {
 export const runDoctorEffect = Effect.fn("Doctor.command")(
   function* (
     args: readonly string[],
-    context: Pick<CliCommandContext, "json" | "reporter">,
+    context: Pick<CliCommandContext, "json" | "reporter" | "form">,
     options: DoctorOptions = {},
   ) {
     const parsed = yield* Effect.try({
@@ -46,13 +48,13 @@ export const runDoctorEffect = Effect.fn("Doctor.command")(
       ),
     );
     const result = yield* doctorProjectEffect({ ...options, ...parsed });
-    context.reporter.output(result, formatDoctor(result));
+    context.reporter.output(resultJson(result), formatDoctor(result, context.form));
     return result.ok ? CLI_EXIT_CODES.success : CLI_EXIT_CODES.failure;
   },
   (
     effect,
     _args: readonly string[],
-    context: Pick<CliCommandContext, "json" | "reporter">,
+    context: Pick<CliCommandContext, "json" | "reporter" | "form">,
     _options: DoctorOptions = {},
   ) =>
     observeCli("doctor.command", effect).pipe(
@@ -70,6 +72,18 @@ export const runDoctorEffect = Effect.fn("Doctor.command")(
     ),
 );
 
+/** Prints each check's record the way every other command does, under `error`. */
+function resultJson(result: DoctorResult) {
+  return {
+    ...result,
+    checks: result.checks.map(({ failure, ...check }) =>
+      failure === undefined
+        ? check
+        : { ...check, error: failureJson(failure, { command: "doctor" }) },
+    ),
+  };
+}
+
 /**
  * Preserves the public Promise reporter and status contract.
  * @param args - Literal flags.
@@ -79,7 +93,7 @@ export const runDoctorEffect = Effect.fn("Doctor.command")(
  */
 export function runDoctor(
   args: readonly string[],
-  context: Pick<CliCommandContext, "json" | "reporter">,
+  context: Pick<CliCommandContext, "json" | "reporter" | "form">,
   options: DoctorOptions = {},
 ): Promise<number> {
   return runCliEffect(runDoctorEffect(args, context, options), doctorLiveLayer(options));

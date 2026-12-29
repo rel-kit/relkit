@@ -17,6 +17,8 @@ export interface CodeFinding {
   readonly line: number;
   readonly rule: string;
   readonly message: string;
+  /** The catalog code of a finding about the migration itself, not about code to change by hand. */
+  readonly code?: string;
   /** Describes an edit the rule made (in a preview, would make); nothing is left to change by hand. */
   readonly applied?: true;
 }

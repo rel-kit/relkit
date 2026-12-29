@@ -6,8 +6,11 @@
 import { dirname, join } from "node:path";
 import { Effect, Option } from "effect";
 import type { ExportContract } from "relkit/services";
-import { cliAdapterError } from "../cli-errors.js";
+import { cliAdapterError, type CliAdapterError } from "../cli-errors.js";
+import { errorMessage, fail } from "../cli-failure.js";
 import { CliFileSystem } from "../services/filesystem.service.js";
+
+const INVALID = "RELKIT_SERVICE_CONTRACT_INVALID";
 
 /**
  * An installed package with the contracts of its exported services.
@@ -51,7 +54,7 @@ export const installedPackageRootEffect = Effect.fn("Imports.installedPackageRoo
  * @param projectRoot - The application or package root.
  * @param packageName - The package's name.
  * @returns The package and its contracts; none when it is not installed. A package without
- * `dist/contract.json` is not a RelKit library and fails with `imports.contract`.
+ * `dist/contract.json` is not a RelKit library and fails with `RELKIT_SERVICE_CONTRACT_INVALID`.
  * @experimental
  */
 export const installedContractsEffect = Effect.fn("Imports.installedContracts")(function* (
@@ -69,10 +72,7 @@ export const installedContractsEffect = Effect.fn("Imports.installedContracts")(
   const contractFile = join(root, "dist", "contract.json");
   if (!(yield* files.exists(contractFile)))
     return yield* Effect.fail(
-      cliAdapterError(
-        "imports.contract",
-        new Error(`${packageName} has no dist/contract.json, so it exports no RelKit service.`),
-      ),
+      contractFailure(`${packageName} has no dist/contract.json, so it exports no RelKit service.`),
     );
   const contracts = yield* parsedEffect<Record<string, ExportContract>>(
     contractFile,
@@ -93,6 +93,10 @@ export const installedContractsEffect = Effect.fn("Imports.installedContracts")(
 function parsedEffect<Value>(file: string, text: string) {
   return Effect.try({
     try: () => JSON.parse(text) as Value,
-    catch: () => cliAdapterError("imports.contract", new Error(`${file} is not valid JSON.`)),
+    catch: (error) => contractFailure(`${file} is not valid JSON: ${errorMessage(error)}.`),
   });
+}
+
+function contractFailure(message: string): CliAdapterError {
+  return cliAdapterError("imports.contract", fail(INVALID, message));
 }

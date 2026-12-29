@@ -1,7 +1,8 @@
 import { Effect } from "effect";
 import { canonicalJson } from "relkit/contracts";
+import { errorMessage, failWith } from "../cli-failure.js";
 import { CLI_EXIT_CODES, fail, type CliCommandContext } from "../main-support.js";
-import { cliTry, cliValidation } from "../cli-errors.js";
+import { cliValidation, isMissingFile, type CliFailureError } from "../cli-errors.js";
 import { observeCli, runCliEffect } from "../cli-runtime.js";
 import { CliFileSystem, fileSystemLayer } from "../services/filesystem.service.js";
 import { decodeClientDocument } from "./client-document.js";
@@ -21,16 +22,22 @@ export const checkClientContractEffect = Effect.fn("Client.checkContract")(
     validate: (document: ContractDocument) => unknown,
   ) {
     const files = yield* CliFileSystem;
-    const value: unknown = yield* files.readText(`${directory}/client-contract.json`).pipe(
-      Effect.flatMap((text) => cliTry("client.localJson", () => JSON.parse(text))),
-      Effect.catchTag("CliAdapterError", () =>
-        Effect.fail(
-          fail("RELKIT_CLIENT_CONTRACT_MISSING", `No client contract exists in ${directory}`),
+    const file = `${directory}/client-contract.json`;
+    const text = yield* files
+      .readText(file)
+      .pipe(
+        Effect.catchIf(isMissingFile, () =>
+          Effect.fail(
+            fail("RELKIT_CLIENT_CONTRACT_MISSING", `No client contract exists in ${directory}`),
+          ),
         ),
-      ),
-    );
-    const local = yield* cliValidation(() => decodeClientDocument(value));
-    yield* cliValidation(() => validate(local));
+      );
+    const local = yield* cliValidation(() => {
+      const document = decodeClientDocument(parseContract(text));
+      validate(document);
+
+      return document;
+    }).pipe(Effect.mapError((error) => localFailure(file, error)));
     if (local.publicFingerprint !== remote.publicFingerprint)
       return yield* Effect.fail(
         fail(
@@ -47,6 +54,23 @@ export const checkClientContractEffect = Effect.fn("Client.checkContract")(
     _validate: (document: ContractDocument) => unknown,
   ) => observeCli("client.checkContract", effect),
 );
+
+function parseContract(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch (error) {
+    throw fail("RELKIT_CLIENT_CONTRACT_INVALID", `It is not valid JSON: ${errorMessage(error)}`);
+  }
+}
+
+/** The advice for a contract a server sent does not fit a file of this machine. */
+function localFailure(file: string, thrown: CliFailureError): CliFailureError {
+  return failWith({
+    code: thrown.code,
+    message: `${file} is not usable. ${thrown.message}`,
+    fix: { text: "Run `relkit client pull <baseUrl> --out <directory>` to write it again." },
+  });
+}
 
 /**
  * Checks a local document at the established Promise/presentation boundary.

@@ -57,7 +57,8 @@ function scalar(table: string, name: string, field: AuthField): string {
       return "t.json()";
     default:
       throw new AuthFieldUnsupportedError(
-        `${table}.${name} has type ${JSON.stringify(type)}, which no auth mapping rule covers; nothing was written.`,
+        `${table}.${name} has type ${JSON.stringify(type)}, which no auth mapping rule covers.`,
+        JSON.stringify(type),
       );
   }
 }
@@ -85,12 +86,14 @@ function fieldLine(
     const target = field.references.model;
     if (tables[target] === undefined)
       throw new AuthFieldUnsupportedError(
-        `${table}.${key} references the unknown model "${target}"; nothing was written.`,
+        `${table}.${key} references the unknown model "${target}".`,
+        target,
       );
     const onDelete = field.references.onDelete ?? "cascade";
     if (!DELETE_RULES.has(onDelete))
       throw new AuthFieldUnsupportedError(
-        `${table}.${key} has the delete rule "${onDelete}", which no auth mapping rule covers; nothing was written.`,
+        `${table}.${key} has the delete rule "${onDelete}", which no auth mapping rule covers.`,
+        onDelete,
       );
     const options = [
       ...(field.required === false ? ["nullable: true"] : []),

@@ -18,7 +18,7 @@ export const systemCodes = [
   {
     code: "RELKIT_FILE_ACCESS",
     title: "A file could not be opened",
-    happened: "The operating system refused RelKit access to a file or folder.",
+    happened: "The operating system refused RelKit access to a file or folder, or did not let it remove one.",
     fix: "Give your user access to the file or folder in the message, then run the command again.",
   },
   {

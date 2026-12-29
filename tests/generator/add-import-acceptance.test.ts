@@ -50,7 +50,7 @@ test("a first import asks for the cache and the storage entry, writes service.ts
   );
   expect(result.output).toContain("Next: Set MOYASAR_SECRET_KEY in .env.");
   // The provenance warning never blocks: the registry here cannot be reached.
-  expect(result.output).toContain("Warning: @acme/moyasar@1.2.0: could not check its provenance.");
+  expect(result.output).toContain("The provenance of @acme/moyasar@1.2.0 could not be checked");
 });
 
 test("a required hook gets a typed stub whose handler throws until it is written", async () => {

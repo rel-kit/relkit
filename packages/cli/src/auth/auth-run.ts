@@ -4,10 +4,12 @@
  * on disk; the others write the file, register `authEntities` in the database service when it does
  * not yet, and create one migration with `relkit/database/server`. Nothing is ever applied.
  */
-import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { basename, dirname, join, relative } from "node:path";
-import { appModule } from "../database/migrate-application.js";
-import { AuthCommandFailure, type AuthAction, type AuthSuccess } from "./auth.schemas.js";
+import { failWith } from "../cli-failure.js";
+import { appModule } from "../database/application-modules.js";
+import { listOptionalFolder, readOptionalFile } from "../optional-files.js";
+import type { AuthAction, AuthSuccess } from "./auth.schemas.js";
 import {
   authEntitiesFile,
   authTables,
@@ -18,8 +20,9 @@ import {
   registerAuthEntities,
 } from "./auth-application.js";
 import { addPlugin, hasPlugin, pluginExport, removePlugin } from "./auth-config-edit.js";
-import { AuthFieldUnsupportedError, renderAuthEntities } from "./auth-entities-render.js";
+import { renderAuthEntities } from "./auth-entities-render.js";
 import { diffAuthEntities, readGeneratedAuthEntities, staleMessage } from "./auth-entities-diff.js";
+import { authFailure } from "./auth-failure.js";
 import { createServiceMigration } from "./auth-migration.js";
 
 /** The arguments the CLI forwarded. */
@@ -28,6 +31,9 @@ export interface AuthArgs {
   readonly plugin?: string;
   readonly database?: string;
 }
+
+/** Writes one file and notes its path for a failure after it. */
+type WriteFile = (file: string, text: string) => Promise<void>;
 
 const COMMAND = {
   generate: "auth generate",
@@ -41,12 +47,18 @@ const COMMAND = {
  * @param root - The application root.
  * @param file - The config file.
  * @param args - The action and plugin.
+ * @param write - Writes the edited file.
  * @returns Whether the file changed.
  */
-async function editConfig(root: string, file: string, args: AuthArgs): Promise<boolean> {
+async function editConfig(
+  root: string,
+  file: string,
+  args: AuthArgs,
+  write: WriteFile,
+): Promise<boolean> {
   if (args.action !== "add" && args.action !== "remove") return false;
   const name = pluginExport(args.plugin ?? "");
-  const plugins = await appModule(root, "better-auth/plugins", "better-auth");
+  const plugins = await appModule(root, "better-auth/plugins");
   if (!/^[a-z][A-Za-z0-9]*$/u.test(name) || typeof plugins[name] !== "function")
     throw authUsage(`better-auth/plugins exports no plugin "${args.plugin}".`);
   const source = await readFile(file, "utf8");
@@ -54,7 +66,7 @@ async function editConfig(root: string, file: string, args: AuthArgs): Promise<b
     throw authUsage(`${basename(file)} does not enable ${name}().`);
   const next = args.action === "add" ? addPlugin(source, name) : removePlugin(source, name);
   if (next === source) return false;
-  await writeFile(file, next);
+  await write(file, next);
   return true;
 }
 
@@ -76,13 +88,10 @@ const skipped = (_root: string): AuthSuccess => ({
  */
 async function generatedFolder(root: string): Promise<string | undefined> {
   for (const base of ["src/services", "src"]) {
-    const entries = await readdir(join(root, base), { withFileTypes: true }).catch(() => []);
+    const entries = await listOptionalFolder(join(root, base));
     for (const entry of entries) {
       const folder = join(root, base, entry.name);
-      if (
-        entry.isDirectory() &&
-        (await readFile(authEntitiesFile(folder), "utf8").catch(() => undefined)) !== undefined
-      )
+      if (entry.isDirectory() && (await readOptionalFile(authEntitiesFile(folder))) !== undefined)
         return folder;
     }
   }
@@ -93,10 +102,33 @@ async function generatedFolder(root: string): Promise<string | undefined> {
  * Runs one action.
  * @param root - The application root.
  * @param args - The parsed arguments.
+ * @param opening - Told the URL of the database before it is opened.
  * @returns The success result.
- * @throws AuthCommandFailure for a usage, configuration or stale-file failure.
+ * @throws CliFailureError, which names the files written before the failure.
  */
-export async function runAuth(root: string, args: AuthArgs): Promise<AuthSuccess> {
+export async function runAuth(
+  root: string,
+  args: AuthArgs,
+  opening: (url: string | undefined) => void,
+): Promise<AuthSuccess> {
+  const written: string[] = [];
+  const write: WriteFile = async (file, text) => {
+    await writeFile(file, text);
+    written.push(relative(root, file));
+  };
+  try {
+    return await runAction(root, args, write, opening);
+  } catch (error) {
+    throw authFailure(error, written);
+  }
+}
+
+async function runAction(
+  root: string,
+  args: AuthArgs,
+  write: WriteFile,
+  opening: (url: string | undefined) => void,
+): Promise<AuthSuccess> {
   const check = args.action === "check";
   const config = await findAuthConfig(root);
   const folder = check
@@ -110,27 +142,20 @@ export async function runAuth(root: string, args: AuthArgs): Promise<AuthSuccess
     throw authUsage(
       "The application has no database service of relkit/database: run relkit add database first.",
     );
-  const configChanged = await editConfig(root, config, args);
-  const options = await loadAuthOptions(config);
+  const configChanged = await editConfig(root, config, args, write);
+  const options = await loadAuthOptions(root, config);
   if (options.database !== undefined) {
     if (check) return skipped(root);
     throw authUsage(
       `${basename(config)} sets its own database, so RelKit uses it unchanged and generates nothing.`,
     );
   }
-  let output;
-  try {
-    output = renderAuthEntities(await authTables(root, options), {
-      numericIds: options.advanced?.database?.generateId === "serial",
-      configFile: basename(config),
-    });
-  } catch (error) {
-    if (error instanceof AuthFieldUnsupportedError)
-      throw new AuthCommandFailure({ code: error.code, exitCode: 2, message: error.message });
-    throw error;
-  }
+  const output = renderAuthEntities(await authTables(root, options), {
+    numericIds: options.advanced?.database?.generateId === "serial",
+    configFile: basename(config),
+  });
   const file = authEntitiesFile(folder);
-  const existing = await readFile(file, "utf8").catch(() => undefined);
+  const existing = await readOptionalFile(file);
   const before = existing === undefined ? undefined : readGeneratedAuthEntities(existing);
   const changes = diffAuthEntities(before?.entities ?? [], output.entities);
   const base = {
@@ -143,27 +168,27 @@ export async function runAuth(root: string, args: AuthArgs): Promise<AuthSuccess
   };
   if (args.action === "check") {
     if (before?.hash !== output.hash)
-      throw new AuthCommandFailure({
+      throw failWith({
         code: "RELKIT_AUTH_ENTITIES_STALE",
-        exitCode: 1,
         message: staleMessage(basename(config), basename(file), changes),
+        where: { file: relative(root, file) },
       });
     return { ...base, registered: false, changes: [] };
   }
   if (existing !== output.source) {
     await mkdir(dirname(file), { recursive: true });
-    await writeFile(file, output.source);
+    await write(file, output.source);
   }
   const serviceFile = join(folder, "service.ts");
   const registered = registerAuthEntities(await readFile(serviceFile, "utf8"));
-  if (registered !== undefined) await writeFile(serviceFile, registered);
+  if (registered !== undefined) await write(serviceFile, registered);
   const name =
     args.action === "add"
       ? `auth_${pluginExport(args.plugin!)}`
       : args.action === "remove"
         ? `auth_remove_${pluginExport(args.plugin!)}`
         : "auth";
-  const migration = await createServiceMigration(root, basename(folder), name);
+  const migration = await createServiceMigration(root, basename(folder), name, opening);
   const destructive = changes.some(
     (change) => change.change === "removed" || change.fields.some((field) => field.startsWith("-")),
   );

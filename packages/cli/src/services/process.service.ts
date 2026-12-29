@@ -60,13 +60,22 @@ const releaseProcess = Effect.fn("CliProcess.release")(function* (owned: OwnedPr
     });
 });
 
+/** How much of a pipe is kept, and what more of it does. */
+interface CapturePolicy {
+  readonly maximumBytes: number;
+  readonly keepsEnd: boolean;
+}
+
 /**
  * Reads one pipe concurrently with exit, bounding bytes before UTF-8 decoding.
  * @param pipe - Native stdout or stderr pipe owned by the process.
- * @param maximumBytes - Per-pipe admission bound.
+ * @param policy - Per-pipe bound, and whether the end is kept past it.
  * @returns Captured text or a typed read/size failure; iterator cleanup follows interruption.
  */
-const readPipe = Effect.fn("CliProcess.readPipe")(function* (pipe: Readable, maximumBytes: number) {
+const readPipe = Effect.fn("CliProcess.readPipe")(function* (
+  pipe: Readable,
+  { maximumBytes, keepsEnd }: CapturePolicy,
+) {
   const bytes = yield* Ref.make(0);
   const input: AsyncIterable<unknown> = {
     [Symbol.asyncIterator]: () => {
@@ -92,7 +101,7 @@ const readPipe = Effect.fn("CliProcess.readPipe")(function* (pipe: Readable, max
           return chunk;
         });
         const size = yield* Ref.updateAndGet(bytes, (size) => size + value.byteLength);
-        if (size > maximumBytes)
+        if (size > maximumBytes && !keepsEnd)
           return yield* cliTry("process.outputLimit", () => {
             throw new Error("Process output exceeded its byte limit.");
           });
@@ -100,7 +109,10 @@ const readPipe = Effect.fn("CliProcess.readPipe")(function* (pipe: Readable, max
       }),
     ),
     Stream.decodeText(),
-    Stream.mkString,
+    Stream.runFold(
+      () => "",
+      (kept, text) => (keepsEnd ? `${kept}${text}`.slice(-maximumBytes) : `${kept}${text}`),
+    ),
   );
 });
 
@@ -133,12 +145,15 @@ export const processLayer = Layer.effect(
                     Effect.provideService(CliCleanup, cleanup),
                   ),
               );
-              const maximumBytes = request.maximumOutputBytes ?? 8 * 1024 * 1024;
+              const policy = {
+                maximumBytes: request.maximumOutputBytes ?? 8 * 1024 * 1024,
+                keepsEnd: request.overflow === "keep-end",
+              };
               const [exitCode, stdout, stderr] = yield* Effect.all(
                 [
                   cliPromise("process.exit", () => owned.exited),
-                  readPipe(owned.stdout, maximumBytes),
-                  readPipe(owned.stderr, maximumBytes),
+                  readPipe(owned.stdout, policy),
+                  readPipe(owned.stderr, policy),
                 ],
                 { concurrency: 3 },
               );

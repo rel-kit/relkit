@@ -3,7 +3,14 @@ import { isAbsolute, join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { Context, Effect, Layer, Schema } from "effect";
 import type { EnvDefinition, EnvShape } from "relkit/config";
-import { cliAdapterError, cliOriginalError, cliTry } from "../cli-errors.js";
+import { applicationFailure } from "../supervisor/application-failure.js";
+import {
+  cliAdapterError,
+  cliOriginalError,
+  cliTry,
+  isMissingFile,
+  type CliAdapterError,
+} from "../cli-errors.js";
 import { observeCli } from "../cli-runtime.js";
 import { CliFileSystem, fileSystemLayer } from "../services/filesystem.service.js";
 import { CliModules, moduleLayer } from "../services/modules.service.js";
@@ -45,14 +52,16 @@ export const environmentProjectLive = Layer.effect(
           const loaded = yield* modules
             .load(`${pathToFileURL(path).href}?relkit_env=1`)
             .pipe(
-              Effect.mapError(() =>
-                cliAdapterError(
-                  "env.load",
-                  new EnvCommandError(
-                    "RELKIT_ENV_NOT_FOUND",
-                    `Environment contract was not found at ${relative(root, path)}.`,
+              Effect.catch((error) =>
+                files
+                  .exists(path)
+                  .pipe(
+                    Effect.flatMap((exists) =>
+                      Effect.fail(
+                        cliAdapterError("env.load", loadFailure(root, path, exists, error)),
+                      ),
+                    ),
                   ),
-                ),
               ),
             );
           const value = loaded.default ?? loaded.env ?? loaded;
@@ -90,12 +99,9 @@ export const environmentProjectLive = Layer.effect(
           yield* cliTry("env.examplePath", () => assertInside(root, path, "Example"));
           const existing = yield* files.readText(path).pipe(
             Effect.as(true),
-            Effect.catchTag("CliAdapterError", (error) => {
-              const cause = cliOriginalError(error);
-              return cause instanceof Error && "code" in cause && cause.code === "ENOENT"
-                ? Effect.succeed(false)
-                : Effect.fail(error);
-            }),
+            Effect.catchTag("CliAdapterError", (error) =>
+              isMissingFile(error) ? Effect.succeed(false) : Effect.fail(error),
+            ),
           );
           if (write) yield* files.writeText(path, content);
           return {
@@ -117,6 +123,22 @@ export const environmentProjectLive = Layer.effect(
 export const environmentProjectLayer = environmentProjectLive.pipe(
   Layer.provide(Layer.merge(fileSystemLayer, moduleLayer)),
 );
+
+/** Tells a contract that is not there from one that throws or does not parse. */
+function loadFailure(
+  root: string,
+  path: string,
+  exists: boolean,
+  error: CliAdapterError,
+): EnvCommandError {
+  const file = relative(root, path);
+
+  return exists
+    ? new EnvCommandError("RELKIT_ENV_FAILED", `The environment contract ${file} did not load.`, [
+        applicationFailure(cliOriginalError(error), root),
+      ])
+    : new EnvCommandError("RELKIT_ENV_NOT_FOUND", `Environment contract was not found at ${file}.`);
+}
 
 /**
  * Preserves existing containment checks before module access or file mutation.

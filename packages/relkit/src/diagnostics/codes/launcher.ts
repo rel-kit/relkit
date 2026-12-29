@@ -19,7 +19,7 @@ export const launcherCodes = [
     code: "RELKIT_PROJECT_MANIFEST_INVALID",
     title: "A package.json is not valid JSON",
     happened:
-      "The `relkit` command read a `package.json` to find the project's CLI and could not parse it.",
+      "The `relkit` command read a `package.json`, of the project or of a package it needs, and could not use it.",
     fix: "Correct the JSON of the file in the message, then run the command again.",
   },
   {

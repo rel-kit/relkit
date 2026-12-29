@@ -15,6 +15,7 @@ import type { EnvCommandOptions, EnvStatus, SafeEnvIssue } from "./env.types.js"
 
 export {
   EnvCommandError,
+  environmentFailures,
   formatCheck,
   formatExplain,
   isRequired,

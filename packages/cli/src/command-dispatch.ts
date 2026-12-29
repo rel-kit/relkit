@@ -126,7 +126,7 @@ function selectCommandEffect(invocation: CliInvocation, context: CliCommandConte
                 return dev
                   .runDevCommandEffect(args, context)
                   .pipe(Effect.provide(service.devLiveLayer()));
-              context.reporter.failure(auth.staleFailure(stale));
+              context.reporter.failure(stale.failure);
               return Effect.succeed(stale.exitCode);
             }),
             Effect.ensuring(Effect.sync(prewarm.stopServerPrewarm)),
@@ -147,7 +147,7 @@ function selectCommandEffect(invocation: CliInvocation, context: CliCommandConte
             graph.runGraphEffect(args, context).pipe(Effect.provide(files.graphFilesLayer)),
             context,
             "RELKIT_GRAPH_FAILED",
-            "RELKIT_GRAPH_USAGE",
+            graph.GRAPH_USAGE_CODES,
           ),
       );
     case "env":
@@ -159,7 +159,7 @@ function selectCommandEffect(invocation: CliInvocation, context: CliCommandConte
             env.runEnvEffect(args, context).pipe(Effect.provide(project.environmentProjectLayer)),
             context,
             "RELKIT_ENV_FAILED",
-            "RELKIT_ENV_USAGE",
+            ["RELKIT_ENV_USAGE"],
           ),
       );
     case "docker":
@@ -214,14 +214,14 @@ function selectCommandEffect(invocation: CliInvocation, context: CliCommandConte
  * @param effect - Native read command.
  * @param context - Existing reporter.
  * @param fallback - Existing unknown-error code.
- * @param usage - Existing usage-error code.
+ * @param usage - Codes of a wrong command line.
  * @returns Lazy reported status; defects are handled only at this terminal policy.
  */
 function reportReadFailure<E, R>(
   effect: Effect.Effect<number, E, R>,
   context: CliCommandContext,
   fallback: string,
-  usage: string,
+  usage: readonly string[],
 ) {
   return effect.pipe(
     Effect.catchCause((cause) =>
@@ -231,7 +231,7 @@ function reportReadFailure<E, R>(
             const error = cliOriginalError(thrownOf(cause));
             const failure = recordOf(error, fallback);
             context.reporter.failure(failure);
-            return failure.code === usage ? CLI_EXIT_CODES.usage : CLI_EXIT_CODES.failure;
+            return usage.includes(failure.code) ? CLI_EXIT_CODES.usage : CLI_EXIT_CODES.failure;
           }),
     ),
   );

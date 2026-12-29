@@ -29,6 +29,8 @@ export function parseClientOptions(args: readonly string[]): ClientOptions {
   }
   if (baseUrl === undefined || out === undefined)
     throw fail("RELKIT_CLIENT_USAGE", "Usage: relkit client pull <baseUrl> --out <directory>", 2);
+  if (!URL.canParse(baseUrl))
+    throw fail("RELKIT_CLIENT_URL_INVALID", `"${baseUrl}" is not a URL.`, 2);
   const url = new URL(baseUrl);
   if (url.protocol !== "http:" && url.protocol !== "https:")
     throw fail("RELKIT_CLIENT_URL_INVALID", "Client pull requires an HTTP(S) base URL", 2);

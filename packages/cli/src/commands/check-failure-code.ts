@@ -2,7 +2,7 @@
  * The diagnostic `relkit check` reports for a failure that is not a configuration issue, such as a
  * coded error thrown while the configuration or a module loads. A failure keeps its code when the
  * diagnostics catalog has it; any other is `RELKIT_CHECK_FAILED`, with the removed-package hint
- * when one applies. An error of an older package has its code only at the start of its message.
+ * when one applies. A code is read from the error, never from its words.
  */
 import { createDiagnostic, type Diagnostic, type DiagnosticInput } from "relkit/diagnostics";
 import { diagnosticCode } from "relkit/diagnostics/codes";
@@ -18,7 +18,7 @@ import { withRemovedPackageHint } from "../compiler/discovery/removed-packages.j
  */
 export function failureDiagnostic(message: string, failure?: Failure, cause?: Failure): Diagnostic {
   return createDiagnostic(
-    coded(message, failure) ?? {
+    coded(failure) ?? {
       code: "RELKIT_CHECK_FAILED",
       severity: "error",
       message: withRemovedPackageHint(message),
@@ -42,21 +42,15 @@ export function loadFailure({
   readonly message: string;
   readonly failure?: Failure;
 }): DiagnosticInput {
-  const own = code === "RELKIT_EVALUATOR_IMPORT_FAILED" ? coded(message, failure) : undefined;
+  const own = code === "RELKIT_EVALUATOR_IMPORT_FAILED" ? coded(failure) : undefined;
 
   return own ?? { code, severity: "error", message };
 }
 
-function coded(message: string, failure: Failure | undefined): DiagnosticInput | undefined {
-  if (failure !== undefined && diagnosticCode(failure.code) !== undefined) {
-    return fieldsOf(failure);
-  }
-
-  const [, code, text] = /^(RELKIT_[A-Z_]+): ([\s\S]+)$/.exec(message) ?? [];
-
-  return code === undefined || text === undefined || diagnosticCode(code) === undefined
-    ? undefined
-    : { code, severity: "error", message: text };
+function coded(failure: Failure | undefined): DiagnosticInput | undefined {
+  return failure !== undefined && diagnosticCode(failure.code) !== undefined
+    ? fieldsOf(failure)
+    : undefined;
 }
 
 function fieldsOf({ code, message, found, expected, fix, suggestion, causes }: Failure) {

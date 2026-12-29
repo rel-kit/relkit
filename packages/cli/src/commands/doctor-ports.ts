@@ -5,6 +5,8 @@
  */
 import type { LoadedToolingConfig } from "../compiler/index.js";
 import { Effect } from "effect";
+import { createFailure, isFailure, type Failure } from "relkit/diagnostics/failure";
+import { recordOf } from "../cli-failure.js";
 import { cliTry } from "../cli-errors.js";
 import { observeCli } from "../cli-runtime.js";
 import { availablePortEffect, doctorPromise } from "./doctor-native.js";
@@ -28,7 +30,12 @@ export const checkPortsEffect = Effect.fn("Doctor.ports")(
       resolvePorts(config, options),
     ).pipe(Effect.result);
     if (resolved._tag === "Failure")
-      return { name: "ports", ok: false, message: resolved.failure.message };
+      return {
+        name: "ports",
+        ok: false,
+        message: "The configured ports are not valid.",
+        failure: recordOf(resolved.failure, "RELKIT_DOCTOR_FAILED"),
+      };
     const { backend, inspector } = resolved.success;
     const details = { backend, ...(inspector === undefined ? {} : { inspector }) };
     if (inspector !== undefined && inspector !== 0 && backend === inspector)
@@ -54,16 +61,32 @@ export const checkPortsEffect = Effect.fn("Doctor.ports")(
       inspector === undefined || inspector === 0
         ? true
         : yield* check(inspector, config?.inspector.connection.host ?? "127.0.0.1");
-    const ok = backendAvailable && bridgeAvailable === true;
+    const ok = backendAvailable === true && bridgeAvailable === true;
+    const failures = [backendAvailable, bridgeAvailable].filter(isFailure);
+
     return {
       name: "ports",
       ok,
       message: ok ? "Configured ports are available." : "A configured port is unavailable.",
       details,
+      ...(failures.length === 0 ? {} : { failure: portsFailure(failures) }),
     };
   },
   (effect) => observeCli("doctor.ports", effect),
 );
+
+/** One record for both ports: the only failure, or one that holds each. */
+function portsFailure(failures: readonly Failure[]): Failure {
+  const [first] = failures;
+
+  return first !== undefined && failures.length === 1
+    ? first
+    : createFailure({
+        code: "RELKIT_PORT_UNAVAILABLE",
+        message: "Neither the server nor the inspector bridge can use its port.",
+        causes: failures,
+      });
+}
 
 /**
  * Resolves backend precedence independently from development bridge settings.

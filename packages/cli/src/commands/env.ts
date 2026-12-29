@@ -3,6 +3,7 @@ import {
   createExample,
   createExampleEffect,
   EnvCommandError,
+  environmentFailures,
   formatCheck,
   formatExplain,
   loadEnvDefinition,
@@ -13,6 +14,8 @@ import {
   isRequired,
   type EnvCommandOptions,
 } from "./env-support.js";
+import { failureJson } from "relkit/diagnostics/failure-printer";
+import { failureLines, PIPED } from "../cli-reporter.js";
 import { projectEnvEffect } from "relkit/config";
 import { resolve } from "node:path";
 import { Effect } from "effect";
@@ -44,7 +47,7 @@ export type { EnvCommandOptions } from "./env-support.js";
  */
 export async function runEnv(
   args: readonly string[],
-  context: Pick<CliCommandContext, "json" | "reporter">,
+  context: Pick<CliCommandContext, "json" | "reporter" | "form">,
   options: EnvCommandOptions = {},
 ): Promise<number> {
   try {
@@ -66,7 +69,7 @@ export async function runEnv(
 export const runEnvEffect = Effect.fn("Environment.command")(
   function* (
     args: readonly string[],
-    context: Pick<CliCommandContext, "json" | "reporter">,
+    context: Pick<CliCommandContext, "json" | "reporter" | "form">,
     options: EnvCommandOptions = {},
   ) {
     const parsed = yield* cliTry("env.args", () => parseEnvArgs(args));
@@ -101,14 +104,21 @@ export const runEnvEffect = Effect.fn("Environment.command")(
       ));
     const resolution = yield* resolveStatusEffect(definition, fields, environment, source);
     if (parsed.command === "check") {
+      const failures = environmentFailures(resolution.issues, environment);
       const result = {
         ok: resolution.ok,
         command: "check" as const,
         environment,
         items: resolution.items,
         issues: resolution.issues,
+        ...(failures.length === 0
+          ? {}
+          : { diagnostics: failures.map((failure) => failureJson(failure)) }),
       };
-      context.reporter.output(result, formatCheck(result));
+      const found = failures.flatMap((failure) =>
+        failureLines(failure, context.form ?? PIPED, "env"),
+      );
+      context.reporter.output(result, [formatCheck(result), ...found].join("\n"));
       return resolution.ok ? CLI_EXIT_CODES.success : CLI_EXIT_CODES.failure;
     }
     if (parsed.command === "list") {

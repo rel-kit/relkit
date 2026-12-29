@@ -6,6 +6,7 @@ import { randomUUID } from "node:crypto";
 import { API_BASE_PATH } from "relkit/contracts";
 import { GRAPH_COLLECTIONS } from "relkit/inspector-api";
 import { recentRequests, requestTrace, type McpRecordCollector } from "./mcp-records.js";
+import { callApi, commandOutput, synced } from "./mcp-tool-output.js";
 import type {
   McpProjectCommands,
   McpSession,
@@ -68,7 +69,11 @@ export function mcpTools(
       }),
       readOnly: true,
       run: async ({ failedOnly, limit }) => {
-        await records.sync();
+        const failed = await synced(records);
+        if (failed !== undefined) {
+          return failed;
+        }
+
         const max = typeof limit === "number" ? limit : 20;
         return { value: { requests: recentRequests(records.records(), max, failedOnly === true) } };
       },
@@ -81,7 +86,11 @@ export function mcpTools(
       inputSchema: object({ id: { type: "string", minLength: 1 } }, ["id"]),
       readOnly: true,
       run: async ({ id }) => {
-        await records.sync();
+        const failed = await synced(records);
+        if (failed !== undefined) {
+          return failed;
+        }
+
         const trace = requestTrace(records.records(), String(id));
         if (trace.request === undefined && trace.logs.length === 0 && trace.spans.length === 0)
           return {
@@ -174,49 +183,6 @@ export function addArguments(kind: unknown, name: unknown, options: unknown): st
     else if (value !== false) return `Option "${key}" must be a string or a boolean.`;
   }
   return args;
-}
-
-/** Calls the Inspector API and keeps its JSON body as the tool value. */
-async function callApi(
-  session: McpSession,
-  path: string,
-  init?: RequestInit,
-): Promise<McpToolOutput> {
-  let response: Response;
-  try {
-    response = await session.request(path, init);
-  } catch {
-    return {
-      isError: true,
-      value: {
-        code: "RELKIT_MCP_SESSION_LOST",
-        message:
-          "The development session stopped answering. Make sure relkit dev is running, then restart relkit mcp.",
-      },
-    };
-  }
-  const text = await response.text();
-  let value: unknown = text;
-  try {
-    value = JSON.parse(text) as unknown;
-  } catch {
-    // Keep non-JSON bodies as text.
-  }
-  return response.ok
-    ? { value }
-    : { isError: true, value: { status: response.status, body: value } };
-}
-
-/** Keeps a command's exit status beside its output. */
-function commandOutput(result: Awaited<ReturnType<McpProjectCommands["check"]>>): McpToolOutput {
-  return {
-    isError: result.exitCode !== 0,
-    value: {
-      exitCode: result.exitCode,
-      output: result.output,
-      ...(result.stderr.trim() === "" ? {} : { stderr: result.stderr.trim() }),
-    },
-  };
 }
 
 /** An argument error the agent can fix. */
