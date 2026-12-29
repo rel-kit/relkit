@@ -55,7 +55,16 @@ export function currentHttpContextLayer(): Layer.Layer<never> {
 export function installHttpLogging(app: Hono, options: HttpLoggingOptions): void {
   if (installed.has(app)) return;
   installed.add(app);
-  const layer = createLoggerLayer({
+  const context = loggerContext(httpLoggerLayer(options));
+  app.use("*", (_context, next) => storage.run(context, next));
+}
+
+/** Builds the logger of an application's requests.
+ * @param options - The application's sink and development output.
+ * @returns A resource-free layer; without a sink or an output it is quiet.
+ */
+export function httpLoggerLayer(options: HttpLoggingOptions): Layer.Layer<never> {
+  return createLoggerLayer({
     component: "http",
     human: false,
     json:
@@ -72,8 +81,6 @@ export function installHttpLogging(app: Hono, options: HttpLoggingOptions): void
       ? {}
       : { collector: options.effectLogger?.collector ?? admission }),
   });
-  const context = loggerContext(layer);
-  app.use("*", (_context, next) => storage.run(context, next));
 }
 
 /** Captures only immutable logger references during synchronous app construction.

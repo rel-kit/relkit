@@ -39,7 +39,7 @@ export function createRestApp(options: CreateAppOptions): Hono {
 export function createApplicationShell(options: CreateAppOptions): Hono {
   assertHttpManifest(options);
   const app = new Hono();
-  installProblemDetails(app);
+  installProblemDetails(app, options.responseMapping);
   installHttpLogging(app, options);
   const middlewareOptions = {
     ...(options.middleware ?? {}),

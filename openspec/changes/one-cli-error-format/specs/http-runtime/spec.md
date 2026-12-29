@@ -4,8 +4,8 @@
 
 ### Requirement: The error log of a failed request names what failed
 
-Every request that ends in a generic 500 SHALL write exactly one error log record that names the
-function, or the route or middleware when no function is involved, and carries the request ID of the
+Every failure that ends a request in a generic 500 SHALL write exactly one error log record that
+names the function that failed, also when another function called it, or the route or middleware when no function is involved, and carries the request ID of the
 response. In production the record SHALL carry no message, stack or file name. In development the record SHALL name the function's
 file; when a handler throws, the file and line of the throw; when output validation fails, each
 field by path with the type expected and the kind of value received. A received value and the
@@ -38,3 +38,8 @@ as the "Internal failures stay out of the response" requirement defines it.
 
 - **WHEN** a middleware throws before any function runs
 - **THEN** one error record names the middleware and the request ID
+
+#### Scenario: A function called by another one fails
+
+- **WHEN** a function calls a second one, whose output schema refuses its return value
+- **THEN** the error record names the second function and its file

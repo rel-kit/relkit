@@ -5,6 +5,8 @@ import { InvocationValidationError } from "./contracts.js";
 import { unexpectedDefect } from "./failure.js";
 import { getDescriptorIdentity } from "./identity.js";
 import { observeInvocation } from "./invocation-observability.js";
+import { UndeclaredError } from "./undeclared-error.js";
+import { keepValidated } from "./validated-value.js";
 import type {
   InvocationErrorDefinition,
   InvocationFailure,
@@ -25,6 +27,7 @@ export class SchemaValidationFailure extends Data.TaggedError("SchemaValidationF
  * @param schema - Standard Schema to run.
  * @param value - Candidate value.
  * @param phase - Input or output validation phase.
+ * @param functionId - The function whose schema it is, which a failure names.
  * @returns The parsed value or `SchemaValidationFailure`.
  * @example await Effect.runPromise(validatedEffect(schema, input, "input"));
  */
@@ -32,6 +35,7 @@ export function validatedEffect(
   schema: StandardSchemaV1,
   value: unknown,
   phase: "input" | "output",
+  functionId?: string,
 ): Effect.Effect<unknown, SchemaValidationFailure> {
   return observeInvocation(
     "validation.schema",
@@ -50,7 +54,12 @@ export function validatedEffect(
         return yield* Effect.fail(
           new SchemaValidationFailure({
             phase,
-            cause: new InvocationValidationError(phase, result.issues),
+            cause: keepValidated(new InvocationValidationError(phase, result.issues), {
+              schema,
+              value,
+              issues: result.issues,
+              functionId,
+            }),
             message: `${phase} validation failed`,
           }),
         );
@@ -63,6 +72,7 @@ export function validatedEffect(
  * @param schema - Standard Schema to run.
  * @param value - Candidate value.
  * @param phase - Input or output validation phase.
+ * @param functionId - The function whose schema it is, which a failure names.
  * @returns The parsed value.
  * @throws InvocationValidationError for issues, or the established unexpected defect.
  * @example await validated(schema, input, "input");
@@ -71,9 +81,10 @@ export async function validated(
   schema: StandardSchemaV1,
   value: unknown,
   phase: "input" | "output",
+  functionId?: string,
 ): Promise<unknown> {
   try {
-    return await Effect.runPromise(validatedEffect(schema, value, phase));
+    return await Effect.runPromise(validatedEffect(schema, value, phase, functionId));
   } catch (cause) {
     if (cause instanceof SchemaValidationFailure) throw cause.cause;
     throw cause;
@@ -116,12 +127,14 @@ export function callHook<T>(hook: ((value: T) => unknown) | undefined, value: T)
 /** Validates a declared application error's data without replacing the original error.
  * @param definitions - Declared error schemas.
  * @param error - Candidate invocation error.
+ * @param functionId - The function that raised it, which the defect names.
  * @returns The original error, or an unexpected defect for undeclared or invalid data.
  * @example await Effect.runPromise(validateDeclaredErrorEffect(definitions, failure));
  */
 export function validateDeclaredErrorEffect(
   definitions: readonly InvocationErrorDefinition[] | undefined,
   error: InvocationValidationError | InvocationFailure,
+  functionId?: string,
 ): Effect.Effect<InvocationValidationError | InvocationFailure> {
   return observeInvocation(
     "validation.declared-error",
@@ -135,19 +148,28 @@ export function validateDeclaredErrorEffect(
             const definition = definitions?.find(
               (candidate) => getDescriptorIdentity(candidate as object) === error.id,
             );
-            if (definition === undefined) throw new Error("Undeclared application error");
-            return (await validate(
+            if (definition === undefined)
+              throw new UndeclaredError(error.id, "an error it does not declare", functionId);
+            const result = (await validate(
               definition.data,
               error.data as never,
             )) as StandardResult<unknown>;
+            return { result, schema: definition.data };
           },
           catch: (cause) => cause,
         }),
       );
       if (Exit.isFailure(checked)) return unexpectedDefect(Cause.squash(checked.cause));
-      return "value" in checked.value
-        ? error
-        : unexpectedDefect(new Error("Invalid declared error data"));
+      const { result, schema } = checked.value;
+      if ("value" in result) return error;
+      const refused = new UndeclaredError(
+        error.id,
+        "and the data of the error does not match its declaration",
+        functionId,
+      );
+      return unexpectedDefect(
+        keepValidated(refused, { schema, value: error.data, issues: result.issues }),
+      );
     }),
   );
 }
@@ -155,12 +177,14 @@ export function validateDeclaredErrorEffect(
 /** Promise compatibility adapter for declared error validation.
  * @param definitions - Declared error schemas.
  * @param error - Candidate invocation error.
+ * @param functionId - The function that raised it, which the defect names.
  * @returns The original or normalized defect failure.
  * @example await validateDeclaredError(definitions, failure);
  */
 export function validateDeclaredError(
   definitions: readonly InvocationErrorDefinition[] | undefined,
   error: InvocationValidationError | InvocationFailure,
+  functionId?: string,
 ): Promise<InvocationValidationError | InvocationFailure> {
-  return Effect.runPromise(validateDeclaredErrorEffect(definitions, error));
+  return Effect.runPromise(validateDeclaredErrorEffect(definitions, error, functionId));
 }

@@ -90,9 +90,9 @@
 
 ## 8. Runtime request errors
 
-- [ ] 8.1 Write one error record for every branch of inventory section L, once per request, with the function, route or middleware ID; in development add the file, the failing fields as path, expected type and received kind, and the first project frame; split a helper out of `response-mapping.ts` first (D12). Verify one test per line, that a received value never appears in the log, that production writes no message or stack, and that the response body is unchanged.
-- [ ] 8.2 Release a request's error records before its request line in development logs, keeping the pairing and the 256-request limit (D11). Verify two parallel failing requests.
-- [ ] 8.3 Have the `effect-reviewer` agent review the phase diff, and fix what it finds. Verify the phase's tests again.
+- [x] 8.1 Write one error record for every branch of inventory section L, once per request, with the function, route or middleware ID; in development add the file, the failing fields as path, expected type and received kind, and the first project frame; split a helper out of `response-mapping.ts` first (D12). Verify one test per line, that a received value never appears in the log, that production writes no message or stack, and that the response body is unchanged.
+- [x] 8.2 Release a request's error records before its request line in development logs, keeping the pairing and the 256-request limit (D11). Verify two parallel failing requests.
+- [x] 8.3 Have the `effect-reviewer` agent review the phase diff, and fix what it finds. Verify the phase's tests again.
 
 ## 9. Guard, sweep and docs
 
@@ -167,6 +167,16 @@
 - `relkit rename` and `relkit migrate` report files that could not be put back also after Ctrl+C; the exit status stays the signal's.
 - The Inspector's contributor server keeps its inherited output: it runs only in this repository, and its own failure follows it.
 - Breaking moves of phase 7 for 9.3: `graph --hash` with a bad value (exit 1 to 2); database failures of the auth commands (`RELKIT_AUTH_CONFIG` with 2 to their own code with 1); a refused or unsent `jobs trigger` (`RELKIT_JOB_SUBMISSION_UNKNOWN` to `RELKIT_JOBS_REQUEST_FAILED`); 401 and 403 of a registry (`RELKIT_SERVICE_REGISTRY_UNREACHABLE` to `RELKIT_SERVICE_REGISTRY_DENIED`); a broken service contract (`RELKIT_SERVICE_UNKNOWN` to `RELKIT_SERVICE_CONTRACT_INVALID`); failures of `rename` and `migrate` without a code (`RELKIT_LAYOUT_FAILED` to their own); an MCP session that is there and unusable (`RELKIT_MCP_NO_SESSION` to `RELKIT_MCP_SESSION_UNUSABLE`); a wrong Inspector option (exit 1 to 2).
+- A value thrown by a middleware or a route handler that is not an `Error` is wrapped in one, so its 500 now carries a request ID like every other.
+- A request that failed because its client left writes no error record: no one got the 500.
+- A request that reaches no route, such as one the server refuses to start, is named by its path in development only. A path can hold a customer's identifier.
+- A 500 for a provider's or a database's failure keeps the driver's own words in the development log, with its bound parameters masked; only a schema's words are left out.
+- A failure outside every handler goes through the server's log (`onError` of the listener). An embedder without one gets a single line on standard error, in place of a raw `console.error`.
+- When a function fails and a middleware then throws over its answer, both errors are recorded: they are two failures, and dropping one would hide it.
+- A key the schema does not declare, such as one of a record, is written as `[key]`: it can be an email address.
+- A validator of the application that throws keeps its own words in the development log, like any error of the application.
+- The errors of a control-plane request print at once in development: it has no request line to wait for.
+- The traits server had no credits left from the review fixes of phase 8 on, so the reviewer agent read the traits instead of `check_traits`.
 
 ## Workflow follow-up
 

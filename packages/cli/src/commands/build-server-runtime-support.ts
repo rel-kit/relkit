@@ -117,20 +117,21 @@ async function resolveRateLimitStore(storeId) {
   if (providerRegistry === undefined) throw new Error("Provider registry unavailable.");
   return provider(providerRegistry, "cache", cache.profile);
 }
-// Development error logs of a request wait for its request line, so the cause prints beneath it.
+// Development error logs of a request wait for its request line and print right above it, so the
+// lines of parallel requests do not mix. A request without a request line, such as one of the control
+// plane, never starts here, so nothing of it waits.
 const heldHttpLogs = new Map();
-const releasedHttpLogs = new Set();
+function holdHttpLogs(requestId) {
+  heldHttpLogs.set(requestId, []);
+}
 function writeHttpLog(record) {
-  const held = record?.signal === "log" && record.level === "error" && typeof record.requestId === "string" && process.env.RELKIT_DEV_LOGS === "1" && !releasedHttpLogs.has(record.requestId);
-  if (!held || (!heldHttpLogs.has(record.requestId) && heldHttpLogs.size >= 256)) return writeRuntimeLog(record);
-  heldHttpLogs.set(record.requestId, [...(heldHttpLogs.get(record.requestId) ?? []), record]);
+  const held = record?.signal === "log" && record.level === "error" ? heldHttpLogs.get(record.requestId) : undefined;
+  if (held === undefined) return writeRuntimeLog(record);
+  held.push(record);
 }
 function releaseHttpLogs(requestId) {
   const records = heldHttpLogs.get(requestId) ?? [];
   heldHttpLogs.delete(requestId);
-  // An error logged for this request after it completed is printed at once, not held again.
-  releasedHttpLogs.add(requestId);
-  if (releasedHttpLogs.size > 1024) releasedHttpLogs.delete(releasedHttpLogs.values().next().value);
   for (const record of records) writeRuntimeLog(record);
 }
 // Development only: how long each provider entry took to become ready, for \`relkit dev --timings\`.

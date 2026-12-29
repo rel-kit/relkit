@@ -54,6 +54,33 @@ describe.each([
     }
   }, 30_000);
 
+  test("tells the application of an error its handler let through, and the client nothing", async () => {
+    const server = await start(executable, runtime);
+    try {
+      const failed = server.message<{ readonly failed: string }>();
+      const response = await fetch(`http://127.0.0.1:${server.port}/throw`);
+      expect(response.status).toBe(500);
+      expect(await response.text()).not.toContain("thrown at");
+      expect((await failed).failed).toContain("thrown at");
+    } finally {
+      await server.stop();
+    }
+  }, 30_000);
+
+  test("writes one line for an embedder that asked for no errors", async () => {
+    const server = await start(executable, runtime, { RELKIT_FIXTURE_ON_ERROR: "none" });
+    try {
+      await fetch(`http://127.0.0.1:${server.port}/throw`);
+      await expect
+        .poll(server.errors)
+        .toMatch(
+          /^RELKIT_UNEXPECTED_DEFECT: A request failed outside its handler: thrown at .*\n$/u,
+        );
+    } finally {
+      await server.stop();
+    }
+  }, 30_000);
+
   // RK-41: a request whose client declared no body reaches the handler without one.
   test("delivers a request without a body when the client sent none", async () => {
     const server = await start(executable, runtime);
@@ -150,9 +177,14 @@ function echo(url: string, message: string): Promise<string> {
  * Starts the fixture on one runtime and waits for its port.
  * @param executable - `bun` or `node`.
  * @param runtime - Adapter the fixture loads.
- * @returns The port and a stop function.
+ * @param settings - More environment variables of the fixture.
+ * @returns The port, a stop function, a reader of the next message and what it wrote to stderr.
  */
-async function start(executable: string, runtime: string) {
+async function start(
+  executable: string,
+  runtime: string,
+  settings: Readonly<Record<string, string>> = {},
+) {
   const child = spawn(executable, [FIXTURE], {
     stdio: ["ignore", "pipe", "pipe", "ipc"],
     env: {
@@ -160,6 +192,7 @@ async function start(executable: string, runtime: string) {
       RELKIT_FIXTURE_RUNTIME: runtime,
       RELKIT_FIXTURE_ROOT: root,
       RELKIT_FIXTURE_MARKER: "marker",
+      ...settings,
     },
   });
   let diagnostics = "";
@@ -190,5 +223,6 @@ async function start(executable: string, runtime: string) {
     await stop();
     throw error;
   });
-  return { port, stop };
+  const message = <T>() => new Promise<T>((resolve) => child.once("message", resolve));
+  return { port, stop, message, errors: () => diagnostics };
 }

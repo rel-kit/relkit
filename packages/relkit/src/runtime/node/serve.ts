@@ -6,6 +6,7 @@ import { createAdaptorServer, type WebSocketServerLike } from "@hono/node-server
 import type { Server } from "node:http";
 import { WebSocketServer } from "ws";
 import type { RuntimeFetch, RuntimeServeOptions, RuntimeServer } from "../runtime-adapter.types.js";
+import { reportUnhandled } from "../unhandled-error.js";
 import { answerClientErrors } from "./client-error.js";
 import { isClosing, lingerOnClose } from "./lingering-close.js";
 
@@ -84,6 +85,18 @@ export function createNodeAdapterServer(fetch: RuntimeFetch, hostname?: string):
   return nodeAdapterServer(fetch, hostname);
 }
 
+/** Hono's Node server answers an error of its handler with a bare 500 and says nothing. */
+function reportingFetch({ fetch, ...options }: RuntimeServeOptions): RuntimeFetch {
+  return async (request, bindings) => {
+    try {
+      return await fetch(request, bindings);
+    } catch (error) {
+      reportUnhandled(error, options);
+      throw error;
+    }
+  };
+}
+
 /**
  * Starts a Node listener.
  * @param options - Address, port and fetch handler; Node does not cap body size at the listener,
@@ -91,7 +104,7 @@ export function createNodeAdapterServer(fetch: RuntimeFetch, hostname?: string):
  * @returns The bound server once it listens.
  */
 export async function serve(options: RuntimeServeOptions): Promise<RuntimeServer> {
-  const { server, sockets } = nodeAdapterServer(options.fetch, options.hostname);
+  const { server, sockets } = nodeAdapterServer(reportingFetch(options), options.hostname);
   await new Promise<void>((resolve, reject) => {
     server.once("error", reject);
     server.listen(options.port, options.hostname, () => {

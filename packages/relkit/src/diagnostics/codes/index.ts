@@ -29,6 +29,7 @@ import { migrateCodes } from "./migrate.js";
 import { notificationCodes } from "./notifications.js";
 import { observabilityCodes } from "./observability.js";
 import { renameCodes } from "./rename.js";
+import { requestCodes } from "./request.js";
 import { runtimeCodes } from "./runtime.js";
 import { startCodes } from "./start.js";
 import { systemCodes } from "./system.js";
@@ -54,6 +55,7 @@ export const DIAGNOSTIC_CODES: readonly DiagnosticCodeEntry[] = Object.freeze(
     ...checkRuleCodes,
     ...dependencyCodes,
     ...authCodes,
+    ...requestCodes,
     ...runtimeCodes,
     ...handleCodes,
     ...jobsCodes,

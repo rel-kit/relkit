@@ -18,6 +18,10 @@ import {
   resolveValue,
   streamBody,
 } from "./internal-endpoints-utils.js";
+import { runHttp } from "./http-effect.js";
+import { recordRequestFailure } from "./request-failure.js";
+import { thrownFailure } from "./thrown-failure.js";
+import { getRequestState } from "./middleware.js";
 import type { InternalEndpointMode, InternalEndpointOptions } from "./internal-endpoints.types.js";
 export type {
   InternalEndpointMode,
@@ -72,6 +76,14 @@ export function installInternalEndpoints(app: Hono, options: InternalEndpointOpt
             "invalid-query",
             "The query parameters are invalid.",
           );
+        const state = getRequestState(context);
+        await runHttp(
+          recordRequestFailure(thrownFailure(error), {
+            mode,
+            owner: { kind: "route", id: context.req.path },
+            ...(state === undefined ? {} : { requestId: state.requestId, traceId: state.traceId }),
+          }),
+        );
         return internalProblem(context, 500, "internal-error", "The request failed unexpectedly.");
       }
     };

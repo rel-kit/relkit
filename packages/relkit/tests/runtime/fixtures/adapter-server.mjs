@@ -41,6 +41,9 @@ installStaticFiles(app, { root: process.env.RELKIT_FIXTURE_ROOT, files: runtime.
 const server = await runtime.serve({
   hostname: "127.0.0.1",
   port: 0,
+  ...(process.env.RELKIT_FIXTURE_ON_ERROR === "none"
+    ? {}
+    : { onError: (error) => process.send?.({ failed: error.message }) }),
   // `/throw` fails outside the application's error mapping, as a framework defect would (27.1).
   fetch: (request, bindings) => {
     if (new URL(request.url).pathname === "/throw") throw new Error(`thrown at ${import.meta.url}`);

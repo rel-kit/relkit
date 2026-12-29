@@ -20,7 +20,7 @@ import type { RuntimeAdapterName } from "relkit/runtime";
 export function serverImportsSource(input: ServerSourceEmission): string {
   const { agentSource, options } = input;
   const { specializedImports, jobsManifestImport } = options;
-  const httpImport = `import { createPreparedApp, createHttpAuthRuntime, createHttpSpanRuntime, instrumentHttpRequest } from "relkit/runtime-hono/prepared";`;
+  const httpImport = `import { createPreparedApp, createHttpAuthRuntime, createHttpSpanRuntime, instrumentHttpRequest, recordEscapedRequest } from "relkit/runtime-hono/prepared";`;
   let planImport = `import { createRegistrationPlan } from "relkit/graph";`;
   if (input.configuration.httpApplication === "prepared") {
     planImport = `import { deepFreeze } from "relkit/contracts";`;

@@ -9,6 +9,8 @@ import { authSystemRoute, type SystemRoute } from "../observability/index.js";
 import type { RouteMaterializationOptions } from "./materialize-routes.types.js";
 import { getEntry, isRecord } from "./materialize-routes-utils.js";
 import { getRequestState } from "./middleware-utils.js";
+import { setRequestOwner } from "./request-owner.js";
+import { thrownError } from "./thrown-failure.js";
 
 /**
  * Registers each Better Auth service that asks RelKit to mount it.
@@ -26,7 +28,12 @@ export function mountBetterAuth(app: Hono, options: RouteMaterializationOptions)
     const route = authSystemRoute(capability.basePath);
     const run = async (context: Context): Promise<Response> => {
       announceSystemRoute(context, route);
-      const response: unknown = await handler(context.req.raw);
+      let response: unknown;
+      try {
+        response = await handler(context.req.raw);
+      } catch (cause) {
+        throw thrownError(cause);
+      }
       if (!(response instanceof Response))
         throw new TypeError("The Better Auth handler must return a Response.");
       return response;
@@ -44,6 +51,7 @@ export function mountBetterAuth(app: Hono, options: RouteMaterializationOptions)
  * @returns Nothing; the function stays `unknown` because no application function runs.
  */
 function announceSystemRoute(context: Context, route: SystemRoute): void {
+  setRequestOwner(context, { kind: "route", id: route.id });
   getRequestState(context)?.requestRecord?.setRoute(route.id, "");
   const pattern = `${route.path.replace(/\/$/, "")}/*`;
   frameworkTrace.rename(`${context.req.method} ${pattern}`);
