@@ -17,6 +17,6 @@ service, `hello`, built into a library with `relkit build`. It is Labs, and `--t
 cannot select it.
 
 Each variant is self-contained and can be copied as a project root. It uses
-the current checked-in RelKit package version (`1.9.0`), Bun `1.4.5`, and
+the current checked-in RelKit package version (`1.10.0`), Bun `1.4.5`, and
 TypeScript `5.9.3`. The generator owns project-name substitution and later
 installation/Git behavior.
