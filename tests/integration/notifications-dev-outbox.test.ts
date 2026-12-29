@@ -305,8 +305,9 @@ export const quietly = defineFunction({
 
       const text = await recordedWith(
         server,
-        "RELKIT_NOTIFICATION_SYNC_FAILED: A join of the group night-shift",
-        "RELKIT_NOTIFICATION_SYNC_FAILED: A forget did not reach",
+        "RELKIT_NOTIFICATION_SYNC_FAILED",
+        "A join of the group night-shift",
+        "A forget did not reach",
         '"relkit.notification.call":"join"',
         '"relkit.notification.call":"forget"',
         "relkit.notification.cancel",

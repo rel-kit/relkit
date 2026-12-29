@@ -6,7 +6,7 @@ exports[`check errors 1`] = `
   "stderr": "",
   "stdout": [
     "error RELKIT_CHECK_FAILED: relkit.config.ts was not found.
-  next: Read the message above, fix the file it names, then run \`relkit check\` again.
+  next: Read the message above, fix the file it names, then run the command again.
   docs: https://relkit.dev/docs/errors/relkit-check-failed",
   ],
 }

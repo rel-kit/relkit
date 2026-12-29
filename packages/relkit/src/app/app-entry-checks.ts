@@ -1,8 +1,10 @@
 /** Conflicts between `defineApp` entries that `relkit check` reports. */
+import { codedTypeError } from "../diagnostics/failure/index.js";
 import type { ProviderEntrySource } from "./app-provider-categories.js";
 import { upperSnake } from "./app-entry-stores.js";
 
-const CONFLICT = "RELKIT_APP_ENTRY_NAME_CONFLICT";
+const conflict = (message: string, text: string) =>
+  codedTypeError({ code: "RELKIT_APP_ENTRY_NAME_CONFLICT", message, fix: { text } });
 
 /**
  * Rejects two keys of one store that read the same variables.
@@ -17,8 +19,9 @@ export function entryKeyConflicts(store: string, keys: readonly string[]): void 
     const prefix = upperSnake(key);
     const other = seen.get(prefix);
     if (other !== undefined)
-      throw new TypeError(
-        `${CONFLICT}: ${store}.${other} and ${store}.${key} both read ${prefix}_* variables. Rename one.`,
+      throw conflict(
+        `${store}.${other} and ${store}.${key} both read ${prefix}_* variables.`,
+        "Rename one.",
       );
     seen.set(prefix, key);
   }
@@ -38,8 +41,9 @@ export function jobEntryConflicts(
   );
   for (const [key, capabilities] of services)
     if (capabilities.includes("job") && entries.database?.[key]?.includes("job") === true)
-      throw new TypeError(
-        `${CONFLICT}: database.${key} and providers.${key} both run jobs. Rename providers.${key}, for example to "${key === "inngest" ? "jobs" : "inngest"}".`,
+      throw conflict(
+        `database.${key} and providers.${key} both run jobs.`,
+        `Rename providers.${key}, for example to "${key === "inngest" ? "jobs" : "inngest"}".`,
       );
 }
 
@@ -67,9 +71,7 @@ export function sharedVariableConflicts(sources: readonly ProviderEntrySource[])
     const identity = `${adapter.adapterId}:${prefix}:${unnamed.sort().join(",")}`;
     const other = seen.get(identity);
     if (other !== undefined)
-      throw new TypeError(
-        `${CONFLICT}: ${other} and ${where} both read ${prefix}_* variables. Rename one.`,
-      );
+      throw conflict(`${other} and ${where} both read ${prefix}_* variables.`, "Rename one.");
     seen.set(identity, where);
   }
 }

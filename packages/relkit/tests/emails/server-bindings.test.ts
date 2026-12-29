@@ -97,7 +97,9 @@ describe("createEmailBindings", () => {
     const client = createEmailClient(receipt, binding);
     const { id } = await client.send({ to: "ada@example.com", input });
     expect((await dev.outbox?.sent())?.map((stored) => stored.id)).toEqual([id]);
-    await expect(client.cancel(id)).rejects.toThrow(/RELKIT_EMAIL_OPERATION_UNSUPPORTED/);
+    await expect(client.cancel(id)).rejects.toMatchObject({
+      code: "RELKIT_EMAIL_OPERATION_UNSUPPORTED",
+    });
     expect(resolved).toBe(0);
   });
 

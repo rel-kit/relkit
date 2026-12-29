@@ -4,6 +4,7 @@
  * the context's session, so inside an invocation they join its transaction (a write in its own
  * savepoint) and outside one each write commits on its own. Filters are MikroORM's.
  */
+import { codedTypeError } from "../diagnostics/failure/index.js";
 import { wrap, type EntityMetadata } from "@mikro-orm/core";
 import { DatabaseSchema, type SqlEntityManager } from "@mikro-orm/sql";
 import { sessionOf } from "./database-context.js";
@@ -74,6 +75,15 @@ function metadataOf(em: SqlEntityManager, table: string): EntityMetadata {
 const plain = (entity: object | null): Row | null =>
   entity === null ? null : (wrap(entity).toObject() as Row);
 
+const mongoAuthError = () =>
+  codedTypeError({
+    code: "RELKIT_AUTH_CONFIG",
+    message: "Better Auth needs a SQL database, and its database service opens a mongo() entry.",
+    fix: {
+      text: "Give auth a sqlite(), postgres() or mysql() entry and keep MongoDB on another service.",
+    },
+  });
+
 /**
  * The tables of a database context.
  * @param database - `context.database`, an activation's context or a `tx` of `transaction`.
@@ -83,10 +93,7 @@ const plain = (entity: object | null): Row | null =>
  */
 export function databaseTables(database: object): DatabaseTables {
   const session = sessionOf(database);
-  if (session.dialect === "mongo")
-    throw new TypeError(
-      "RELKIT_AUTH_CONFIG: Better Auth needs a SQL database, and its database service opens a mongo() entry. Give auth a sqlite(), postgres() or mysql() entry and keep MongoDB on another service.",
-    );
+  if (session.dialect === "mongo") throw mongoAuthError();
   const read = { disableIdentityMap: true } as const;
   const tables: DatabaseTables = {
     create: (table, data) =>

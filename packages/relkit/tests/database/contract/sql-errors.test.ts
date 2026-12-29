@@ -27,7 +27,8 @@ async function failure(run: () => Promise<unknown>): Promise<DatabaseError> {
   );
   expect(error).toBeInstanceOf(DatabaseError);
   const coded = error as DatabaseError;
-  expect(coded.message.startsWith(`${coded.code}: `)).toBe(true);
+  expect(coded.message).not.toContain("RELKIT_");
+  expect(coded.failure).toMatchObject({ code: coded.code, message: coded.message });
   // The cause is a plain error: its class is `Error`, whatever the driver or the ORM threw.
   if (coded.cause !== undefined) expect(Object.getPrototypeOf(coded.cause)).toBe(Error.prototype);
   return coded;

@@ -2,6 +2,7 @@
  * Tells a browser who it is at a provider that holds the devices (design D25), with a proof where the
  * entry signs one. The user is the session's, and a caller that names one is refused.
  */
+import { failureOf } from "../../diagnostics/failure/index.js";
 import { s } from "../../schema/index.js";
 import { mountSettingsOf } from "../../services/import-context.js";
 import { pushEntryFor } from "../configured-push.js";
@@ -45,7 +46,10 @@ export const getPushIdentity = defineServiceFunction({
     const sign = identitySignerOf(settings, entry.key);
     const identity = await sign?.(userId).catch((cause: Error) => {
       // The failure of a function is recorded without its message, which the owner needs here.
-      context.log.error(cause.message);
+      const failure = failureOf(cause);
+      context.log.error(cause.message, {
+        ...(failure === undefined ? {} : { code: failure.code, fix: failure.fix?.text }),
+      });
       throw cause;
     });
     if (identity === undefined) return { userId };

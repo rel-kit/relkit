@@ -62,8 +62,8 @@ describe("exported service at run time", () => {
   });
 
   it("fails a hook with no development value", async () => {
-    await expect(exportHookClient("paymentGateway.refund", undefined)("o")).rejects.toThrow(
-      "RELKIT_SERVICE_EXPORT_DEV_VALUE",
-    );
+    await expect(exportHookClient("paymentGateway.refund", undefined)("o")).rejects.toMatchObject({
+      code: "RELKIT_SERVICE_EXPORT_DEV_VALUE",
+    });
   });
 });

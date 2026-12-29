@@ -1,5 +1,7 @@
 import { Effect } from "effect";
 import { diagnosticCode, diagnosticDocsUrl, type DeprecatedCode } from "./codes/index.js";
+import { createFailure } from "./failure/index.js";
+import { plainLines } from "./failure-printer/index.js";
 
 const warned = new Set<string>();
 
@@ -39,8 +41,16 @@ export function deprecated(code: DeprecatedCode, replacement: string): void {
   const title = diagnosticCode(code)?.title ?? code;
   const message = `${code}: ${title}. Use ${replacement} instead. ${diagnosticDocsUrl(code)}`;
   const reporter = installedReporter();
+  // Another copy of `relkit` may read this message, so it is complete on its own.
   if (reporter !== undefined) return reporter({ code, message });
-  Effect.runSync(Effect.annotateLogs(Effect.logWarning(message), { code, replacement }));
+  const warning = createFailure({
+    code,
+    severity: "warning",
+    message: `${title}.`,
+    fix: { text: `Use ${replacement} instead.` },
+  });
+  const text = plainLines(warning).join("\n");
+  Effect.runSync(Effect.annotateLogs(Effect.logWarning(text), { code, replacement }));
 }
 
 /**

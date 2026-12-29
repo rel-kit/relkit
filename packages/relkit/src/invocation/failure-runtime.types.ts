@@ -1,3 +1,4 @@
+import type { Failure } from "../diagnostics/failure/index.js";
 import type { ErrorRetry, FailureBase } from "./failure.types.js";
 
 /** Internal immutable specification for a runtime failure.
@@ -13,4 +14,6 @@ export interface FailureSpec extends FailureBase {
   readonly capability?: string;
   readonly profile?: string;
   readonly operation?: string;
+  /** The record of the coded error behind it, for a provider that stores the failure. */
+  readonly failure?: Failure;
 }

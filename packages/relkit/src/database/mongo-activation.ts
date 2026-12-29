@@ -25,6 +25,7 @@ export async function assertReplicaSet(orm: MikroORM, entry: string): Promise<vo
   if (typeof hello.setName === "string" || hello.msg === "isdbgrid") return;
   throw new DatabaseError({
     code: "RELKIT_DB_TRANSACTIONS_REQUIRED",
-    message: `RELKIT_DB_TRANSACTIONS_REQUIRED: database.${entry} is a standalone MongoDB server, which cannot run transactions; run MongoDB as a replica set (a single node is enough)`,
+    message: `The entry database.${entry} is a standalone MongoDB server, which cannot run transactions.`,
+    fix: "Run MongoDB as a replica set; a single node is enough.",
   });
 }

@@ -1,4 +1,5 @@
 import { Effect } from "effect";
+import { failureOf } from "relkit/diagnostics/failure";
 import { observeCompiler } from "../observability.js";
 import { importBuildErrors } from "./evaluator-build-errors.js";
 import {
@@ -77,11 +78,13 @@ export const importFailure = Effect.fn("Discovery.frameImportFailure")(
   function* (error: unknown, module: string, request: EvaluatorRequest) {
     const { errors } = importBuildErrors(error, request.projectRoot);
     const first = errors[0];
+    const failure = first === undefined ? failureOf(error) : undefined;
     return FailureSchema.make({
       code: "RELKIT_EVALUATOR_IMPORT_FAILED",
       message: withRemovedPackageHint(
         first?.message ?? (error instanceof Error ? error.message : String(error)),
       ),
+      ...(failure === undefined ? {} : { failure }),
       generationId: request.generationId,
       module,
       ...(first === undefined ? {} : { buildErrors: errors }),

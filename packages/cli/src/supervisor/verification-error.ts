@@ -5,7 +5,7 @@ export class CandidateVerificationError extends Error {
   readonly code: CandidateVerificationCode;
   /** @param code - Existing bounded readiness failure. @param message - Public diagnostic detail. */
   constructor(code: CandidateVerificationCode, message: string) {
-    super(`${code}: ${message}`);
+    super(message);
     this.name = "CandidateVerificationError";
     this.code = code;
   }

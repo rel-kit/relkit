@@ -176,10 +176,11 @@ for (const dialect of [...DIALECTS, ...MYSQL]) {
         () =>
           server
             .output()
-            .match(/RELKIT_NOTIFICATION_CONNECTION_REFUSED: .*providers\.push\.default/gu),
+            .match(/The provider of providers\.push\.default refused its credentials/gu),
         (found) => found !== null,
       );
       expect(lines).toHaveLength(1);
+      expect(server.output()).toContain("RELKIT_NOTIFICATION_CONNECTION_REFUSED");
       expect(server.output()).not.toContain("token-private");
     }, 30_000);
   });

@@ -118,11 +118,11 @@ test("an entry that is turned off says so at the start, once, and gives the ID a
         off
           .output()
           .split("\n")
-          .filter((line) => line.includes("RELKIT_NOTIFICATION_IDENTITY: ")),
+          .filter((line) => line.includes("has identityKey: false")),
       (found) => found.length > 0,
     );
     expect(lines).toHaveLength(1);
-    expect(lines[0]).toContain("providers.push.users has identityKey: false");
+    expect(lines[0]).toContain("The entry providers.push.users has identityKey: false");
   } finally {
     await off.stop();
   }

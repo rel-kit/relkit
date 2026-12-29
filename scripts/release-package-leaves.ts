@@ -51,7 +51,11 @@ export const packageLeafExports: Readonly<Record<string, ReleaseExports>> = {
     "./tooling": esm("tooling"),
   },
   compiler: { "./editor": esm("editor") },
-  diagnostics: { "./codes": esm("codes/index") },
+  diagnostics: {
+    "./codes": esm("codes/index"),
+    "./failure": esm("failure/index"),
+    "./failure-printer": esm("failure-printer/index"),
+  },
   engine: { "./server-runtime": esm("server-runtime") },
   provider: { "./dependencies": esm("dependency-preflight.service") },
   config: { "./resolution": esm("resolution") },

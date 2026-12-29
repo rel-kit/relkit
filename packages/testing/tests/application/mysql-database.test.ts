@@ -5,6 +5,7 @@
  * reachable server the failure is `RELKIT_TEST_DATABASE_UNAVAILABLE` and names the variable and the
  * two commands. The live cases need `RELKIT_TEST_MYSQL_URL`.
  */
+import { failureOf } from "relkit/diagnostics/failure";
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -30,7 +31,9 @@ test("an unreachable server or a missing URL is RELKIT_TEST_DATABASE_UNAVAILABLE
     );
     expect(failure?.code).toBe("RELKIT_TEST_DATABASE_UNAVAILABLE");
     expect(failure?.message).toContain("MYSQL_URL");
-    expect(failure?.message).toContain("`relkit docker` and `docker compose up -d --wait`");
+    expect(failureOf(failure)?.fix?.text).toContain(
+      "`relkit docker` and `docker compose up -d --wait`",
+    );
   }
 }, 30_000);
 

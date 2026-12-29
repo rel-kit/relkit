@@ -199,6 +199,14 @@
       "types": "./dist/diagnostics/codes/index.d.ts",
       "import": "./dist/diagnostics/codes/index.js"
     },
+    "./diagnostics/failure": {
+      "types": "./dist/diagnostics/failure/index.d.ts",
+      "import": "./dist/diagnostics/failure/index.js"
+    },
+    "./diagnostics/failure-printer": {
+      "types": "./dist/diagnostics/failure-printer/index.d.ts",
+      "import": "./dist/diagnostics/failure-printer/index.js"
+    },
     "./engine": {
       "types": "./dist/engine/index.d.ts",
       "import": "./dist/engine/index.js"

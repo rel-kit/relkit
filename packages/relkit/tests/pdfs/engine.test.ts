@@ -22,7 +22,9 @@ describe("ensurePdfEngine", () => {
       installed: undefined,
     });
     expect((error as Error).message).toContain("takumi-pdf is not installed");
-    expect((error as Error).message).toContain("npm install takumi-pdf@0.22.2");
+    expect((error as PdfEngineMissingError).failure.fix?.text).toContain(
+      "npm install takumi-pdf@0.22.2",
+    );
   });
 
   test("another version names the installed and the supported version", async () => {
@@ -37,7 +39,9 @@ describe("ensurePdfEngine", () => {
 describe("the page counters", () => {
   test("fail with a coded error before RelKit has loaded the engine", () => {
     expect(() => PageNumber()).toThrow(PdfEngineNotLoadedError);
-    expect(() => TotalPages()).toThrow("RELKIT_PDF_ENGINE_NOT_LOADED");
+    expect(() => TotalPages()).toThrow(
+      expect.objectContaining({ code: "RELKIT_PDF_ENGINE_NOT_LOADED" }),
+    );
   });
 
   test("render the engine's counters once the engine is loaded", async () => {

@@ -5,6 +5,7 @@
  */
 import { canonicalJson, RELKIT_DESCRIPTOR } from "relkit/contracts";
 import { createDiagnostic, type Diagnostic } from "relkit/diagnostics";
+import { failureOf, type Failure } from "relkit/diagnostics/failure";
 import { ConfigValidationError, type GeneratedOutputs } from "../compiler/index.js";
 import { Effect } from "effect";
 import { relative } from "node:path";
@@ -13,7 +14,7 @@ import { CliFileSystem, fileSystemLayer } from "../services/filesystem.service.j
 import { bunRuntimeFailures } from "./check-runtime-imports.js";
 import { buildErrorDiagnostic, rootCauseKey } from "./check-build-errors.js";
 import { missingDatabaseDriver } from "../compiler/discovery/removed-packages.js";
-import { codedFailure, failureDiagnostic } from "./check-failure-code.js";
+import { failureDiagnostic, loadFailure } from "./check-failure-code.js";
 
 /** Projects evaluator evidence into compiler diagnostics with source locations.
  * @param failures - Complete evaluator evidence.
@@ -24,6 +25,7 @@ export function evaluatorDiagnostics(
   failures: readonly {
     readonly code: string;
     readonly message: string;
+    readonly failure?: Failure;
     readonly module?: string;
     readonly stack?: string;
     readonly buildErrors?: readonly {
@@ -44,8 +46,7 @@ export function evaluatorDiagnostics(
       runtimeFailure ??
         buildErrorDiagnostic(failure) ??
         createDiagnostic({
-          ...codedFailure(failure.code, safeMessage(failure.message)),
-          severity: "error",
+          ...loadFailure(failure),
           ...(failure.module === undefined ? {} : { file: failure.module, line: 1, column: 1 }),
         }),
     ];
@@ -180,10 +181,17 @@ export const checkFailureDiagnosticsEffect = Effect.fn("Project.failureDiagnosti
           createDiagnostic({
             code: "RELKIT_DB_DEPENDENCY",
             severity: "error",
-            message: `relkit.config.ts declares a database entry of ${driver}, which is not installed. Add ${driver} to the application's dependencies.`,
+            message: `relkit.config.ts declares a database entry of ${driver}, which is not installed.`,
+            suggestion: `Add ${driver} to the application's dependencies.`,
           }),
         ];
-      return [failureDiagnostic(message)];
+      const own = failureOf(error);
+      return [
+        failureDiagnostic(
+          message,
+          own && { ...own, message: safeMessage(own.message, projectRoot) },
+        ),
+      ];
     }
     const files = yield* CliFileSystem;
     const source = yield* files

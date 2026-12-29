@@ -118,6 +118,10 @@ export interface DiagnosticRecord extends VersionedRecord<"diagnostic"> {
   readonly related?: readonly DiagnosticLocationRecord[];
   readonly suggestion?: string;
   readonly documentationPath?: string;
+  readonly found?: string;
+  readonly expected?: string;
+  readonly owner?: import("../diagnostics/failure/index.js").FailureOwner;
+  readonly causes?: readonly import("../diagnostics/failure/index.js").Failure[];
 }
 
 export type GenerationEvent =

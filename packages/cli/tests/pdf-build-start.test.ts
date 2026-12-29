@@ -5,6 +5,7 @@
  * application's font and an image beside the server. An application without a PDF leaves
  * takumi-pdf out of both.
  */
+import { diagnosticCode } from "relkit/diagnostics/codes";
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import {
   cp,
@@ -205,6 +206,9 @@ test("relkit build on Bun lists takumi-pdf at the pin, and relkit start renders 
   expect(manifest.dependencies).toEqual({ "takumi-pdf": "0.22.2" });
   const server = await readFile(join(root, ".relkit/build/server/index.js"), "utf8");
   expect(server).not.toContain("takumi_pdf_wasm_bg.wasm");
+  // A server prints the advice its errors carry; the code catalog stays in the CLI.
+  expect(server).not.toContain(diagnosticCode("RELKIT_DB_DEPENDENCY")!.happened);
+  expect(server).not.toContain(diagnosticCode("RELKIT_PDF_ENGINE_MISSING")!.happened);
   for (const file of [
     "fonts/Inter-Regular.woff2",
     "fonts/Inter-Bold.woff2",

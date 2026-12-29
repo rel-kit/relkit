@@ -24,16 +24,18 @@ test("a read function rejects writes at run time and leaves the database untouch
       runDatabaseInvocation(services as never, { routing: { access: "read" } }, (invocation) =>
         run(invocation.database("main") as Db),
       );
-    await expect(read((db) => db.users.insert({ data: { email: "a@x" } }))).rejects.toThrow(
-      "RELKIT_DB_READ_ONLY",
-    );
-    await expect(read((db) => db.users.deleteMany({ where: {} }))).rejects.toThrow(
-      "RELKIT_DB_READ_ONLY",
-    );
-    await expect(read((db) => db.transaction(async () => 1))).rejects.toThrow(
-      "RELKIT_DB_READ_ONLY",
-    );
-    await expect(read((db) => db.query(sql`select 1`))).rejects.toThrow("RELKIT_DB_READ_ONLY");
+    await expect(read((db) => db.users.insert({ data: { email: "a@x" } }))).rejects.toMatchObject({
+      code: "RELKIT_DB_READ_ONLY",
+    });
+    await expect(read((db) => db.users.deleteMany({ where: {} }))).rejects.toMatchObject({
+      code: "RELKIT_DB_READ_ONLY",
+    });
+    await expect(read((db) => db.transaction(async () => 1))).rejects.toMatchObject({
+      code: "RELKIT_DB_READ_ONLY",
+    });
+    await expect(read((db) => db.query(sql`select 1`))).rejects.toMatchObject({
+      code: "RELKIT_DB_READ_ONLY",
+    });
     expect(await read((db) => db.users.count())).toBe(0);
     expect(await active.context.users.count()).toBe(0);
   } finally {

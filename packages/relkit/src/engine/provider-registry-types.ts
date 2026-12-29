@@ -1,3 +1,4 @@
+import { issuesFailure, type Failure } from "../diagnostics/failure/index.js";
 import type {
   ProviderRegistryErrorCode,
   ProviderRegistryIssue,
@@ -19,6 +20,8 @@ export type {
 export class ProviderRegistryError extends Error {
   readonly code: ProviderRegistryErrorCode;
   readonly issues: readonly ProviderRegistryIssue[];
+  /** The record the printer reads. */
+  readonly failure: Failure;
 
   /** Retain the stable public diagnostic fields for this compatibility error.
    * @param issues - Mutable safe diagnostics collected during verification.
@@ -26,9 +29,10 @@ export class ProviderRegistryError extends Error {
    */
   constructor(issues: readonly ProviderRegistryIssue[]) {
     const stable = Object.freeze(issues.map((issue) => Object.freeze({ ...issue })));
-    super(stable.map((issue) => `${issue.code}: ${issue.message}`).join("; "));
+    super(stable.map((issue) => issue.message).join("; "));
     this.name = "ProviderRegistryError";
     this.code = stable[0]?.code ?? "RELKIT_PROVIDER_METADATA_INVALID";
     this.issues = stable;
+    this.failure = issuesFailure(this.code, stable);
   }
 }

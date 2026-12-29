@@ -41,6 +41,10 @@ export function createDiagnosticCore(
     ...(documentationPath === undefined
       ? {}
       : { documentationPath: normalizeDocumentationPath(documentationPath, options.projectRoot) }),
+    ...(input.found === undefined ? {} : { found: input.found }),
+    ...(input.expected === undefined ? {} : { expected: input.expected }),
+    ...(input.owner === undefined ? {} : { owner: input.owner }),
+    ...(input.causes === undefined ? {} : { causes: input.causes }),
   } as Diagnostic;
   return deepFreeze(value);
 }

@@ -83,6 +83,10 @@ export function templateTypeDiagnostics(
           { file, line: diagnostic.line, column: diagnostic.column ?? 1 },
         ],
         suggestion: `Make the template's props accept the input of "${entry.id}", or add the missing fields to the input.`,
+        ...(diagnostic.found === undefined ? {} : { found: diagnostic.found }),
+        ...(diagnostic.expected === undefined ? {} : { expected: diagnostic.expected }),
+        ...(diagnostic.owner === undefined ? {} : { owner: diagnostic.owner }),
+        ...(diagnostic.causes === undefined ? {} : { causes: diagnostic.causes }),
       },
       { projectRoot },
     );

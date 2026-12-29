@@ -10,6 +10,8 @@ export interface DiagnosticCodeEntry {
   readonly happened: string;
   /** The next step, in one or two imperative sentences. */
   readonly fix: string;
+  /** The `relkit` commands the fix works under. Without it, the fix works under every command. */
+  readonly commands?: readonly string[];
   /** Hand-written docs page that replaces the generated one, as a site path. */
   readonly page?: `/docs/${string}`;
 }

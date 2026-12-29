@@ -59,7 +59,7 @@ function countShape(telemetry: DatabaseTelemetry, execution: ExecutionContext, t
   const functionId = execution.functionId ?? "An invocation";
   telemetry.log?.({
     level: "warn",
-    message: `RELKIT_DB_REPEATED_STATEMENT: ${functionId} ran the same statement more than ${REPEATED_STATEMENT_LIMIT} times; load the rows in one query (populate or $in): ${text}`,
+    message: `${functionId} ran the same statement more than ${REPEATED_STATEMENT_LIMIT} times; load the rows in one query (populate or $in): ${text}`,
     fields: {
       code: "RELKIT_DB_REPEATED_STATEMENT",
       functionId,

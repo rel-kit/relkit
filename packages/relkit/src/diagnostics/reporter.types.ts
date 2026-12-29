@@ -1,4 +1,4 @@
-import type { DiagnosticInput } from "./diagnostic.types.js";
+import type { Diagnostic, DiagnosticInput } from "./diagnostic.types.js";
 
 /** Output configuration and optional source text provider.
  * The source callback receives normalized paths and is read only during formatting.
@@ -8,6 +8,10 @@ export interface DiagnosticReporterOptions {
   readonly projectRoot?: string;
   readonly source?: (file: string) => string | undefined;
   readonly color?: boolean;
+  /** The terminal the text prints in. Without it, the text is the redirected form. */
+  readonly terminal?: { readonly columns?: number; readonly verbose?: boolean };
+  /** The `relkit` command that reports, which decides whether a catalog fix applies. */
+  readonly command?: string;
 }
 
 /** Portable annotation for CI systems.
@@ -21,6 +25,10 @@ export interface CiAnnotation {
   readonly file?: string;
   readonly line?: number;
   readonly column?: number;
+  readonly found?: string;
+  readonly expected?: string;
+  readonly owner?: Diagnostic["owner"];
+  readonly causes?: Diagnostic["causes"];
 }
 
 /** Three presentation methods sharing one normalization policy.

@@ -15,14 +15,14 @@
 
 ## 1. Record, printer, redactor and library errors
 
-- [ ] 1.1 Add the `Failure` record, the coded-error base and the redactor in `relkit/diagnostics/failure`, without Effect or catalog imports, and register the entry in `packages/relkit/package.json`, `scripts/release-package-contract-tables.ts`, `scripts/maturity-features.ts`, `scripts/maturity-coverage-paths.ts` and `apps/docs/scripts/public-api-manifests.ts` (design D1, D5). Verify the package typecheck, a test that the launcher's import graph loads no Effect module, and one redactor test per form D5 lists.
-- [ ] 1.2 Add `found`, `expected`, `owner` and `causes` to `Diagnostic` and carry them through every site of inventory section P (D2). Verify the fields survive a cached check, the dev check worker, the build record, template checks and CI annotations, and that `tests/compiler/fixtures` are unchanged.
-- [ ] 1.3 Add the printer in `relkit/diagnostics/failure-printer`: terminal layout with frame, redirected forms, JSON object with `output`, the stream taken from the caller, with the wrapping moved from `packages/cli/src/failure-report.ts` (D3, D6). Verify unit tests for wrap, alignment, wrapped causes, `suggestion` in place of the fix, a narrow width and each output, and that a built server contains no catalog text.
-- [ ] 1.4 Render diagnostics through the printer in `reporter-render.ts`, keeping redirected output and its stream. Verify `packages/relkit/tests/diagnostics/reporter.test.ts` passes without snapshot changes.
-- [ ] 1.5 Move the library errors of inventory section O to the coded-error base, split over two sessions: runtime packages first, then `packages/better-auth`, `packages/testing` and `packages/inspector`. Copy the record through `refusalOf`, `refusedError` and job failure records; keep the deprecation reporter protocol's message complete (D4). Verify their unit tests, that each `message` is one sentence, and that the fix and docs are on the error's `failure` field.
-- [ ] 1.6 Let a catalog fix name the commands it applies to, and review every entry whose fix names a command, starting with `RELKIT_DB_DEPENDENCY` (D14). Verify a printer test that drops a fix under another command, and the regenerated error pages.
-- [ ] 1.7 Add `scripts/error-presentation.ts` in report-only mode with today's sites as its allow-list (D13). Verify unit tests for each rule and that the report lists the inventory's sites.
-- [ ] 1.8 Have the `effect-reviewer` agent review the phase diff, and fix what it finds. Verify the phase's tests again.
+- [x] 1.1 Add the `Failure` record, the coded-error base and the redactor in `relkit/diagnostics/failure`, without Effect or catalog imports, and register the entry in `packages/relkit/package.json`, `scripts/release-package-contract-tables.ts`, `scripts/maturity-features.ts`, `scripts/maturity-coverage-paths.ts` and `apps/docs/scripts/public-api-manifests.ts` (design D1, D5). Verify the package typecheck, a test that the launcher's import graph loads no Effect module, and one redactor test per form D5 lists.
+- [x] 1.2 Add `found`, `expected`, `owner` and `causes` to `Diagnostic` and carry them through every site of inventory section P (D2). Verify the fields survive a cached check, the dev check worker, the build record, template checks and CI annotations, and that `tests/compiler/fixtures` are unchanged.
+- [x] 1.3 Add the printer in `relkit/diagnostics/failure-printer`: terminal layout with frame, redirected forms, JSON object with `output`, the stream taken from the caller, with the wrapping moved from `packages/cli/src/failure-report.ts` (D3, D6). Verify unit tests for wrap, alignment, wrapped causes, `suggestion` in place of the fix, a narrow width and each output, and that a built server contains no catalog text.
+- [x] 1.4 Render diagnostics through the printer in `reporter-render.ts`, keeping redirected output and its stream. Verify `packages/relkit/tests/diagnostics/reporter.test.ts` passes without snapshot changes.
+- [x] 1.5 Move the library errors of inventory section O to the coded-error base, split over two sessions: runtime packages first, then `packages/better-auth`, `packages/testing` and `packages/inspector`. Copy the record through `refusalOf`, `refusedError` and job failure records; keep the deprecation reporter protocol's message complete (D4). Verify their unit tests, that each `message` is one sentence, and that the fix and docs are on the error's `failure` field.
+- [x] 1.6 Let a catalog fix name the commands it applies to, and review every entry whose fix names a command, starting with `RELKIT_DB_DEPENDENCY` (D14). Verify a printer test that drops a fix under another command, and the regenerated error pages.
+- [x] 1.7 Add `scripts/error-presentation.ts` in report-only mode with today's sites as its allow-list (D13). Verify unit tests for each rule and that the report lists the inventory's sites.
+- [x] 1.8 Have the `effect-reviewer` agent review the phase diff, and fix what it finds. Verify the phase's tests again.
 
 ## 2. One path in the CLI, `create-relkit` and the launcher
 
@@ -112,6 +112,14 @@
 - The guard runs inside `bun run check`, which `prepush` and the pull request workflow both run, so no workflow file changes.
 - A production server keeps writing request errors to the observability sink only.
 - RPC, realtime, agent and MCP tool-call errors stay out: they answer a client, not the terminal.
+- `relkit/diagnostics/failure` and the printer stay free of Effect (D1), so the traits that ask for Effect array helpers, `Option` and namespace imports do not apply there. The documented-exports rule of this repository wins over `explain-surprises-not-statements`.
+- The printer takes the catalog as an option: a server prints the advice its errors carry and never loads the catalog.
+- An editor's deprecation message stays one text with its code, because the editor shows a single field.
+- `relkit check` still reads a `RELKIT_*: ` prefix in a message, for applications whose installed `relkit` is older than the CLI.
+- A stored job failure keeps the record of a coded error without its causes: a database driver quotes the row it refused. An error of the application adds no words, as before.
+- `groupNotAccepted` answers a caller, so its message has no code and no docs link; its catalog page names the error.
+- Every catalog fix that names a command was reviewed. Only `RELKIT_DB_DEPENDENCY` surfaces under commands its fix does not fit; ten others now say "run the command again" or "build or start the app again". The rest are raised by the command they name, or repair a stale build under any command.
+- `@relkit/postgres` may import `relkit/diagnostics`: a failed run stores the failure record of a coded error.
 
 ## Workflow follow-up
 

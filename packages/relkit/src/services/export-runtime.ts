@@ -8,6 +8,7 @@
  * take the place of these.
  */
 import { Cause, Data, Effect, Exit } from "effect";
+import { codedFailure, type Failure } from "../diagnostics/failure/index.js";
 import { nameOfStoredId } from "../contracts/names.js";
 import { unexpectedDefect } from "../invocation/failure-factories.js";
 import type { UnexpectedDefect } from "../invocation/failure.types.js";
@@ -34,7 +35,13 @@ export class ExportDevValueError extends Data.TaggedError("ExportDevValueError")
   /** The diagnostic code of this failure. */
   readonly code = "RELKIT_SERVICE_EXPORT_DEV_VALUE";
   override get message(): string {
-    return `RELKIT_SERVICE_EXPORT_DEV_VALUE: ${this.service} has no development value for ${this.missing}: ${this.detail}. Add it under dev in the export.ts of ${this.service}.`;
+    return `${this.service} has no development value for ${this.missing}: ${this.detail}.`;
+  }
+  /** The record the printer reads. */
+  get failure(): Failure {
+    const text = `Add it under dev in the export.ts of ${this.service}.`;
+
+    return codedFailure({ code: this.code, message: this.message, fix: { text } });
   }
 }
 

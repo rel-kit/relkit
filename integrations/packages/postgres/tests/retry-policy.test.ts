@@ -1,5 +1,6 @@
 /** Pure retry decisions of the Postgres jobs backend for task-style and millisecond policies. */
 import { expect, test } from "bun:test";
+import { codedFailure } from "relkit/diagnostics/failure";
 import { failureOf, maxAttempts, retryDelay } from "../src/runtime/jobs-retry-policy.js";
 
 const later = { code: "SMTP_DOWN", message: "later" };
@@ -44,4 +45,15 @@ test("keeps only safe failure fields", () => {
     message: "m",
     retry: "later",
   });
+});
+
+test("keeps the record of a coded error, so its fix is stored with the run", () => {
+  const failure = codedFailure({
+    code: "RELKIT_EMAIL_SENDER_MISSING",
+    message: "Email orders.receipt has no sender.",
+    fix: { text: "Set EMAIL_FROM." },
+  });
+  const error = Object.assign(new Error(failure.message), { code: failure.code, failure });
+
+  expect(failureOf(error)).toEqual({ code: failure.code, message: failure.message, failure });
 });

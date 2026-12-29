@@ -85,7 +85,7 @@ test("a throwing hook fails the write, names itself on the write's span and keep
         .insert({ data: { email: "blocked@acme.com", plan: "free", seats: 1 } })
         .catch((error: unknown) => error);
     });
-    expect(String((failure as Error).message)).toContain("RELKIT_DB_HOOK_FAILED");
+    expect(failure).toMatchObject({ code: "RELKIT_DB_HOOK_FAILED" });
     const insert = spans.find((span) => span.name === "relkit.database.insert");
     expect(insert?.attributes).toMatchObject({
       "relkit.database.hook": "Account.beforeInsert",

@@ -1,5 +1,6 @@
 import { Schema } from "effect";
 import { LoadedToolingConfigSchema } from "../compiler/index.js";
+import { failureOwnerSchema, failureSchema } from "../failure.schemas.js";
 import { EvaluatorModuleResult } from "../compiler/discovery/evaluator-protocol-schema.js";
 
 /** Data-only request admitted by the isolated compiler process. */
@@ -70,6 +71,10 @@ export const diagnosticSchema = Schema.Struct({
   related: Schema.optionalKey(Schema.Array(location)),
   suggestion: Schema.optionalKey(Schema.String),
   documentationPath: Schema.optionalKey(Schema.String),
+  found: Schema.optionalKey(Schema.String),
+  expected: Schema.optionalKey(Schema.String),
+  owner: Schema.optionalKey(failureOwnerSchema),
+  causes: Schema.optionalKey(Schema.Array(failureSchema)),
 });
 
 /** The generated files of a check, by artifact. */

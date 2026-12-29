@@ -4,6 +4,7 @@
  * handles and worker lifetimes remain owned by this storage package.
  */
 import { Effect } from "effect";
+import { ObservabilityStateError } from "relkit/observability";
 import { duckdbError } from "./duckdb-error.js";
 import type { DuckdbConnectionPort } from "./duckdb-driver.types.js";
 import { readDuckdbSql, runDuckdbSql } from "./duckdb-sql.js";
@@ -45,10 +46,5 @@ export const initializeDuckdbSchema = Effect.fn("ObservabilityDuckdb.schema")(fu
   const columns = result.getRowObjectsJson().map((row) => String(row.name));
   for (const required of ["origin_request_id", "span_id"])
     if (!columns.includes(required))
-      return yield* Effect.fail(
-        duckdbError(
-          "schema",
-          new Error("RELKIT_OBSERVABILITY_STATE_INCOMPATIBLE: use fresh development state"),
-        ),
-      );
+      return yield* Effect.fail(duckdbError("schema", new ObservabilityStateError()));
 });

@@ -50,11 +50,11 @@ test("update, upsert and delete take one complete key", async () => {
   await expect(
     // @ts-expect-error -- status is not a unique key.
     db.users.update({ where: { status: "open" }, data: { active: false } }),
-  ).rejects.toThrow("RELKIT_DB_WRITE_KEY");
+  ).rejects.toMatchObject({ code: "RELKIT_DB_WRITE_KEY" });
   // @ts-expect-error -- id must be defined.
-  await expect(db.users.delete({ where: { id: undefined } })).rejects.toThrow(
-    "RELKIT_DB_WRITE_KEY",
-  );
+  await expect(db.users.delete({ where: { id: undefined } })).rejects.toMatchObject({
+    code: "RELKIT_DB_WRITE_KEY",
+  });
   expect((await db.users.findOne({ where: { id: user.id } }))?.active).toBe(true);
   const created = await db.users.upsert({
     where: { email: "c@acme.com" },
@@ -71,7 +71,7 @@ test("update, upsert and delete take one complete key", async () => {
   await expect(
     // @ts-expect-error -- active is not a unique key.
     db.users.upsert({ where: { active: true }, create: { email: "d@x" }, update: {} }),
-  ).rejects.toThrow("RELKIT_DB_UPSERT_KEY");
+  ).rejects.toMatchObject({ code: "RELKIT_DB_UPSERT_KEY" });
   expect(
     await db.memberships.upsert({
       where: { organizationId: "o", user: user.id },
@@ -102,14 +102,16 @@ test("an undefined filter is dropped in reads and fails bulk writes", async () =
   const status: "open" | undefined = undefined as "open" | undefined;
   expect(await db.users.findMany({ where: { status } })).toHaveLength(2);
   expect(await db.users.findMany({ where: { status: null } })).toHaveLength(1);
-  await expect(db.users.deleteMany({ where: { status } })).rejects.toThrow(
-    "RELKIT_DB_FILTER_UNDEFINED",
-  );
+  await expect(db.users.deleteMany({ where: { status } })).rejects.toMatchObject({
+    code: "RELKIT_DB_FILTER_UNDEFINED",
+  });
   expect(await db.users.count()).toBe(2);
   expect(await db.users.updateMany({ where: { status: "open" }, data: { active: false } })).toBe(1);
   expect((await db.users.findMany({ where: { email: "2@x" } }))[0]?.active).toBe(false);
   expect(await db.users.deleteMany({ where: { active: false } })).toBe(1);
-  await expect(db.users.findMany({ limit: 1_001 })).rejects.toThrow("RELKIT_DB_PAGE");
+  await expect(db.users.findMany({ limit: 1_001 })).rejects.toMatchObject({
+    code: "RELKIT_DB_PAGE",
+  });
 });
 
 test("transaction commits together, rolls back on throw, and nests in a savepoint", async () => {

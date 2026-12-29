@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { failureSchema } from "../../failure.schemas.js";
 
 /** Versioned wire identifier shared by requests and responses. */
 export const EVALUATOR_PROTOCOL = "relkit.evaluator" as const;
@@ -122,6 +123,8 @@ export const EvaluatorBuildError = Schema.Struct({
 export const EvaluatorFailure = Schema.Struct({
   code: EvaluatorFailureCode,
   message: Schema.String,
+  /** The record of a coded error the module threw while it loaded. */
+  failure: Schema.optionalKey(failureSchema),
   generationId: Schema.String,
   module: Schema.optionalKey(Schema.String),
   stack: Schema.optionalKey(Schema.String),

@@ -33,7 +33,12 @@ const receipt = s.object({
     push: s.union([s.literal("queued"), s.literal("off"), s.literal("noDevice")]),
   }),
 });
-const refusal = s.object({ name: s.string(), code: s.string(), message: s.string() });
+const refusal = s.object({
+  name: s.string(),
+  code: s.string(),
+  message: s.string(),
+  fix: s.string(),
+});
 
 export const accept = defineServiceFunction({
   description: "Stores a notification for each of its users.",

@@ -25,6 +25,7 @@ import { mcpCodes } from "./mcp.js";
 import { middlewareCodes } from "./middleware.js";
 import { migrateCodes } from "./migrate.js";
 import { notificationCodes } from "./notifications.js";
+import { observabilityCodes } from "./observability.js";
 import { renameCodes } from "./rename.js";
 import { runtimeCodes } from "./runtime.js";
 import { templateCodes } from "./templates.js";
@@ -57,6 +58,7 @@ export const DIAGNOSTIC_CODES: readonly DiagnosticCodeEntry[] = Object.freeze(
     ...inspectorCodes,
     ...mcpCodes,
     ...migrateCodes,
+    ...observabilityCodes,
     ...renameCodes,
     ...templateCodes,
     ...emailCodes,

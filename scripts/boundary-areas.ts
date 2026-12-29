@@ -20,8 +20,9 @@ const protocolAreas: ReadonlySet<string> = new Set([
 const integrationAreas: ReadonlyMap<string, ReadonlySet<string>> = new Map([
   ["@relkit/redis", new Set(["providers-local"])],
   // The Postgres backend implements the event provider, reuses the local retry classification, and
-  // its outbox writes through a relkit/database context.
-  ["@relkit/postgres", new Set(["database", "events", "providers-local"])],
+  // its outbox writes through a relkit/database context. A failed run keeps the failure record of a
+  // coded error.
+  ["@relkit/postgres", new Set(["database", "diagnostics", "events", "providers-local"])],
   // The MongoDB driver package carries the migrations relkit/database opens through its driver module.
   ["@relkit/mongodb", new Set(["database"])],
   ["@relkit/langchain", new Set(["functions", "invocation", "schema", "tools"])],

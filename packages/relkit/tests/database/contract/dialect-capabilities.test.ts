@@ -61,12 +61,12 @@ describe("what a database cannot hold", () => {
   it("refuses a materialized view on MySQL and any view on MongoDB, and keeps Postgres", () => {
     const entities = { orders: Order, counts: DailyCount };
     expect(() => assertDialectCapabilities(entities, "mysql", "main")).toThrow(
-      /RELKIT_DB_VIEW_DIALECT: View DailyCount is materialized, and database.main is mysql\(\)/u,
+      /View DailyCount is materialized, and database.main is mysql\(\)/u,
     );
     expect(() => assertDialectCapabilities(entities, "postgres", "main")).not.toThrow();
     expect(() => assertDialectCapabilities({ big: BigOrder }, "mysql", "main")).not.toThrow();
     expect(() => assertDialectCapabilities({ big: BigOrder }, "mongo", "docs")).toThrow(
-      /RELKIT_DB_VIEW_DIALECT: View BigOrder is declared in a service of database.docs, a mongo\(\) entry/u,
+      /View BigOrder is declared in a service of database.docs, a mongo\(\) entry/u,
     );
   });
 

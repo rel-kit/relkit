@@ -107,7 +107,7 @@ async function filters(database: TestMysql): Promise<void> {
       null,
     );
     assert.equal(await tenant.projects.deleteMany({ where: {} }), 1);
-    await assert.rejects(active.context.projects.findMany(), /RELKIT_DB_FILTER_PARAMS/u);
+    await assert.rejects(active.context.projects.findMany(), { code: "RELKIT_DB_FILTER_PARAMS" });
   } finally {
     await active.close();
   }
@@ -180,11 +180,11 @@ async function materializedView(database: TestMysql): Promise<void> {
     },
   );
   const service = defineDatabase({ entities: { orders: Order, counts: DailyCount } });
-  await assert.rejects(migrated(service, database), /RELKIT_DB_VIEW_DIALECT/u);
+  await assert.rejects(migrated(service, database), { code: "RELKIT_DB_VIEW_DIALECT" });
   const connection = { entry: "default", adapterId: "mysql", url: database.url };
   await assert.rejects(
     activateDatabaseService(service, { connection, mysqlDriver }),
-    /RELKIT_DB_VIEW_DIALECT: View DailyCount is materialized, and database.default is mysql\(\)/u,
+    /View DailyCount is materialized, and database.default is mysql\(\)/u,
   );
   const tables = await database.query(
     "select table_name from information_schema.tables where table_schema = database()",
@@ -198,7 +198,7 @@ async function hooksAndAudit(database: TestMysql): Promise<void> {
   try {
     await assert.rejects(
       active.context.accounts.insert({ data: { email: "x@blocked.test", plan: "free" } }),
-      /RELKIT_DB_HOOK_FAILED/u,
+      { code: "RELKIT_DB_HOOK_FAILED" },
     );
     assert.equal(await active.context.accounts.count(), 0);
     await runDatabaseInvocation(

@@ -1,5 +1,6 @@
 /** Server start fails with RELKIT_EMAIL_ENGINE_MISSING, naming each package that does not load. */
 import { expect, test, vi } from "vitest";
+import { failureOf } from "../../src/diagnostics/failure/index.ts";
 
 vi.mock("react-email", () => {
   throw new Error("Cannot find package 'react-email'");
@@ -15,7 +16,5 @@ test("ensureEmailEngine names the missing package and its install command", asyn
     packages: ["react-email"],
     message: expect.stringContaining("react-email is not installed"),
   });
-  expect(
-    String((error as { suggestion?: unknown }).suggestion ?? (error as Error).message),
-  ).toContain("npm install react-email");
+  expect(failureOf(error as Error)?.fix?.text).toContain("npm install react-email");
 });

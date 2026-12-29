@@ -11,7 +11,7 @@ import { CONNECTION_PAUSE_MS } from "./limits.js";
  */
 export const logConnectionRefused = (connection: string) =>
   Effect.logError(
-    `RELKIT_NOTIFICATION_CONNECTION_REFUSED: The provider of providers.push.${connection} refused its credentials or its settings. Its pushes wait until their ttl passes, and RelKit tries again in ${CONNECTION_PAUSE_MS / 60_000} minutes. Check the entry's variables and what its key may do at the provider, then restart the server.`,
+    `The provider of providers.push.${connection} refused its credentials or its settings. Its pushes wait until their ttl passes, and RelKit tries again in ${CONNECTION_PAUSE_MS / 60_000} minutes. Check the entry's variables and what its key may do at the provider, then restart the server.`,
   ).pipe(Effect.annotateLogs({ code: "RELKIT_NOTIFICATION_CONNECTION_REFUSED", connection }));
 
 /**
@@ -27,7 +27,7 @@ export const logSyncFailed = (
 ) => {
   const what = group === undefined ? `A ${kind}` : `A ${kind} of the group ${group}`;
   return Effect.logError(
-    `RELKIT_NOTIFICATION_SYNC_FAILED: ${what} did not reach the provider of providers.push.${connection}, and RelKit does not try again: ${reason ?? "it gave no reason."}`,
+    `${what} did not reach the provider of providers.push.${connection}, and RelKit does not try again: ${reason ?? "it gave no reason."}`,
   ).pipe(
     Effect.annotateLogs({
       code: "RELKIT_NOTIFICATION_SYNC_FAILED",

@@ -138,10 +138,10 @@ async function materializedView(folder: string): Promise<void> {
     },
   );
   const service = defineDatabase({ entities: { orders: Order, counts: DailyCount } });
-  await assert.rejects(migrated(service, folder), /RELKIT_DB_VIEW_DIALECT/u);
+  await assert.rejects(migrated(service, folder), { code: "RELKIT_DB_VIEW_DIALECT" });
   const connection = { entry: "default", adapterId: "sqlite", path: join(folder, "app.sqlite") };
-  await assert.rejects(
-    activateDatabaseService(service, { connection, sqliteDialect }),
-    /RELKIT_DB_VIEW_DIALECT: View DailyCount is materialized/u,
-  );
+  await assert.rejects(activateDatabaseService(service, { connection, sqliteDialect }), {
+    code: "RELKIT_DB_VIEW_DIALECT",
+    message: /^View DailyCount is materialized/u,
+  });
 }

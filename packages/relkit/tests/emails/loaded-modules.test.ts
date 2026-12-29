@@ -76,7 +76,7 @@ test("importing relkit/emails, relkit/functions and relkit/config loads no modul
   // The components are lazy: they exist without the engine and load it only to render.
   expect(typeof emails.Button).toBe("function");
   expect(() => (emails.Button as (props: object) => unknown)({})).toThrow(
-    /RELKIT_EMAIL_ENGINE_NOT_LOADED/,
+    expect.objectContaining({ code: "RELKIT_EMAIL_ENGINE_NOT_LOADED" }),
   );
   expect(seen).toEqual([]);
 });

@@ -4,6 +4,7 @@
  * invocation's transaction (and roll back with it), and the registered schema check reporting
  * `RELKIT_AUTH_SCHEMA_MISMATCH` for a column the database lacks.
  */
+import { failureOf } from "relkit/diagnostics/failure";
 import { afterEach, expect, test } from "bun:test";
 import { betterAuth } from "better-auth";
 import { organization } from "better-auth/plugins";
@@ -119,5 +120,5 @@ test("a column the database lacks fails activation with RELKIT_AUTH_SCHEMA_MISMA
   expect(failure).toMatchObject({ code: "RELKIT_AUTH_SCHEMA_MISMATCH" });
   const message = (failure as Error).message;
   expect(message).toContain("session.ipAddress");
-  expect(message).toContain("relkit db migrate up");
+  expect(failureOf(failure)?.fix?.text).toContain("relkit db migrate up");
 });

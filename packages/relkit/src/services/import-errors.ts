@@ -1,9 +1,10 @@
 /**
  * The failures of `importService` (design D6, D7, D17 and D20, Labs), one tagged error per reason. Each
- * carries its catalog code and a message that names the import, the package and the fix. They are
+ * carries its catalog code, a message that names the import and the package, and the fix on `failure`. They are
  * thrown when an import's `service.ts` loads, which `relkit check` and startup both do.
  */
 import { Data } from "effect";
+import { codedFailure, type Failure } from "../diagnostics/failure/index.js";
 
 /**
  * The importer's props do not match the export's schema.
@@ -18,7 +19,15 @@ export class ImportPropsInvalidError extends Data.TaggedError("ImportPropsInvali
   /** The diagnostic code of this failure. */
   readonly code = "RELKIT_SERVICE_IMPORT_PROPS_INVALID";
   override get message(): string {
-    return `${this.code}: The props given to ${this.packageName} are invalid at ${this.paths.join(", ")}. Fix props in its importService call.`;
+    return `The props given to ${this.packageName} are invalid at ${this.paths.join(", ")}.`;
+  }
+  /** The record the printer reads. */
+  get failure(): Failure {
+    return codedFailure({
+      code: this.code,
+      message: this.message,
+      fix: { text: "Fix props in its importService call." },
+    });
   }
 }
 
@@ -34,7 +43,15 @@ export class ImportPropsAsyncError extends Data.TaggedError("ImportPropsAsyncErr
   /** The diagnostic code of this failure. */
   readonly code = "RELKIT_SERVICE_IMPORT_PROPS_INVALID";
   override get message(): string {
-    return `${this.code}: The props schema of ${this.packageName} validates asynchronously. Ask the package's author for a schema that validates synchronously.`;
+    return `The props schema of ${this.packageName} validates asynchronously.`;
+  }
+  /** The record the printer reads. */
+  get failure(): Failure {
+    return codedFailure({
+      code: this.code,
+      message: this.message,
+      fix: { text: "Ask the package's author for a schema that validates synchronously." },
+    });
   }
 }
 
@@ -51,7 +68,15 @@ export class ImportHookMissingError extends Data.TaggedError("ImportHookMissingE
   /** The diagnostic code of this failure. */
   readonly code = "RELKIT_SERVICE_IMPORT_HOOK_MISSING";
   override get message(): string {
-    return `${this.code}: ${this.packageName} requires the hook ${this.hook}, which has no default. Add hooks.${this.hook} with a handler to its importService call.`;
+    return `${this.packageName} requires the hook ${this.hook}, which has no default.`;
+  }
+  /** The record the printer reads. */
+  get failure(): Failure {
+    return codedFailure({
+      code: this.code,
+      message: this.message,
+      fix: { text: `Add hooks.${this.hook} with a handler to its importService call.` },
+    });
   }
 }
 
@@ -70,7 +95,11 @@ export class ImportOptionInvalidError extends Data.TaggedError("ImportOptionInva
   /** The diagnostic code of this failure. */
   readonly code = "RELKIT_SERVICE_IMPORT_OPTION_INVALID";
   override get message(): string {
-    return `${this.code}: ${this.option} in the importService call of ${this.packageName} ${this.detail}.`;
+    return `${this.option} in the importService call of ${this.packageName} ${this.detail}.`;
+  }
+  /** The record the printer reads. The catalog holds the fix. */
+  get failure(): Failure {
+    return codedFailure({ code: this.code, message: this.message });
   }
 }
 
@@ -87,7 +116,17 @@ export class ImportContractVersionError extends Data.TaggedError("ImportContract
   /** The diagnostic code of this failure. */
   readonly code = "RELKIT_SERVICE_IMPORT_CONTRACT_VERSION";
   override get message(): string {
-    return `${this.code}: The export's contract has format ${this.found}; this relkit reads format ${this.expected}. Upgrade relkit, or install a version of the package built for this one.`;
+    return `The export's contract has format ${this.found}; this relkit reads format ${this.expected}.`;
+  }
+  /** The record the printer reads. */
+  get failure(): Failure {
+    return codedFailure({
+      code: this.code,
+      message: this.message,
+      found: String(this.found),
+      expected: String(this.expected),
+      fix: { text: "Upgrade relkit, or install a version of the package built for this one." },
+    });
   }
 }
 
@@ -104,7 +143,15 @@ export class ImportRuntimeCopyError extends Data.TaggedError("ImportRuntimeCopyE
   /** The diagnostic code of this failure. */
   readonly code = "RELKIT_SERVICE_IMPORT_RUNTIME_COPY";
   override get message(): string {
-    return `${this.code}: ${this.packageName} loads its own relkit from ${this.copy}. Declare relkit as a peer dependency of the package and install it once.`;
+    return `${this.packageName} loads its own relkit from ${this.copy}.`;
+  }
+  /** The record the printer reads. */
+  get failure(): Failure {
+    return codedFailure({
+      code: this.code,
+      message: this.message,
+      fix: { text: "Declare relkit as a peer dependency of the package and install it once." },
+    });
   }
 }
 
@@ -123,7 +170,11 @@ export class ImportConflictError extends Data.TaggedError("ImportConflictError")
   /** The diagnostic code of this failure. */
   readonly code = "RELKIT_SERVICE_IMPORT_CONFLICT";
   override get message(): string {
-    return `${this.code}: ${this.name} belongs to both ${this.owners[0]} and ${this.owners[1]}. ${this.fix}`;
+    return `${this.name} belongs to both ${this.owners[0]} and ${this.owners[1]}.`;
+  }
+  /** The record the printer reads. */
+  get failure(): Failure {
+    return codedFailure({ code: this.code, message: this.message, fix: { text: this.fix } });
   }
 }
 
@@ -149,7 +200,13 @@ export class ImportSiblingMissingError extends Data.TaggedError("ImportSiblingMi
       this.folder === undefined
         ? `no folder of this application imports ${this.sibling}`
         : `services.${this.sibling} names ${this.folder}, and that folder does not import ${this.sibling}`;
-    return `${this.code}: ${this.service} imports an export of ${this.packageName} that calls its sibling ${this.sibling}, and ${found}. Import ${this.sibling} from ${this.packageName} in a service folder of its own, such as src/services/${this.sibling}/service.ts.`;
+    return `${this.service} imports an export of ${this.packageName} that calls its sibling ${this.sibling}, and ${found}.`;
+  }
+  /** The record the printer reads. */
+  get failure(): Failure {
+    const text = `Import ${this.sibling} from ${this.packageName} in a service folder of its own, such as src/services/${this.sibling}/service.ts.`;
+
+    return codedFailure({ code: this.code, message: this.message, fix: { text } });
   }
 }
 

@@ -173,8 +173,7 @@ export function openInvocationSession(
       state.span?.end("rollback", true);
       throw new DatabaseError({
         code: "RELKIT_DB_COMMIT_FAILED",
-        message:
-          "RELKIT_DB_COMMIT_FAILED: the invocation's transaction failed to commit; none of its writes were kept",
+        message: "The invocation's transaction failed to commit; none of its writes were kept",
         cause: driverCause(cause),
       });
     }

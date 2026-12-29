@@ -21,7 +21,9 @@ export interface JobErrorEnvelope {
   readonly details?: JsonValue;
   readonly retry?: "never" | "later";
   readonly afterMs?: number;
+  /** The record of a coded RelKit error, with its fix and docs page. A public client never gets it. */
+  readonly failure?: Failure;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/contracts/jobs-run.ts#L49)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/contracts/jobs-run.ts#L50)

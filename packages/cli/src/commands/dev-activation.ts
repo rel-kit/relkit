@@ -3,6 +3,7 @@
  * atomic activation through the existing supervisor. Selective expected recovery
  * preserves last-known-good traffic and never swallows mixed Causes.
  */
+import { CandidateVerificationError } from "../supervisor/verification-error.js";
 import { Effect, Exit, Ref } from "effect";
 import type { SupervisorCandidateToken } from "../supervisor/index.js";
 import { redactFailureDetail } from "relkit/runtime-effect";
@@ -171,7 +172,10 @@ const recoverActivation = Effect.fn("Dev.activation.failure")(function* (
     level: session.abortController.signal.aborted ? "debug" : "error",
     event: "dev.generation.failed",
     fields: {
-      message: error.message,
+      message:
+        original instanceof CandidateVerificationError
+          ? `${original.code}: ${original.message}`
+          : error.message,
       error: redactFailureDetail(original, undefined, 0, true),
       previousActive: session.active !== undefined,
       ...(original instanceof CandidateExitedError && original.output !== ""

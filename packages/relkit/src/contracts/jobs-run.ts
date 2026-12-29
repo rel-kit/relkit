@@ -1,3 +1,4 @@
+import type { Failure } from "../diagnostics/failure/index.js";
 import type { JsonValue } from "./json.js";
 
 export type {
@@ -52,6 +53,8 @@ export interface JobErrorEnvelope {
   readonly details?: JsonValue;
   readonly retry?: "never" | "later";
   readonly afterMs?: number;
+  /** The record of a coded RelKit error, with its fix and docs page. A public client never gets it. */
+  readonly failure?: Failure;
 }
 
 /** Outcome of requesting cancellation for a job run. */

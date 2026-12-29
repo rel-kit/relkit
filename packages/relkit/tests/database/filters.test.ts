@@ -74,13 +74,15 @@ test("a tenant filter with params applies to every read and relation load", asyn
 });
 
 test("an active tenant filter without params fails closed", async () => {
-  await expect(active.context.projects.findMany()).rejects.toThrow("RELKIT_DB_FILTER_PARAMS");
+  await expect(active.context.projects.findMany()).rejects.toMatchObject({
+    code: "RELKIT_DB_FILTER_PARAMS",
+  });
   await expect(
     active.context.organizations.findOne({ where: { name: "Acme" }, populate: ["projects"] }),
-  ).rejects.toThrow("RELKIT_DB_FILTER_PARAMS");
+  ).rejects.toMatchObject({ code: "RELKIT_DB_FILTER_PARAMS" });
   await expect(
     active.context.projects.updateMany({ where: {}, data: { name: "x" } }),
-  ).rejects.toThrow("RELKIT_DB_FILTER_PARAMS");
+  ).rejects.toMatchObject({ code: "RELKIT_DB_FILTER_PARAMS" });
   expect(await active.context.projects.count({ filters: { tenant: false } })).toBe(2);
 });
 

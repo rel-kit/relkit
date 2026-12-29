@@ -51,7 +51,7 @@ async function phases(versions: Record<string, string>) {
       phase: "runtime",
     }).then(
       () => ({ warnings: warn.mock.calls.map((call) => call.join(" ")) }),
-      (error: unknown) => ({ failed: String(error) }),
+      (error: { readonly code?: string }) => ({ failed: `${error.code}: ${error}` }),
     );
     return { check, build, start };
   } finally {

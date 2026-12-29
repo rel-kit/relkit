@@ -90,7 +90,7 @@ test("keeps command and create failures structured in JSON", async () => {
     error: {
       code: "RELKIT_UNKNOWN_COMMAND",
       message: expect.stringMatching(
-        /^Unknown command "unknown"\. Available commands: create, add, .*, client\.$/u,
+        /^Unknown command "unknown"\. Available commands: create, add, .*, client, service\.$/u,
       ),
     },
   });

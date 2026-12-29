@@ -45,7 +45,7 @@ function abortedError(cause: unknown): DatabaseError {
   return new DatabaseError({
     code: "RELKIT_DB_TRANSACTION_ABORTED",
     message:
-      "RELKIT_DB_TRANSACTION_ABORTED: a failed write aborted the invocation's MongoDB transaction, which has no savepoints; none of its writes were kept",
+      "A failed write aborted the invocation's MongoDB transaction, which has no savepoints; none of its writes were kept",
     cause: cause instanceof Error ? cause : new Error(String(cause)),
   });
 }
@@ -155,8 +155,7 @@ export function openMongoInvocationSession(
       state.span?.end("rollback", true);
       throw new DatabaseError({
         code: "RELKIT_DB_COMMIT_FAILED",
-        message:
-          "RELKIT_DB_COMMIT_FAILED: the invocation's transaction failed to commit; none of its writes were kept",
+        message: "The invocation's transaction failed to commit; none of its writes were kept",
         cause: driverCause(cause),
       });
     }

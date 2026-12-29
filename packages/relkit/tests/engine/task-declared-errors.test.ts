@@ -3,10 +3,12 @@
  * hint only when the error's author wrote one. Providers read `retry` and `afterMs` from this value.
  */
 import { expect, test } from "vitest";
+import { DatabaseError } from "../../src/database/database-errors.js";
 import { createTaskExecutor } from "../../src/engine/task-executor.js";
 import { defineError, type ErrorDescriptorAny } from "../../src/functions/index.js";
 import { readFailureDetail } from "../../src/invocation/index.js";
 import { defineTask } from "../../src/jobs/index.js";
+import { failureOf as jobErrorOf } from "../../src/providers-local/jobs/native-adapter-support.js";
 import { s } from "../../src/schema/index.js";
 
 const details = { id: "orders.locked", data: s.object({}), message: "The order is locked" };
@@ -72,4 +74,28 @@ test("an undeclared error stays an internal defect without a hint", async () => 
   const failure = await failureOf(() => new Locked({}));
   expect(failure).toMatchObject({ code: "RELKIT_UNEXPECTED_DEFECT" });
   expect(failure?.retry).toBeUndefined();
+});
+
+test("a coded error keeps its record for the stored run, without what the driver quoted", async () => {
+  const cause = new Error("duplicate key: values ('bob@example.com')");
+  const message = "A Customer with this email exists.";
+  const failure = await failureOf(
+    () => new DatabaseError({ code: "RELKIT_DB_UNIQUE_VIOLATION", message, cause }),
+  );
+  const stored = jobErrorOf(failure);
+
+  expect(stored).toMatchObject({
+    code: "RELKIT_UNEXPECTED_DEFECT",
+    failure: { code: "RELKIT_DB_UNIQUE_VIOLATION", message },
+  });
+  expect(JSON.stringify(stored)).not.toContain("bob@example.com");
+});
+
+test("an application's own error leaves no words in the stored run", async () => {
+  const failure = await failureOf(() => new Error("bob@example.com"));
+
+  expect(jobErrorOf(failure)).toEqual({
+    code: "RELKIT_UNEXPECTED_DEFECT",
+    message: "Unexpected internal error",
+  });
 });

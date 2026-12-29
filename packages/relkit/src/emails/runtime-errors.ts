@@ -4,15 +4,12 @@
  * an email component rendered outside RelKit.
  */
 
-const docs = (code: string) =>
-  `https://relkit.dev/docs/errors/${code.toLowerCase().replaceAll("_", "-")}`;
+import { CodedError } from "../diagnostics/failure/index.js";
 
-/** A coded error with the message, the next step and the docs link of `WRITING.md`. */
-abstract class EmailCodedError extends Error {
-  abstract readonly code: string;
-
-  protected constructor(code: string, happened: string, next: string) {
-    super(`${code}: ${happened}\n  next: ${next}\n  docs: ${docs(code)}`);
+/** A coded error with what happened and the next step. */
+abstract class EmailCodedError<Code extends string> extends CodedError<Code> {
+  protected constructor(code: Code, message: string, fix: string) {
+    super({ code, message, fix: { text: fix } });
   }
 }
 
@@ -27,9 +24,8 @@ export function entryLabel(entry: string | undefined, adapter: string): string {
  * @example new EmailOperationUnsupportedError("cancel", "email", "ses");
  * @experimental Emails are Labs and can change in any release.
  */
-export class EmailOperationUnsupportedError extends EmailCodedError {
+export class EmailOperationUnsupportedError extends EmailCodedError<"RELKIT_EMAIL_OPERATION_UNSUPPORTED"> {
   override readonly name = "EmailOperationUnsupportedError";
-  readonly code = "RELKIT_EMAIL_OPERATION_UNSUPPORTED" as const;
   /** The operation or option, such as `cancel` or `scheduledAt`. */
   readonly operation: string;
   /** The key of the `providers` entry. */
@@ -55,9 +51,8 @@ export class EmailOperationUnsupportedError extends EmailCodedError {
  * @example new EmailSenderMissingError("orders.receipt", "email", "resend");
  * @experimental Emails are Labs and can change in any release.
  */
-export class EmailSenderMissingError extends EmailCodedError {
+export class EmailSenderMissingError extends EmailCodedError<"RELKIT_EMAIL_SENDER_MISSING"> {
   override readonly name = "EmailSenderMissingError";
-  readonly code = "RELKIT_EMAIL_SENDER_MISSING" as const;
 
   constructor(email: string, entry: string | undefined, adapter: string) {
     super(
@@ -74,9 +69,8 @@ export class EmailSenderMissingError extends EmailCodedError {
  * @example new EmailBatchRefusedError("orders.receipt", "email", "resend", "it has 101 items and the limit is 100");
  * @experimental Emails are Labs and can change in any release.
  */
-export class EmailBatchRefusedError extends EmailCodedError {
+export class EmailBatchRefusedError extends EmailCodedError<"RELKIT_EMAIL_BATCH_REFUSED"> {
   override readonly name = "EmailBatchRefusedError";
-  readonly code = "RELKIT_EMAIL_BATCH_REFUSED" as const;
 
   constructor(email: string, entry: string | undefined, adapter: string, why: string) {
     super(
@@ -93,9 +87,8 @@ export class EmailBatchRefusedError extends EmailCodedError {
  * @example new EmailEngineNotLoadedError("Button");
  * @experimental Emails are Labs and can change in any release.
  */
-export class EmailEngineNotLoadedError extends EmailCodedError {
+export class EmailEngineNotLoadedError extends EmailCodedError<"RELKIT_EMAIL_ENGINE_NOT_LOADED"> {
   override readonly name = "EmailEngineNotLoadedError";
-  readonly code = "RELKIT_EMAIL_ENGINE_NOT_LOADED" as const;
 
   constructor(component: string) {
     super(
@@ -111,9 +104,8 @@ export class EmailEngineNotLoadedError extends EmailCodedError {
  * @example new EmailEngineMissingError(["react-email"]);
  * @experimental Emails are Labs and can change in any release.
  */
-export class EmailEngineMissingError extends EmailCodedError {
+export class EmailEngineMissingError extends EmailCodedError<"RELKIT_EMAIL_ENGINE_MISSING"> {
   override readonly name = "EmailEngineMissingError";
-  readonly code = "RELKIT_EMAIL_ENGINE_MISSING" as const;
 
   constructor(readonly packages: readonly string[]) {
     const names = packages.join(", ");

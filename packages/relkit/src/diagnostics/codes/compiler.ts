@@ -219,7 +219,7 @@ export const compilerCodes = [
     title: "A source file failed to load",
     happened:
       "RelKit imports your source files to find definitions, and one of them threw an error while loading.",
-    fix: "Fix the error shown with the file name, often a bad import or code that runs at the top of the module, then run `relkit check` again.",
+    fix: "Fix the error shown with the file name, often a bad import or code that runs at the top of the module, then run the command again.",
   },
   {
     code: "RELKIT_EVALUATOR_PROCESS_FAILED",
@@ -259,7 +259,7 @@ export const compilerCodes = [
     title: "Loading source files timed out",
     happened:
       "Loading your source files took too long, so RelKit stopped. A slow or endless top-level `await` is a common cause.",
-    fix: "Remove long-running work, such as awaiting a network call, from the top level of your modules, then run `relkit check` again.",
+    fix: "Remove long-running work, such as awaiting a network call, from the top level of your modules, then run the command again.",
   },
   {
     code: "RELKIT_EVENT_FUNCTION_OPTION_INVALID",
@@ -473,7 +473,7 @@ export const compilerCodes = [
     title: "Function has no handler in the build",
     happened:
       "A function in the app graph has no handler RelKit can call, either while building or in the built manifest.",
-    fix: "Make sure the function has a `handler` and is exported from its file, then run `relkit build` again.",
+    fix: "Make sure the function has a `handler` and is exported from its file, then build or start the app again.",
   },
   {
     code: "RELKIT_MANIFEST_MIDDLEWARE_MISSING",
@@ -632,13 +632,13 @@ export const compilerCodes = [
     title: "Provider integration is invalid",
     happened:
       "An installed provider integration package registered itself in a way RelKit cannot use.",
-    fix: "Update or reinstall the integration package, then run `relkit build` again.",
+    fix: "Update or reinstall the integration package, then build or start the app again.",
   },
   {
     code: "RELKIT_PROVIDER_INTEGRATION_MISSING",
     title: "No integration for a provider",
     happened: "The app needs a provider that no installed integration package can create.",
-    fix: "Install the integration package for the provider named in the error, then run `relkit build` again.",
+    fix: "Install the integration package for the provider named in the error, then build or start the app again.",
   },
   {
     code: "RELKIT_PROVIDER_METADATA_INVALID",
@@ -670,7 +670,7 @@ export const compilerCodes = [
     title: "Provider does not fit the job type",
     happened:
       "A jobs provider does not match the kind of job it runs, for example a task job bound to a provider that is not a task jobs adapter.",
-    fix: "Bind the job to a jobs provider that supports its kind, then run `relkit build` again.",
+    fix: "Bind the job to a jobs provider that supports its kind, then build or start the app again.",
   },
   {
     code: "RELKIT_RATE_LIMIT_INVALID",
@@ -771,7 +771,7 @@ export const compilerCodes = [
     title: "Integration package is missing",
     happened:
       "The app needs an integration package that is not installed or has no RelKit details.",
-    fix: "Add the integration package named in the error to the project's dependencies, then run `relkit build` again.",
+    fix: "Add the integration package named in the error to the project's dependencies, then build or start the app again.",
   },
   {
     code: "RELKIT_RUNTIME_INTEGRATION_PLAN_REFERENCE_INVALID",
@@ -832,6 +832,6 @@ export const compilerCodes = [
     title: "TypeScript compiler could not run",
     happened:
       "`relkit check` type-checks by running your project's own TypeScript compiler (`tsc` from `typescript`, or `tsgo`), and it exited without reporting any errors, for example because its installation is broken.",
-    fix: "Run `tsc --noEmit` in the project to see why the compiler fails, reinstall `typescript` (5.9 or 7) if needed, then run `relkit check` again.",
+    fix: "Run `tsc --noEmit` in the project to see why the compiler fails, reinstall `typescript` (5.9 or 7) if needed, then run the command again.",
   },
 ] as const satisfies readonly DiagnosticCodeEntry[];

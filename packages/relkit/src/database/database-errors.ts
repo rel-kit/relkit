@@ -5,6 +5,7 @@
  * database failure that reaches application code is this error. Its `code` is one of the `RELKIT_DB_*` codes documented in `diagnostics/codes/database.ts`.
  */
 import { Data } from "effect";
+import { causeOf, codedFailure, type Failure } from "../diagnostics/failure/index.js";
 
 /** The codes a {@link DatabaseError} carries. */
 export type DatabaseErrorCode =
@@ -35,6 +36,9 @@ export type DatabaseErrorCode =
   | "RELKIT_DB_CONNECTION_FAILED"
   | "RELKIT_DB_STATEMENT_FAILED";
 
+/** Errors whose record is being built, so a cause that leads back to one of them ends there. */
+const reading = new WeakSet<DatabaseError>();
+
 /** A database rule was broken, the database refused a statement, or a commit failed. */
 export class DatabaseError extends Data.TaggedError("DatabaseError")<{
   /** The stable `RELKIT_DB_*` code. */
@@ -48,7 +52,25 @@ export class DatabaseError extends Data.TaggedError("DatabaseError")<{
    * the driver's message and, when the driver gives one, its `code`.
    */
   readonly cause?: Error;
-}> {}
+  /** What to do, when the message alone does not say it. */
+  readonly fix?: string;
+}> {
+  /** The record the printer reads; it holds the driver's own message as its cause. */
+  get failure(): Failure {
+    const { code, message, cause, fix } = this;
+    const input = { code, message, ...(fix === undefined ? {} : { fix: { text: fix } }) };
+    if (cause === undefined || reading.has(this)) {
+      return codedFailure(input);
+    }
+
+    reading.add(this);
+    try {
+      return codedFailure({ ...input, causes: [causeOf(cause, code)] });
+    } finally {
+      reading.delete(this);
+    }
+  }
+}
 
 /**
  * Builds a {@link DatabaseError}.
@@ -64,7 +86,7 @@ export function databaseError(
 ): DatabaseError {
   return new DatabaseError({
     code,
-    message: `${code}: ${message}`,
+    message,
     ...(entity === undefined ? {} : { entity }),
   });
 }

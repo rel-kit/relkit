@@ -163,7 +163,7 @@ export const cliCodes = [
     code: "RELKIT_CHECK_FAILED",
     title: "Project check failed",
     happened: "`relkit check` stopped because of an error while analyzing your project.",
-    fix: "Read the message above, fix the file it names, then run `relkit check` again.",
+    fix: "Read the message above, fix the file it names, then run the command again.",
   },
   {
     code: "RELKIT_CHECK_USAGE",
@@ -349,8 +349,9 @@ export const cliCodes = [
     code: "RELKIT_DB_DEPENDENCY",
     title: "A database package is not installed",
     happened:
-      "`relkit db migrate` needs a package the application does not have: the driver package of its database entry, such as `@relkit/postgres`.",
+      "RelKit needs a package the application does not have: the driver package of its database entry, such as `@relkit/postgres`.",
     fix: "Add the package the message names to the application's dependencies, then migrate again.",
+    commands: ["db", "auth"],
   },
   {
     code: "RELKIT_DB_HISTORY",

@@ -28,6 +28,10 @@ export function toCiAnnotationsEffect(
             ...(diagnostic.file === undefined ? {} : { file: diagnostic.file }),
             ...(diagnostic.line === undefined ? {} : { line: diagnostic.line }),
             ...(diagnostic.column === undefined ? {} : { column: diagnostic.column }),
+            ...(diagnostic.found === undefined ? {} : { found: diagnostic.found }),
+            ...(diagnostic.expected === undefined ? {} : { expected: diagnostic.expected }),
+            ...(diagnostic.owner === undefined ? {} : { owner: diagnostic.owner }),
+            ...(diagnostic.causes === undefined ? {} : { causes: diagnostic.causes }),
           }),
         ),
       ),
@@ -90,7 +94,8 @@ function formatAnnotation(annotation: CiAnnotation): string {
   ]
     .filter((property): property is string => property !== undefined)
     .join(",");
-  return `::${annotation.level}${properties ? ` ${properties}` : ""}::${escapeCommand(annotation.message)}`;
+  const message = [annotation.message, ...(annotation.causes ?? []).map((cause) => cause.message)];
+  return `::${annotation.level}${properties ? ` ${properties}` : ""}::${escapeCommand(message.join("\n"))}`;
 }
 
 function escapeCommand(value: string): string {

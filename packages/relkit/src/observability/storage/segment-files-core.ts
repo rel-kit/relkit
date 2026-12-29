@@ -1,3 +1,4 @@
+import { ObservabilityStateError } from "./state-error.js";
 import { randomUUID } from "node:crypto";
 import {
   lstat,
@@ -139,7 +140,7 @@ async function repairFile(path: string, directory: SegmentDirectory, policy?: Re
       break;
     }
     if (isRecord(value) && value.version !== OBSERVABILITY_MODEL_VERSION) {
-      throw new Error("RELKIT_OBSERVABILITY_STATE_INCOMPATIBLE: use fresh development state");
+      throw new ObservabilityStateError();
     }
     try {
       const safe = isRecord(value)

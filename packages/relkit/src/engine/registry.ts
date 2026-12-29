@@ -1,3 +1,4 @@
+import { issuesFailure, type Failure } from "../diagnostics/failure/index.js";
 import {
   hashGraph,
   validateGraphShape,
@@ -38,6 +39,8 @@ export type {
 export class FunctionRegistryError extends Error {
   readonly code: RegistryErrorCode;
   readonly issues: readonly RegistryIssue[];
+  /** The record the printer reads. */
+  readonly failure: Failure;
 
   /** Retain the stable public diagnostic fields for this compatibility error.
    * @param issues - Mutable safe diagnostics collected during verification.
@@ -45,10 +48,11 @@ export class FunctionRegistryError extends Error {
    */
   constructor(issues: readonly RegistryIssue[]) {
     const stableIssues = Object.freeze(issues.map((issue) => Object.freeze({ ...issue })));
-    super(stableIssues.map((issue) => `${issue.code}: ${issue.message}`).join("; "));
+    super(stableIssues.map((issue) => issue.message).join("; "));
     this.name = "FunctionRegistryError";
     this.code = stableIssues[0]?.code ?? "RELKIT_GRAPH_INVALID";
     this.issues = stableIssues;
+    this.failure = issuesFailure(this.code, stableIssues);
   }
 }
 
