@@ -25,7 +25,7 @@ it.effect(
         args: [],
         json: true,
         signal: new AbortController().signal,
-        reporter: { output: () => undefined, error: () => undefined },
+        reporter: { output: () => undefined, failure: () => undefined },
         log: () => undefined,
       };
       let loads = 0;

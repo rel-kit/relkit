@@ -13,6 +13,7 @@ export const INSPECTOR_HELP = `Usage: relkit-inspector [options]
   --history-directory <path>     Persistent project-bound history (default .relkit/observability)
   --hostname <host>              UI bind host (default 127.0.0.1)
   --port <number>                UI port (default 3210)
+  --verbose                     Print the stack of a failure
   --help                        Show this help
 `;
 
@@ -28,9 +29,11 @@ export function parseInspectorOptions(args: readonly string[]): InspectorOptions
     "--hostname",
     "--port",
   ]);
-  for (let i = 0; i < args.length; i += 2) {
-    const name = args[i]!;
-    const value = args[i + 1];
+  // The root flag of `relkit`: it changes how a failure prints, not how the tool runs.
+  const valued = args.filter((argument) => argument !== "--verbose");
+  for (let i = 0; i < valued.length; i += 2) {
+    const name = valued[i]!;
+    const value = valued[i + 1];
     if (!allowed.has(name) || value === undefined || value.startsWith("--") || flags.has(name))
       throw new TypeError(`Invalid standalone inspector option: ${name}`);
     flags.set(name, value);

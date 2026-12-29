@@ -29,7 +29,9 @@ for (const point of failurePoints) {
     expect(failure).toBeInstanceOf(GenerateProjectError);
     expect(failure.code).toBe(`RELKIT_CREATE_${point.toUpperCase()}_FAILED`);
     expect(failure.temporaryPath).toBeString();
-    expect(failure.message).toContain(`Temporary directory cleaned: ${failure.temporaryPath}.`);
+    // A folder that is gone is not worth a sentence.
+    expect(failure.message).not.toContain("temporary folder");
+    expect(failure.temporaryPath).toBeDefined();
     await expect(access(join(root, "generated-app"))).rejects.toThrow();
     expect((await readdir(root)).some((name) => name.startsWith(".generated-app-relkit-"))).toBe(
       false,

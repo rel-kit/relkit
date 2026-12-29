@@ -27,6 +27,7 @@ export const packageLeafExports: Readonly<Record<string, ReleaseExports>> = {
     "./generator-runtime": esm("generator-runtime"),
     "./options": esm("options"),
     "./package-manager": esm("package-manager"),
+    "./progress-line": esm("progress-line"),
     "./project-manifest.schemas": esm("project-manifest.schemas"),
     "./prompt-driver": esm("prompt-driver"),
     "./prompt-driver.types": esm("prompt-driver.types"),

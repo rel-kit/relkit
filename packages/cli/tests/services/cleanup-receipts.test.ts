@@ -4,6 +4,8 @@ import { cliAdapterError } from "../../src/cli-errors.js";
 import { runCliEffect } from "../../src/cli-runtime.js";
 import { cliCleanupFailures, retainCliCleanupFailures } from "../../src/cli-cleanup-evidence.js";
 import { CliCleanup, cleanupEffect, cleanupLayer } from "../../src/services/cleanup.service.js";
+import { cleanupLines } from "../../src/cli-cleanup-presentation.js";
+import type { CleanupIssue } from "../../src/services/cleanup.types.js";
 import { activateBuildEffect } from "../../src/commands/build-activation.js";
 import { filesystemTestLayer } from "./test-layers.js";
 
@@ -110,25 +112,21 @@ it.live(
   "numeric cleanup diagnostic keeps exit and stdout while emitting a bounded v2 JSON log",
   () =>
     Effect.gen(function* () {
-      const stdout: string[] = [];
       const stderr: string[] = [];
-      const presentation = {
-        json: true,
-        io: {
-          stdout: (line: string) => stdout.push(line),
-          stderr: (line: string) => stderr.push(line),
-        },
-      };
+      const presentation = (issues: readonly CleanupIssue[]) =>
+        cleanupLines(issues, true).forEach((line) => stderr.push(line));
       const program = Effect.gen(function* () {
         yield* Effect.addFinalizer(() =>
-          cleanupEffect("test.release", Effect.die(new Error("secret private native path"))),
+          cleanupEffect(
+            "test.release",
+            Effect.die(new Error("close postgres://app:s3cret@db/app failed")),
+          ),
         );
         return 7;
       });
       expect(
         yield* Effect.promise(() => runCliEffect(program, cleanupLayer, undefined, presentation)),
       ).toBe(7);
-      expect(stdout).toEqual([]);
       expect(stderr).toHaveLength(1);
       expect(JSON.parse(stderr[0]!)).toMatchObject({
         version: 2,
@@ -141,7 +139,7 @@ it.live(
           issues: [{ operation: "test.release", causes: ["Die"] }],
         },
       });
-      expect(stderr[0]).not.toContain("secret private native path");
+      expect(stderr[0]).not.toContain("s3cret");
       stderr.length = 0;
       expect(
         yield* Effect.promise(() =>
@@ -157,10 +155,8 @@ it.live(
   () =>
     Effect.gen(function* () {
       const stderr: string[] = [];
-      const presentation = {
-        json: true,
-        io: { stdout: () => undefined, stderr: (line: string) => stderr.push(line) },
-      };
+      const presentation = (issues: readonly CleanupIssue[]) =>
+        cleanupLines(issues, true).forEach((line) => stderr.push(line));
       const owner = Object.freeze({ complete: true });
       const success = yield* Effect.promise(() =>
         runCliEffect(
@@ -168,7 +164,11 @@ it.live(
             const cleanup = yield* CliCleanup;
             yield* Effect.forEach(
               Array.from({ length: 140 }, (_, index) => index),
-              (index) => cleanup.record(`jobs.sdk-release-${index}`, Cause.die("private-secret")),
+              (index) =>
+                cleanup.record(
+                  `jobs.sdk-release-${index}`,
+                  Cause.die("token=private-secret refused"),
+                ),
             );
             return owner;
           }),
@@ -188,7 +188,7 @@ it.live(
         runCliEffect(
           Effect.gen(function* () {
             yield* Effect.addFinalizer(() =>
-              cleanupEffect("dev.source-watch.release", Effect.die("private-secret")),
+              cleanupEffect("dev.source-watch.release", Effect.die("token=private-secret refused")),
             );
             return yield* Effect.fail(original);
           }),

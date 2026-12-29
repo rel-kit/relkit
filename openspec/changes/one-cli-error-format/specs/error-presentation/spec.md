@@ -220,8 +220,8 @@ that option filled in as an example.
 
 #### Scenario: A missing option
 
-- **WHEN** a user runs `relkit add route` without `--path`
-- **THEN** the output shows an example of the command with `--path`
+- **WHEN** a user runs `relkit add route` without `--mode`, or `relkit add middleware` without `--path`
+- **THEN** the output shows an example of the whole command with that option
 
 ### Requirement: Failures outside a command are caught
 

@@ -40,9 +40,14 @@ export function ownAdvice(failure: Failure, { command, catalog }: AdviceContext)
   if (failure.suggestion !== undefined) {
     return { ...page, suggestion: failure.suggestion };
   } else if (failure.fix !== undefined && appliesTo(failure.fix.commands, command)) {
-    const { text, command: run } = failure.fix;
+    const { text, command: run, note } = failure.fix;
 
-    return { ...page, fix: text, ...(run === undefined ? {} : { command: run }) };
+    return {
+      ...page,
+      fix: text,
+      ...(run === undefined ? {} : { command: run }),
+      ...(note === undefined ? {} : { note }),
+    };
   } else if (entry !== undefined && appliesTo(entry.commands, command)) {
     return { ...page, fix: entry.fix };
   } else {

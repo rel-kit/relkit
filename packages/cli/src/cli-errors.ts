@@ -1,4 +1,5 @@
 import { Effect, Schema } from "effect";
+import { failureSchema } from "./failure.schemas.js";
 
 /** A native adapter failure retaining the original cause and public error message. */
 export class CliAdapterError extends Schema.TaggedError<CliAdapterError>()("CliAdapterError", {
@@ -13,6 +14,8 @@ export class CliFailureError extends Schema.TaggedError<CliFailureError>()("CliF
   message: Schema.String,
   exitCode: Schema.Number,
   signal: Schema.optionalKey(Schema.Literals(["SIGINT", "SIGTERM", "SIGHUP"])),
+  /** What the printer shows, when the failure knows more than its code and message. */
+  failure: Schema.optionalKey(failureSchema),
 }) {}
 
 /**

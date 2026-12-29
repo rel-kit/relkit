@@ -67,6 +67,7 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_BUCKET_STATE_INVALID`](/docs/errors/relkit-bucket-state-invalid)                                                 | Local bucket storage is not usable                                             |
 | [`RELKIT_BUILD_FAILED`](/docs/errors/relkit-build-failed)                                                                 | Build failed                                                                   |
 | [`RELKIT_BUILD_USAGE`](/docs/errors/relkit-build-usage)                                                                   | Invalid relkit build arguments                                                 |
+| [`RELKIT_BUN_REQUIRED`](/docs/errors/relkit-bun-required)                                                                 | Bun is needed to run this command                                              |
 | [`RELKIT_BUN_VERSION_UNSUPPORTED`](/docs/errors/relkit-bun-version-unsupported)                                           | Bun is too old                                                                 |
 | [`RELKIT_CACHE_CAPABILITY_UNSUPPORTED`](/docs/errors/relkit-cache-capability-unsupported)                                 | Cache provider does not support this operation                                 |
 | [`RELKIT_CACHE_DEPENDENCY_UNDECLARED`](/docs/errors/relkit-cache-dependency-undeclared)                                   | Cache is not declared on this function                                         |
@@ -92,9 +93,11 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_CANDIDATE_PROVIDER_NOT_READY`](/docs/errors/relkit-candidate-provider-not-ready)                                 | Reloaded app services are not ready                                            |
 | [`RELKIT_CANDIDATE_RESPONSE_INVALID`](/docs/errors/relkit-candidate-response-invalid)                                     | Reloaded app returned an invalid health response                               |
 | [`RELKIT_CHECK_FAILED`](/docs/errors/relkit-check-failed)                                                                 | Project check failed                                                           |
+| [`RELKIT_CHECK_STAGE_FAILED`](/docs/errors/relkit-check-stage-failed)                                                     | A step of relkit check stopped                                                 |
 | [`RELKIT_CHECK_USAGE`](/docs/errors/relkit-check-usage)                                                                   | Invalid relkit check arguments                                                 |
 | [`RELKIT_CLI_CANCELLED`](/docs/errors/relkit-cli-cancelled)                                                               | Command menu was cancelled                                                     |
 | [`RELKIT_CLI_CLEANUP_FAILED`](/docs/errors/relkit-cli-cleanup-failed)                                                     | Cleanup failed after the command finished                                      |
+| [`RELKIT_CLI_START_FAILED`](/docs/errors/relkit-cli-start-failed)                                                         | The relkit command could not start                                             |
 | [`RELKIT_CLI_USAGE`](/docs/errors/relkit-cli-usage)                                                                       | Invalid relkit arguments                                                       |
 | [`RELKIT_CLIENT_CONTRACT_DRIFT`](/docs/errors/relkit-client-contract-drift)                                               | Generated client is out of date                                                |
 | [`RELKIT_CLIENT_CONTRACT_INVALID`](/docs/errors/relkit-client-contract-invalid)                                           | Client contract is invalid                                                     |
@@ -115,6 +118,7 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_CONFIG_PORT_INVALID`](/docs/errors/relkit-config-port-invalid)                                                   | Port is out of range                                                           |
 | [`RELKIT_CONFIG_ROOT_INVALID`](/docs/errors/relkit-config-root-invalid)                                                   | Project folder or config is invalid                                            |
 | [`RELKIT_CONFIG_SOURCE_INVALID`](/docs/errors/relkit-config-source-invalid)                                               | Source setting is invalid                                                      |
+| [`RELKIT_CONNECTION_FAILED`](/docs/errors/relkit-connection-failed)                                                       | A server could not be reached                                                  |
 | [`RELKIT_CONNECTION_REQUIRED`](/docs/errors/relkit-connection-required)                                                   | A feature needs a connection                                                   |
 | [`RELKIT_CONVENTION_DIRECTORY`](/docs/errors/relkit-convention-directory)                                                 | Definition is outside its usual folder                                         |
 | [`RELKIT_CONVENTION_EXPORT`](/docs/errors/relkit-convention-export)                                                       | File has no default export                                                     |
@@ -129,8 +133,12 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_CREATE_DESTINATION_INVALID`](/docs/errors/relkit-create-destination-invalid)                                     | Destination path is invalid                                                    |
 | [`RELKIT_CREATE_DESTINATION_NOT_EMPTY`](/docs/errors/relkit-create-destination-not-empty)                                 | Destination directory is not empty                                             |
 | [`RELKIT_CREATE_DESTINATION_UNSAFE`](/docs/errors/relkit-create-destination-unsafe)                                       | Destination path is unsafe                                                     |
+| [`RELKIT_CREATE_DOCTOR_FAILED`](/docs/errors/relkit-create-doctor-failed)                                                 | This machine is not ready for the new project                                  |
 | [`RELKIT_CREATE_FAILED`](/docs/errors/relkit-create-failed)                                                               | Project creation failed                                                        |
+| [`RELKIT_CREATE_GIT_FAILED`](/docs/errors/relkit-create-git-failed)                                                       | The Git repository could not be created                                        |
+| [`RELKIT_CREATE_INSTALL_FAILED`](/docs/errors/relkit-create-install-failed)                                               | The new project's packages could not be installed                              |
 | [`RELKIT_CREATE_NAME_INVALID`](/docs/errors/relkit-create-name-invalid)                                                   | Project name is not a valid package name                                       |
+| [`RELKIT_CREATE_PREPARE_FAILED`](/docs/errors/relkit-create-prepare-failed)                                               | The new project did not pass its check                                         |
 | [`RELKIT_CREATE_TEMPLATE_INVALID`](/docs/errors/relkit-create-template-invalid)                                           | Project template is invalid                                                    |
 | [`RELKIT_CREATE_TEMPLATE_MISSING`](/docs/errors/relkit-create-template-missing)                                           | Project template not found                                                     |
 | [`RELKIT_CREATE_UNTESTED`](/docs/errors/relkit-create-untested)                                                           | Project combination has not been tested                                        |
@@ -204,6 +212,7 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_DEV_SEND_EMAILS_NO_ENTRY`](/docs/errors/relkit-dev-send-emails-no-entry)                                         | --send-emails has no email entry to send through                               |
 | [`RELKIT_DEV_SEND_PUSH_NO_ENTRY`](/docs/errors/relkit-dev-send-push-no-entry)                                             | --send-push has no push entry to send through                                  |
 | [`RELKIT_DEV_USAGE`](/docs/errors/relkit-dev-usage)                                                                       | Invalid relkit dev arguments                                                   |
+| [`RELKIT_DISK_FULL`](/docs/errors/relkit-disk-full)                                                                       | The disk is full                                                               |
 | [`RELKIT_DOCKER_ARGUMENT_INVALID`](/docs/errors/relkit-docker-argument-invalid)                                           | Docker setting is invalid                                                      |
 | [`RELKIT_DOCKER_CANCELLED`](/docs/errors/relkit-docker-cancelled)                                                         | Docker operation was cancelled                                                 |
 | [`RELKIT_DOCKER_COMMAND_FAILED`](/docs/errors/relkit-docker-command-failed)                                               | Docker command failed                                                          |
@@ -246,6 +255,7 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_EVALUATOR_ROOT_INVALID`](/docs/errors/relkit-evaluator-root-invalid)                                             | File loader ran in the wrong folder                                            |
 | [`RELKIT_EVALUATOR_SIDE_EFFECT`](/docs/errors/relkit-evaluator-side-effect)                                               | Source file does work when imported                                            |
 | [`RELKIT_EVALUATOR_TIMEOUT`](/docs/errors/relkit-evaluator-timeout)                                                       | Loading source files timed out                                                 |
+| [`RELKIT_EVALUATOR_UNCAUGHT`](/docs/errors/relkit-evaluator-uncaught)                                                     | A project file raised an error nothing caught                                  |
 | [`RELKIT_EVENT_ADMIN_ACTION_FAILED`](/docs/errors/relkit-event-admin-action-failed)                                       | Event action failed                                                            |
 | [`RELKIT_EVENT_ADMIN_CURSOR_INVALID`](/docs/errors/relkit-event-admin-cursor-invalid)                                     | Event query cursor is not valid                                                |
 | [`RELKIT_EVENT_ADMIN_DELIVERY_INVALID`](/docs/errors/relkit-event-admin-delivery-invalid)                                 | Event delivery ID is not valid                                                 |
@@ -271,6 +281,9 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_EVENT_TRIGGER_ID_COLLISION`](/docs/errors/relkit-event-trigger-id-collision)                                     | Event trigger ID is already taken                                              |
 | [`RELKIT_EXPORT_DEFAULT`](/docs/errors/relkit-export-default)                                                             | Definition is a default export                                                 |
 | [`RELKIT_EXPORT_NAME`](/docs/errors/relkit-export-name)                                                                   | Export is not named for its word                                               |
+| [`RELKIT_FILE_ACCESS`](/docs/errors/relkit-file-access)                                                                   | A file could not be opened                                                     |
+| [`RELKIT_FILE_MISSING`](/docs/errors/relkit-file-missing)                                                                 | A file or program is missing                                                   |
+| [`RELKIT_FILES_LIMIT`](/docs/errors/relkit-files-limit)                                                                   | Too many files are open                                                        |
 | [`RELKIT_FUNCTION_ERROR_UNUSED`](/docs/errors/relkit-function-error-unused)                                               | Function declares an error it never raises                                     |
 | [`RELKIT_GENERATED_FUNCTION_UNBOUND`](/docs/errors/relkit-generated-function-unbound)                                     | Agent function has no runtime                                                  |
 | [`RELKIT_GRAPH_FAILED`](/docs/errors/relkit-graph-failed)                                                                 | relkit graph could not finish                                                  |
@@ -479,7 +492,9 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_OBSERVABILITY_UNAUTHORIZED`](/docs/errors/relkit-observability-unauthorized)                                     | Observability request is not authorized                                        |
 | [`RELKIT_OBSERVABILITY_UNAVAILABLE`](/docs/errors/relkit-observability-unavailable)                                       | Observability data is not available                                            |
 | [`RELKIT_OUTPUT_VALIDATION`](/docs/errors/relkit-output-validation)                                                       | Output is invalid                                                              |
+| [`RELKIT_PACKAGE_RUNNER_FAILED`](/docs/errors/relkit-package-runner-failed)                                               | The package runner could not be started                                        |
 | [`RELKIT_PATH_INVALID`](/docs/errors/relkit-path-invalid)                                                                 | Route or middleware path is invalid                                            |
+| [`RELKIT_PATH_INVALID`](/docs/errors/relkit-path-invalid)                                                                 | A path is not of the expected kind                                             |
 | [`RELKIT_PDF_BLOCK_REGISTRY_UNREACHABLE`](/docs/errors/relkit-pdf-block-registry-unreachable)                             | The pdfcn block could not be read                                              |
 | [`RELKIT_PDF_CHARACTER_UNCOVERED`](/docs/errors/relkit-pdf-character-uncovered)                                           | A PDF has characters no font draws                                             |
 | [`RELKIT_PDF_ENGINE_MISSING`](/docs/errors/relkit-pdf-engine-missing)                                                     | The PDF engine is missing or not the supported version                         |
@@ -490,6 +505,7 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_PENDING_CAPACITY`](/docs/errors/relkit-pending-capacity)                                                         | Too many pending job submissions                                               |
 | [`RELKIT_PENDING_RECOVERY_UNAVAILABLE`](/docs/errors/relkit-pending-recovery-unavailable)                                 | Pending job cannot be retried                                                  |
 | [`RELKIT_PENDING_REQUEST_MISMATCH`](/docs/errors/relkit-pending-request-mismatch)                                         | Operation ID reused with a different request                                   |
+| [`RELKIT_PORT_IN_USE`](/docs/errors/relkit-port-in-use)                                                                   | The port is already in use                                                     |
 | [`RELKIT_PROFILE_INVALID`](/docs/errors/relkit-profile-invalid)                                                           | Profile name is invalid                                                        |
 | [`RELKIT_PROGRESS_AFTER_SETTLEMENT`](/docs/errors/relkit-progress-after-settlement)                                       | Progress sent after the function finished                                      |
 | [`RELKIT_PROGRESS_TOO_LARGE`](/docs/errors/relkit-progress-too-large)                                                     | Progress update is too large                                                   |
@@ -497,6 +513,7 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_PROJECT_CLI_INVALID`](/docs/errors/relkit-project-cli-invalid)                                                   | The installed CLI package is damaged                                           |
 | [`RELKIT_PROJECT_CLI_REQUIRED`](/docs/errors/relkit-project-cli-required)                                                 | The project does not install the RelKit CLI                                    |
 | [`RELKIT_PROJECT_CLI_VERSION`](/docs/errors/relkit-project-cli-version)                                                   | The project's CLI version differs from relkit                                  |
+| [`RELKIT_PROJECT_MANIFEST_INVALID`](/docs/errors/relkit-project-manifest-invalid)                                         | A package.json is not valid JSON                                               |
 | [`RELKIT_PROJECT_REQUIRED`](/docs/errors/relkit-project-required)                                                         | The command was run outside a project                                          |
 | [`RELKIT_PROVIDER_ABORTED`](/docs/errors/relkit-provider-aborted)                                                         | Provider startup was cancelled                                                 |
 | [`RELKIT_PROVIDER_CATEGORY`](/docs/errors/relkit-provider-category)                                                       | A providers entry is in the wrong place                                        |
@@ -615,6 +632,7 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_TEMPLATES_FOLDER_TAKEN`](/docs/errors/relkit-templates-folder-taken)                                             | A service already uses src/templates                                           |
 | [`RELKIT_TEST_DATABASE_UNAVAILABLE`](/docs/errors/relkit-test-database-unavailable)                                       | No test database server                                                        |
 | [`RELKIT_TIMEOUT`](/docs/errors/relkit-timeout)                                                                           | Operation timed out                                                            |
+| [`RELKIT_TIMINGS_FAILED`](/docs/errors/relkit-timings-failed)                                                             | The timings could not be printed                                               |
 | [`RELKIT_TOOL_ARGUMENT_VALIDATION`](/docs/errors/relkit-tool-argument-validation)                                         | Tool arguments are invalid                                                     |
 | [`RELKIT_TOOL_FAILED`](/docs/errors/relkit-tool-failed)                                                                   | Tool call failed                                                               |
 | [`RELKIT_TOOL_NOT_ALLOWED`](/docs/errors/relkit-tool-not-allowed)                                                         | Tool is not allowed here                                                       |

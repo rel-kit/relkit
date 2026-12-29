@@ -19,8 +19,8 @@ declare const fail: (
   code: string,
   message: string,
   exitCode?: number,
-  signal?: "SIGINT" | "SIGTERM" | "SIGHUP",
+  signal?: StopSignal,
 ) => CliFailureError;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/main-support.ts#L136)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/cli-failure.ts#L19)

@@ -26,14 +26,14 @@
 
 ## 2. One path in the CLI, `create-relkit` and the launcher
 
-- [ ] 2.1 Make `toFailure`, `createReporter` and the catch of `runCli` build and print records, keep every failure of a `Cause` with several, and replace the fixed sentences for `db` and `migrate` in `main.ts`; leave the `next:` detection in place until 5.7 (D4, D5, D6). Verify `packages/cli/error-presentation.test.ts` with refreshed snapshots, a test with two failures in one `Cause`, and that `--json` keeps `code` and `message`.
-- [ ] 2.2 Catch failures outside `runCli` through the printer, per inventory section A, with the handler of D8: abort, wait for cleanup, print, exit 1; own handlers in the check stages, evaluator, prewarm child and check worker; none in built servers. Verify one test per line of section A's first five lines, each in text and `--json`, and that an uncaught error during `dev` leaves no application process behind.
-- [ ] 2.3 Launcher: records, `--json`, codes for invalid JSON, permission errors, a missing `npx` or `pnpm` and a `bun` that cannot be spawned; forward SIGHUP; split a helper out of `launcher/index.ts` first. Verify `packages/relkit/tests/launcher/missing-cli.test.ts` and one test per case.
-- [ ] 2.4 `create-relkit` and the CLI's `create` path: records and warnings per inventory section B, except the nested check (4.4). Verify the `create-relkit` tests and that `EACCES` is not published as the code.
-- [ ] 2.5 End the progress line before any result or diagnostic for every command and every check stage that has one; print a cleanup failure after the main error as a record; print the outcome line for every command that fails in a terminal; print the stop line on Ctrl+C for every command, with the applied-state line for `db` and `migrate`; treat SIGHUP as a stop (D11). Verify an order test and an outcome test per command, a cleanup-failure test and a cancelled `db migrate up` test.
-- [ ] 2.6 Usage errors: the closest match as a command on its own line, kept with the list of available commands, and an example for a missing option; the parser's own text, the root menu and removed commands; split a helper out of `cli-effect-runtime.ts` first. Verify tests for `relkit add constant`, `relkit add route` without `--path`, an unknown root command and `relkit deploy`.
-- [ ] 2.7 Move `--verbose` from `dev` to the shared root flags as D3 describes. Verify `relkit --verbose dev`, `relkit dev --verbose`, `relkit create --verbose`, that every command still parses, and one shortened and one full failure.
-- [ ] 2.8 Have the `effect-reviewer` agent review the phase diff, and fix what it finds. Verify the phase's tests again.
+- [x] 2.1 Make `toFailure`, `createReporter` and the catch of `runCli` build and print records, keep every failure of a `Cause` with several, and replace the fixed sentences for `db` and `migrate` in `main.ts`; leave the `next:` detection in place until 5.7 (D4, D5, D6). Verify `packages/cli/error-presentation.test.ts` with refreshed snapshots, a test with two failures in one `Cause`, and that `--json` keeps `code` and `message`.
+- [x] 2.2 Catch failures outside `runCli` through the printer, per inventory section A, with the handler of D8: abort, wait for cleanup, print, exit 1; own handlers in the check stages, evaluator, prewarm child and check worker; none in built servers. Verify one test per line of section A's first five lines, each in text and `--json`, and that an uncaught error during `dev` leaves no application process behind.
+- [x] 2.3 Launcher: records, `--json`, codes for invalid JSON, permission errors, a missing `npx` or `pnpm` and a `bun` that cannot be spawned; forward SIGHUP; split a helper out of `launcher/index.ts` first. Verify `packages/relkit/tests/launcher/missing-cli.test.ts` and one test per case.
+- [x] 2.4 `create-relkit` and the CLI's `create` path: records and warnings per inventory section B, except the nested check (4.4). Verify the `create-relkit` tests and that `EACCES` is not published as the code.
+- [x] 2.5 End the progress line before any result or diagnostic for every command and every check stage that has one; print a cleanup failure after the main error as a record; print the outcome line for every command that fails in a terminal; print the stop line on Ctrl+C for every command, with the applied-state line for `db` and `migrate`; treat SIGHUP as a stop (D11). Verify an order test and an outcome test per command, a cleanup-failure test and a cancelled `db migrate up` test.
+- [x] 2.6 Usage errors: the closest match as a command on its own line, kept with the list of available commands, and an example for a missing option; the parser's own text, the root menu and removed commands; split a helper out of `cli-effect-runtime.ts` first. Verify tests for `relkit add constant`, `relkit add route` without `--mode`, `relkit add middleware` without `--path`, an unknown root command and `relkit deploy`.
+- [x] 2.7 Move `--verbose` from `dev` to the shared root flags as D3 describes. Verify `relkit --verbose dev`, `relkit dev --verbose`, `relkit create --verbose`, that every command still parses, and one shortened and one full failure.
+- [x] 2.8 Have the `effect-reviewer` agent review the phase diff, and fix what it finds. Verify the phase's tests again.
 
 ## 3. `relkit check` and `relkit build`
 
@@ -120,6 +120,16 @@
 - `groupNotAccepted` answers a caller, so its message has no code and no docs link; its catalog page names the error.
 - Every catalog fix that names a command was reviewed. Only `RELKIT_DB_DEPENDENCY` surfaces under commands its fix does not fit; ten others now say "run the command again" or "build or start the app again". The rest are raised by the command they name, or repair a stale build under any command.
 - `@relkit/postgres` may import `relkit/diagnostics`: a failed run stores the failure record of a coded error.
+- `relkit add route` has no `--path` option (its path is positional), so the missing-option case is `--mode` for a route and `--path` for a middleware.
+- A stop keeps the status of its signal for every command: `db` and `migrate` ended with 130 for SIGTERM and SIGHUP too, and now end with 143 and 129. This is Breaking (9.3).
+- A cancelled prompt is a stop: it prints the stop line, not a failure block. `--json` still gets the coded failure.
+- A cleanup warning names the cause of each release that failed, with secrets masked. Before, it named only the kind of cause.
+- The progress line is RelKit's own: the spinner of `@clack/prompts` reads keys and ends the process with status 0 on Ctrl+C.
+- An uncaught error waits at most ten seconds for the cleanup of the command, then the process ends.
+- A command's modules load through `Effect.promise`: a module that cannot be loaded is a broken installation, so it is a defect with its own code, not a failure a command could recover from.
+- Every record is masked where it prints, not where it is made: a worker or a driver chose some of its words.
+- After a result went out under `--json`, a later failure prints on standard error, so standard output keeps one document. `jobs runs watch` writes one document per event and keeps its failure there.
+- An error nothing caught in a process that imports the project's files is the project's, so it has its own code and prints its stack.
 
 ## Workflow follow-up
 

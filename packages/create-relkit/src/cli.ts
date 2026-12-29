@@ -3,7 +3,6 @@
 
 import { realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { spinner } from "@clack/prompts";
 import { Effect, Logger, References } from "effect";
 import { generateProjectEffect, projectGenerationLive } from "./generate.js";
 import { formatGenerateResult } from "./generate-output.js";
@@ -15,7 +14,16 @@ import { generationError } from "./generate-process.js";
 import { GenerateProjectError } from "./generate-types.js";
 import { stageCleanupFor } from "./generate-stage-cleanup.js";
 import { transferCleanupFailures } from "./generator-cleanup.js";
+import { outputForm, type OutputForm } from "relkit/diagnostics/failure-printer";
+import { reportCreationFailure } from "./create-failure.js";
+import { createProgressLine } from "./progress-line.js";
 import { formatCreateHelp, formatCreateWarning } from "./create-help.js";
+
+/** How long the cleanup after an uncaught error may take. */
+const CLEANUP_LIMIT_MS = 10_000;
+
+/** Every stop ends the run after its cleanup, with the status of the signal. */
+const STOP_EXIT_CODES = { SIGINT: 130, SIGTERM: 143, SIGHUP: 129 } as const;
 
 /**
  * Runs the executable presentation boundary with invocation-owned signal listeners.
@@ -28,26 +36,27 @@ export async function main(args: readonly string[]): Promise<void> {
     process.stdout.write(formatCreateHelp());
     return;
   }
-  const json = args.includes("--json");
+  const form = outputForm(args, { stream: process.stderr, environment: process.env });
+  const { json } = form;
   const interactive = !json && !process.env.CI && process.stdin.isTTY === true;
   const prompt = createClackPromptDriver("RELKIT_CREATE_CANCELLED");
-  const progress = interactive ? spinner() : undefined;
+  const progress = interactive ? createProgressLine() : undefined;
   const controller = new AbortController();
-  let progressStarted = false;
   const onProgress = (message: string): void => {
-    if (progress === undefined || message.startsWith("Creating a new RelKit app")) return;
-    if (!progressStarted) {
-      progress.start(message);
-      progressStarted = true;
-    } else progress.message(message);
+    if (message.startsWith("Creating a new RelKit app")) {
+      return;
+    }
+
+    progress?.start(message);
+    progress?.message(message);
   };
-  const program = creationProgram(args, json, interactive, prompt, controller, onProgress);
+  const program = creationProgram({ args, form, interactive, prompt, controller, onProgress });
   try {
     const result = await runGeneratorPromise(program, controller.signal);
-    if (progressStarted) progress?.stop("Project created.");
+    progress?.stop("Project created.");
     process.stdout.write(`${json ? JSON.stringify(result) : formatGenerateResult(result)}\n`);
   } catch (error) {
-    if (progressStarted) progress?.error("Project creation failed.");
+    progress?.clear();
     const owner = controller.signal.aborted ? controller.signal : error;
     const failure = transferCleanupFailures(
       owner,
@@ -57,10 +66,7 @@ export async function main(args: readonly string[]): Promise<void> {
         stageCleanupFor(owner),
       ),
     );
-    const output = json
-      ? JSON.stringify({ ok: false, error: { code: failure.code, message: failure.message } })
-      : `${failure.code}: ${failure.message}`;
-    (json ? process.stdout : process.stderr).write(`${output}\n`);
+    reportCreationFailure(failure, form);
     process.exitCode = failure.exitCode;
   }
 }
@@ -76,56 +82,63 @@ if (
 function acquireCreationSignals(controller: AbortController) {
   return Effect.acquireRelease(
     Effect.sync(() => {
-      const interrupt = (): void =>
-        controller.abort(
-          new GenerateProjectError(
-            "RELKIT_INTERRUPTED",
-            "Generation was interrupted.",
-            undefined,
-            130,
-          ),
-        );
-      const terminate = (): void =>
-        controller.abort(
-          new GenerateProjectError(
-            "RELKIT_INTERRUPTED",
-            "Generation was terminated.",
-            undefined,
-            143,
-          ),
-        );
-      process.on("SIGINT", interrupt);
-      process.on("SIGTERM", terminate);
-      return { interrupt, terminate };
+      const handlers = Object.entries(STOP_EXIT_CODES).map(([signal, exitCode]) => {
+        const handler = (): void =>
+          controller.abort(
+            new GenerateProjectError(
+              "RELKIT_INTERRUPTED",
+              `Received ${signal}.`,
+              undefined,
+              exitCode,
+            ),
+          );
+        process.on(signal, handler);
+
+        return () => process.off(signal, handler);
+      });
+
+      const uncaught = (error: unknown): void => {
+        controller.abort(error);
+        setTimeout(() => process.exit(1), CLEANUP_LIMIT_MS).unref();
+      };
+      process.on("uncaughtException", uncaught);
+      process.on("unhandledRejection", uncaught);
+
+      return () => {
+        handlers.forEach((remove) => remove());
+        process.off("uncaughtException", uncaught);
+        process.off("unhandledRejection", uncaught);
+      };
     }),
-    ({ interrupt, terminate }) =>
-      Effect.sync(() => {
-        process.off("SIGINT", interrupt);
-        process.off("SIGTERM", terminate);
-      }),
+    (release) => Effect.sync(release),
   );
 }
 
-function creationProgram(
-  args: readonly string[],
-  json: boolean,
-  interactive: boolean,
-  prompt: ReturnType<typeof createClackPromptDriver>,
-  controller: AbortController,
-  onProgress: (message: string) => void,
-) {
-  const logging = Logger.layer([
-    Logger.make(({ logLevel }) => {
-      if (logLevel === "Warn")
-        process.stderr.write("Generator resource cleanup failed; inspect cleanup diagnostics.\n");
-    }),
-  ]);
+interface CreationInvocation {
+  readonly args: readonly string[];
+  readonly form: OutputForm;
+  readonly interactive: boolean;
+  readonly prompt: ReturnType<typeof createClackPromptDriver>;
+  readonly controller: AbortController;
+  readonly onProgress: (message: string) => void;
+}
+
+function creationProgram(invocation: CreationInvocation) {
+  const { args, form, interactive, prompt, controller, onProgress } = invocation;
+  // Cleanup failures print from their record, after the failure they followed.
+  const logging = Logger.layer([]);
+
   return Effect.scoped(
     Effect.gen(function* () {
       yield* acquireCreationSignals(controller);
       if (interactive) prompt.intro("Create a RelKit app");
-      const resolved = yield* resolveCreateOptionsDetailsEffect(args, { json, interactive });
-      for (const warning of resolved.warnings) process.stderr.write(formatCreateWarning(warning));
+      const resolved = yield* resolveCreateOptionsDetailsEffect(args, {
+        json: form.json,
+        interactive,
+      });
+      for (const warning of resolved.warnings) {
+        process.stderr.write(formatCreateWarning(warning, form));
+      }
       return yield* generateProjectEffect(resolved.options, {
         interactive,
         signal: controller.signal,

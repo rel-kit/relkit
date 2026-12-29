@@ -96,7 +96,7 @@ export function normalizeCreateOptions(
     else throw new CreateOptionsError("Only one project name is allowed.");
   }
   if (state.name === undefined)
-    throw new CreateOptionsError("Usage: create-relkit <name> [options]");
+    throw new CreateOptionsError("The project needs a name, such as `my-app`.");
   if (state.export && templateFlag)
     throw new CreateOptionsError("--export and --template are exclusive.");
   return Object.freeze({

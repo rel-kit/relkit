@@ -2,6 +2,7 @@
 
 import { spawn } from "node:child_process";
 import { constants } from "node:os";
+import { GenerateProjectError } from "./generate-types.js";
 
 /** Executes a literal entrypoint under Bun and joins its actual completion.
  * @param entry - Selected physical executable module.
@@ -19,21 +20,18 @@ export function launchBun(
       cwd,
       stdio: "inherit",
     });
-    const interrupt = () => child.kill("SIGINT");
-    const terminate = () => child.kill("SIGTERM");
-    const cleanup = () => {
-      process.off("SIGINT", interrupt);
-      process.off("SIGTERM", terminate);
-    };
-    process.on("SIGINT", interrupt);
-    process.on("SIGTERM", terminate);
+    const handlers = (["SIGINT", "SIGTERM", "SIGHUP"] as const).map((signal) => {
+      const handler = () => void child.kill(signal);
+      process.on(signal, handler);
+
+      return () => process.off(signal, handler);
+    });
+    const cleanup = () => handlers.forEach((remove) => remove());
     child.once("error", (cause) => {
       cleanup();
       reject(
         "code" in cause && cause.code === "ENOENT"
-          ? new Error("RELKIT_BUN_REQUIRED: Install Bun >=1.4.1 and make bun available on PATH.", {
-              cause,
-            })
+          ? new GenerateProjectError("RELKIT_BUN_REQUIRED", "bun was not found on PATH.")
           : cause,
       );
     });

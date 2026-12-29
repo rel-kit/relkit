@@ -3,7 +3,7 @@
  * Logger construction imports its narrow owner so prepared commands do not evaluate
  * unrelated runtime services merely to install invocation-level logging policy.
  */
-import { Cause, Effect, Layer, ManagedRuntime, type Scope } from "effect";
+import { Cause, Effect, Exit, Layer, ManagedRuntime, type Scope } from "effect";
 import { observeExecution, runExecutionPromise } from "relkit/contracts/operation";
 import { createLoggerLayer } from "relkit/runtime-effect/logger";
 import { cliOriginalError } from "./cli-errors.js";
@@ -14,8 +14,8 @@ import {
   retainCliCleanupFailures,
 } from "./cli-cleanup-evidence.js";
 import type { CleanupCapabilities } from "./services/cleanup.types.js";
-import type { CliCleanupPresentation } from "./cli-runtime.types.js";
-import { presentCliCleanup } from "./cli-cleanup-presentation.js";
+import { thrownOf } from "./cli-cause-evidence.js";
+import type { CliCleanupReport } from "./cli-runtime.types.js";
 import { timedOperation } from "./timings/timings.service.js";
 
 /**
@@ -46,15 +46,16 @@ export function observeCli<A, E, R>(
  * @param effect - Lazy domain operation; service methods never execute effects themselves.
  * @param layer - Invocation-owned live or test dependency graph.
  * @param signal - Optional caller cancellation.
- * @param presentation - Selected terminal policy for cleanup diagnostics beside any outcome.
+ * @param report - Receives cleanup failures beside any outcome; without it they stay on the owner.
  * @returns The original public result after scoped cleanup completes.
- * @throws The original typed failure, defect, or interruption cause.
+ * @throws The original typed failure, defect, or interruption cause; `failuresBeside` reads the
+ *   other failures of the same cause.
  */
 export async function runCliEffect<A, E, R, LE>(
   effect: Effect.Effect<A, E, R | Scope.Scope>,
   layer: Layer.Layer<R, LE>,
   signal?: AbortSignal,
-  presentation?: CliCleanupPresentation,
+  report?: CliCleanupReport,
 ): Promise<A> {
   const logging = createLoggerLayer({
     component: "cli",
@@ -69,13 +70,13 @@ export async function runCliEffect<A, E, R, LE>(
   let disposal: unknown;
   try {
     cleanup = await runExecutionPromise(runtime, CliCleanup);
-    const value = await runExecutionPromise(
-      runtime,
+    const exit = await runtime.runPromiseExit(
       Effect.scoped(effect).pipe(Effect.mapError(cliOriginalError)),
       signal === undefined ? undefined : { signal },
     );
-    owner = value;
-    return value;
+    if (Exit.isFailure(exit)) throw thrownOf(exit.cause);
+    owner = exit.value;
+    return exit.value;
   } catch (error) {
     owner = signal?.aborted ? signal.reason : error;
     throw error;
@@ -91,9 +92,8 @@ export async function runCliEffect<A, E, R, LE>(
         ? evidence
         : [...evidence, { operation: "cli.runtime.release", cause: Cause.fail(disposal) }];
     retainCliCleanupFailures(owner, receipts);
-    presentCliCleanup(
-      cliCleanupFailures(owner).length ? cliCleanupFailures(owner) : receipts,
-      presentation,
-    );
+    const retained = cliCleanupFailures(owner);
+    const issues = retained.length > 0 ? retained : receipts;
+    if (issues.length > 0) report?.(issues);
   }
 }

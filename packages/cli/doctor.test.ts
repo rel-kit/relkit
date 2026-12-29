@@ -66,7 +66,7 @@ test("doctor reports failures without credential values", async () => {
       json: true,
       reporter: {
         output: (value) => outputs.push(JSON.stringify(value)),
-        error: (code, message) => outputs.push(JSON.stringify({ code, message })),
+        failure: ({ code, message }) => outputs.push(JSON.stringify({ code, message })),
       },
     },
     {

@@ -1,3 +1,5 @@
+import { thrownOf } from "../cli-cause-evidence.js";
+import { recordOf } from "../cli-failure.js";
 import { Cause, Effect } from "effect";
 import { CLI_EXIT_CODES, type CliCommandContext } from "../main-support.js";
 import { cliOriginalError } from "../cli-errors.js";
@@ -57,10 +59,12 @@ export const runDoctorEffect = Effect.fn("Doctor.command")(
       Effect.catchCause((cause) => {
         if (Cause.hasInterrupts(cause)) return Effect.failCause(cause);
         return Effect.sync(() => {
-          const error = cliOriginalError(Cause.squash(cause));
-          const code = error instanceof DoctorCommandError ? error.code : "RELKIT_DOCTOR_FAILED";
-          context.reporter.error(code, error instanceof Error ? error.message : String(error));
-          return code === "RELKIT_DOCTOR_USAGE" ? CLI_EXIT_CODES.usage : CLI_EXIT_CODES.failure;
+          const error = cliOriginalError(thrownOf(cause));
+          const failure = recordOf(error, "RELKIT_DOCTOR_FAILED");
+          context.reporter.failure(failure);
+          return failure.code === "RELKIT_DOCTOR_USAGE"
+            ? CLI_EXIT_CODES.usage
+            : CLI_EXIT_CODES.failure;
         });
       }),
     ),

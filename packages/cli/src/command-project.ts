@@ -1,4 +1,5 @@
 /** Runs check/build through the existing project service and stable diagnostic presentation. */
+import { recordOf } from "./cli-failure.js";
 import { Effect } from "effect";
 import { formatDiagnosticsEffect } from "relkit/diagnostics";
 import { currentCheckStage } from "./commands/check-stage.js";
@@ -37,7 +38,7 @@ export const executeProjectEffect = Effect.fn("Cli.project-command")(function* (
         projectRootOf(invocation.args, context.cwd ?? process.cwd()),
       );
       if (stale !== undefined) {
-        context.reporter.error(stale.code, stale.message);
+        context.reporter.failure(recordOf(stale));
         return stale.exitCode;
       }
     }

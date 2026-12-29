@@ -5,47 +5,15 @@ import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import manifest from "../../package.json" with { type: "json" };
+import { outputForm, printFailure } from "../diagnostics/failure-printer/index.js";
+import { causeOf, failureOf, systemFailure } from "../diagnostics/failure/index.js";
+import { decodeCliManifest, declaresProjectCli } from "./cli-manifest.js";
 import type { CliManifest } from "./index.types.js";
 import { launchBun } from "./launch-bun.js";
+import { LauncherError } from "./launcher-error.js";
 import { installCommands } from "./package-manager.js";
-import { diagnosticCode, diagnosticDocsUrl } from "../diagnostics/codes/index.js";
 
-/** Resolves only the installed CLI declared by the nearest project manifest.
- * @param cwd - Existing project directory.
- * @returns The compatible CLI executable without invoking a package manager.
- */
-export function resolveProjectCli(cwd: string): string {
-  const root = projectRoot(cwd);
-  const project: unknown = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
-  const commands = () => installCommands(project, (name) => existsSync(join(root, name)));
-  if (!declaresProjectCli(project))
-    throw new Error(
-      "RELKIT_PROJECT_CLI_REQUIRED: This project does not declare @relkit/cli. Add it with `" +
-        commands().addDev +
-        " @relkit/cli@" +
-        manifest.version +
-        "`.",
-    );
-  for (let directory = root; ; directory = dirname(directory)) {
-    const candidate = join(directory, "node_modules/@relkit/cli/package.json");
-    let cli: CliManifest;
-    try {
-      cli = decodeCliManifest(JSON.parse(readFileSync(candidate, "utf8")));
-    } catch (cause) {
-      if (isMissing(cause)) {
-        if (dirname(directory) !== directory) continue;
-        break;
-      }
-      throw cause;
-    }
-    return validateCliEntry(candidate, cli);
-  }
-  throw new Error(
-    "RELKIT_PROJECT_CLI_REQUIRED: This project declares @relkit/cli, but it is not installed. Run `" +
-      commands().install +
-      "`.",
-  );
-}
+const CLI_REQUIRED = "RELKIT_PROJECT_CLI_REQUIRED";
 
 /** Launches one selected entry on Bun or Node (see `launch-bun.ts`), preserving the child's terminal output.
  * @param argv - Original launcher arguments.
@@ -67,17 +35,33 @@ export async function main(
       );
       return 0;
     }
-    if (argv[0] === "create") {
+    // The flags every command shares may come before it.
+    const at = argv.findIndex((argument) => argument !== "--json" && argument !== "--verbose");
+    if (argv[at] === "create") {
+      const args = argv.filter((_argument, index) => index !== at);
       const creator = installedCreator();
       return creator === undefined
-        ? await launchBun({ runPackage: `create-relkit@${manifest.version}` }, argv.slice(1), cwd)
-        : await launchBun(creator, argv.slice(1), cwd);
+        ? await launchBun({ runPackage: `create-relkit@${manifest.version}` }, args, cwd)
+        : await launchBun(creator, args, cwd);
     }
     return await launchBun(resolveProjectCli(selectedProjectRoot(argv, cwd)), argv, cwd);
   } catch (cause) {
-    process.stderr.write(guidance(cause instanceof Error ? cause.message : String(cause)));
+    report(cause, argv);
     return 1;
   }
+}
+
+/** Prints why no command was started, as the CLI prints its failures.
+ * @typeParam Cause - The caught value, narrowed by the reader of failures.
+ * @param cause - What went wrong.
+ * @param argv - Original launcher arguments, which choose the form.
+ */
+function report<Cause>(cause: Cause, argv: readonly string[]): void {
+  const form = outputForm(argv, { stream: process.stderr, environment: process.env });
+  const failure =
+    failureOf(cause) ?? systemFailure(cause) ?? causeOf(cause, "RELKIT_INTERNAL_ERROR");
+  const { stream, lines } = printFailure({ outcome: "No command was run.", ...failure }, form);
+  process[stream].write(`${lines.join("\n")}\n`);
 }
 
 /** Finds an installed creator without making it a dependency of production installs.
@@ -89,17 +73,6 @@ function installedCreator(): string | undefined {
   } catch {
     return undefined;
   }
-}
-
-/** Adds the next step and docs link of a coded launcher failure, as the CLI prints them.
- * @param message - Failure text, starting with its `RELKIT_*` code when it has one.
- * @returns Terminal lines ending with a newline.
- */
-function guidance(message: string): string {
-  const code = /^(RELKIT_[A-Z_]+):/.exec(message)?.[1];
-  const entry = code === undefined ? undefined : diagnosticCode(code);
-  if (code === undefined || entry === undefined) return message + "\n";
-  return `${message}\n  next: ${entry.fix}\n  docs: ${diagnosticDocsUrl(code)}\n`;
 }
 
 /**
@@ -120,6 +93,47 @@ function selectedProjectRoot(argv: readonly string[], cwd: string): string {
   return typeof selected === "string" ? resolve(cwd, selected) : cwd;
 }
 
+/** Resolves only the installed CLI declared by the nearest project manifest.
+ * @param cwd - Existing project directory.
+ * @returns The compatible CLI executable without invoking a package manager.
+ */
+export function resolveProjectCli(cwd: string): string {
+  const root = projectRoot(cwd);
+  const project = readManifest(join(root, "package.json"));
+  const commands = installCommands(project, (name) => existsSync(join(root, name)));
+  if (!declaresProjectCli(project)) {
+    throw new LauncherError({
+      code: CLI_REQUIRED,
+      message: "This project does not declare @relkit/cli.",
+      fix: {
+        text: "Add it to the project's development dependencies:",
+        command: `${commands.addDev} @relkit/cli@${manifest.version}`,
+      },
+    });
+  }
+
+  for (let directory = root; ; directory = dirname(directory)) {
+    const candidate = join(directory, "node_modules/@relkit/cli/package.json");
+    let cli: CliManifest;
+    try {
+      cli = decodeCliManifest(readManifest(candidate));
+    } catch (cause) {
+      if (isMissing(cause)) {
+        if (dirname(directory) !== directory) continue;
+        break;
+      }
+      throw cause;
+    }
+    return validateCliEntry(candidate, cli);
+  }
+
+  throw new LauncherError({
+    code: CLI_REQUIRED,
+    message: "This project declares @relkit/cli, but it is not installed.",
+    fix: { text: "Install the project's packages:", command: commands.install },
+  });
+}
+
 function projectRoot(cwd: string): string {
   for (let root = resolve(cwd); ; root = dirname(root)) {
     try {
@@ -129,9 +143,10 @@ function projectRoot(cwd: string): string {
       if (!isMissing(cause)) throw cause;
     }
     if (dirname(root) === root)
-      throw new Error(
-        "RELKIT_PROJECT_REQUIRED: No package.json was found in this folder or its parents.",
-      );
+      throw new LauncherError({
+        code: "RELKIT_PROJECT_REQUIRED",
+        message: "No package.json was found in this folder or its parents.",
+      });
   }
 }
 /** Distinguishes absent local entries from malformed metadata and other filesystem failures.
@@ -150,11 +165,14 @@ function isMissing<Cause>(cause: Cause): boolean {
  */
 function validateCliEntry(candidate: string, cli: CliManifest): string {
   if (cli.name !== "@relkit/cli" || cli.version !== manifest.version)
-    throw new Error(
-      `RELKIT_PROJECT_CLI_VERSION: relkit is ${manifest.version}, but the project's @relkit/cli is ${cli.version ?? "unreadable"}.`,
-    );
+    throw new LauncherError({
+      code: "RELKIT_PROJECT_CLI_VERSION",
+      message: `relkit is ${manifest.version}, but the project's @relkit/cli is ${cli.version ?? "unreadable"}.`,
+      found: cli.version ?? "unreadable",
+      expected: manifest.version,
+    });
   if (typeof cli.bin?.relkit !== "string")
-    throw new Error("RELKIT_PROJECT_CLI_INVALID: Installed @relkit/cli has no relkit executable.");
+    throw invalidCli("The installed @relkit/cli has no relkit executable.");
   const owner = dirname(realpathSync(candidate));
   const entry = realpathSync(resolve(owner, cli.bin.relkit));
   const local = relative(owner, entry);
@@ -162,60 +180,30 @@ function validateCliEntry(candidate: string, cli: CliManifest): string {
     local === ".." ||
     local.startsWith("../") ||
     isAbsolute(local) ||
-    entry === fileURLToPath(import.meta.url)
+    dirname(entry) === dirname(fileURLToPath(import.meta.url))
   )
-    throw new Error(
-      "RELKIT_PROJECT_CLI_INVALID: The installed CLI executable escapes its package.",
-    );
+    throw invalidCli("The relkit executable of the installed @relkit/cli is outside its package.");
   return entry;
 }
 
-/** Reads only explicit string dependency declarations from foreign project metadata.
- * @typeParam Value - Original parsed JSON value narrowed before field access.
- * @param value - Parsed project manifest.
- * @returns Whether either supported dependency section declares the project CLI.
- */
-function declaresProjectCli<Value>(value: Value): boolean {
-  if (value === null || typeof value !== "object") return false;
-  return (
-    ("dependencies" in value && declaresCli(value.dependencies)) ||
-    ("devDependencies" in value && declaresCli(value.devDependencies))
-  );
+function invalidCli(message: string): LauncherError {
+  return new LauncherError({ code: "RELKIT_PROJECT_CLI_INVALID", message });
 }
 
-/** Narrows one foreign dependency section before accepting a CLI declaration.
- * @typeParam Value - Original dependency field value.
- * @param value - Candidate dependencies or devDependencies field.
- * @returns Whether the field contains an explicit string CLI dependency.
- */
-function declaresCli<Value>(value: Value): boolean {
-  return (
-    value !== null &&
-    typeof value === "object" &&
-    "@relkit/cli" in value &&
-    typeof value["@relkit/cli"] === "string"
-  );
-}
-
-/** Decodes the concrete fields used to validate a selected native CLI package.
- * @typeParam Value - Original parsed JSON value narrowed before field access.
- * @param value - Installed package manifest value.
- * @returns Checked fields; missing fields retain the existing identity diagnostics.
- */
-function decodeCliManifest<Value>(value: Value): CliManifest {
-  if (value === null || typeof value !== "object") return {};
-  let executable: string | undefined;
-  if (
-    "bin" in value &&
-    value.bin !== null &&
-    typeof value.bin === "object" &&
-    "relkit" in value.bin &&
-    typeof value.bin.relkit === "string"
-  )
-    executable = value.bin.relkit;
-  return {
-    ...("name" in value && typeof value.name === "string" ? { name: value.name } : {}),
-    ...("version" in value && typeof value.version === "string" ? { version: value.version } : {}),
-    ...(executable === undefined ? {} : { bin: { relkit: executable } }),
-  };
+/** Reads a `package.json`, naming the file when it is not JSON. */
+function readManifest(path: string): unknown {
+  const text = readFileSync(path, "utf8");
+  try {
+    return JSON.parse(text);
+  } catch (cause) {
+    throw new LauncherError(
+      {
+        code: "RELKIT_PROJECT_MANIFEST_INVALID",
+        message: `${path} is not valid JSON.`,
+        where: { file: path },
+        causes: [causeOf(cause, "RELKIT_PROJECT_MANIFEST_INVALID")],
+      },
+      { cause },
+    );
+  }
 }

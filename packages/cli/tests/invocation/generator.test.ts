@@ -16,7 +16,7 @@ it.effect("interruption waits for physical generator rollback before closing the
       args: [],
       json: true,
       signal: new AbortController().signal,
-      reporter: { output: () => undefined, error: () => undefined },
+      reporter: { output: () => undefined, failure: () => undefined },
       log: () => undefined,
     };
     const operation = Effect.gen(function* () {
@@ -62,7 +62,7 @@ it.effect("the original generator failure remains the adapter cause", () =>
       args: [],
       json: true,
       signal: new AbortController().signal,
-      reporter: { output: () => undefined, error: () => undefined },
+      reporter: { output: () => undefined, failure: () => undefined },
       log: () => undefined,
     };
     const exit = yield* Effect.exit(

@@ -2,7 +2,7 @@
 
 import type { Failure } from "../failure/index.js";
 import { shownFailures } from "./advice.js";
-import type { FailureJson, PrintOptions } from "./failure-printer.types.js";
+import type { Advice, FailureJson, PrintOptions } from "./failure-printer.types.js";
 
 /**
  * Builds the `error` member of a `--json` failure.
@@ -14,14 +14,13 @@ import type { FailureJson, PrintOptions } from "./failure-printer.types.js";
 export function failureJson(failure: Failure, options: PrintOptions = {}): FailureJson {
   const { code, where, found, expected, causes = [], output } = failure;
   const [first] = shownFailures(failure, options);
-  const { fix, command, suggestion, docs } = first?.advice ?? {};
+  const { suggestion, docs } = first?.advice ?? {};
+  const fix = first === undefined ? undefined : fixText(first.advice);
 
   return {
     code,
     message: withCause(failure.message, causes.length === 0 ? undefined : first?.failure.message),
-    ...(fix === undefined
-      ? {}
-      : { fix: command === undefined ? fix : `${fix} Run \`${command}\`.` }),
+    ...(fix === undefined ? {} : { fix }),
     ...(suggestion === undefined ? {} : { suggestion }),
     ...(docs === undefined ? {} : { docs }),
     ...(where === undefined ? {} : { where: placeJson(where) }),
@@ -31,6 +30,14 @@ export function failureJson(failure: Failure, options: PrintOptions = {}): Failu
     ...(causes.length === 0 ? {} : { causes: causes.map((cause) => failureJson(cause, options)) }),
     ...(output === undefined ? {} : { output }),
   };
+}
+
+function fixText({ fix, command, note }: Advice): string | undefined {
+  const run = command === undefined ? undefined : `Run \`${command}\`.`;
+
+  return fix === undefined
+    ? undefined
+    : [fix, run, note].filter((part) => part !== undefined).join(" ");
 }
 
 function placeJson({

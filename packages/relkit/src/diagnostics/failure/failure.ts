@@ -212,12 +212,13 @@ function thrownText<Thrown>(thrown: Thrown): string {
 }
 
 function redactFix(fix: FailureFix, secrets: readonly string[]): FailureFix {
-  const { text, command } = fix;
+  const { text, command, note } = fix;
 
   return {
     ...fix,
     text: redactText(text, secrets),
     ...(command === undefined ? {} : { command: redactText(command, secrets) }),
+    ...(note === undefined ? {} : { note: redactText(note, secrets) }),
   };
 }
 

@@ -1,3 +1,5 @@
+import { thrownOf } from "../cli-cause-evidence.js";
+import { recordOf } from "../cli-failure.js";
 import { Cause, Effect } from "effect";
 import { CLI_EXIT_CODES } from "../main-support.js";
 import { cliOriginalError, cliTry } from "../cli-errors.js";
@@ -93,7 +95,7 @@ export const runJobsEffect = Effect.fn("Jobs.command")(
       Effect.catchCause((cause) =>
         Cause.hasInterruptsOnly(cause)
           ? Effect.failCause(cause)
-          : Effect.sync(() => reportJobsFailure(cliOriginalError(Cause.squash(cause)), context)),
+          : Effect.sync(() => reportJobsFailure(cliOriginalError(thrownOf(cause)), context)),
       ),
     );
   },
@@ -169,7 +171,7 @@ const reportRequest = Effect.fn("Jobs.report-request")(function* (
  * @returns Existing usage or failure exit status.
  */
 function reportJobsFailure(error: unknown, context: JobsCommandContext): number {
-  const code = error instanceof JobsCommandError ? error.code : "RELKIT_JOBS_FAILED";
-  context.reporter.error(code, error instanceof Error ? error.message : String(error));
-  return code === "RELKIT_JOBS_USAGE" ? CLI_EXIT_CODES.usage : CLI_EXIT_CODES.failure;
+  const failure = recordOf(error, "RELKIT_JOBS_FAILED");
+  context.reporter.failure(failure);
+  return failure.code === "RELKIT_JOBS_USAGE" ? CLI_EXIT_CODES.usage : CLI_EXIT_CODES.failure;
 }

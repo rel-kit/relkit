@@ -1,3 +1,4 @@
+import { cleanupLines } from "../../src/cli-cleanup-presentation.js";
 import { expect, it } from "@effect/vitest";
 import { Effect, Exit, Layer } from "effect";
 import { cliCleanupFailures } from "../../src/cli-cleanup-evidence.js";
@@ -84,7 +85,7 @@ it.live(
           }),
           cleanupLayer,
           undefined,
-          { json: true, io: { stdout: () => undefined, stderr: (line) => stderr.push(line) } },
+          (issues) => cleanupLines(issues, true).forEach((line) => stderr.push(line)),
         ).catch((error: unknown) => error),
       );
       expect(rejected).toBe("primitive write failure");

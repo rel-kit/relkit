@@ -21,7 +21,7 @@ export const context: CliCommandContext = {
   args,
   json: false,
   signal: new AbortController().signal,
-  reporter: { output: () => undefined, error: () => undefined },
+  reporter: { output: () => undefined, failure: () => undefined },
   log: () => undefined,
 };
 

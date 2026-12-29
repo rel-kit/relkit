@@ -523,7 +523,7 @@ export const cliCodes = [
     code: "RELKIT_INTERRUPTED",
     title: "Command was interrupted",
     happened:
-      "The command stopped because it received a signal. Ctrl-C and SIGTERM print `Stopped.` in the terminal and report this code only with `--json`; SIGHUP always reports it.",
+      "The command stopped because it received a signal. A terminal shows `Stopped.`, and `--json` reports this code.",
     fix: "Run the command again when you are ready. If you did not stop it, check what sent the signal.",
   },
   {

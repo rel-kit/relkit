@@ -1,3 +1,4 @@
+import { recordOf } from "../cli-failure.js";
 import { canonicalGraphJson } from "relkit/graph";
 import { Effect } from "effect";
 import { cliTry } from "../cli-errors.js";
@@ -29,10 +30,9 @@ export async function runGraph(
   try {
     return await runCliEffect(runGraphEffect(args, context), graphFilesLayer);
   } catch (error) {
-    const code =
-      error instanceof Error && "code" in error ? String(error.code) : "RELKIT_GRAPH_FAILED";
-    context.reporter.error(code, error instanceof Error ? error.message : String(error));
-    return code === "RELKIT_GRAPH_USAGE" ? CLI_EXIT_CODES.usage : CLI_EXIT_CODES.failure;
+    const failure = recordOf(error, "RELKIT_GRAPH_FAILED");
+    context.reporter.failure(failure);
+    return failure.code === "RELKIT_GRAPH_USAGE" ? CLI_EXIT_CODES.usage : CLI_EXIT_CODES.failure;
   }
 }
 

@@ -20,6 +20,7 @@ import { devCheckRequestSchema, devCheckSeedMessageSchema } from "./dev-check.sc
 import { acceptSeed, seedInvalidation, storableSeed, type SeedBaseline } from "./dev-check-seed.js";
 import type { EvaluatorResponse } from "../compiler/discovery/evaluator-protocol.types.js";
 import { projectCapabilitiesLayer } from "../services/project-capabilities.js";
+import { installEdgeHandlers } from "../edge-failure.js";
 import { cliTry } from "../cli-errors.js";
 import { runCliEffect } from "../cli-runtime.js";
 import type { DevCheckResponse } from "./dev-check.types.js";
@@ -27,6 +28,7 @@ import { CliTimings } from "../timings/timings.service.js";
 import { makeTimingsRecorder } from "../timings/timings-recorder.js";
 import { takeWorkerTimingsOrigin } from "../timings/timings-process.js";
 
+installEdgeHandlers();
 // Saves usually change one file; every other file keeps its syntax tree and resolutions.
 retainParsedSources();
 // The origin the CLI passed; taken now, so the evaluator this worker starts does not inherit it.

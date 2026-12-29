@@ -24,7 +24,14 @@ const TAGLINE = "The TypeScript backend framework where you write the business l
 
 const root = withExamples(
   command("relkit", TAGLINE, "relkit <command>", {
-    options: [option("json", "boolean", "Emit machine-readable output")],
+    options: [
+      option("json", "boolean", "Emit machine-readable output"),
+      option(
+        "verbose",
+        "boolean",
+        "Print long output and stacks whole; dev also logs debug events",
+      ),
+    ],
     commands: [
       command("create", "Create a new RelKit application", "relkit create [name]", {
         examples: [

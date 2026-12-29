@@ -9,7 +9,6 @@ export const devLogOptions = [
     [],
     ["all", "trace", "debug", "info", "warn", "error", "fatal", "none"],
   ),
-  option("verbose", "boolean", "Show debug events and full retained diagnostics"),
   option("no-color", "boolean", "Disable terminal colors"),
 ];
 

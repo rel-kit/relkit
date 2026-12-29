@@ -1,7 +1,4 @@
-import type { CliIo } from "./main-support-types.js";
+import type { CleanupIssue } from "./services/cleanup.types.js";
 
-/** Optional terminal boundary policy for otherwise object-less cleanup receipts. */
-export interface CliCleanupPresentation {
-  readonly json: boolean;
-  readonly io: CliIo;
-}
+/** Receives what a command could not release, once its runtime is gone. */
+export type CliCleanupReport = (evidence: readonly CleanupIssue[]) => void;

@@ -36,6 +36,8 @@ export interface FailureFix {
   readonly text: string;
   /** A command to run, printed on its own line. */
   readonly command?: string;
+  /** What to know besides the command, such as the other choices, printed after it. */
+  readonly note?: string;
   /** The `relkit` commands this fix works under; without it, the fix works under every command. */
   readonly commands?: readonly string[];
 }

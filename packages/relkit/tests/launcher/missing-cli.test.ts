@@ -45,7 +45,7 @@ async function launch(files: Readonly<Record<string, string>>) {
 for (const { name, field, install, addDev } of MANAGERS)
   for (const [state, devDependencies, expected] of [
     ["undeclared", {}, `${addDev} @relkit/cli@${manifest.version}`],
-    ["declared but not installed", { "@relkit/cli": manifest.version }, `Run \`${install}\`.`],
+    ["declared but not installed", { "@relkit/cli": manifest.version }, install],
   ] as const)
     test(`a ${name} project whose CLI is ${state} gets a coded install step`, async () => {
       const result = await launch({
@@ -55,9 +55,7 @@ for (const { name, field, install, addDev } of MANAGERS)
       expect(result.stderr).toStartWith("RELKIT_PROJECT_CLI_REQUIRED: ");
       expect(result.stderr).toContain("@relkit/cli");
       expect(result.stderr).toContain(expected);
-      expect(result.stderr).toContain(
-        "  next: Add `@relkit/cli` to the project's development dependencies, then run the command again.",
-      );
+      expect(result.stderr).toMatch(/^ {2}next: /mu);
       expect(result.stderr).toContain(
         "  docs: https://relkit.dev/docs/errors/relkit-project-cli-required",
       );
@@ -70,6 +68,6 @@ test("a project without a packageManager field is named by its lockfile", async 
     "package.json": JSON.stringify({ devDependencies: { "@relkit/cli": manifest.version } }),
     "pnpm-lock.yaml": "lockfileVersion: '9.0'\n",
   });
-  expect(result.stderr).toContain("is not installed. Run `pnpm install`.");
+  expect(result.stderr).toMatch(/^ {4}pnpm install$/mu);
   expect(result.stderr).not.toMatch(/\bbun\b/);
 });

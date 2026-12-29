@@ -30,7 +30,8 @@ exports[`dev errors 1`] = `
 {
   "code": 2,
   "stderr": "RELKIT_CLI_USAGE: Invalid value for flag --port: "70000". Expected: port must be between 0 and 65535
-  next: Run \`relkit --help\` to see the commands and options, then run the command again.
+  next: List the options of the command:
+    relkit dev --help
   docs: https://relkit.dev/docs/errors/relkit-cli-usage",
   "stdout": [],
 }

@@ -114,6 +114,10 @@
       "types": "./dist/package-manager.d.ts",
       "import": "./dist/package-manager.js"
     },
+    "./progress-line": {
+      "types": "./dist/progress-line.d.ts",
+      "import": "./dist/progress-line.js"
+    },
     "./project-manifest.schemas": {
       "types": "./dist/project-manifest.schemas.d.ts",
       "import": "./dist/project-manifest.schemas.js"

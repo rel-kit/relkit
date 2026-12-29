@@ -64,7 +64,6 @@ function promptOption<Value extends string>(option: PromptOption<Value>) {
  */
 function answer<Value>(value: Value | symbol, code: string): Value {
   if (!prompts.isCancel(value)) return value;
-  prompts.cancel("Cancelled.");
   throw Object.assign(new Error("Scaffolding was cancelled."), { code, exitCode: 130 });
 }
 

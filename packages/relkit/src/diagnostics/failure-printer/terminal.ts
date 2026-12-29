@@ -105,6 +105,7 @@ function adviceLines(advice: Advice, columns: number): readonly string[] {
   return [
     ...(step === undefined ? [] : labelled("Fix", step, columns)),
     ...(advice.command === undefined ? [] : [`${FIELD_PAD}${advice.command}`]),
+    ...(advice.note === undefined ? [] : labelled("", advice.note, columns)),
     ...(advice.docs === undefined ? [] : labelled("Docs", advice.docs, columns)),
   ];
 }

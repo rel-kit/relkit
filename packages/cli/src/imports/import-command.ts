@@ -5,6 +5,8 @@
  * arguments, decides whether it may ask, runs, and turns any failure into the printed code and exit
  * status, as `relkit db` does. Interruption is kept as interruption.
  */
+import { thrownOf } from "../cli-cause-evidence.js";
+import { recordOf } from "../cli-failure.js";
 import { Cause, Effect } from "effect";
 import { cliValidation } from "../cli-errors.js";
 import type { CliCommandContext } from "../main-support.js";
@@ -94,9 +96,9 @@ function reported<Error, Requirements>(
   return effect.pipe(
     Effect.catchCause((cause) => {
       if (Cause.hasInterruptsOnly(cause)) return Effect.failCause(cause);
-      const failure = publicFailure(Cause.squash(cause));
+      const failure = publicFailure(thrownOf(cause));
       return Effect.sync(() => {
-        context.reporter.error(failure.code, failure.message);
+        context.reporter.failure(recordOf(failure));
         return failure.exitCode;
       });
     }),

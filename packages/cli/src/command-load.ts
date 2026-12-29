@@ -4,6 +4,8 @@
  * under the `cli.loadCommand` stage, so `--timings` shows what the running command loaded.
  */
 import { Effect } from "effect";
+import { causeOf } from "relkit/diagnostics/failure";
+import { failWith } from "./cli-failure.js";
 import { observeCli } from "./cli-runtime.js";
 
 /**
@@ -12,7 +14,8 @@ import { observeCli } from "./cli-runtime.js";
  * @typeParam A - The command's result.
  * @typeParam E - The command's typed failure.
  * @typeParam R - The command's services.
- * @param load - Dynamic imports of the command's modules; a failed import is a defect.
+ * @param load - Dynamic imports of the command's modules; a failed import is a defect with its own
+ *   code.
  * @param run - Builds the command from the imported modules.
  * @returns The command, after its modules are loaded.
  */
@@ -20,5 +23,18 @@ export function loadCommand<M, A, E, R>(
   load: () => Promise<M>,
   run: (modules: M) => Effect.Effect<A, E, R>,
 ): Effect.Effect<A, E, R> {
-  return observeCli("cli.loadCommand", Effect.promise(load)).pipe(Effect.flatMap(run));
+  return observeCli(
+    "cli.loadCommand",
+    Effect.promise(() => load().catch(rethrowLoad)),
+  ).pipe(Effect.flatMap(run));
+}
+
+function rethrowLoad(error: unknown): never {
+  const code = "RELKIT_CLI_START_FAILED";
+
+  throw failWith({
+    code,
+    message: "A module of the RelKit CLI could not be loaded.",
+    causes: [causeOf(error, code)],
+  });
 }

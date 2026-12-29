@@ -114,7 +114,6 @@ function projectCommand(
         ...(name === "dev"
           ? {
               logLevel: optionalChoice(path, "log-level"),
-              verbose: booleanFlag(path, "verbose"),
               noColor: booleanFlag(path, "no-color"),
               prepare: booleanFlag(path, "prepare"),
               sendEmails: booleanFlag(path, "send-emails"),
@@ -137,7 +136,6 @@ function projectCommand(
             ...("timings" in value ? booleanArgs("timings", value.timings) : []),
             ...("noCache" in value ? booleanArgs("no-cache", value.noCache) : []),
             ...("logLevel" in value ? optionArgs("log-level", value.logLevel) : []),
-            ...("verbose" in value ? booleanArgs("verbose", value.verbose) : []),
             ...("noColor" in value ? booleanArgs("no-color", value.noColor) : []),
             ...("prepare" in value ? booleanArgs("prepare", value.prepare) : []),
             ...("sendEmails" in value ? booleanArgs("send-emails", value.sendEmails) : []),

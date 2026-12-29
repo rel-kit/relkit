@@ -3,7 +3,10 @@
  * domain's modules load when its command runs, not with the CLI (task 4.10 of
  * `fast-start-and-build`): `relkit dev` loads no scaffolding, jobs or database code.
  */
+import { thrownOf } from "./cli-cause-evidence.js";
+import { recordOf } from "./cli-failure.js";
 import { Cause, Effect, Layer } from "effect";
+import { cleanupLines } from "./cli-cleanup-presentation.js";
 import { cliOriginalError } from "./cli-errors.js";
 import { observeCli, runCliEffect } from "./cli-runtime.js";
 import { loadCommand } from "./command-load.js";
@@ -22,13 +25,16 @@ export function executeCommand(
   invocation: CliInvocation,
   context: CliCommandContext,
 ): Promise<number> {
-  return runCliEffect(executeCommandEffect(invocation, context), Layer.empty, context.signal, {
-    json: context.json,
-    io: context.io ?? {
-      stdout: (line) => process.stdout.write(`${line}\n`),
-      stderr: (line) => process.stderr.write(`${line}\n`),
-    },
-  });
+  const { stderr } = context.io ?? {
+    stderr: (line: string) => process.stderr.write(`${line}\n`),
+  };
+
+  return runCliEffect(
+    executeCommandEffect(invocation, context),
+    Layer.empty,
+    context.signal,
+    (evidence) => cleanupLines(evidence, context.json).forEach((line) => stderr(line)),
+  );
 }
 
 /**
@@ -118,7 +124,7 @@ function selectCommandEffect(invocation: CliInvocation, context: CliCommandConte
                 return dev
                   .runDevCommandEffect(args, context)
                   .pipe(Effect.provide(service.devLiveLayer()), Effect.as(CLI_EXIT_CODES.success));
-              context.reporter.error(stale.code, stale.message);
+              context.reporter.failure(recordOf(stale));
               return Effect.succeed(stale.exitCode);
             }),
           ),
@@ -219,10 +225,10 @@ function reportReadFailure<E, R>(
       Cause.hasInterruptsOnly(cause)
         ? Effect.failCause(cause)
         : Effect.sync(() => {
-            const error = cliOriginalError(Cause.squash(cause));
-            const code = error instanceof Error && "code" in error ? String(error.code) : fallback;
-            context.reporter.error(code, error instanceof Error ? error.message : String(error));
-            return code === usage ? CLI_EXIT_CODES.usage : CLI_EXIT_CODES.failure;
+            const error = cliOriginalError(thrownOf(cause));
+            const failure = recordOf(error, fallback);
+            context.reporter.failure(failure);
+            return failure.code === usage ? CLI_EXIT_CODES.usage : CLI_EXIT_CODES.failure;
           }),
     ),
   );

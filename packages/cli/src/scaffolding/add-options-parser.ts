@@ -7,6 +7,7 @@ import {
   AddScaffoldError,
   type AddKind,
 } from "create-relkit/add-types";
+import { missingPart } from "./add-examples.js";
 
 /**
  * Add flags that consume a string value.
@@ -187,9 +188,29 @@ export function required(value: string | undefined, message: string): string {
   usage(message);
 }
 
+/**
+ * Requires a name or option, and shows a complete command when it is missing.
+ * @param parsed - Parsed arguments, whose kind picks the example.
+ * @param value - Raw argument that may be omitted or blank.
+ * @param message - What is missing.
+ * @returns The trimmed value; missing or blank input raises a usage error.
+ */
+export function requiredPart(
+  parsed: Pick<ParsedAddArguments, "kind">,
+  value: string | undefined,
+  message: string,
+): string {
+  const trimmed = value?.trim();
+  if (trimmed === undefined || trimmed === "") {
+    throw missingPart(parsed.kind, message);
+  }
+
+  return trimmed;
+}
+
 /** Requires the artifact name using the existing kind-specific usage diagnostic. */
 export function requiredName(parsed: ParsedAddArguments): string {
-  return required(parsed.positional, `${parsed.kind} requires a name.`);
+  return requiredPart(parsed, parsed.positional, `${parsed.kind} requires a name.`);
 }
 
 /**

@@ -68,6 +68,7 @@ function hintLines({ failure, advice }: Shown, { color }: PlainOptions): readonl
     ...(advice.suggestion === undefined ? [] : [`  suggestion: ${advice.suggestion}`]),
     ...(advice.fix === undefined ? [] : [`  next: ${advice.fix}`]),
     ...(advice.command === undefined ? [] : [`    ${advice.command}`]),
+    ...(advice.note === undefined ? [] : [`  ${advice.note}`]),
     ...(advice.docs === undefined ? [] : [`  docs: ${advice.docs}`]),
     ...outputLines(failure),
   ];

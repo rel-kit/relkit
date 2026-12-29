@@ -10,9 +10,11 @@ import {
   parseAddArguments,
   type ParsedAddArguments,
   required,
+  requiredPart,
   requiredName,
   usage,
 } from "./add-options-parser.js";
+import { missingPart } from "./add-examples.js";
 import { resourceRequest } from "./add-options-resource.js";
 import { templateRequest } from "./add-options-templates.js";
 import { notificationRequest } from "./add-options-notifications.js";
@@ -74,7 +76,11 @@ function resourceArtifactRequest(
         ...common,
         kind: "tool",
         name: requiredName(parsed),
-        target: required(target ?? createFunction, "--target or --create-function is required."),
+        target: requiredPart(
+          parsed,
+          target ?? createFunction,
+          "--target or --create-function is required.",
+        ),
         ...(createFunction === undefined ? {} : { createFunction: true }),
         sideEffect: choice(one(values, "side-effect"), "side-effect", SIDE_EFFECTS, "read")!,
         approval: choice(one(values, "approval"), "approval", APPROVALS, "never")!,
@@ -82,7 +88,7 @@ function resourceArtifactRequest(
     }
     case "prompt": {
       const text = many(values, "text").map((entry) => required(entry, "--text cannot be empty."));
-      if (text.length === 0) usage("At least one --text is required.");
+      if (text.length === 0) throw missingPart(parsed.kind, "At least one --text is required.");
       return { ...common, kind: "prompt", name: requiredName(parsed), text };
     }
     case "agent":
@@ -105,7 +111,7 @@ function platformRequest(
         ...common,
         kind: "middleware",
         name: requiredName(parsed),
-        path: required(one(values, "path"), "--path is required."),
+        path: requiredPart(parsed, one(values, "path"), "--path is required."),
       };
     case "transform":
       return { ...common, kind: "transform", name: requiredName(parsed) };
@@ -162,7 +168,9 @@ function agentRequest(
 ): AddRequest {
   const prompt = one(values, "prompt");
   const instructions = one(values, "instructions");
-  if ((prompt === undefined) === (instructions === undefined)) {
+  if (prompt === undefined && instructions === undefined) {
+    throw missingPart("agent", "Exactly one of --prompt or --instructions is required.");
+  } else if (prompt !== undefined && instructions !== undefined) {
     usage("Exactly one of --prompt or --instructions is required.");
   }
   return {
@@ -188,7 +196,7 @@ function routeRequest(
   values: ReadonlyMap<string, readonly string[]>,
 ): AddRequest {
   const mode = choice(one(values, "mode"), "mode", ["route", "service-route"]);
-  if (mode === undefined) usage("--mode is required.");
+  if (mode === undefined) throw missingPart("route", "--mode is required.");
   const maps = Object.fromEntries(many(values, "map").map(routeMap));
   if (mode === "route" && Object.keys(maps).length > 0) {
     usage("--map is supported only with --mode service-route.");
@@ -196,7 +204,13 @@ function routeRequest(
   if (mode === "service-route" && Object.keys(maps).length === 0) {
     usage("A service route requires at least one --map METHOD=member.");
   }
-  return { ...common, kind: "route", path: required(path, "route requires a path."), mode, maps };
+  return {
+    ...common,
+    kind: "route",
+    path: requiredPart({ kind: "route" }, path, "route requires a path."),
+    mode,
+    maps,
+  };
 }
 /**
  * Parses a METHOD=member service route mapping.

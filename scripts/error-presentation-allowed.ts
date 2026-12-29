@@ -5,7 +5,38 @@
 import type { AllowedSites, PresentationRule } from "./error-presentation.types.js";
 
 /** Sites that stay, each with its reason. */
-const EXCEPTIONS: readonly AllowedSites[] = [];
+const EXCEPTIONS: readonly AllowedSites[] = [
+  {
+    file: "packages/cli/src/bin.ts",
+    rule: "terminal-write",
+    count: 1,
+    reason: "Waits for the output before it ends a process that an uncaught error left open.",
+  },
+  {
+    file: "packages/cli/src/cli-presentation.ts",
+    rule: "terminal-write",
+    count: 7,
+    reason: "Writes the printer's lines at the end of a command.",
+  },
+  {
+    file: "packages/cli/src/cli-reporter.ts",
+    rule: "terminal-write",
+    count: 3,
+    reason: "Writes results and the printer's lines.",
+  },
+  {
+    file: "packages/cli/src/edge-failure.ts",
+    rule: "terminal-write",
+    count: 1,
+    reason: "The fallback when the printer itself cannot be loaded.",
+  },
+  {
+    file: "packages/create-relkit/src/create-failure.ts",
+    rule: "terminal-write",
+    count: 1,
+    reason: "Writes the stop line; failures go through the printer.",
+  },
+];
 
 /** Sites the OpenSpec change `one-cli-error-format` still has to move. */
 const PENDING: Readonly<Record<string, Partial<Record<PresentationRule, number>>>> = {
@@ -20,9 +51,9 @@ const PENDING: Readonly<Record<string, Partial<Record<PresentationRule, number>>
   "packages/cli/src/auth/auth-entities-render.ts": { "code-in-message": 3 },
   "packages/cli/src/bin.ts": { "empty-catch": 1 },
   "packages/cli/src/check-stamps.ts": { "empty-catch": 1 },
-  "packages/cli/src/cli-cleanup-presentation.ts": { "empty-catch": 1, "terminal-write": 1 },
   "packages/cli/src/cli-logger.ts": { "terminal-write": 2 },
-  "packages/cli/src/command-dispatch.ts": { "terminal-write": 2 },
+  "packages/cli/src/cli-reporter.ts": { "advice-line": 3 },
+  "packages/cli/src/command-dispatch.ts": { "terminal-write": 1 },
   "packages/cli/src/commands/build-server-migrate.ts": { "terminal-write": 2 },
   "packages/cli/src/commands/build-server-runtime-support.ts": { "terminal-write": 1 },
   "packages/cli/src/commands/build-server-runtime.ts": { "empty-catch": 2 },
@@ -41,10 +72,9 @@ const PENDING: Readonly<Record<string, Partial<Record<PresentationRule, number>>
   "packages/cli/src/dev-reload/typecheck-stale.ts": { "empty-catch": 1 },
   "packages/cli/src/dev-reload/typecheck-watch.ts": { "empty-catch": 1 },
   "packages/cli/src/dev-reload/watch-process.ts": { "empty-catch": 2 },
-  "packages/cli/src/local.ts": { "terminal-write": 2 },
+  "packages/cli/src/local.ts": { "terminal-write": 1 },
   "packages/cli/src/main-effect.ts": { "terminal-write": 1 },
-  "packages/cli/src/main-support.ts": { "advice-line": 2, "terminal-write": 3 },
-  "packages/cli/src/main.ts": { "terminal-write": 4 },
+  "packages/cli/src/main.ts": { "terminal-write": 2 },
   "packages/cli/src/migration/code-rules/dependencies-by-name-names.ts": { "empty-catch": 1 },
   "packages/cli/src/migration/code-rules/route-map-entries.ts": { "empty-catch": 1 },
   "packages/cli/src/scaffold-mutations.ts": { "terminal-write": 1 },
@@ -62,9 +92,8 @@ const PENDING: Readonly<Record<string, Partial<Record<PresentationRule, number>>
   "packages/cli/src/supervisor/proxy-body.ts": { "empty-catch": 2 },
   "packages/cli/src/timings/timings-present.ts": { "terminal-write": 1 },
   "packages/create-relkit/src/bin.ts": { "terminal-write": 1 },
-  "packages/create-relkit/src/cli.ts": { "terminal-write": 4 },
+  "packages/create-relkit/src/cli.ts": { "terminal-write": 3 },
   "packages/create-relkit/src/generator-cleanup.ts": { "uncoded-log": 1 },
-  "packages/create-relkit/src/launcher.ts": { "code-in-message": 1 },
   "packages/create-relkit/src/package-manager.ts": { "empty-catch": 1 },
   "packages/inspector/src/history-binding.ts": { "uncoded-log": 2 },
   "packages/inspector/src/history-native.service.ts": { "uncoded-log": 1 },
@@ -115,11 +144,7 @@ const PENDING: Readonly<Record<string, Partial<Record<PresentationRule, number>>
   "packages/relkit/src/jobs/control-write.ts": { "empty-catch": 1 },
   "packages/relkit/src/jobs/run-id-codec.ts": { "lost-cause": 1 },
   "packages/relkit/src/jobs/submission-write.ts": { "empty-catch": 1 },
-  "packages/relkit/src/launcher/index.ts": {
-    "advice-line": 2,
-    "code-in-message": 6,
-    "terminal-write": 3,
-  },
+  "packages/relkit/src/launcher/index.ts": { "terminal-write": 2 },
   "packages/relkit/src/notifications/client-receivers.ts": { "lost-cause": 1 },
   "packages/relkit/src/notifications/client.ts": { "terminal-write": 1 },
   "packages/relkit/src/notifications/worker/worker-log.ts": { "uncoded-log": 1 },

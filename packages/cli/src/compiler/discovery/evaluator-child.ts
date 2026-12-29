@@ -1,6 +1,7 @@
 import { observeCompiler } from "../observability.js";
 import { normalizeSourcePathEffect } from "relkit/contracts";
 import { realpathSync } from "node:fs";
+import { installProjectHandlers } from "../../edge-failure.js";
 import { isAbsolute, relative, resolve } from "node:path";
 import { Effect, Result } from "effect";
 import { acquireEvaluatorDetectors } from "./evaluator-detectors.js";
@@ -112,9 +113,7 @@ export const evaluateCandidates = Effect.fn("Discovery.evaluateCandidates")(
       "discovery",
       "evaluateCandidates",
       effect,
-      () => ({
-        files: request.candidates.length,
-      }),
+      () => ({ files: request.candidates.length }),
       false,
     ),
 );
@@ -243,6 +242,7 @@ const importCandidate = Effect.fn("Discovery.importEvaluatorCandidate")(function
 });
 if (import.meta.main ?? isMainModule(import.meta.url)) {
   // This process entrypoint is the sole asynchronous runtime/transport boundary.
+  installProjectHandlers();
   const response = await Effect.runPromise(evaluateFromStdin());
   process.stdout.write(encodeEvaluatorFrame(response));
   process.exitCode = response.status === "ok" ? 0 : 1;

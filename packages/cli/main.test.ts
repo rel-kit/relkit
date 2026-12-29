@@ -89,9 +89,9 @@ test("keeps command and create failures structured in JSON", async () => {
     ok: false,
     error: {
       code: "RELKIT_UNKNOWN_COMMAND",
-      message: expect.stringMatching(
-        /^Unknown command "unknown"\. Available commands: create, add, .*, client, service\.$/u,
-      ),
+      message: 'Unknown command "unknown".',
+      fix: expect.stringMatching(/Available commands: create, add, .*, client, service\.$/u),
+      docs: "https://relkit.dev/docs/errors/relkit-unknown-command",
     },
   });
 
@@ -151,7 +151,7 @@ test("keeps command and create failures structured in JSON", async () => {
       }),
     }),
   ).toBe(CLI_EXIT_CODES.failure);
-  expect(JSON.parse(createFailure.stdout[0]!)).toEqual({
+  expect(JSON.parse(createFailure.stdout[0]!)).toMatchObject({
     ok: false,
     error: { code: "RELKIT_CREATE_VALIDATION_FAILED", message: "destination is unsafe" },
   });
@@ -269,7 +269,7 @@ test("generates completions, suggestions, help metadata, and command status", as
   expect(await runCli(["--json", "chek"], { io: typo.io, installSignalHandlers: false })).toBe(
     CLI_EXIT_CODES.usage,
   );
-  expect(JSON.parse(typo.stdout[0]!).error.message).toContain("Did you mean check?");
+  expect(JSON.parse(typo.stdout[0]!).error.fix).toContain("relkit check");
 
   const model = getCliHelpModel("test-version");
   expect(JSON.parse(JSON.stringify(model))).toEqual(model);

@@ -25,6 +25,7 @@ export const failureSchema: Schema.Codec<Failure> = Schema.Struct({
     Schema.Struct({
       text: Schema.String,
       command: Schema.optionalKey(Schema.String),
+      note: Schema.optionalKey(Schema.String),
       commands: Schema.optionalKey(Schema.Array(Schema.String)),
     }),
   ),

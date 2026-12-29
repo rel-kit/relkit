@@ -58,7 +58,7 @@ function context(cwd: string): CliCommandContext {
     cwd,
     signal: new AbortController().signal,
     log: () => undefined,
-    reporter: { output: () => undefined, error: () => undefined },
+    reporter: { output: () => undefined, failure: () => undefined },
   };
 }
 

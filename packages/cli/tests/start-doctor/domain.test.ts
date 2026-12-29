@@ -125,7 +125,7 @@ it.effect("reports usage without acquiring prerequisite work", () =>
     const errors: string[] = [];
     const result = yield* runDoctorEffect(["--unknown"], {
       json: false,
-      reporter: { output: () => undefined, error: (code) => errors.push(code) },
+      reporter: { output: () => undefined, failure: ({ code }) => errors.push(code) },
     }).pipe(
       Effect.provide(
         Layer.succeed(CliDoctor, {

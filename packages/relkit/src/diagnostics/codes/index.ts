@@ -7,6 +7,7 @@ import { bunCodes } from "./bun.js";
 import { checkRuleCodes } from "./check-rules.js";
 import { cliCodes } from "./cli.js";
 import { cliInvocationCodes } from "./cli-invocation.js";
+import { createStepCodes } from "./create-steps.js";
 import { deprecatedCodes } from "./deprecated.js";
 import { dependencyCodes } from "./dependencies.js";
 import { dockerCodes } from "./docker.js";
@@ -28,6 +29,7 @@ import { notificationCodes } from "./notifications.js";
 import { observabilityCodes } from "./observability.js";
 import { renameCodes } from "./rename.js";
 import { runtimeCodes } from "./runtime.js";
+import { systemCodes } from "./system.js";
 import { templateCodes } from "./templates.js";
 
 export type { DiagnosticCodeEntry } from "./codes.types.js";
@@ -42,6 +44,7 @@ export const DIAGNOSTIC_CODES: readonly DiagnosticCodeEntry[] = Object.freeze(
     ...bunCodes,
     ...cliCodes,
     ...cliInvocationCodes,
+    ...createStepCodes,
     ...launcherCodes,
     ...compilerCodes,
     ...middlewareCodes,
@@ -60,6 +63,7 @@ export const DIAGNOSTIC_CODES: readonly DiagnosticCodeEntry[] = Object.freeze(
     ...migrateCodes,
     ...observabilityCodes,
     ...renameCodes,
+    ...systemCodes,
     ...templateCodes,
     ...emailCodes,
     ...notificationCodes,

@@ -27,7 +27,7 @@ test("client pull rejects invalid agent metadata before creating output", async 
     );
   const context = {
     signal: new AbortController().signal,
-    reporter: { output() {}, error() {} },
+    reporter: { output() {}, failure() {} },
   } as unknown as CliCommandContext;
   await expect(
     runClient(["pull", "https://example.test", "--out", out], context),
@@ -54,7 +54,7 @@ test("client pull writes a validated contract and registry", async () => {
     );
   const context = {
     signal: new AbortController().signal,
-    reporter: { output() {}, error() {} },
+    reporter: { output() {}, failure() {} },
   } as unknown as CliCommandContext;
   expect(await runClient(["pull", "https://example.test", "--out", out], context)).toBe(0);
   expect(await readFile(join(out, "client-registry.d.ts"), "utf8")).toContain(

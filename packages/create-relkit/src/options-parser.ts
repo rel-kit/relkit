@@ -21,6 +21,7 @@ export function applyCreateBoolean(
   state: ReturnType<typeof createParsingState>,
 ): boolean {
   if (argument === "--json") state.json = true;
+  else if (argument === "--verbose") return true;
   else if (argument === "--force-empty-directory") state.forceEmptyDirectory = true;
   else if (argument === "--strict") state.strict = true;
   else if (argument === "--install") state.install = true;

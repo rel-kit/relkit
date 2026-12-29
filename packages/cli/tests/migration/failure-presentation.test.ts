@@ -21,7 +21,7 @@ function context(output: string[]): CliCommandContext {
       output: (value) => {
         output.push(JSON.stringify(value));
       },
-      error: () => undefined,
+      failure: () => undefined,
     },
   };
 }

@@ -1,4 +1,7 @@
 /** Runs finite database tooling inside the existing scoped filesystem/process capabilities. */
+import { thrownOf } from "../cli-cause-evidence.js";
+import { createFailure } from "relkit/diagnostics/failure";
+import { recordOf } from "../cli-failure.js";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -63,7 +66,7 @@ export const runDbEffect = Effect.fn("Cli.db.migrate")(
       }),
     );
     if (!result.ok) {
-      context.reporter.error(result.code, result.message);
+      context.reporter.failure(createFailure(result));
       return result.exitCode;
     }
     context.reporter.output(result, migrateSummary(result));
@@ -73,17 +76,20 @@ export const runDbEffect = Effect.fn("Cli.db.migrate")(
     effect.pipe(
       Effect.catchCause((cause) => {
         if (Cause.hasInterruptsOnly(cause)) return Effect.failCause(cause);
-        const error = Cause.squash(cause);
+        const error = thrownOf(cause);
         return Effect.sync(() => {
           // A usage or product failure keeps its own code, such as RELKIT_DB_CONFIG for a bare
           // `relkit db migrate`.
           if (error instanceof CliFailureError) {
-            context.reporter.error(error.code, error.message);
+            context.reporter.failure(recordOf(error));
             return error.exitCode;
           }
-          context.reporter.error(
-            "RELKIT_DB_MIGRATE_FAILED",
-            "Migration worker failed. Check configuration, installed tooling and SQL; no automatic retry or rollback was performed.",
+          context.reporter.failure(
+            createFailure({
+              code: "RELKIT_DB_MIGRATE_FAILED",
+              message: "The migration command failed. Nothing was retried or rolled back.",
+              causes: [recordOf(error, "RELKIT_DB_MIGRATE_FAILED")],
+            }),
           );
           return CLI_EXIT_CODES.failure;
         });

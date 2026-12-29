@@ -4,6 +4,9 @@
  * loads the application's TypeScript, so it runs in a child process with the application's
  * environment; only its result file is read back.
  */
+import { thrownOf } from "../cli-cause-evidence.js";
+import { createFailure } from "relkit/diagnostics/failure";
+import { recordOf } from "../cli-failure.js";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -60,7 +63,7 @@ export const runAuthEffect = Effect.fn("Cli.auth")(
   function* (args: readonly string[], context: CliCommandContext) {
     const result = yield* runAuthWorker(context.cwd ?? process.cwd(), args);
     if (!result.ok) {
-      context.reporter.error(result.code, result.message);
+      context.reporter.failure(createFailure(result));
       return result.exitCode;
     }
     context.reporter.output(result, authSummary(result));
@@ -71,9 +74,12 @@ export const runAuthEffect = Effect.fn("Cli.auth")(
       Effect.catchCause((cause) => {
         if (Cause.hasInterruptsOnly(cause)) return Effect.failCause(cause);
         return Effect.sync(() => {
-          context.reporter.error(
-            "RELKIT_AUTH_CONFIG",
-            "The auth worker failed. Check the Better Auth config and the database entry; nothing was applied.",
+          context.reporter.failure(
+            createFailure({
+              code: "RELKIT_AUTH_CONFIG",
+              message: "The auth command failed and applied nothing.",
+              causes: [recordOf(thrownOf(cause), "RELKIT_AUTH_CONFIG")],
+            }),
           );
           return CLI_EXIT_CODES.failure;
         });

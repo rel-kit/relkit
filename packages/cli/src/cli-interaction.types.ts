@@ -46,6 +46,8 @@ export interface CliStatus {
   readonly message: (message: string) => void;
   /** Settles the owned presentation once. @param ok - Final outcome. @returns Nothing. */
   readonly finish: (ok: boolean) => void;
+  /** Ends the line and leaves nothing behind. @returns Nothing. */
+  readonly clear: () => void;
 }
 /** Mutation spinner facade preserving its initial and final messages. */
 export interface ScaffoldStatus {

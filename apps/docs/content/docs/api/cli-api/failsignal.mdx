@@ -15,11 +15,11 @@ Import from `@relkit/cli`. The [subpath index](/docs/api/cli-api) lists the othe
 ## Signature
 
 ```ts
-declare const failSignal: (signal: "SIGINT" | "SIGTERM" | "SIGHUP") => CliFailure;
+declare const failSignal: (signal: StopSignal) => CliFailure;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/main-support.ts#L124)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/cli-failure.ts#L51)
 
 ## Example
 
-[A maintained usage in the repository](https://github.com/rel-kit/relkit/blob/main/packages/cli/tests/invocation/signals.test.ts) shows this in context.
+[A maintained usage in the repository](https://github.com/rel-kit/relkit/blob/main/packages/cli/tests/failure/end-of-command.test.ts) shows this in context.

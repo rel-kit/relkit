@@ -14,6 +14,7 @@ import {
   type CheckRun,
   type CheckStageCompiler,
 } from "./check-stages.types.js";
+import { EdgeError } from "./edge-failure.js";
 import {
   sinceOrigin,
   timingsFormatOf,
@@ -25,6 +26,8 @@ const STOP_SIGNALS = ["SIGINT", "SIGTERM", "SIGHUP"] as const;
 
 /** What the steps of one check share. */
 export interface StageContext {
+  /** The arguments of the check. */
+  readonly args: readonly string[];
   readonly directory: string;
   readonly file: (name: keyof typeof CHECK_STAGE_FILES) => string;
   /** The stop signal received so far, if any. */
@@ -59,7 +62,11 @@ export function stageChildren(run: CheckRun, directory: string) {
     process.on(signal, handler);
     return () => process.off(signal, handler);
   });
+  // A process that ends without closing the check, as after an uncaught error, takes its child along.
+  const orphan = () => void child?.kill();
+  process.on("exit", orphan);
   const context: StageContext = {
+    args,
     directory,
     file,
     stopped: () => stopped,
@@ -77,7 +84,13 @@ export function stageChildren(run: CheckRun, directory: string) {
     compile: (compiler) => compileStage(compiler, file, (started) => (child = started)),
     timed: timedStage(args, directory),
   };
-  return { context, close: () => handlers.forEach((remove) => remove()) };
+  return {
+    context,
+    close: () => {
+      process.off("exit", orphan);
+      handlers.forEach((remove) => remove());
+    },
+  };
 }
 
 /** One child process of a check. */
@@ -106,7 +119,15 @@ function spawnStage(command: Spawned): Promise<number> {
       ...(cwd === undefined ? {} : { cwd }),
     });
     command.onStart(child);
-    child.once("error", reject);
+    child.once("error", (error) =>
+      reject(
+        new EdgeError(
+          "RELKIT_CHECK_STAGE_FAILED",
+          "A step of the check could not be started.",
+          error,
+        ),
+      ),
+    );
     child.once("close", (status, signal) =>
       resolve(status ?? (signal === null ? 1 : 128 + constants.signals[signal])),
     );
@@ -134,7 +155,8 @@ async function compileStage(
       environment: { NO_COLOR: "1" },
       onStart,
     }).catch((error: Error) => {
-      writeFileSync(file("stderr"), error.message);
+      const { message } = error.cause instanceof Error ? error.cause : error;
+      writeFileSync(file("stderr"), message);
       return -1;
     });
   } finally {

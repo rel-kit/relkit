@@ -1,3 +1,4 @@
+import { recordOf } from "../cli-failure.js";
 import {
   createExample,
   createExampleEffect,
@@ -49,9 +50,9 @@ export async function runEnv(
   try {
     return await runCliEffect(runEnvEffect(args, context, options), environmentProjectLayer);
   } catch (error) {
-    const code = error instanceof EnvCommandError ? error.code : "RELKIT_ENV_FAILED";
-    context.reporter.error(code, error instanceof Error ? error.message : String(error));
-    return code === "RELKIT_ENV_USAGE" ? CLI_EXIT_CODES.usage : CLI_EXIT_CODES.failure;
+    const failure = recordOf(error, "RELKIT_ENV_FAILED");
+    context.reporter.failure(failure);
+    return failure.code === "RELKIT_ENV_USAGE" ? CLI_EXIT_CODES.usage : CLI_EXIT_CODES.failure;
   }
 }
 

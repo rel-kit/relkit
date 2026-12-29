@@ -7,13 +7,29 @@
 import { realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { checkStageVariable } from "./check-stage-variable.js";
-import { abortInvocation, installInvocationSignals } from "./invocation-signals.js";
+import { EdgeError, installEdgeHandlers, reportEdgeFailure } from "./edge-failure.js";
+import {
+  abortInvocation,
+  installInvocationSignals,
+  installUncaughtHandlers,
+  isUncaught,
+} from "./invocation-signals.js";
 import { runCheck, shouldStageCheck } from "./check-stages.js";
 import { CHECK_STAGE_VARIABLE } from "./check-stages.types.js";
 import { handOffToBun, shouldHandOffToBun } from "./runtime/bun-handoff.js";
 import { takeTimingsOrigin } from "./timings/timings-process.js";
 import { projectRootOf } from "./project-root-option.js";
 import { startsDevServer } from "./cli-command-word.js";
+
+/** Set by the first error nothing caught: what it left open must not keep the process alive. */
+let crashed = false;
+
+/** Removes the handler that covers the time outside a command, while a command has its own. */
+let releaseEdge: (() => void) | undefined;
+
+function guardEdge(args: readonly string[]): void {
+  releaseEdge = installEdgeHandlers((error) => reportEdgeFailure(error, args));
+}
 
 /**
  * Runs one executable invocation and removes its temporary native signal handlers.
@@ -22,21 +38,33 @@ import { startsDevServer } from "./cli-command-word.js";
  */
 export async function run(args: readonly string[] = process.argv.slice(2)): Promise<number> {
   const controller = new AbortController();
+  const { signal } = controller;
+  const guarded = releaseEdge !== undefined;
+  releaseEdge?.();
   const removeSignals = installInvocationSignals(controller);
+  const removeUncaught = installUncaughtHandlers(controller, (error) => {
+    void reportEdgeFailure(error, args).finally(() => process.exit(1));
+  });
   stopInterruptedStage(controller);
   try {
-    return await selectedCommand(args, controller.signal);
+    return await selectedCommand(args, signal);
   } catch (error) {
-    if (
-      controller.signal.aborted &&
-      controller.signal.reason instanceof Error &&
-      "exitCode" in controller.signal.reason &&
-      typeof controller.signal.reason.exitCode === "number"
-    )
-      return controller.signal.reason.exitCode;
+    if (isUncaught(signal.reason)) {
+      return reportEdgeFailure(signal.reason.cause, args);
+    } else if (
+      signal.reason instanceof Error &&
+      "exitCode" in signal.reason &&
+      typeof signal.reason.exitCode === "number"
+    ) {
+      return signal.reason.exitCode;
+    }
+
     throw error;
   } finally {
+    crashed ||= isUncaught(signal.reason);
     removeSignals();
+    removeUncaught();
+    if (guarded) guardEdge(args);
   }
 }
 
@@ -53,7 +81,13 @@ function stopInterruptedStage(controller: AbortController): void {
  * @returns Established exit status after the selected command's lifetime joins.
  */
 async function selectedCommand(args: readonly string[], signal: AbortSignal): Promise<number> {
-  const { runCli } = await import("./main.js");
+  const { runCli } = await import("./main.js").catch((error: unknown) => {
+    throw new EdgeError(
+      "RELKIT_CLI_START_FAILED",
+      "A module of the RelKit CLI could not be loaded.",
+      error,
+    );
+  });
   return runCli(args, { signal, installSignalHandlers: false });
 }
 
@@ -81,25 +115,44 @@ const main =
   (process.argv[1] !== undefined &&
     realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url)));
 if (main) {
+  const args = process.argv.slice(2);
+  // Covers what runs outside a command: the stages of a check, and what is left after the end.
+  guardEdge(args);
+  const status = await execute(args).catch((error: unknown) => reportEdgeFailure(error, args));
+  process.exitCode = status;
+  if (crashed) {
+    await new Promise<void>((done) => process.stdout.write("", () => done()));
+    process.exit(status);
+  }
+}
+
+/**
+ * Runs one command line in the process that suits it.
+ * @param args - Literal CLI arguments.
+ * @returns Exit status of the command.
+ */
+async function execute(args: readonly string[]): Promise<number> {
   // With --timings, the processes this one starts for the command measure from its start.
-  takeTimingsOrigin(process.argv.slice(2));
-  const handedOff = shouldHandOffToBun()
-    ? await handOffToBun(fileURLToPath(import.meta.url), process.argv.slice(2))
-    : undefined;
-  if (handedOff !== undefined) process.exitCode = handedOff;
-  else if (shouldStageCheck(process.argv.slice(2)))
-    process.exitCode = await runCheck({
-      entry: fileURLToPath(import.meta.url),
-      args: process.argv.slice(2),
+  takeTimingsOrigin(args);
+  const entry = fileURLToPath(import.meta.url);
+  const handedOff = shouldHandOffToBun() ? await handOffToBun(entry, args) : undefined;
+  if (handedOff !== undefined) {
+    return handedOff;
+  } else if (shouldStageCheck(args)) {
+    return runCheck({
+      entry,
+      args,
       here: async (stage) => {
         // The check's stages read their place from this variable, as a stage process does.
         process.env[CHECK_STAGE_VARIABLE] = stage;
+
         return runHere();
       },
     });
-  else {
-    await startDevServerEarly(process.argv.slice(2));
-    process.exitCode = await runHere();
+  } else {
+    await startDevServerEarly(args);
+
+    return runHere();
   }
 }
 
