@@ -79,7 +79,7 @@ and makes the [three `tsconfig.json` edits](https://relkit.dev/docs/build/emails
 also adds the entry. By hand:
 
 ```sh
-bun add @relkit/resend@1.9.0
+bun add @relkit/resend@1.10.0
 ```
 
 ```ts title="relkit.config.ts"
