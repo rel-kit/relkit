@@ -1,17 +1,16 @@
 import { join, resolve } from "node:path";
 import { Effect, Option, Ref } from "effect";
-import { createDiagnostic } from "relkit/diagnostics";
-import { cliOriginalError, cliPromise } from "../cli-errors.js";
+import { cliPromise } from "../cli-errors.js";
 import { observeCli, runCliEffect } from "../cli-runtime.js";
 import { buildCapabilitiesLayer } from "../services/project-capabilities.js";
 import { checkProjectEffect } from "./check.js";
 import { buildFailure } from "./build-result.js";
+import { buildFailureDiagnostics } from "./build-failure-diagnostics.js";
 import { publishBuildEffect } from "./build-publish.js";
 import { upToDateBuildEffect } from "../cache/build-record.js";
 import type { BuildRecord, BuildRecordTarget } from "../cache/build-record.types.js";
 import type { DeferredTypecheck } from "./check-deferred.types.js";
 import { defaultBuildRuntime } from "../runtime/index.js";
-import { errorMessage } from "./build-support.js";
 import { libraryBuildOf } from "../library/library-build-of.js";
 import type { BuildOptions, BuildResult } from "./build.types.js";
 export type { BuildOptions, BuildResult } from "./build.types.js";
@@ -60,15 +59,11 @@ export const buildProjectEffect = Effect.fn("Project.build")(
       record: maybeRecord,
     };
     return yield* publishBuildEffect(publication).pipe(
-      Effect.catchTag("CliAdapterError", (error) =>
+      Effect.catch((error) =>
         Effect.succeed(
           buildFailure(projectRoot, buildDirectory, [
             ...checked.diagnostics,
-            createDiagnostic({
-              code: "RELKIT_BUILD_FAILED",
-              severity: "error",
-              message: errorMessage(cliOriginalError(error)),
-            }),
+            ...buildFailureDiagnostics(error, projectRoot),
           ]),
         ),
       ),

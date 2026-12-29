@@ -16,6 +16,7 @@ import { Effect } from "effect";
 import { observeCompiler } from "../observability.js";
 import { recordSequenceEndingNow } from "../../timings/timings.service.js";
 import type { StageDuration } from "../../timings/timings.types.js";
+import { outputTail, type OutputTail } from "./evaluator-output-tail.js";
 import { failedResponseEffect } from "./evaluator-response.js";
 import { allowlistedEnvironment, createEvaluatorRequestEffect } from "./evaluator-request.js";
 import { evaluateCandidatesEffect } from "./evaluator.js";
@@ -36,6 +37,7 @@ interface WarmChild {
   readonly process: RuntimeSubprocess;
   readonly key: string;
   readonly pending: Map<number, (reply: WarmEvaluatorReply) => void>;
+  readonly output: OutputTail;
 }
 
 /**
@@ -75,18 +77,26 @@ export function createWarmEvaluator(): WarmEvaluator {
       };
       const reply = yield* Effect.callback<WarmEvaluatorReply | undefined>((resume) => {
         owner.pending.set(message.id, (value) => resume(Effect.succeed(value)));
+        owner.output.clear();
         owner.process.send(message);
         return Effect.sync(() => owner.pending.delete(message.id));
       }).pipe(Effect.timeoutOption(request.timeoutMs));
       const value = reply._tag === "None" ? undefined : reply.value;
       if (value === undefined || "error" in value) {
         close();
-        const response = yield* failedResponseEffect(request.generationId, request.sourceMaps, {
-          code:
-            reply._tag === "None" ? "RELKIT_EVALUATOR_TIMEOUT" : "RELKIT_EVALUATOR_PROCESS_FAILED",
-          message: failureMessage(reply._tag === "None", value, request.timeoutMs),
+        const timedOut = reply._tag === "None";
+        const failure = {
+          code: timedOut ? "RELKIT_EVALUATOR_TIMEOUT" : "RELKIT_EVALUATOR_PROCESS_FAILED",
+          message: failureMessage(timedOut, value, request.timeoutMs),
           generationId: request.generationId,
-        });
+          ...(value?.exitCode === undefined ? {} : { exitCode: value.exitCode }),
+        } as const;
+        const response = yield* failedResponseEffect(
+          request.generationId,
+          request.sourceMaps,
+          failure,
+          owner.output.text(),
+        );
         return { response, reimported: [] } satisfies WarmEvaluation;
       }
       yield* recordSequenceEndingNow(childSpans(value));
@@ -184,7 +194,7 @@ function failureMessage(
   timeoutMs: number,
 ): string {
   if (timedOut) return `Evaluator exceeded ${timeoutMs}ms and was killed.`;
-  return reply?.error ?? "The warm evaluator exited.";
+  return reply?.error ?? "The evaluator exited.";
 }
 
 /**
@@ -202,8 +212,8 @@ function spawnWarmChild(projectRoot: string, allowlist: readonly string[], key: 
       cwd: projectRoot,
       env: allowlistedEnvironment(allowlist),
       stdin: "ignore",
-      stdout: "ignore",
-      stderr: "ignore",
+      stdout: "pipe",
+      stderr: "pipe",
       ipc: (message) => {
         const reply = message as WarmEvaluatorReply;
         pending.get(reply.id)?.(reply);
@@ -211,13 +221,15 @@ function spawnWarmChild(projectRoot: string, allowlist: readonly string[], key: 
       },
     },
   );
+  const output = outputTail([process.stdout, process.stderr]);
   // A crashed child settles every waiter instead of leaving it to the deadline.
-  void process.exited.then(() => {
+  void process.exited.then(async (exitCode) => {
+    await output.drained();
     for (const resolve of pending.values())
-      resolve({ id: -1, error: "The warm evaluator exited." });
+      resolve({ id: -1, error: `The evaluator exited with code ${exitCode}.`, exitCode });
     pending.clear();
   });
-  return { process, key, pending };
+  return { process, key, pending, output };
 }
 
 /**

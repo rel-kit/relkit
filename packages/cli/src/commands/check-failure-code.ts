@@ -13,14 +13,16 @@ import { withRemovedPackageHint } from "../compiler/discovery/removed-packages.j
  * Projects a failure into one error diagnostic.
  * @param message - Portable failure message.
  * @param failure - The record of the error, when it carries one.
+ * @param cause - What a native error without a RelKit code says, kept under `RELKIT_CHECK_FAILED`.
  * @returns The coded diagnostic, or `RELKIT_CHECK_FAILED`.
  */
-export function failureDiagnostic(message: string, failure?: Failure): Diagnostic {
+export function failureDiagnostic(message: string, failure?: Failure, cause?: Failure): Diagnostic {
   return createDiagnostic(
     coded(message, failure) ?? {
       code: "RELKIT_CHECK_FAILED",
       severity: "error",
       message: withRemovedPackageHint(message),
+      ...(cause === undefined ? {} : { causes: [cause] }),
     },
   );
 }

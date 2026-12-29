@@ -7,6 +7,7 @@ import {
   plainLines,
   terminalLines,
   type OutputForm,
+  type OutputTarget,
 } from "relkit/diagnostics/failure-printer";
 import type { CliIo, CliReporter, CliRuntime } from "./main-support-types.js";
 
@@ -29,12 +30,17 @@ const PIPED: OutputForm = {
  * Reads how an invocation prints. Injected sinks are read like a pipe unless the caller says more.
  * @param argv - Literal CLI arguments.
  * @param runtime - Invocation injections.
- * @returns The form of every failure of the invocation.
+ * @param output - The stream the text goes to: the error stream, or the output of a list of findings.
+ * @returns The form of what the invocation prints there.
  */
-export function invocationForm(argv: readonly string[], runtime: CliRuntime): OutputForm {
+export function invocationForm(
+  argv: readonly string[],
+  runtime: CliRuntime,
+  output: OutputTarget["stream"] = process.stderr,
+): OutputForm {
   const ci = runtime.ci === undefined ? process.env["CI"] : runtime.ci ? "true" : undefined;
   const environment = { ...process.env, CI: ci };
-  const stream = runtime.io === undefined ? process.stderr : {};
+  const stream = runtime.io === undefined ? output : {};
 
   return { ...outputForm(argv, { stream, environment }), ...runtime.form };
 }

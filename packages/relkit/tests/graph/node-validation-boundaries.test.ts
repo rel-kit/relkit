@@ -4,8 +4,8 @@ import { GraphValidationError, validateGraphShapeEffect } from "../../src/graph/
 import { functionNode, graph, httpTrigger, serviceNode, source } from "./graph-fixtures.js";
 
 test.each([
-  ["invalid domain ID", functionNode({ domainId: "bad/id" }), ".domainId"],
-  ["invalid generated marker", functionNode({ generated: "agent" }), ".generated is invalid"],
+  ["invalid domain ID", functionNode({ domainId: "bad/id" }), "domainId"],
+  ["invalid generated marker", functionNode({ generated: "agent" }), "generated is invalid"],
   [
     "invalid job profile",
     {
@@ -21,9 +21,9 @@ test.each([
       implicit: false,
       default: true,
     },
-    ".profile is invalid",
+    "profile is invalid",
   ],
-  ["missing agent tool IDs", { kind: "agent", id: "orders.agent", source }, ".toolIds is invalid"],
+  ["missing agent tool IDs", { kind: "agent", id: "orders.agent", source }, "toolIds is invalid"],
   [
     "invalid task version in job binding",
     {
@@ -39,25 +39,25 @@ test.each([
       implicit: false,
       default: true,
     },
-    ".taskVersion is invalid",
+    "taskVersion is invalid",
   ],
   [
     "invalid event exposure",
     { kind: "event", id: "orders.created", source, exposure: "secret" },
-    ".exposure is invalid",
+    "exposure is invalid",
   ],
   [
     "invalid service member",
     serviceNode({ functions: [{ name: "create", functionId: "bad/id" }] }),
-    ".functionId",
+    "functionId",
   ],
-  ["invalid service task list", serviceNode({ tasks: "invalid" }), ".tasks must be an array"],
+  ["invalid service task list", serviceNode({ tasks: "invalid" }), "tasks must be an array"],
   [
     "invalid HTTP middleware identity",
     httpTrigger({
       config: { middleware: [{ id: "bad/id", path: "/", order: 0, match: "always" }] },
     }),
-    ".middleware[0].id",
+    "middleware[0].id",
   ],
 ])("rejects %s through the Effect graph validator", (_label, node, expected) => {
   const error = Effect.runSync(Effect.flip(validateGraphShapeEffect(graph([node]))));

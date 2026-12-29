@@ -6,7 +6,7 @@
  * `.relkit/cache/build.json` when its check used the cache.
  */
 import { dirname, join } from "node:path";
-import { Effect, Option } from "effect";
+import { Effect, Option, Result } from "effect";
 import { observeCli } from "../cli-runtime.js";
 import { storeBuildRecordEffect } from "../cache/build-record.js";
 import type { BuildRecordTarget } from "../cache/build-record.types.js";
@@ -14,6 +14,7 @@ import type { TypecheckDigestRecord } from "../cache/typecheck-cache.types.js";
 import { cleanupEffect } from "../services/cleanup.service.js";
 import { CliFileSystem } from "../services/filesystem.service.js";
 import { buildFailure } from "./build-result.js";
+import { buildFailureDiagnostics } from "./build-failure-diagnostics.js";
 import { activateStage, fillStageEffect } from "./build-stage.js";
 import type { BuildOptions, BuildResult, BuildStageInputs } from "./build.types.js";
 import type { DeferredTypecheck, DeferredTypecheckResult } from "./check-deferred.types.js";
@@ -35,7 +36,7 @@ export interface BuildPublication {
 /**
  * Fills a stage and runs the deferred type-check beside it, then publishes the stage.
  * @param publication - The accepted check, its deferred type-check and the build's options.
- * @returns The published build, or the failure of a type-check that found an error.
+ * @returns The published build, or the failure of the type-check, the bundler or both.
  */
 export const publishBuildEffect = Effect.fn("Project.publishBuild")(function* (
   publication: BuildPublication,
@@ -49,14 +50,23 @@ export const publishBuildEffect = Effect.fn("Project.publishBuild")(function* (
         (stage) => cleanupEffect("build.stage.remove", files.remove(stage)),
       );
       const input: BuildStageInputs = { ...publication, stage };
-      const [typed, cohort] = yield* Effect.all(
-        [typecheckOf(publication), fillStageEffect(input)],
+      // Both end before either decides, so a bundler error never hides the type errors.
+      const [typed, filled] = yield* Effect.all(
+        [typecheckOf(publication), Effect.result(fillStageEffect(input))],
         { concurrency: 2 },
       );
-      if (!typed.result.ok)
-        return buildFailure(projectRoot, buildDirectory, typed.result.diagnostics);
-      const checked = { ...input.checked, diagnostics: typed.result.diagnostics };
-      const built = yield* activateStage({ ...input, checked }, cohort);
+      const { diagnostics } = typed.result;
+      if (Result.isFailure(filled)) {
+        return buildFailure(projectRoot, buildDirectory, [
+          ...diagnostics,
+          ...buildFailureDiagnostics(filled.failure, projectRoot),
+        ]);
+      } else if (!typed.result.ok) {
+        return buildFailure(projectRoot, buildDirectory, diagnostics);
+      }
+
+      const checked = { ...input.checked, diagnostics };
+      const built = yield* activateStage({ ...input, checked }, filled.success);
       yield* recordBuild(publication, typed.record, built);
 
       return built;

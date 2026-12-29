@@ -86,6 +86,7 @@ function copyHelperFiles(root: string) {
       "commands/build-support.ts",
       "commands/build-bundle-process.ts",
       "commands/build-bundle-esbuild.ts",
+      "commands/bundle-failure.ts",
       "commands/build-container.ts",
       "commands/build-module-links.ts",
       "cli-cause-evidence.ts",

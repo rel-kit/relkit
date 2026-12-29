@@ -1,6 +1,5 @@
 import { formatDiagnostics, type Diagnostic } from "relkit/diagnostics";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { projectSource } from "./diagnostic-source.js";
 
 /**
  * Formats already accepted diagnostics through the retained synchronous presentation edge.
@@ -18,12 +17,6 @@ export function formatDevDiagnostics(
   return formatDiagnostics(diagnostics, {
     projectRoot,
     color,
-    source: (file) => {
-      try {
-        return readFileSync(resolve(projectRoot, file), "utf8");
-      } catch {
-        return undefined;
-      }
-    },
+    source: projectSource(projectRoot),
   });
 }

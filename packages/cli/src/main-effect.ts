@@ -8,6 +8,7 @@ import { loadCommand } from "./command-load.js";
 import type { CliStatus } from "./cli-interaction.types.js";
 import { createCliStatusEffect } from "./cli-status.js";
 import { createCliLoggerEffect } from "./cli-logger.js";
+import { invocationForm } from "./cli-reporter.js";
 import { parseEffectCliEffect, type CliInvocation } from "./cli-effect-runtime.js";
 import { usageFailure } from "./cli-usage-errors.js";
 import {
@@ -103,7 +104,7 @@ export const runCliProgram = Effect.fn("Cli.invocation")(
 
     return yield* executeInvocationEffect(
       invocation,
-      { json, verbose },
+      { json, verbose, form: invocationForm(parsed.argv, runtime, process.stdout) },
       runtime,
       reporter,
       io,
@@ -126,7 +127,7 @@ export const runCliProgram = Effect.fn("Cli.invocation")(
 const executeInvocationEffect = Effect.fn("Cli.command")(
   function* (
     invocation: CliInvocation,
-    { json, verbose }: Pick<CliCommandContext, "json"> & { readonly verbose: boolean },
+    { json, verbose, form }: Required<Pick<CliCommandContext, "json" | "verbose" | "form">>,
     runtime: CliRuntime,
     reporter: CliReporter,
     io: CliIo,
@@ -141,6 +142,7 @@ const executeInvocationEffect = Effect.fn("Cli.command")(
       args: invocation.args,
       json,
       verbose,
+      form,
       signal,
       tty: runtime.tty ?? process.stdin.isTTY,
       ci: runtime.ci ?? Boolean(process.env.CI),

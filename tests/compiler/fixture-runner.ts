@@ -31,6 +31,7 @@ export const COMPILER_FIXTURES = Object.freeze([
   "warning-wrong-directory",
   "warning-wrong-suffix",
   "error-duplicate-id",
+  "error-duplicate-constant",
   "error-ambiguous-id",
   "error-missing-error-id",
   "error-inferred-collision",

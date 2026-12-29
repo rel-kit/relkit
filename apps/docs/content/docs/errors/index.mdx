@@ -231,6 +231,7 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_DOMAIN_INVALID`](/docs/errors/relkit-domain-invalid)                                                             | Domain is set up incorrectly                                                   |
 | [`RELKIT_DRAIN_STATE_INVALID`](/docs/errors/relkit-drain-state-invalid)                                                   | Previous app version could not be stopped                                      |
 | [`RELKIT_DRAIN_TOKEN_MISMATCH`](/docs/errors/relkit-drain-token-mismatch)                                                 | Reload targeted the wrong app version                                          |
+| [`RELKIT_DUPLICATE_CONSTANT`](/docs/errors/relkit-duplicate-constant)                                                     | A constant is registered twice                                                 |
 | [`RELKIT_DUPLICATE_ID`](/docs/errors/relkit-duplicate-id)                                                                 | ID is used twice                                                               |
 | [`RELKIT_EARLY_TELEMETRY_OVERFLOW`](/docs/errors/relkit-early-telemetry-overflow)                                         | Some early telemetry was dropped                                               |
 | [`RELKIT_EMAIL_BATCH_REFUSED`](/docs/errors/relkit-email-batch-refused)                                                   | A batch does not fit the adapter                                               |
@@ -282,6 +283,7 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_EXPORT_DEFAULT`](/docs/errors/relkit-export-default)                                                             | Definition is a default export                                                 |
 | [`RELKIT_EXPORT_NAME`](/docs/errors/relkit-export-name)                                                                   | Export is not named for its word                                               |
 | [`RELKIT_FILE_ACCESS`](/docs/errors/relkit-file-access)                                                                   | A file could not be opened                                                     |
+| [`RELKIT_FILE_KIND`](/docs/errors/relkit-file-kind)                                                                       | A path is not of the expected kind                                             |
 | [`RELKIT_FILE_MISSING`](/docs/errors/relkit-file-missing)                                                                 | A file or program is missing                                                   |
 | [`RELKIT_FILES_LIMIT`](/docs/errors/relkit-files-limit)                                                                   | Too many files are open                                                        |
 | [`RELKIT_FUNCTION_ERROR_UNUSED`](/docs/errors/relkit-function-error-unused)                                               | Function declares an error it never raises                                     |
@@ -494,7 +496,6 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_OUTPUT_VALIDATION`](/docs/errors/relkit-output-validation)                                                       | Output is invalid                                                              |
 | [`RELKIT_PACKAGE_RUNNER_FAILED`](/docs/errors/relkit-package-runner-failed)                                               | The package runner could not be started                                        |
 | [`RELKIT_PATH_INVALID`](/docs/errors/relkit-path-invalid)                                                                 | Route or middleware path is invalid                                            |
-| [`RELKIT_PATH_INVALID`](/docs/errors/relkit-path-invalid)                                                                 | A path is not of the expected kind                                             |
 | [`RELKIT_PDF_BLOCK_REGISTRY_UNREACHABLE`](/docs/errors/relkit-pdf-block-registry-unreachable)                             | The pdfcn block could not be read                                              |
 | [`RELKIT_PDF_CHARACTER_UNCOVERED`](/docs/errors/relkit-pdf-character-uncovered)                                           | A PDF has characters no font draws                                             |
 | [`RELKIT_PDF_ENGINE_MISSING`](/docs/errors/relkit-pdf-engine-missing)                                                     | The PDF engine is missing or not the supported version                         |
@@ -644,5 +645,6 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_TRIGGER_SUBSCRIPTION_CURSOR_UNSUPPORTED`](/docs/errors/relkit-trigger-subscription-cursor-unsupported)           | Trigger.dev cannot resume from a cursor                                        |
 | [`RELKIT_TRIGGER_TASK_FACTORY_UNAVAILABLE`](/docs/errors/relkit-trigger-task-factory-unavailable)                         | Trigger.dev SDK has no task function                                           |
 | [`RELKIT_TYPESCRIPT_COMPILER_FAILED`](/docs/errors/relkit-typescript-compiler-failed)                                     | TypeScript compiler could not run                                              |
+| [`RELKIT_TYPESCRIPT_MISSING`](/docs/errors/relkit-typescript-missing)                                                     | The project has no TypeScript of its own                                       |
 | [`RELKIT_UNEXPECTED_DEFECT`](/docs/errors/relkit-unexpected-defect)                                                       | Unexpected internal error                                                      |
 | [`RELKIT_UNKNOWN_COMMAND`](/docs/errors/relkit-unknown-command)                                                           | Unknown relkit command                                                         |

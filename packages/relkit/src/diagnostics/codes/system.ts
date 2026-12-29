@@ -35,7 +35,7 @@ export const systemCodes = [
     fix: "Raise the limit, for example with `ulimit -n 10240` in the same terminal, then run the command again.",
   },
   {
-    code: "RELKIT_PATH_INVALID",
+    code: "RELKIT_FILE_KIND",
     title: "A path is not of the expected kind",
     happened:
       "A command found a file where it needed a folder, or a folder where it needed a file.",

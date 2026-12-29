@@ -1,7 +1,7 @@
 /** The terminal form: one headline, labelled fields for each cause, then the outcome. */
 
 import type { Failure, FailureOutput, FailureRelated } from "../failure/index.js";
-import { shownFailures, type Shown } from "./advice.js";
+import { ownAdvice, shownFailures, type Shown } from "./advice.js";
 import type { Advice, TerminalOptions } from "./failure-printer.types.js";
 import { frameLines } from "./frame.js";
 import { FIELD_PAD, labelled, wrapped } from "./labelled.js";
@@ -58,13 +58,45 @@ function fieldLines(
   const { columns } = layout;
 
   return [
-    ...labelled("Cause", failure.code, columns),
+    ...labelled("Cause", named(failure), columns),
     ...(failure.message === headline ? [] : labelled("", failure.message, columns)),
     ...valueLines(failure, columns),
     ...whereLines(failure, layout),
     ...adviceLines(advice, columns),
     ...(failure.output === undefined ? [] : ["", ...outputLines(failure.output, layout)]),
   ];
+}
+
+/**
+ * Prints several findings of one line of code under a single headline and location.
+ * @param headline - Says how many there are and in which file.
+ * @param failures - The findings, all at one line; the first has the frame and the advice.
+ * @param options - The width, the command and whether to print long output whole.
+ * @returns The lines, without a trailing empty one.
+ */
+export function groupLines(
+  headline: string,
+  failures: readonly [Failure, ...Failure[]],
+  options: TerminalOptions = {},
+): readonly string[] {
+  const layout = { ...options, columns: options.columns ?? 80 };
+  const [first] = failures;
+  const mark = MARKS[first.severity];
+
+  return [
+    ...wrapped(headline, layout.columns, { first: mark, rest: " ".repeat(mark.length) }),
+    "",
+    ...failures.flatMap(({ code, message }) =>
+      labelled("Cause", `${code}: ${message}`, layout.columns),
+    ),
+    ...whereLines(first, layout),
+    ...adviceLines(ownAdvice(first, options), layout.columns),
+  ];
+}
+
+/** Without its color, only the word tells a warning from an error. */
+function named({ code, severity }: Failure): string {
+  return severity === "error" ? code : `${code} (${severity})`;
 }
 
 /** Prints the two compared values, unless the message already says them. */

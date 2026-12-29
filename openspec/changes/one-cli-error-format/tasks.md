@@ -37,13 +37,13 @@
 
 ## 3. `relkit check` and `relkit build`
 
-- [ ] 3.1 Set `found` and `expected` in `validateDomainId` and the other identity and reference rules that compare two values. Verify the affected `expected.diagnostics.json` fixtures, `bun run test:compiler`, and that `check` and `build` print the same finding the same way.
-- [ ] 3.2 Provide source text to the renderer in `check` and `build`, loaded only after a finding exists; group, shorten and count TypeScript and bundler findings in a terminal; report type errors even when the bundler fails first (D3, D10). Verify a test with three errors on one line, a frame test and a build where both fail.
-- [ ] 3.3 Give `RELKIT_BUILD_FAILED` its cause at both creators and for every error `build` can catch; make every node and edge validator name the kind, ID and file (D5, D9). Verify the `promptId` case names the agent and its file, an edge case, a node with an invalid ID, and that no text output contains `graph.nodes[`, `Graph nodes[` or `Graph edges[`.
-- [ ] 3.4 Fix the remaining sites of inventory sections H and I: coded records for the stale-auth gate, "Application check failed." and "Application build failed."; evaluator exit, timeout and output kept; missing TypeScript reported; config issues without the fixed example; `diagnostics.json` redacted. Verify one test per line.
-- [ ] 3.5 Add the check rule for a constant registered twice with both locations (D8). Verify a compiler fixture.
-- [ ] 3.6 Measure `start-unchanged` and `build-unchanged` with `scripts/benchmark-dev-loop.ts` against their one-second budget. Verify the recorded numbers.
-- [ ] 3.7 Have the `effect-reviewer` agent review the phase diff, and fix what it finds. Verify the phase's tests again.
+- [x] 3.1 Set `found` and `expected` in `validateDomainId` and the other identity and reference rules that compare two values. Verify the affected `expected.diagnostics.json` fixtures, `bun run test:compiler`, and that `check` and `build` print the same finding the same way.
+- [x] 3.2 Provide source text to the renderer in `check` and `build`, loaded only after a finding exists; group, shorten and count TypeScript and bundler findings in a terminal; report type errors even when the bundler fails first (D3, D10). Verify a test with three errors on one line, a frame test and a build where both fail.
+- [x] 3.3 Give `RELKIT_BUILD_FAILED` its cause at both creators and for every error `build` can catch; make every node and edge validator name the kind, ID and file (D5, D9). Verify the `promptId` case names the agent and its file, an edge case, a node with an invalid ID, and that no text output contains `graph.nodes[`, `Graph nodes[` or `Graph edges[`.
+- [x] 3.4 Fix the remaining sites of inventory sections H and I: coded records for the stale-auth gate, "Application check failed." and "Application build failed."; evaluator exit, timeout and output kept; missing TypeScript reported; config issues without the fixed example; `diagnostics.json` redacted. Verify one test per line.
+- [x] 3.5 Add the check rule for a constant registered twice with both locations (D8). Verify a compiler fixture.
+- [x] 3.6 Measure `start-unchanged` and `build-unchanged` with `scripts/benchmark-dev-loop.ts` against their one-second budget. Verify the recorded numbers.
+- [x] 3.7 Have the `effect-reviewer` agent review the phase diff, and fix what it finds. Verify the phase's tests again.
 
 ## 4. `relkit add` and `relkit create`
 
@@ -130,6 +130,15 @@
 - Every record is masked where it prints, not where it is made: a worker or a driver chose some of its words.
 - After a result went out under `--json`, a later failure prints on standard error, so standard output keeps one document. `jobs runs watch` writes one document per event and keeps its failure there.
 - An error nothing caught in a process that imports the project's files is the project's, so it has its own code and prints its stack.
+- The path inside the graph is not printed anywhere, `--json` included: the kind, the ID and the file name the definition, and the path only helped someone reading RelKit's own data.
+- A bundler error with a place in a source file keeps the code `RELKIT_BUILD_FAILED`, one finding for each. Redirected output prints no source frames and one line for each finding.
+- The file-kind failure is `RELKIT_FILE_KIND`: `RELKIT_PATH_INVALID` already names a route path that is not valid.
+- In a type error only a string written as a type is masked in `diagnostics.json`: masking `password: string` would hide the error.
+- The missing database driver is still read from the words of the import error, because Node gives no field with the package name. The finding keeps that error as its cause.
+- The evaluator repeats what a file prints to its standard error at once, so the output survives an exit or a kill.
+- A project without TypeScript of its own still gets a type check from RelKit's own. Only when that check finds a type error does `RELKIT_TYPESCRIPT_MISSING` say so: a clean project has nothing to explain.
+- The probe reader keeps comparing the compiler's own text: a probe is a type the compiler prints, and it has no other channel.
+- With 100 functions on the reference machine, an unchanged start takes 517 ms and an unchanged build 262 ms.
 
 ## Workflow follow-up
 

@@ -30,7 +30,10 @@ export function plainLines(failure: Failure, options: PlainOptions = {}): readon
       ];
 }
 
-/** A located cause starts its line with the location, so a script finds it as before. */
+/**
+ * A located cause starts its line with the location, so a script finds it as before. One in the
+ * words of its wrapper adds only its code.
+ */
 function causeLines(
   { failure }: Shown,
   wrapper: Failure,
@@ -38,6 +41,8 @@ function causeLines(
 ): readonly string[] {
   if (failure.where !== undefined) {
     return [firstLine(failure, options)];
+  } else if (failure.message === wrapper.message) {
+    return failure.code === wrapper.code ? [] : [`  cause: ${failure.code}`];
   } else if (failure.code === wrapper.code) {
     return [`  cause: ${failure.message}`];
   } else {

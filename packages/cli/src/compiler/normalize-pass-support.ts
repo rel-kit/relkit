@@ -144,3 +144,34 @@ export function add(
     }),
   );
 }
+
+/** A rule that found one value where it expected another. */
+export interface ComparedFinding {
+  readonly code: string;
+  /** Says both values in words. */
+  readonly message: string;
+  readonly found: string;
+  readonly expected: string;
+  readonly suggestion?: string;
+}
+
+/**
+ * Records an error of a rule that compares two values, and keeps both as fields.
+ * @param work - Invocation-owned normalization state.
+ * @param descriptor - Descriptor the rule judged.
+ * @param finding - What the rule found and expected.
+ */
+export function addCompared(
+  work: NormalizationWork,
+  descriptor: NormalizedDescriptor,
+  finding: ComparedFinding,
+): void {
+  work.diagnostics.push(
+    createDiagnostic({
+      ...finding,
+      severity: "error",
+      descriptorId: descriptor.id,
+      location: descriptor.source,
+    }),
+  );
+}

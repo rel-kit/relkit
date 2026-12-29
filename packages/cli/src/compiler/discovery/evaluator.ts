@@ -92,7 +92,11 @@ export const evaluateCandidatesEffect = Effect.fn("Discovery.evaluateCandidates"
     const response = {
       ...framed.response,
       stdout: joinOutput(framed.response.stdout, framed.stdout),
-      stderr: joinOutput(framed.response.stderr, stderr),
+      // The process's standard error repeats everything the reply already carries.
+      stderr:
+        framed.response.stdout === "" && framed.response.stderr === ""
+          ? stderr
+          : framed.response.stderr,
     };
     if (
       response.generationId !== request.generationId ||

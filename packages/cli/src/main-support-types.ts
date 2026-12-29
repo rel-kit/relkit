@@ -62,6 +62,8 @@ export interface CliCommandContext {
   readonly interactive?: boolean;
   /** Whether long output prints whole and stacks are shown. */
   readonly verbose?: boolean;
+  /** How a list of findings prints to standard output; without it, as to a pipe. */
+  readonly form?: OutputForm;
 }
 /** Narrow compatible generator SDK; domain values remain opaque until their owner validates them. */
 export interface CreateRelkitGeneratorApi {

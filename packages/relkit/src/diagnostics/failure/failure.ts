@@ -232,6 +232,9 @@ function redactRelated(related: FailureRelated, secrets: readonly string[]): Fai
   };
 }
 
+/** Colors are for the terminal the tool wrote to; a file or `--json` would show them as codes. */
+const ANSI = /\u001b\[[0-9;?]*[ -/]*[@-~]/gu;
+
 function redactOutput(output: FailureOutput, secrets: readonly string[]): FailureOutput {
-  return { ...output, text: redactText(output.text, secrets) };
+  return { ...output, text: redactText(output.text.replace(ANSI, ""), secrets) };
 }

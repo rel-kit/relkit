@@ -1,4 +1,5 @@
 import { isEnvRef } from "../config/index.js";
+import { codedTypeError } from "../diagnostics/failure/index.js";
 import { Effect, Result, Schema } from "effect";
 import { observeApp } from "./app-observability.js";
 import { AppConstantRunner, AppConstantRunnerPromiseLive } from "./context-resolution-service.js";
@@ -33,7 +34,13 @@ export const createApplicationContextResolverEffect = Effect.fn("App.createConte
           for (const [key, value] of Object.entries(descriptor.values)) {
             if (Object.hasOwn(staticValues, key) || resolvers.some(([name]) => name === key))
               return yield* Effect.fail(
-                failure(new TypeError(`Constant "${key}" is registered more than once`)),
+                failure(
+                  codedTypeError({
+                    code: "RELKIT_DUPLICATE_CONSTANT",
+                    message: `Constant "${key}" is registered more than once`,
+                    fix: { text: "Rename it in one of the two files that register it." },
+                  }),
+                ),
               );
             if (typeof value === "function") resolvers.push([key, value]);
             else staticValues[key] = isEnvRef(value) ? options.env[value.name] : value;

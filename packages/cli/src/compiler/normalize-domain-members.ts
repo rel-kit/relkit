@@ -3,6 +3,7 @@
  * assignment. These metadata calculations update only the caller's diagnostics
  * and member set; the owning normalization Effect supplies observation and lifetime.
  */
+import { addCompared } from "./normalize-pass-support.js";
 import { add } from "./normalize-pass-utils.js";
 import {
   NORMALIZE_CODES,
@@ -39,14 +40,15 @@ export function validateDomainId(work: NormalizationWork, descriptor: Normalized
       ? descriptor.id === domain
       : descriptor.id.startsWith(`${domain}.`);
   if (!valid)
-    add(
-      work,
-      descriptor,
-      NORMALIZE_CODES.id,
-      descriptor.kind === "service"
-        ? `Service ID "${descriptor.id}" must equal its domain ID "${domain}".`
-        : `Domain descriptor ID "${descriptor.id}" must start with "${domain}.".`,
-    );
+    addCompared(work, descriptor, {
+      code: NORMALIZE_CODES.id,
+      message:
+        descriptor.kind === "service"
+          ? `Service ID "${descriptor.id}" must equal its domain ID "${domain}".`
+          : `Domain descriptor ID "${descriptor.id}" must start with "${domain}.".`,
+      found: descriptor.id,
+      expected: descriptor.kind === "service" ? domain : `${domain}.`,
+    });
 }
 
 /**

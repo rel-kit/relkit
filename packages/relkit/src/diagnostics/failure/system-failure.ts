@@ -42,7 +42,7 @@ const missing: SystemRule = {
 };
 
 const mismatched: SystemRule = {
-  code: "RELKIT_PATH_INVALID",
+  code: "RELKIT_FILE_KIND",
   message: ({ code, path }) =>
     code === "EISDIR"
       ? `${path ?? "A path"} is a folder, and a file was expected.`

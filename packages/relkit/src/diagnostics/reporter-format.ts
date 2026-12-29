@@ -2,9 +2,10 @@ import { Effect } from "effect";
 import { createDiagnosticEffect, sortDiagnosticsEffect } from "./diagnostic.js";
 import { DiagnosticValidationError } from "./diagnostic-error.js";
 import { observeDiagnostic, runDiagnostic } from "./diagnostic-observability.js";
-import { renderDiagnosticEffect, resolveSource } from "./reporter-source.js";
+import { findingCount, groupFindings } from "./findings.js";
+import { renderDiagnosticEffect, renderGroupEffect, resolveSource } from "./reporter-source.js";
 import type { DiagnosticSourceError } from "./reporter-source.js";
-import type { DiagnosticInput } from "./diagnostic.types.js";
+import type { Diagnostic, DiagnosticInput } from "./diagnostic.types.js";
 import type { DiagnosticReporterOptions } from "./reporter.types.js";
 
 /** Formats one diagnostic with typed validation failure.
@@ -55,14 +56,25 @@ export function formatDiagnosticsEffect(
     "format-many",
     Effect.flatMap(resolveSource(options), (resolved) =>
       Effect.flatMap(sortDiagnosticsEffect(diagnostics, resolved), (values) =>
-        Effect.map(
-          Effect.forEach(values, (value) => renderDiagnosticEffect(value, resolved), {
-            concurrency: 1,
-          }),
-          (text) => text.join("\n"),
-        ),
+        resolved.terminal === undefined
+          ? Effect.map(
+              Effect.forEach(values, (value) => renderDiagnosticEffect(value, resolved)),
+              (text) => text.join("\n"),
+            )
+          : formatGroups(values, resolved),
       ),
     ),
+  );
+}
+
+/** In a terminal, findings of one line print together and a last line counts them. */
+function formatGroups(
+  values: readonly Diagnostic[],
+  options: DiagnosticReporterOptions,
+): Effect.Effect<string, DiagnosticSourceError> {
+  return Effect.map(
+    Effect.forEach(groupFindings(values), (group) => renderGroupEffect(group, options)),
+    (text) => [...text, findingCount(values) ?? []].flat().join("\n\n"),
   );
 }
 

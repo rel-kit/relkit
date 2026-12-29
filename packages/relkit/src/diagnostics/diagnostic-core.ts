@@ -15,6 +15,20 @@ import type {
   LocationLike,
 } from "./diagnostic.types.js";
 
+/** An input field that is not valid. A `TypeError`, as the synchronous functions document. */
+export class InvalidDiagnosticField extends TypeError {
+  /**
+   * @param field - The field.
+   * @param message - What it must be.
+   */
+  constructor(
+    readonly field: string,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
 /** Normalizes and freezes one diagnostic inside its observed Effect caller.
  * @param input - Raw fields and aliases.
  * @param options - Root used for portable paths.
@@ -56,12 +70,18 @@ function readLocation(
   const hasFlat =
     input.file !== undefined || input.line !== undefined || input.column !== undefined;
   if (input.location !== undefined && hasFlat) {
-    throw new TypeError("Diagnostic location must use location or file/line/column, not both");
+    throw new InvalidDiagnosticField(
+      "location",
+      "Diagnostic location must use location or file/line/column, not both",
+    );
   }
   if (input.location !== undefined) return normalizeSourceLocation(input.location, projectRoot);
   if (!hasFlat) return undefined;
   if (input.file === undefined || input.line === undefined || input.column === undefined) {
-    throw new TypeError("Diagnostic locations require file, line, and column");
+    throw new InvalidDiagnosticField(
+      "location",
+      "Diagnostic locations require file, line, and column",
+    );
   }
   return createSourceLocation(input.file, input.line, input.column, projectRoot);
 }
@@ -126,14 +146,17 @@ function normalizeDocumentationPath(path: string, projectRoot: string | undefine
 
 function requiredText(value: unknown, label: string): string {
   if (typeof value !== "string" || value.trim().length === 0) {
-    throw new TypeError(`Diagnostic ${label} must be a non-empty string`);
+    throw new InvalidDiagnosticField(label, `Diagnostic ${label} must be a non-empty string`);
   }
   return value.trim();
 }
 
 function readSeverity(value: unknown): DiagnosticSeverity {
   if (value === "info" || value === "warning" || value === "error") return value;
-  throw new TypeError("Diagnostic severity must be info, warning, or error");
+  throw new InvalidDiagnosticField(
+    "severity",
+    "Diagnostic severity must be info, warning, or error",
+  );
 }
 
 function deepFreeze<T extends object>(value: T): T {

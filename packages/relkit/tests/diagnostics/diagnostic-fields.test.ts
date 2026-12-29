@@ -1,7 +1,10 @@
 /** Checks that the compared values, the owner and the causes of a diagnostic survive every copy. */
+import { Effect } from "effect";
 import { describe, expect, it } from "vitest";
 import {
   createDiagnostic,
+  createDiagnosticEffect,
+  type DiagnosticInput,
   failureOfDiagnostic,
   formatCiAnnotations,
   formatDiagnostic,
@@ -51,4 +54,17 @@ describe("diagnostic fields", () => {
     expect(text).toContain("▲  Bad");
     expect(text).toContain("  Cause    RELKIT_B");
   });
+});
+
+it("names the location as the invalid field when a line or a file is not valid", () => {
+  const field = (input: Partial<DiagnosticInput>) =>
+    Effect.runSync(
+      Effect.flip(
+        createDiagnosticEffect({ code: "X", severity: "error", message: "Bad", ...input }),
+      ),
+    ).field;
+
+  expect(field({ file: "src/a.ts", line: 0, column: 1 })).toBe("location");
+  expect(field({ file: "src/a.ts" })).toBe("location");
+  expect(field({ message: " " })).toBe("message");
 });

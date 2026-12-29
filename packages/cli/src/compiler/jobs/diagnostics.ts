@@ -1,6 +1,7 @@
 import { Effect } from "effect";
 import { runJobsSync } from "./compatibility.js";
 import { observeJobs, recordJobsWorkload } from "./observability.js";
+import { addCompared } from "../normalize-pass-support.js";
 import { add } from "../normalize-pass-utils.js";
 import { schemaEquivalentEffect, schemaEffect } from "../normalize-compat.js";
 import {
@@ -89,12 +90,12 @@ const validateVersionEffect = Effect.fn("Jobs.validateVersion")(function* (
   if (taskVersion === undefined || taskVersion.length === 0) {
     add(work, task, NORMALIZE_CODES.jobVersion, "Task version must be a non-empty string.");
   } else if (boundTask.version !== undefined && boundTask.version !== taskVersion) {
-    add(
-      work,
-      job,
-      NORMALIZE_CODES.jobVersion,
-      `Job "${job.id}" binds task "${task.id}" at version "${String(boundTask.version)}", but the task declares "${taskVersion}".`,
-    );
+    addCompared(work, job, {
+      code: NORMALIZE_CODES.jobVersion,
+      message: `Job "${job.id}" binds task "${task.id}" at version "${String(boundTask.version)}", but the task declares "${taskVersion}".`,
+      found: String(boundTask.version),
+      expected: taskVersion,
+    });
   }
   if (typeof jobValue.buildId === "string" && jobValue.buildId.trim() === "")
     add(work, job, NORMALIZE_CODES.jobVersion, "Job buildId must not be empty.");
@@ -104,15 +105,14 @@ const validateVersionEffect = Effect.fn("Jobs.validateVersion")(function* (
     computedBuildId !== undefined &&
     jobValue.buildId !== computedBuildId
   ) {
-    add(
-      work,
-      job,
-      NORMALIZE_CODES.jobVersion,
-      `Job "${job.id}" pins buildId "${jobValue.buildId}" but the current task contract resolves to "${computedBuildId}".`,
-      "error",
-      undefined,
-      "Regenerate the jobs manifest or retain the pinned worker build for accepted runs.",
-    );
+    addCompared(work, job, {
+      code: NORMALIZE_CODES.jobVersion,
+      message: `Job "${job.id}" pins buildId "${jobValue.buildId}" but the current task contract resolves to "${computedBuildId}".`,
+      found: jobValue.buildId,
+      expected: computedBuildId,
+      suggestion:
+        "Regenerate the jobs manifest or retain the pinned worker build for accepted runs.",
+    });
   }
 });
 

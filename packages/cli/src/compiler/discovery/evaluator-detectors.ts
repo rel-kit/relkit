@@ -49,20 +49,21 @@ export class EvaluatorBlockedOperation extends Schema.TaggedError<EvaluatorBlock
 /**
  * Acquires native hooks for one candidate and binds their release to the surrounding scope.
  * @param options - Sandbox roots and explicit outbound network permissions.
+ * @param echo - Receives output as it is captured, for a process that may die before it reports.
  * @returns A lazy effect yielding the session; requires Scope.
  * @remarks Global hooks require sequential candidate evaluation. Partial installation, defects,
  * typed failures and interruption all release every acquired hook before leaving the scope.
  */
 export const acquireEvaluatorDetectors = Effect.fn("Discovery.acquireEvaluatorDetectors")(
-  function* (options: Options) {
+  function* (options: Options, echo?: (text: string) => void) {
     // Register ownership before installing any hook so even partial acquisition is finalized.
-    const owner = yield* Effect.acquireRelease(makeOwner(), (owner) =>
+    const owner = yield* Effect.acquireRelease(makeOwner(echo), (owner) =>
       owner.session.restoreEffect(),
     );
     yield* installHooks(owner, options);
     return owner.session;
   },
-  (effect, options) =>
+  (effect, _options, _echo?: (text: string) => void) =>
     observeCompiler("discovery", "acquireEvaluatorDetectors", effect, () => ({}), false),
 );
 
@@ -87,9 +88,12 @@ export function installEvaluatorDetectors(options: Options): EvaluatorDetectorSe
 
 /**
  * Creates process-local capabilities and observations for an exclusively owned candidate.
+ * @param echo - Receives output as it is captured.
  * @returns A lazy effect yielding the owner before any native hook is acquired.
  */
-const makeOwner = Effect.fn("Discovery.makeDetectorOwner")(function* () {
+const makeOwner = Effect.fn("Discovery.makeDetectorOwner")(function* (
+  echo?: (text: string) => void,
+) {
   const sideEffects: Schema.Schema.Type<typeof EvaluatorSideEffect>[] = [];
   const timersByHandle = new Map<unknown, TimerRecord>();
   const restores: Restore[] = [];
@@ -131,6 +135,7 @@ const makeOwner = Effect.fn("Discovery.makeDetectorOwner")(function* () {
     record("direct-output", `${stream}.write`, stream);
     if (stream === "stdout") stdout += value;
     else stderr += value;
+    echo?.(value);
   };
 
   /**

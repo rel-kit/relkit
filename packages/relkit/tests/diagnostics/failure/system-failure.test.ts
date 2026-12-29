@@ -10,8 +10,8 @@ test.each([
   ["EACCES", "RELKIT_FILE_ACCESS", "Permission was denied for /app/x."],
   ["ENOSPC", "RELKIT_DISK_FULL", "No space was left on the disk to write /app/x."],
   ["ENOENT", "RELKIT_FILE_MISSING", "The file /app/x does not exist."],
-  ["ENOTDIR", "RELKIT_PATH_INVALID", "A part of /app/x is a file, and a folder was expected."],
-  ["EISDIR", "RELKIT_PATH_INVALID", "/app/x is a folder, and a file was expected."],
+  ["ENOTDIR", "RELKIT_FILE_KIND", "A part of /app/x is a file, and a folder was expected."],
+  ["EISDIR", "RELKIT_FILE_KIND", "/app/x is a folder, and a file was expected."],
   ["EMFILE", "RELKIT_FILES_LIMIT", "Too many files are open."],
 ])("%s is %s", (found, code, message) => {
   expect(systemFailure(native(found))).toMatchObject({ code, message, found });

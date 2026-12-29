@@ -25,6 +25,22 @@ export function terminalLines(failure: Failure, options: TerminalOptions = {}): 
 }
 
 /**
+ * Prints several findings of one line of code under a single headline and location.
+ * @param headline - Says how many there are and in which file.
+ * @param failures - The findings; the first has the frame and the advice.
+ * @param options - The width, the command and whether to print long output whole.
+ * @returns The lines, without a trailing empty one.
+ * @example groupLines("2 type errors in src/a.ts", [first, second], { columns: 80 });
+ */
+export function groupLines(
+  headline: string,
+  failures: readonly [Failure, ...Failure[]],
+  options: TerminalOptions = {},
+): readonly string[] {
+  return Terminal.groupLines(headline, failures, { catalog, ...options });
+}
+
+/**
  * Prints a failure for a file, a pipe or CI, without headline and outcome.
  * @param failure - The failure.
  * @param options - The command, colors, and whether an unlocated line names its severity.

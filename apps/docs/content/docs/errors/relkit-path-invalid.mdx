@@ -1,6 +1,6 @@
 ---
 title: RELKIT_PATH_INVALID
-description: "A path is not of the expected kind."
+description: "Route or middleware path is invalid."
 type: reference
 pagination: false
 search:
@@ -13,11 +13,11 @@ sidebar:
 
 ## What happened
 
-A command found a file where it needed a folder, or a folder where it needed a file.
+A route or middleware has a path RelKit cannot use.
 
 ## What to do
 
-Correct the path the message names, or the option it came from, then run the command again.
+Start the path with `/` and use only valid path segments and parameters.
 
 Reported by `@relkit/cli`, `relkit/diagnostics`.
 
