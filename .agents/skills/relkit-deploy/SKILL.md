@@ -18,7 +18,9 @@ or delete hosted resources without it. Keep secrets out of logs, images and comm
 ## Prepare
 
 1. Run `bun run check`, `bun run typecheck`, `bun run test` and `bun run build`, and fix
-   failures in source or configuration. `relkit build` needs no store variables.
+   failures in source or configuration. `relkit build` needs no store variables. A Bun project
+   needs Bun 1.4.1 or later: on an older one the server refuses to start with
+   `RELKIT_BUN_VERSION_UNSUPPORTED`.
 2. Read `relkit.config.ts`. Each `defineApp` entry reads its variables by key: the entry
    `default` reads `DATABASE_URL` (`database`, `postgres()`), `REDIS_URL` (`cache`,
    `redis()`) and `S3_ENDPOINT`, `S3_BUCKET`, `S3_REGION`, `S3_ACCESS_KEY_ID`,
@@ -41,7 +43,8 @@ plus their values in `.env.local`. The single lockfile beside `package.json` pic
 manager and the runtime: `bun.lock` builds on Bun; `package-lock.json` or `pnpm-lock.yaml`
 builds on Node 24 with no Bun in the image. `--runtime node` runs a Bun project on Node. No
 lockfile, several, or one in a workspace root above the project stops with
-`RELKIT_DOCKER_LOCKFILE_REQUIRED`. A differing file stops with `RELKIT_DOCKER_FILE_CONFLICT`:
+`RELKIT_DOCKER_LOCKFILE_REQUIRED`. A `Dockerfile` written by an earlier release keeps its Bun
+version: after an upgrade that raises the minimum, move it by hand or with `--force`. A differing file stops with `RELKIT_DOCKER_FILE_CONFLICT`:
 show the user the difference before `--force`, which replaces only `Dockerfile` and
 `.dockerignore`; a differing `compose.yaml` is never replaced, and the command prints the
 blocks it lacks. Commit the files with the lockfile.
@@ -63,15 +66,15 @@ when only some are set). Inside a container, `127.0.0.1` is the container itself
 
 ## What the host must provide
 
-| A host must provide                                                 | Why                                                             |
-| ------------------------------------------------------------------- | --------------------------------------------------------------- |
-| One always-on container, Linux, HTTP on `PORT`                      | Workers, schedules and event delivery run in the server process |
-| `DATABASE_URL` to Postgres, when jobs, events or schedules are used | Durable state is not kept in the container                      |
-| Redis and S3 variables, when the config names them                  | Cache, realtime, agent state, uploads                           |
-| A health check on `/healthz`, HTTP 200 when ready                   | Traffic must wait for providers                                 |
-| SIGTERM and 70 s before kill                                        | The server drains for 60 s                                      |
-| WebSocket pass-through, when realtime is used                       | Long connections                                                |
-| `RELKIT_TRUST_PROXY=1`, only behind a trusted TLS proxy             | Otherwise clients could forge the scheme                        |
+| A host must provide                                                         | Why                                                             |
+| --------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| One always-on container, Linux, HTTP on `PORT`                              | Workers, schedules and event delivery run in the server process |
+| `DATABASE_URL` to Postgres, when jobs, events or schedules are used         | Durable state is not kept in the container                      |
+| Redis and S3 variables, when the config names them                          | Cache, realtime, agent state, uploads                           |
+| A health check on `/healthz`, HTTP 200 when ready                           | Traffic must wait for providers                                 |
+| SIGTERM and 70 s before kill; more when `RELKIT_DRAIN_TIMEOUT_MS` is raised | The server drains for 60 s, or for that variable                |
+| WebSocket pass-through, when realtime is used                               | Long connections                                                |
+| `RELKIT_TRUST_PROXY=1`, only behind a trusted TLS proxy                     | Otherwise clients could forge the scheme                        |
 
 The image runs as a non-root user, needs no writable root file system and holds no `.env`
 values; set secrets in the host's secret store. Several containers on one Postgres share the
@@ -89,6 +92,10 @@ takes traffic:
 docker run --rm -e DATABASE_URL=<url> my-app node server/migrate.js
 ```
 
+On a Bun image, write `bun` for `node`. A `sqlite()` database migrates in `server/start.js`, so
+it needs no step. A pending migration keeps `/healthz` at 503 and logs
+`RELKIT_DB_MIGRATION_PENDING`.
+
 From the build stage, which has the CLI and the source, the same step is
 `./node_modules/.bin/relkit db migrate up`.
 
@@ -97,7 +104,9 @@ Do not migrate from every replica at startup.
 ## Report
 
 Rich Inspector registration is excluded from production; do not add `@relkit/inspector` to the
-image. After an authorized deploy, verify `/healthz` and a relevant request flow on the
+image. In production a `POST`, `PUT`, `PATCH` or `DELETE` with no `Origin`, `Referer`,
+`Sec-Fetch-Site` or cookie reaches its route, as a webhook does, so check that every route that
+must not be public has `auth` or a signature check. After an authorized deploy, verify `/healthz` and a relevant request flow on the
 deployed URL. Report the image, the host, the variables set (names only), the commands run,
 and every step that was skipped or not verified. See the
 [deployment page](https://relkit.dev/docs/operate/deploy-docker) for the full reference.

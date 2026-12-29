@@ -6,6 +6,7 @@ A quick reference generated from these pages of the RelKit docs. The docs are au
 
 - [Use the CLI](https://relkit.dev/docs/operate/cli)
 - [Add files with relkit add](https://relkit.dev/docs/operate/cli/add)
+- [Connect a coding agent to your dev session](https://relkit.dev/docs/operate/mcp)
 
 ## Use the CLI
 
@@ -240,3 +241,58 @@ bun run typecheck
 
 `--json`: one result object, no prompts. Both checks exit `0`. Every flag and field:
 [`relkit add` reference](https://relkit.dev/docs/api/cli/add).
+
+## Connect a coding agent to your dev session
+
+Give your coding agent the graph, diagnostics, logs and traces of `relkit dev`.
+
+Needs: `inspector: { enabled: true }`, set once by `relkit add inspector`
+([Inspector](https://relkit.dev/docs/operate/inspector)), and `bun run dev` running.
+
+### Add the server to your agent
+
+**Claude Code**
+
+```sh title="Terminal — project root"
+claude mcp add relkit --scope project -- bun run relkit mcp
+```
+
+Writes `.mcp.json`. Commit it to share. `/mcp` shows `relkit` connected.
+
+**Cursor**
+
+```json title=".cursor/mcp.json"
+{
+  "mcpServers": {
+    "relkit": { "command": "bun", "args": ["run", "relkit", "mcp"] }
+  }
+}
+```
+
+**Cursor Settings → MCP** lists the `relkit` tools.
+
+**Codex**
+
+Codex config lives outside the project. Give the path:
+
+```sh title="Terminal"
+codex mcp add relkit -- bun run --cwd /path/to/your-app relkit mcp
+```
+
+Or add `[mcp_servers.relkit]` with the same `command` and `args` to `~/.codex/config.toml`.
+
+### Tools
+
+Your agent lists seven tools. Each returns JSON; a failure returns `isError` and a `RELKIT_*` code.
+
+| Tool              | Does                                                                       |
+| ----------------- | -------------------------------------------------------------------------- |
+| `graph`           | Reads the graph, one collection (`routes`, `functions`, ...) or one entry. |
+| `diagnostics`     | Current diagnostics, each with its `RELKIT_*` code and location.           |
+| `requests`        | Recent requests, newest first. `failedOnly` keeps failures.                |
+| `request_trace`   | One request's record, logs and spans, by request ID or trace ID.           |
+| `invoke_function` | Runs a function with an input, through the same engine as a route.         |
+| `check`           | Runs `relkit check`.                                                       |
+| `add`             | Runs `relkit add <kind> [name]`. On failure, restores every file.          |
+
+Failing route loop: `requests` with `failedOnly`, `request_trace`, fix, `check`, `invoke_function`.

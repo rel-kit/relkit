@@ -5,7 +5,13 @@ import { env } from "@app/platform/env.js";
 
 export default defineApp({
   env,
-  check: { deprecated: "error" },
+  check: {
+    deprecated: "error",
+    nameCollision: "error",
+    dependencyUnused: "error",
+    handleInHandler: "error",
+    handleOutsideStartup: "error",
+  },
   // Channels and agent threads use this Redis; it reads REDIS_URL.
   cache: { default: redis() },
   telemetry: { redaction: { mode: "development-redacted", maxBytes: 65_536 } },

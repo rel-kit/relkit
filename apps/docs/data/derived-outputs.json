@@ -42,6 +42,27 @@
             "Add routes",
             "Review and apply safely"
           ]
+        },
+        {
+          "route": "/docs/operate/mcp",
+          "sections": ["Add the server to your agent", "Tools"]
+        }
+      ]
+    },
+    "client-apis.md": {
+      "title": "Client and React hooks",
+      "pages": [
+        {
+          "route": "/docs/build/client",
+          "sections": ["Example", "Set up", "What you can do", "Good to know"]
+        },
+        {
+          "route": "/docs/build/client/routes",
+          "sections": ["Handle errors", "Choose query helpers", "Load more pages"]
+        },
+        {
+          "route": "/docs/build/client/mutations",
+          "sections": ["Handle errors"]
         }
       ]
     },
@@ -135,16 +156,27 @@
       ]
     },
     "domain-apis.md": {
-      "title": "Functions, services, events, and errors",
+      "title": "Service design, functions and errors",
       "pages": [
         {
+          "route": "/docs/concepts/services-and-domains",
+          "sections": [
+            "Who owns what",
+            "Decide what stays internal",
+            "Tools and agents stay with their business domain",
+            "Call for a result, publish for a reaction",
+            "Good to know"
+          ]
+        },
+        {
           "route": "/docs/build/services",
+          "intro": false,
           "sections": ["What you can do", "Good to know"]
         },
         {
           "route": "/docs/build/services/define",
           "intro": false,
-          "sections": ["Select public members", "Use another domain's service"]
+          "sections": ["Select public members"]
         },
         {
           "route": "/docs/concepts/context",
@@ -156,6 +188,61 @@
           "sections": ["Names and IDs", "Naming and discovery rules", "Import rules"]
         },
         {
+          "route": "/docs/build/services/errors",
+          "intro": false,
+          "sections": ["Scaffold a typed error", "Return the error from a function"]
+        }
+      ]
+    },
+    "emails-apis.md": {
+      "title": "Emails",
+      "pages": [
+        {
+          "route": "/docs/build/emails",
+          "sections": ["Scaffold an email", "Set up", "What you can do", "Good to know"]
+        },
+        {
+          "route": "/docs/build/emails/send",
+          "sections": ["Pass the adapter's own options", "Pick the sender", "Good to know"]
+        },
+        {
+          "route": "/docs/build/emails/templates",
+          "intro": false,
+          "sections": ["Good to know"]
+        },
+        {
+          "route": "/docs/build/emails/batch",
+          "sections": ["Good to know"]
+        },
+        {
+          "route": "/docs/build/emails/schedule",
+          "sections": ["Read, move or cancel", "Good to know"]
+        },
+        {
+          "route": "/docs/build/emails/failures",
+          "intro": false,
+          "sections": ["Good to know"]
+        },
+        {
+          "route": "/docs/build/emails/local-outbox",
+          "intro": false,
+          "sections": ["Good to know"]
+        },
+        {
+          "route": "/docs/build/emails/preview",
+          "intro": false,
+          "sections": ["Good to know"]
+        },
+        {
+          "route": "/docs/build/emails/testing",
+          "sections": ["Good to know"]
+        }
+      ]
+    },
+    "events-apis.md": {
+      "title": "Events",
+      "pages": [
+        {
           "route": "/docs/build/events",
           "sections": ["Good to know"]
         },
@@ -165,9 +252,13 @@
           "sections": ["Define the event", "Publish from a function"]
         },
         {
-          "route": "/docs/build/services/errors",
+          "route": "/docs/build/events/consume",
           "intro": false,
-          "sections": ["Scaffold a typed error", "Return the error from a function"]
+          "sections": [
+            "Create the subscriber",
+            "Retry a failed delivery",
+            "Make the handler idempotent"
+          ]
         }
       ]
     },
@@ -196,7 +287,11 @@
         {
           "route": "/docs/build/routes/raw-handlers",
           "intro": false,
-          "sections": ["Mount an HTTP integration", "Call what the handler uses"]
+          "sections": [
+            "Mount an HTTP integration",
+            "Call what the handler uses",
+            "Receive a webhook"
+          ]
         },
         {
           "route": "/docs/build/routes/middleware",
@@ -242,6 +337,28 @@
         }
       ]
     },
+    "notifications-apis.md": {
+      "title": "Notifications",
+      "pages": [
+        {
+          "route": "/docs/build/notifications",
+          "sections": [
+            "Scaffold a notification",
+            "Write it and send it",
+            "Send to a user or a list",
+            "What commits when"
+          ]
+        },
+        {
+          "route": "/docs/build/notifications/push",
+          "sections": ["Register devices"]
+        },
+        {
+          "route": "/docs/build/notifications/testing",
+          "sections": ["Play the provider"]
+        }
+      ]
+    },
     "observability-apis.md": {
       "title": "Observability and tracing",
       "pages": [
@@ -256,6 +373,28 @@
         {
           "route": "/docs/operate/inspector",
           "sections": ["Add the Inspector", "Enable the application bridge", "Good to know"]
+        }
+      ]
+    },
+    "pdfs-apis.md": {
+      "title": "PDFs",
+      "pages": [
+        {
+          "route": "/docs/build/pdfs",
+          "sections": ["Scaffold a PDF", "Set up", "What you can do", "Good to know"]
+        },
+        {
+          "route": "/docs/build/pdfs/blocks",
+          "sections": ["Add a block", "Import a block", "Good to know"]
+        },
+        {
+          "route": "/docs/build/pdfs/fonts-and-images",
+          "sections": ["Good to know"]
+        },
+        {
+          "route": "/docs/build/pdfs/preview",
+          "intro": false,
+          "sections": ["Good to know"]
         }
       ]
     },
@@ -275,6 +414,39 @@
           "route": "/docs/build/realtime/access",
           "intro": false,
           "sections": ["Call services in the guard"]
+        }
+      ]
+    },
+    "service-export.md": {
+      "title": "Exported services",
+      "pages": [
+        {
+          "route": "/docs/build/services/export",
+          "sections": ["Wrap the service", "Declare props", "Declare and call hooks"]
+        },
+        {
+          "route": "/docs/build/services/export-build",
+          "intro": false,
+          "sections": ["Create the package", "Build"]
+        }
+      ]
+    },
+    "service-import.md": {
+      "title": "Imported services",
+      "pages": [
+        {
+          "route": "/docs/build/services/import",
+          "sections": [
+            "Install the package",
+            "Import it",
+            "Call it by the folder's name",
+            "Mount its middleware",
+            "Serve it over HTTP",
+            "Read its tables",
+            "Upgrade the package",
+            "Remove an import",
+            "Good to know"
+          ]
         }
       ]
     },

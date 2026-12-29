@@ -1,0 +1,118 @@
+name: Bun soak nightly
+
+# A built server under steady load for hours on Bun (scripts/soak-bun.ts), on SQLite and on Postgres.
+# It fails when memory, open files or database connections keep growing, when requests fail, when
+# the server stops, or when it does not answer after an idle pause. A failing run on main opens or
+# updates one issue. It blocks nothing: a slow leak shows only over hours, so no pull request waits
+# for it.
+on:
+  schedule:
+    - cron: "47 0 * * *"
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: How long each database is soaked
+        type: number
+        default: 180
+
+permissions: {}
+
+concurrency:
+  group: soak-nightly-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  soak:
+    name: Soak on ${{ matrix.database }}
+    runs-on: ubuntu-24.04
+    # The soak itself, and the install and the package build before it. A hosted job ends at 360.
+    timeout-minutes: 330
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        database: [sqlite, postgres]
+    services:
+      postgres:
+        # Postgres 16 with pgvector, as in the generated compose.yaml.
+        image: pgvector/pgvector:pg16@sha256:484e838076e04939d27d3e176e91c86eea96236126023be8d3059761122e579f
+        env:
+          POSTGRES_PASSWORD: relkit
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
+      redis:
+        # For the realtime subscribers of the load.
+        image: redis:7.4.2-alpine@sha256:02419de7eddf55aa5bcf49efb74e88fa8d931b4d77c07eff8a6b2144472b6952
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
+    env:
+      TURBO_CONCURRENCY: "1"
+      REDIS_URL: redis://127.0.0.1:6379
+      RELKIT_TEST_POSTGRES_URL: postgres://postgres:relkit@127.0.0.1:5432/postgres
+      DATABASE: ${{ matrix.database }}
+      MINUTES: ${{ inputs.minutes || 180 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "24"
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: "1.4.5"
+      - run: bun scripts/ci-install.ts
+      - name: Build the packages the soaked application runs on
+        run: >-
+          bun x turbo run build --filter=@relkit/cli... --filter=@relkit/postgres...
+          --filter=@relkit/better-auth... --filter=@relkit/client... --filter=@relkit/redis... --output-logs=errors-only
+      - name: Soak the built server
+        run: >-
+          bun scripts/soak-bun.ts --minutes "$MINUTES" --database "$DATABASE"
+          --output "$RUNNER_TEMP/soak/soak-$DATABASE.json"
+      - name: Keep the samples and the verdict
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: soak-${{ matrix.database }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/soak/
+          if-no-files-found: warn
+          retention-days: 30
+
+  report:
+    name: Open or update the issue
+    needs: soak
+    if: ${{ failure() && github.event_name == 'schedule' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Open or update the soak issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          jobs="$(gh run view "$GITHUB_RUN_ID" --json jobs \
+            --jq '[.jobs[] | select(.conclusion == "failure") | "- " + .name] | join("\n")')"
+          scripts/open-or-update-issue.sh "Bun soak fails" \
+            "A built server did not stay level under hours of load at $GITHUB_SHA. The summary of the run has the verdict and the samples. Run: $RUN_URL
+
+          $jobs"

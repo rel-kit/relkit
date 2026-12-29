@@ -1,6 +1,6 @@
 ---
 name: relkit
-description: Build and change an application made with RelKit, a TypeScript backend framework. Use in a project that has relkit.config.ts when adding services, functions, routes, jobs, agents, a database or auth, when upgrading its RelKit version, or when preparing its container image for a host. Reads the version-matched docs before writing RelKit code. Not for changing the RelKit framework itself.
+description: Build and change an application made with RelKit, a TypeScript backend framework. Use in a project that has relkit.config.ts when adding services, functions, routes, jobs, agents, a database, auth, emails, PDFs or notifications, when importing or exporting a service package, when calling the app from React, when upgrading its RelKit version, or when preparing its container image for a host. Reads the version-matched docs before writing RelKit code. Not for changing the RelKit framework itself.
 ---
 
 # Work in a RelKit application
@@ -25,19 +25,25 @@ Read in this order and stop at the first source that answers the question:
 The `references/` folder of this skill holds short quick references. Where one differs from the
 docs of the installed version, the docs win.
 
-| Area                                  | Quick reference                                                            |
-| ------------------------------------- | -------------------------------------------------------------------------- |
-| CLI commands and options              | [CLI](references/cli.md)                                                   |
-| Config, environments, stores          | [Configuration](references/config-environments.md)                         |
-| Services, functions, events, errors   | [Domain APIs](references/domain-apis.md)                                   |
-| Routes and request policy             | [HTTP](references/http-apis.md), [streaming](references/streaming-apis.md) |
-| Tasks and jobs                        | [Jobs](references/jobs-apis.md)                                            |
-| Agents, tools, prompts                | [Agents](references/agent-apis.md)                                         |
-| Database, auth, cache, storage        | [Data](references/data-apis.md), [realtime](references/realtime-apis.md)   |
-| Tracing and the Inspector             | [Observability](references/observability-apis.md)                          |
-| Tests                                 | [Testing](references/testing-apis.md)                                      |
-| Docker image and host                 | [Deployment](references/deployment.md)                                     |
-| Moving a flat app to grouped services | [Layout migration](references/layout-migration.md)                         |
+| Area                                  | Quick reference                                                                |
+| ------------------------------------- | ------------------------------------------------------------------------------ |
+| CLI commands and options              | [CLI](references/cli.md)                                                       |
+| Config, environments, stores          | [Configuration](references/config-environments.md)                             |
+| Service design, functions, errors     | [Domain APIs](references/domain-apis.md)                                       |
+| Events and subscribers                | [Events](references/events-apis.md)                                            |
+| Routes and request policy             | [HTTP](references/http-apis.md), [streaming](references/streaming-apis.md)     |
+| Tasks and jobs                        | [Jobs](references/jobs-apis.md)                                                |
+| Agents, tools, prompts                | [Agents](references/agent-apis.md)                                             |
+| Emails (Labs)                         | [Emails](references/emails-apis.md)                                            |
+| PDFs (Labs)                           | [PDFs](references/pdfs-apis.md)                                                |
+| Inbox and push (Labs)                 | [Notifications](references/notifications-apis.md)                              |
+| Service packages (Labs)               | [Import](references/service-import.md), [export](references/service-export.md) |
+| Typed client and every React hook     | [Client](references/client-apis.md)                                            |
+| Database, auth, cache, storage        | [Data](references/data-apis.md), [realtime](references/realtime-apis.md)       |
+| Tracing and the Inspector             | [Observability](references/observability-apis.md)                              |
+| Tests                                 | [Testing](references/testing-apis.md)                                          |
+| Docker image and host                 | [Deployment](references/deployment.md)                                         |
+| Moving a flat app to grouped services | [Layout migration](references/layout-migration.md)                             |
 
 ## Start every task
 
@@ -52,13 +58,68 @@ Infer the kind of request; do not ask the user to classify it.
   request, keep the discussion part read-only.
 - **New app:** ask together, before writing files, which database engine (or none) and whether
   sign-in is needed. Sign-in needs a database. Then run
-  `bunx create-relkit@latest <name> --template minimal|api|agent|fullstack|tasks`. The creator warns
+  `bunx create-relkit@latest <name> --template minimal|api|agent|fullstack|tasks`. For a
+  package that exports a service, pass `--export` in place of `--template`; the two together
+  fail. Add `--package-manager npm|pnpm` for a Node project, whose tests run on Vitest, and
+  `--no-agents` to leave out `AGENTS.md`. The creator warns
   about combinations the tests have not covered; `--strict` refuses them. Do not invent options.
 - Reuse choices the user or the project already made. Do not restart onboarding for an unrelated fix.
 - Build backend work unless asked for more: add no pages, `app.js`, `assets.css` or demo
   interfaces. Keep existing frontend files and the Inspector.
 - Suggest an optional module only when it solves part of this task, say what it adds, and ask before
   adding one that was not requested.
+
+## Answer the design questions
+
+Pick the questions by the kind of request and answer each in one line. Record the answers in the
+plan you state before editing, and again in the pull request description or the commit message
+when the work ends in one, so a reviewer reads the design and not only the diff. Read the docs
+page of an API you have not used in this project before you answer for it. An answer you cannot
+give is a question for the user, not a guess.
+
+| Request    | Answer                                                                       |
+| ---------- | ---------------------------------------------------------------------------- |
+| New app    | The new app questions, then all ten for its first capability                 |
+| Feature    | All ten                                                                      |
+| Bug or fix | The fix questions, then 7, 8 and 10; all ten when the fix changes a contract |
+| Discussion | None; say which answers each option would change                             |
+
+New app:
+
+- **Purpose:** what does the application do, and who calls it: a browser, another server, a model?
+- **Services:** which domains does it start with, one line each? See
+  [service design](references/domain-apis.md).
+- **Data:** which database engine, or none? What must survive a restart?
+- **Sign-in:** who signs in, and how?
+- **Starter:** which template, and why not a smaller one?
+
+Bug or fix:
+
+- **Cause:** what is the confirmed cause, and what shows it? A guess is recorded as a guess.
+- **Scope:** what is the smallest change that fixes it? Does it change an input, an output, an
+  error, a route, an event payload or a durable version? Then it changes a contract.
+- **Regression:** which test fails before the fix and passes after it?
+
+Feature, and anything that changes a contract:
+
+1. **Owner:** which service owns this rule and its state? Why not an existing one?
+2. **Kind:** which descriptor is it, and why not the others? A function for a call that answers
+   now, a task for work that can wait or must be retried, a job to give a task its public name,
+   schedule and client access, an event for a fact others react to, a route to map HTTP to a
+   public function or to mount a raw handler.
+3. **Calls:** which names does it list in `dependencies`? Is each one public in its own service?
+4. **Exposure:** which members become public in `service.ts`, and which get a route, a tool or a
+   channel? Everything else stays private.
+5. **Caller:** who may call it? Where is the session checked, and where does the owner ID come
+   from? Never from the input.
+6. **Data:** which database does it write? Does one transaction cover the change? What leaves
+   only after the commit?
+7. **Retry:** what happens when it runs twice? A task, an event function and a webhook route must
+   give the same result on a second run.
+8. **Failure:** which declared errors can it raise, and which status does a caller see?
+9. **Maturity:** is each API Core or Labs? See [Core and Labs](https://relkit.dev/docs/maturity),
+   and tell the user before building on a Labs one.
+10. **Proof:** which test and which real request show it works, and show a denied caller refused?
 
 ## Add a capability
 
@@ -129,9 +190,16 @@ Infer the kind of request; do not ask the user to classify it.
    `compose.yaml` and the values in `.env.local`. A missing variable stops the start with
    `RELKIT_PROVIDER_ENV_MISSING`. Tests need no services: `@relkit/testing` uses fakes and test
    databases.
-8. Verify the change (see Verify the change).
+8. A webhook is a route like any other. In production the server lets through a `POST`, `PUT`,
+   `PATCH` or `DELETE` with no `Origin`, `Referer`, `Sec-Fetch-Site` or cookie, as providers send
+   it, so the route is public until it checks: verify the provider's signature in a raw handler
+   or in middleware. A raw handler reads the `Request` it is given. Middleware reads the body
+   through `context.req`, never `context.req.raw`, so the route still gets the bytes. See
+   [Receive a webhook](https://relkit.dev/docs/build/routes/raw-handlers#webhooks).
+9. Verify the change (see Verify the change).
 
-Read [domain design](references/domain-apis.md) when choosing boundaries, and
+Read [service design](references/domain-apis.md) for the standard service layout and who owns
+what, and
 [Services](https://relkit.dev/docs/build/services) and
 [Routes](https://relkit.dev/docs/build/routes) for the current APIs.
 
@@ -140,6 +208,13 @@ Read [domain design](references/domain-apis.md) when choosing boundaries, and
 Auth needs a database service; add one first when the app has none. Read
 [Set up Better Auth](https://relkit.dev/docs/build/auth/better-auth) and the guide
 [Add email and password sign-in](https://relkit.dev/guides/auth/email-password-sign-in) first.
+
+RelKit runs on one Better Auth version, 1.7.32 since RelKit 1.9. On another one, `relkit check`,
+`relkit build` and the server stop with `RELKIT_DEPENDENCY_VERSION_UNSUPPORTED`: install the
+version the message names, such as `bun add better-auth@1.7.32`, and do not pin around it. An
+application with the phone number plugin that comes from an older Better Auth must also
+[clear the unverified numbers](https://relkit.dev/guides/upgrade/better-auth-1-7-32#clear-unverified-numbers)
+it saved: until then a victim's sign-in by phone code can open an attacker's account.
 
 1. Run `bun run relkit add auth --adapter better-auth` once. It adds the Better Auth file
    `src/services/auth/better-auth.ts` and its service, and installs the packages. It creates no
@@ -170,8 +245,8 @@ Postgres, MySQL or SQLite database.
    `src/services/notifications/service.ts`, its routes, and a `redis()` cache entry when there is none.
    No Redis: remove that entry and write `defineNotificationsService({ inbox: { live: false } })`.
    `--provider fcm|onesignal` turns push on and adds the entry; `--service-folder` picks another folder
-   when `notifications` is taken. Then run `bun run relkit db migrate create`, review the migration, and
-   run `bun run relkit db migrate up`.
+   when `notifications` is taken. Then run `bun run db:generate`, review the migration, and run
+   `bun run db:migrate`.
 2. Edit `notifications/<name>.notification.ts`: `input` and a synchronous `content` that returns the text.
 3. Send from a handler that lists it under `dependencies.notifications`:
    `context.notifications.orders.orderShipped.send({ to: userId, input, idempotencyKey })`. `to` takes one
@@ -190,16 +265,57 @@ Never do these:
 - Set `identityKey: false` on `onesignal()` to get past an error: any browser can then claim any user.
 - Run `relkit dev --send-push` or a broadcast without the user's word: it reaches real devices.
 
+## Add an email or a PDF
+
+Labs. Read [Emails](references/emails-apis.md) or [PDFs](references/pdfs-apis.md) first.
+
+1. Run `bun run relkit add email <name> --service <service>` or
+   `bun run relkit add pdf <name> --service <service>`; `--provider resend|usesend|ses` on an
+   email also adds the provider entry. A template imports only `src/templates` and `src/platform`.
+2. List it under `dependencies.emails` or `dependencies.pdfs`, then call
+   `context.emails.<service>.<name>.send({ to, input })` or
+   `context.pdfs.<service>.<name>.render(input)`.
+3. RelKit does not retry a failed send. After a timeout the email may have gone out: retry only
+   with an `idempotencyKey`, or it can send twice.
+4. `relkit dev` keeps every email in the local outbox and sends nothing. Pass `--send-emails`
+   only on the user's word: it reaches real inboxes.
+5. Test with `app.emails.sent()`: a test application sends nothing.
+
+## Import or export a service package
+
+Labs. Read [import](references/service-import.md) or [export](references/service-export.md) first.
+
+- **Import:** install the package, then run `bun run relkit add service <folder> --from <package>`;
+  it writes the first migration without applying it. Call members by the folder's name, such as
+  `payments.charge`. Its functions are served only by route files that name them, and its
+  middleware runs only where you mount it. Read an import's tables; never write them.
+- **Before a new version:** `bun run relkit service diff <folder> --to <version>`, then
+  `bun run relkit add service <folder> --from <package> --update`.
+- **Remove:** `bun run relkit remove service <folder>`. Its tables stay, but the next
+  `relkit db migrate create` writes a migration that drops them, and `--drop-tables` writes that
+  migration at once. Either way the rows are lost when it is applied: get the user's word first,
+  and read every migration before `relkit db migrate up`.
+- **Export:** wrap the service in `src/services/<name>/export.ts` with `exportService`, and give
+  `dev` values so `relkit dev` runs it alone. `relkit` must be in `peerDependencies`.
+
 ## Upgrade RelKit
 
 1. Read the installed version in `package.json` and the target version. All RelKit packages share
    one version, so change `relkit`, `create-relkit` and every `@relkit/*` dependency together.
 2. Open [Upgrade guides](https://relkit.dev/guides/upgrade) and work one release at a time,
-   starting with the release after the installed one. Apply each Before and After change by hand.
+   starting with the release after the installed one. Where the guide names a `relkit migrate`
+   rule, run `bun run relkit migrate` to preview, then add `--write`; apply every other Before and
+   After change by hand. Commit first: `--write` refuses to run, with `RELKIT_MIGRATE_DIRTY`,
+   when a file it would change has uncommitted changes.
    In 1.x, a minor release can break Core: the changelog marks the change Breaking and links its
    guide section, and `relkit migrate` rewrites the code that has to change. A patch never does.
    A minor release can also deprecate a form: it keeps working, `relkit check` warns with a
    `RELKIT_DEPRECATED_*` or other coded warning, and `relkit migrate` rewrites it, as in 1.3.
+   A breaking change can also raise a requirement, with no code to rewrite: 1.8 needs Bun 1.4.1 or
+   later (`bun upgrade`, then move `packageManager`, the `Dockerfile` and CI), and 1.9 needs Better
+   Auth 1.7.32 (`bun add better-auth@1.7.32`, then clear unverified phone numbers if the
+   application uses the phone number plugin: see Add auth). The server refuses to start on an older Bun with
+   `RELKIT_BUN_VERSION_UNSUPPORTED`. Node 22 and 24 are unaffected.
    Releases before 1.0 had no deprecation window and no migration rule, except the 0.9 guide, where
    `relkit migrate` rewrites most changes. Read
    [Versioning and upgrades](https://relkit.dev/docs/versioning) for the policy.
@@ -222,14 +338,15 @@ resources without it, and keep secrets out of logs, images and committed files.
 2. Run `bun run relkit docker` once. It writes the `Dockerfile` and `.dockerignore`, which are the
    user's afterwards. A differing file stops with `RELKIT_DOCKER_FILE_CONFLICT`: show the difference
    before using `--force`. The one lockfile beside `package.json` picks the runtime.
-3. Build and run the image locally, then check `/healthz` returns `{"status":"ready"}`. A missing
-   store variable keeps it at 503.
+3. Build and run the image locally, then check `/healthz` returns
+   `{"status":"ready","live":true,"ready":true}`. A missing store variable keeps it at 503.
 4. Apply migrations once before new code takes traffic, from the new image:
    `bun server/migrate.js` on a Bun image, `node server/migrate.js` on a Node image. A `sqlite()`
    database migrates in `server/start.js`.
 5. Check the host provides an always-on Linux container, the store variables the config names, a
-   health check on `/healthz`, and 70 seconds between SIGTERM and kill. Do not add
-   `@relkit/inspector` to the image.
+   health check on `/healthz`, and 70 seconds between SIGTERM and kill: the server drains for 60
+   seconds, or for `RELKIT_DRAIN_TIMEOUT_MS` when set; raise the host's wait with it.
+   Do not add `@relkit/inspector` to the image.
 6. Report the image, the host, the variable names set (not values), the commands run and every step
    skipped or not verified.
 
@@ -238,9 +355,50 @@ The full reference is [Deploy with Docker](https://relkit.dev/docs/operate/deplo
 
 ## Verify the change
 
-Compare the final services and route targets with the ownership map: each capability has real
-operations under its owner, imports use public contracts, and no catch-all hides behind empty
-services. Passing `relkit check` validates structure, not cohesion.
+Compare the final services and route targets with the ownership map and the design answers: each
+capability has real operations under its owner, imports use public contracts, and no catch-all
+hides behind empty services. Passing `relkit check` validates structure, not cohesion.
+
+`relkit check` enforces these, and stops on each at level `"error"`:
+
+- An import that crosses a service or leaves Platform (`RELKIT_DOMAIN_BOUNDARY`).
+- A listed name that names nothing or is private (`RELKIT_MISSING_TARGET`,
+  `RELKIT_DEPENDENCY_PRIVATE`).
+- Functions that list each other in a cycle (`RELKIT_DEPENDENCY_CYCLE`).
+- A listed name the handler never reads (`RELKIT_DEPENDENCY_UNUSED`).
+- `getRelkit()` in a handler, in place of `dependencies` (`RELKIT_HANDLE_IN_HANDLER`,
+  `RELKIT_HANDLE_UNDECLARED`).
+- An older API form (`RELKIT_DEPRECATED_*`, `RELKIT_EXPORT_NAME`).
+- Names and IDs (`RELKIT_ID_FORMAT`, `RELKIT_NAME_COLLISION`).
+- The types of every call: the check runs the type-check too.
+
+No check sees these; you must hold them:
+
+- One cohesive responsibility per service, and no catch-all.
+- The right kind: function, task, job, event or route.
+- Rules in the function, transport only in the route.
+- The owner from the session, never from input.
+- The same result when a task, an event function or a webhook runs twice.
+- One transaction per database; events and jobs leave after the commit.
+- A declared error raised where it applies: no rule reports an error listed by name and never
+  raised.
+- A Labs API only after telling the user.
+
+Several of these rules only warn, or are off, until the config raises them. A new project
+has these levels in `relkit.config.ts`; where they are missing, set them when the user agrees:
+
+```ts
+check: {
+  deprecated: "error",
+  nameCollision: "error",
+  dependencyUnused: "error",
+  handleInHandler: "error",
+  handleOutsideStartup: "error",
+},
+```
+
+Never lower a level or add an `as never` cast to pass a check; fix the code, or
+stop and tell the user. See [check levels](references/config-environments.md).
 
 Review the diff and the CLI's created and updated files, then run the scripts `package.json`
 defines, as applicable:
