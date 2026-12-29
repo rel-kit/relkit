@@ -116,13 +116,15 @@ async function relkitMigrationsReady(active) {
   const services = [...(databaseNode === undefined ? [] : [[databaseNode.id, active]]), ...others].filter(([, value]) => value.bind !== undefined);
   let ready = true;
   for (const [id, value] of services) {
-    const log = (level, code, message, count) => writeRuntimeLog(telemetry.collect({ version: 2, signal: "log", timestamp: new Date().toISOString(), level, component: "runtime.database", message: code + ": " + message, fields: { code, database: id, migrations: count }, generationId, graphHash, source: "direct" }));
+    const log = (level, code, message, count, failure) => writeRuntimeLog(telemetry.collect({ version: 2, signal: "log", timestamp: new Date().toISOString(), level, component: "runtime.database", message: code + ": " + message, fields: { code, database: id, migrations: count, ...(failure === undefined ? {} : { failure }) }, generationId, graphHash, source: "direct" }));
     let check;
     try {
       check = await relkitDatabase.checkMigrations(value, runtimeManifest.databaseMigrations?.[id] ?? []);
-    } catch {
+    } catch (error) {
       ready = false;
-      log("error", "RELKIT_DB_MIGRATE_FAILED", "The migration log of " + id + " could not be read; the server is not ready.", 0);
+      const code = "RELKIT_DB_MIGRATE_FAILED";
+      const message = "The migration log of " + id + " could not be read; the server is not ready.";
+      log("error", code, message, 0, codedFailure({ code, message, causes: [failureFrom(error, code)] }));
       continue;
     }
     if (check.pending.length > 0) {

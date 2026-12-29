@@ -4,8 +4,13 @@ import { Context, Deferred, Effect, Exit, Layer, Option, Ref } from "effect";
 import { cliAdapterError, cliPromise, cliTry } from "../cli-errors.js";
 import { observeCli } from "../cli-runtime.js";
 import { CliCleanup, cleanupEffect } from "../services/cleanup.service.js";
+import { missingRuntime, stopTimeout } from "./start-failure.js";
+import { createServerOutput, keepServerLine } from "./start-output.js";
 import type { StartProcessOperations } from "./start.types.js";
 import type { OwnedStartedProcess } from "./start-process.types.js";
+
+/** Milliseconds to wait for the exited process's output streams to close. */
+const OUTPUT_GRACE_MS = 1_000;
 
 /** Native production child capability; each spawn requires an explicit lifetime scope. */
 export class CliStartProcess extends Context.Service<CliStartProcess, StartProcessOperations>()(
@@ -43,7 +48,7 @@ export function startProcessLive(spawn: RuntimeProcesses["spawn"] = runtime.proc
                 stopping,
                 stopped,
                 drains,
-              })),
+              })).pipe(Effect.mapError((error) => missingRuntime(error, request.command))),
               (owned) =>
                 cleanupEffect(
                   "start.process.release",
@@ -53,7 +58,8 @@ export function startProcessLive(spawn: RuntimeProcesses["spawn"] = runtime.proc
             // Only piped output belongs to this owner. A compatible custom spawn may
             // inherit either stream; that borrowed terminal has no reader to release.
             // Pipe failures are observed immediately and release joins their receipts.
-            // Output goes to the caller's line sinks when given, and is discarded otherwise.
+            // Output goes to the caller's line sinks when given. Its end is kept for a failure.
+            const output = createServerOutput(request.output !== undefined);
             const streams = [
               [owned.child.stdout, request.output?.stdout],
               [owned.child.stderr, request.output?.stderr],
@@ -66,9 +72,10 @@ export function startProcessLive(spawn: RuntimeProcesses["spawn"] = runtime.proc
               ([stream, sink]) =>
                 cliTry("start.readers", () => {
                   const drained = stream.pipeTo(
-                    sink === undefined
-                      ? new WritableStream<Uint8Array>({ write() {} })
-                      : lineSink(sink),
+                    lineSink((line) => {
+                      keepServerLine(output, line);
+                      sink?.(line);
+                    }),
                   );
                   void drained.catch(() => undefined);
                   return drained;
@@ -78,7 +85,18 @@ export function startProcessLive(spawn: RuntimeProcesses["spawn"] = runtime.proc
                 ),
               { discard: true },
             );
-            return { child: owned.child, stop: stopOwnedEffect(owned, request.stopTimeoutMs) };
+            const settledOutput = Ref.get(drains).pipe(
+              Effect.flatMap((receipts) => Effect.promise(() => Promise.allSettled(receipts))),
+              Effect.timeoutOption(OUTPUT_GRACE_MS),
+              Effect.as(output),
+            );
+
+            return {
+              child: owned.child,
+              output,
+              settledOutput,
+              stop: stopOwnedEffect(owned, request.stopTimeoutMs),
+            };
           },
           (effect) => observeCli("start.process.spawn", effect),
         ),
@@ -141,7 +159,7 @@ const stopOwnedEffect = Effect.fn("StartProcess.stop")(
             return yield* Effect.fail(
               cliAdapterError(
                 "start.reap",
-                new Error("Built server did not exit within the cleanup deadline."),
+                stopTimeout("The server still runs after it was asked to stop and then killed."),
               ),
             );
         }
@@ -155,7 +173,7 @@ const stopOwnedEffect = Effect.fn("StartProcess.stop")(
           return yield* Effect.fail(
             cliAdapterError(
               "start.drain",
-              new Error("Built server output did not close within the cleanup deadline."),
+              stopTimeout("The server ended, but a process it started still holds its output."),
             ),
           );
       }),

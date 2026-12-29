@@ -18,7 +18,7 @@ runtimeReport = (failure, cleanup) => {
   const component = operation.startsWith("telemetry") ? "telemetry" : operation.startsWith("database") ? "database" : operation.startsWith("auth") ? "auth" : operation === "native-job-worker" || operation === "notifications-worker" ? operation : operation.startsWith("native-job") ? "native-job-registration" : operation.startsWith("job-worker") ? "job-worker" : operation.startsWith("provider") ? "provider" : "lifecycle";
   const labels = { provider: "Provider", database: "Database", auth: "Auth", telemetry: "Telemetry", "native-job-registration": "Native jobs worker registration", "native-job-worker": "Native jobs worker", "job-worker": "Job worker", "notifications-worker": "Notifications worker", lifecycle: "Runtime" };
   const suffix = cleanup ? " cleanup failed" : component.endsWith("worker") || component === "native-job-registration" ? " failed" : " startup failed";
-  recordRuntimeFailure("runtime." + component, labels[component] + suffix, failure.cause, component === "auth" ? "http" : component.includes("job") ? "job" : "direct");
+  recordRuntimeFailure("runtime." + component, labels[component] + suffix, failure.cause, component === "auth" ? "http" : component.includes("job") ? "job" : "direct", { cleanup, ...(suffix === " startup failed" ? { code: "RELKIT_APP_START_FAILED" } : {}) });
 };
 globalThis["__relkit_flush_telemetry"] = telemetry.flush;
 const spanRuntime = createHttpSpanRuntime({ generationId, graphHash, observability: telemetry });

@@ -43,7 +43,11 @@ export async function migrateRelkitDatabases(options = { sqliteOnly: false }) {
         return print({ ok: false, code: "RELKIT_DB_CONFIG", message: "Set DATABASE_PATH to the persistent SQLite file of " + id + ".", exitCode: 2 }, 2);
       const { mkdir } = await import("node:fs/promises");
       const { dirname } = await import("node:path");
-      await mkdir(dirname(connection.path), { recursive: true });
+      try {
+        await mkdir(dirname(connection.path), { recursive: true });
+      } catch (error) {
+        return print({ ok: false, code: "RELKIT_DB_CONFIG", message: "The folder of DATABASE_PATH of " + id + " could not be created.", exitCode: 2, causes: [failureFrom(error, "RELKIT_DB_CONFIG")] }, 2);
+      }
     }
     try {
       const applied = await relkitDatabase.applyMigrations(service, runtimeManifest.databaseMigrations?.[id] ?? [], {
@@ -54,8 +58,8 @@ export async function migrateRelkitDatabases(options = { sqliteOnly: false }) {
         mongoDriver: () => import(["@relkit/mongodb", "database"].join("/")),
       });
       databases.push({ database: id, dialect: connection.adapterId, applied });
-    } catch {
-      return print({ ok: false, code: "RELKIT_DB_MIGRATE_FAILED", message: "Migration of " + id + " failed. Check the database entry and the migration's SQL; it was not retried. On SQLite and Postgres the failed migration was rolled back; MySQL commits each schema statement at once, so its statements before the failing one stay applied.", exitCode: 1 }, 1);
+    } catch (error) {
+      return print({ ok: false, code: "RELKIT_DB_MIGRATE_FAILED", message: "Migration of " + id + " failed. Check the database entry and the migration's SQL; it was not retried. On SQLite and Postgres the failed migration was rolled back; MySQL commits each schema statement at once, so its statements before the failing one stay applied.", exitCode: 1, causes: [failureFrom(error, "RELKIT_DB_MIGRATE_FAILED")] }, 1);
     }
   }
   return print({ ok: true, command: "db migrate up", databases }, 0);

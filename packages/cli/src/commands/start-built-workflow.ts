@@ -1,5 +1,5 @@
 /** Validates the built graph and manifest before trusting their fixed production artifact paths. */
-import { join, relative } from "node:path";
+import { join } from "node:path";
 import { Effect, Schema } from "effect";
 import {
   CONTRACT_VERSION,
@@ -15,18 +15,20 @@ import {
   validateGraphShapeEffect,
   type ApplicationGraph,
 } from "relkit/graph";
-import {
-  CliFailureError,
-  cliAdapterError,
-  cliOriginalError,
-  cliTry,
-  type CliAdapterError,
-} from "../cli-errors.js";
+import { causeOf } from "relkit/diagnostics/failure";
+import { cliAdapterError, cliTry } from "../cli-errors.js";
+import { failWith } from "../cli-failure.js";
 import { observeCli } from "../cli-runtime.js";
 import { CliFileSystem } from "../services/filesystem.service.js";
 import { validateBuiltArtifactsEffect } from "./start-built-artifacts.js";
 import { builtJsonObject, builtManifestSchema } from "./start-built.schemas.js";
-import { expectVersion } from "./start-built-validation.js";
+import {
+  brokenBuild,
+  buildMissing,
+  expectGraphHash,
+  expectVersion,
+  parseArtifact,
+} from "./start-built-validation.js";
 import type { BuiltManifest } from "./start-built.types.js";
 
 /**
@@ -56,7 +58,9 @@ const readBuiltGraphEffect = Effect.fn("BuiltProject.graph")(function* (buildDir
     .readText(join(buildDirectory, "application.graph.json"))
     .pipe(
       Effect.catch(buildMissing(buildDirectory, "application.graph.json")),
-      Effect.flatMap((source) => cliTry("start.graph.json", () => JSON.parse(source) as unknown)),
+      Effect.flatMap((source) =>
+        cliTry("start.graph.json", () => parseArtifact(source, "application.graph.json")),
+      ),
     );
   // The build-specific version diagnostic precedes the general graph validator,
   // whose regeneration hint belongs to authoring rather than production startup.
@@ -64,7 +68,7 @@ const readBuiltGraphEffect = Effect.fn("BuiltProject.graph")(function* (buildDir
     expectVersion(
       Schema.is(builtJsonObject)(graphValue) ? graphValue.contractVersion : undefined,
       GRAPH_VERSION,
-      "Built graph contract",
+      "graph contract",
     ),
   );
   return graphValue;
@@ -76,11 +80,26 @@ const validateBuiltGraphEffect = Effect.fn("BuiltProject.graphShape")(function* 
   buildDirectory: string,
 ) {
   yield* validateGraphShapeEffect(graphValue, buildDirectory).pipe(
-    Effect.mapError((error) => cliAdapterError("start.graph", error)),
+    Effect.mapError((error) =>
+      cliAdapterError(
+        "start.graph",
+        brokenBuild({
+          message: "The build file application.graph.json does not describe an application.",
+          causes: [causeOf(error, "RELKIT_START_BUILD_INVALID")],
+        }),
+      ),
+    ),
   );
   // Promotion follows the graph owner's full structural validator.
   const graph = graphValue as ApplicationGraph;
-  yield* cliTry("start.graph.production", () => assertProductionGraph(graph));
+  yield* cliTry("start.graph.production", () => assertProductionGraph(graph)).pipe(
+    Effect.mapError((error) =>
+      cliAdapterError(
+        "start.graph.production",
+        failWith({ code: "RELKIT_RATE_LIMIT_STORE_REQUIRED", message: error.message }),
+      ),
+    ),
+  );
   return graph;
 });
 
@@ -94,24 +113,31 @@ const readBuiltManifestEffect = Effect.fn("BuiltProject.manifest")(function* (
   const files = yield* CliFileSystem;
   const manifestValue: unknown = yield* files.readText(join(buildDirectory, "manifest.json")).pipe(
     Effect.catch(buildMissing(buildDirectory, "manifest.json")),
-    Effect.flatMap((source) => cliTry("start.manifest.json", () => JSON.parse(source) as unknown)),
+    Effect.flatMap((source) =>
+      cliTry("start.manifest.json", () => parseArtifact(source, "manifest.json")),
+    ),
   );
   const versions = Schema.is(builtJsonObject)(manifestValue) ? manifestValue : {};
   yield* cliTry("start.version", () =>
-    expectVersion(versions.contractVersion, CONTRACT_VERSION, "Built public contract"),
+    expectVersion(versions.contractVersion, CONTRACT_VERSION, "public contract"),
   );
   yield* cliTry("start.version", () =>
-    expectVersion(versions.graphVersion, GRAPH_VERSION, "Built graph manifest"),
+    expectVersion(versions.graphVersion, GRAPH_VERSION, "manifest's graph"),
   );
   yield* cliTry("start.version", () =>
-    expectVersion(versions.manifestVersion, MANIFEST_VERSION, "Built runtime manifest"),
+    expectVersion(versions.manifestVersion, MANIFEST_VERSION, "runtime manifest"),
   );
   yield* cliTry("start.version", () =>
-    expectVersion(versions.generatorVersion, GENERATOR_VERSION, "Built generator"),
+    expectVersion(versions.generatorVersion, GENERATOR_VERSION, "generator"),
   );
   return yield* Schema.decodeUnknownEffect(builtManifestSchema)(manifestValue).pipe(
     Effect.mapError(() =>
-      cliAdapterError("start.manifest", new Error("Built manifest paths are invalid.")),
+      cliAdapterError(
+        "start.manifest",
+        brokenBuild({
+          message: "The build file manifest.json lacks a field, or has one with another type.",
+        }),
+      ),
     ),
   );
 });
@@ -122,51 +148,35 @@ const validateBuiltPathsEffect = Effect.fn("BuiltProject.paths")(function* (
   manifest: BuiltManifest,
   graphHash: string,
 ) {
-  if (manifest.graphHash !== graphHash) {
-    return yield* Effect.fail(
-      cliAdapterError("start.built", new Error("Built graph and manifest hashes do not match.")),
-    );
-  }
-  if (
-    manifest.entrypoint !== "server/index.js" ||
-    manifest.runtimeManifestFile !== "server/runtime.manifest.ts" ||
-    (manifest.jobsManifestFile !== undefined &&
-      manifest.jobsManifestFile !== "jobs.manifest.json") ||
-    manifest.runtimeActivationFile !== `server/${RUNTIME_ACTIVATION_FILE}` ||
-    manifest.runtimeIntegrationsPlanFile !== `server/${RUNTIME_INTEGRATION_PLAN_FILE}`
-  ) {
-    return yield* Effect.fail(
-      cliAdapterError("start.built", new Error("Built manifest paths are invalid.")),
-    );
-  }
+  yield* cliTry("start.built", () => {
+    expectGraphHash(manifest, graphHash, "manifest.json");
+    expectPaths(manifest);
+  });
   const files = yield* CliFileSystem;
   yield* files
     .stat(join(buildDirectory, manifest.entrypoint))
     .pipe(Effect.catch(buildMissing(buildDirectory, manifest.entrypoint)));
 });
 
-/**
- * Turns an absent build file into the product failure that names `relkit build`.
- * @param buildDirectory - Selected emitted build root.
- * @param file - Artifact the reader could not find, relative to the build root.
- * @returns A recovery for the read; other failures pass through unchanged.
- */
-function buildMissing(buildDirectory: string, file: string) {
-  return (error: CliAdapterError): Effect.Effect<never, CliAdapterError> => {
-    const cause = cliOriginalError(error);
-    if (!(cause instanceof Error) || (cause as NodeJS.ErrnoException).code !== "ENOENT")
-      return Effect.fail(error);
-    const shown = relative(process.cwd(), buildDirectory);
-    const path = shown.startsWith("..") ? buildDirectory : shown;
-    const message =
-      file === "application.graph.json"
-        ? `No build found in ${path}`
-        : `The build in ${path} is incomplete: ${file} is missing`;
-    return Effect.fail(
-      cliAdapterError(
-        "start.build.missing",
-        new CliFailureError({ code: "RELKIT_START_BUILD_MISSING", message, exitCode: 1 }),
-      ),
-    );
-  };
+/** The paths `relkit build` writes; the server runs from no other one. */
+const PATHS = [
+  ["entrypoint", "server/index.js"],
+  ["runtimeManifestFile", "server/runtime.manifest.ts"],
+  ["jobsManifestFile", "jobs.manifest.json"],
+  ["runtimeActivationFile", `server/${RUNTIME_ACTIVATION_FILE}`],
+  ["runtimeIntegrationsPlanFile", `server/${RUNTIME_INTEGRATION_PLAN_FILE}`],
+] as const satisfies ReadonlyArray<readonly [keyof BuiltManifest, string]>;
+
+/** Refuses a manifest that names a file outside the ones `relkit build` writes. */
+function expectPaths(manifest: BuiltManifest): void {
+  for (const [field, expected] of PATHS) {
+    const found = manifest[field];
+    if (found !== undefined && found !== expected) {
+      throw brokenBuild({
+        message: `The field ${field} of the build file manifest.json names another file.`,
+        found,
+        expected,
+      });
+    }
+  }
 }

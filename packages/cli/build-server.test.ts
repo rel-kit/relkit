@@ -45,8 +45,8 @@ test("generated runtime carries and verifies its activation fingerprint", () => 
   expect(source).toContain("exporters: telemetry.exporterStats()");
   expect(source).toContain('if (environment === "production") stdoutJsonSink.write(record);');
   expect(source.toLowerCase()).not.toContain("cloudwatch");
-  // Three runtime writers plus the two that hold a request's error record until its request line.
-  expect(source.match(/writeRuntimeLog\(record\);/g)?.length).toBe(5);
+  // Two runtime writers plus the two that hold a request's error record until its request line.
+  expect(source.match(/writeRuntimeLog\(record\);/g)?.length).toBe(4);
   expect(source).toContain("function writeHttpLog(record)");
   expect(source).toContain("function releaseHttpLogs(requestId)");
   expect(source).toContain('component: "runtime.specialized"');

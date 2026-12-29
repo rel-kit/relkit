@@ -47,4 +47,11 @@ export const systemCodes = [
     happened: "Another process listens on the port the command needs.",
     fix: "Stop the process that uses the port, or choose another one with `--port`, then run the command again.",
   },
+  {
+    code: "RELKIT_PORT_UNAVAILABLE",
+    title: "The server may not listen on the address",
+    happened:
+      "Nothing else uses the port, but the system refused it: the port needs more rights than the process has, or the machine does not have the address.",
+    fix: "Choose a port from 1024 up with `--port`, or set `RELKIT_HOSTNAME` to an address of this machine, such as `0.0.0.0`.",
+  },
 ] as const satisfies readonly DiagnosticCodeEntry[];

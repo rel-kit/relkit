@@ -55,7 +55,8 @@ const providerStartup = runtimeOwner.resource("provider", (signal) => environmen
   if (relkitMode.embedded !== true) reportUnsupportedTaskOptions();
   await runtimeOwner.providerDelay();
   runtimeOwner.setReady("provider", true);
-}, "application", false).catch((error) => {
+}, "application", false).catch(() => {
+  // The runtime owner logged why; the server answers its health checks as not ready.
   return undefined;
 });
 void databaseStartup?.catch(() => {});

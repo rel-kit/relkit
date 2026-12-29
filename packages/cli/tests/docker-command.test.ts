@@ -145,3 +145,15 @@ test("refuses projects without exactly one supported lockfile beside package.jso
     expect(await Bun.file(join(root, "Dockerfile")).exists()).toBe(false);
   }
 });
+
+test("a package.json that is there and cannot be read is not reported as missing", async () => {
+  const root = await project({ "bun.lock": "{}\n" });
+  await rm(join(root, "package.json"));
+  await mkdir(join(root, "package.json"));
+
+  const result = await cli(["docker", "--project-root", root], root);
+
+  expect(result.code).toBe(1);
+  expect(result.output).toContain("RELKIT_FILE_KIND");
+  expect(result.output).not.toContain("No package.json");
+});

@@ -70,18 +70,20 @@ test("build succeeds from a checked graph and reports failed checks", async () =
   );
   const runtimeIntegrations = await readFile(runtimeIntegrationsPath, "utf8");
   await writeFile(runtimeIntegrationsPath, `${runtimeIntegrations} `);
-  await expect(readBuilt(rebuilt.buildDirectory)).rejects.toThrow(
-    "Built activation fingerprint does not match its artifacts.",
-  );
+  await expect(readBuilt(rebuilt.buildDirectory)).rejects.toMatchObject({
+    code: "RELKIT_START_BUILD_MISMATCH",
+    message: expect.stringContaining("server/runtime-integrations.plan.json is not the one"),
+  });
   await writeFile(runtimeIntegrationsPath, runtimeIntegrations);
   const graphPath = join(rebuilt.buildDirectory, "application.graph.json");
   const staleGraph = Schema.decodeUnknownSync(
     Schema.fromJsonString(Schema.Record(Schema.String, Schema.Json)),
   )(await readFile(graphPath, "utf8"));
   await writeFile(graphPath, JSON.stringify({ ...staleGraph, contractVersion: GRAPH_VERSION - 1 }));
-  await expect(readBuilt(rebuilt.buildDirectory)).rejects.toThrow(
-    `Built graph contract version ${GRAPH_VERSION - 1} is unsupported; expected ${GRAPH_VERSION}. Rebuild with \`relkit build\`.`,
-  );
+  await expect(readBuilt(rebuilt.buildDirectory)).rejects.toMatchObject({
+    code: "RELKIT_START_BUILD_MISMATCH",
+    failure: { found: `version ${GRAPH_VERSION - 1}`, expected: `version ${GRAPH_VERSION}` },
+  });
   await writeFile(graphPath, JSON.stringify(staleGraph));
   // A build from the previous release: its manifest still names the container entrypoint and
   // the build's .dockerignore, and its activation fingerprint carries the local-service hashes.
@@ -100,9 +102,10 @@ test("build succeeds from a checked graph and reports failed checks", async () =
       },
     }),
   );
-  await expect(readBuilt(rebuilt.buildDirectory)).rejects.toThrow(
-    `Built runtime manifest version ${MANIFEST_VERSION - 1} is unsupported; expected ${MANIFEST_VERSION}. Rebuild with \`relkit build\`.`,
-  );
+  await expect(readBuilt(rebuilt.buildDirectory)).rejects.toMatchObject({
+    code: "RELKIT_START_BUILD_MISMATCH",
+    failure: { found: `version ${MANIFEST_VERSION - 1}`, expected: `version ${MANIFEST_VERSION}` },
+  });
 
   const invalidRoot = await copyProject("tests/compiler/fixtures/error-route-collision");
   const failed = await buildProject({ projectRoot: invalidRoot });

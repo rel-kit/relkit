@@ -25,6 +25,9 @@ const REQUIRE_BANNER =
   'import { createRequire as __relkitCreateRequire } from "node:module";\n' +
   "const require = __relkitCreateRequire(import.meta.url);";
 
+/** Characters after which a minified line is broken. */
+const LONGEST_LINE = 500;
+
 /**
  * Runs esbuild for one staged server.
  * @param input - Staged directory, resolution root and bundle options.
@@ -46,6 +49,9 @@ export async function bundleWithEsbuild(input: EsbuildBundleInput): Promise<void
     banner: { js: REQUIRE_BANNER },
     sourcemap: input.development ? "inline" : false,
     minify: !input.development,
+    // Node prints the line that threw before the error. In a server of a few long lines it fills the
+    // pipe of a container's log, and the error after it is lost.
+    lineLimit: LONGEST_LINE,
     metafile: input.inventory !== undefined,
     logLevel: "silent",
     ...(input.inventory === undefined

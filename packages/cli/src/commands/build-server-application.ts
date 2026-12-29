@@ -43,7 +43,7 @@ const importIssues = [
   ...boundImportIssues(Object.values(executableManifest.targets), (capability) => applicationEntriesOf(application, capability)),
   ...bindApplicationDatabases(importsAmong(Object.values(executableManifest.targets)), application, Object.fromEntries(databaseNodes.filter((node) => node.capability.opensFrom === "database" && runtimeManifest.services?.[node.id] !== undefined).map((node) => [node.id, runtimeManifest.services[node.id]]))),
 ];
-if (importIssues.length > 0) throw new Error(importIssues.map((issue) => issue.code + ": " + issue.message).join("\\n"));
+if (importIssues.length > 0) throw issuesError(importIssues);
 bindPushEntries(importsAmong(Object.values(executableManifest.targets)), application, { outbox: !pushesAreSent() });
 // Development and production read the same store variables; an empty value counts as unset, and a
 // missing one stops the providers and database services before they open anything.

@@ -67,11 +67,11 @@
 
 ## 6. `relkit start`, the built server and `relkit docker`
 
-- [ ] 6.1 Give the `start` sites of inventory section K their own codes with found and expected values and the fix: a build made by another version or with other hashes, a broken build, an option or port out of range, a missing `bun` or `node`, a busy port found by a probe, a stop deadline. Verify one test per line.
-- [ ] 6.2 Make "exited with code N", "did not become ready" and an exit after ready carry the server's own error; classify an uncoded startup error of a built server as `RELKIT_APP_START_FAILED` without a file (D8). Verify a missing variable under `relkit start`, an uncoded throw in a production build, and JSON log lines in production mode.
-- [ ] 6.3 Fix the built-server sites of section K: the raw rethrow, a failing shutdown that replaces the startup error, generated `CODE: message` text, the two empty `catch` blocks, the unhandled shutdown rejection, native codes in `recordRuntimeFailure`; keep the migration result's shape and add its cause. Verify one test per line.
-- [ ] 6.4 `relkit docker`: an unreadable `package.json`, a failed write with what was written, and a config failure that today becomes a success note. Verify one test each.
-- [ ] 6.5 Have the `effect-reviewer` agent review the phase diff, and fix what it finds. Verify the phase's tests again.
+- [x] 6.1 Give the `start` sites of inventory section K their own codes with found and expected values and the fix: a build made by another version or with other hashes, a broken build, an option or port out of range, a missing `bun` or `node`, a busy port found by a probe, a stop deadline. Verify one test per line.
+- [x] 6.2 Make "exited with code N", "did not become ready" and an exit after ready carry the server's own error; classify an uncoded startup error of a built server as `RELKIT_APP_START_FAILED` without a file (D8). Verify a missing variable under `relkit start`, an uncoded throw in a production build, and JSON log lines in production mode.
+- [x] 6.3 Fix the built-server sites of section K: the raw rethrow, a failing shutdown that replaces the startup error, generated `CODE: message` text, the two empty `catch` blocks, the unhandled shutdown rejection, native codes in `recordRuntimeFailure`; keep the migration result's shape and add its cause. Verify one test per line.
+- [x] 6.4 `relkit docker`: an unreadable `package.json`, a failed write with what was written, and a config failure that today becomes a success note. Verify one test each.
+- [x] 6.5 Have the `effect-reviewer` agent review the phase diff, and fix what it finds. Verify the phase's tests again.
 
 ## 7. The other commands
 
@@ -149,6 +149,13 @@
 - Output of a reload is held until the new version is verified. `dev` logs once why it stopped itself and returns a failure status; with `--log-level fatal` or `none` the reason prints after the log.
 - The messages in `worker-log.ts` stay: a server log prints no catalog fix, so nothing is said twice.
 - The use-effect skill forbids `unknown`. A caught value has no other type, so the CLI keeps it at that edge, as the code around it does.
+- `relkit start` probes the address the server listens on (`RELKIT_HOSTNAME`, or `0.0.0.0`) and the address of its health checks. The second probe stops the start only for a port another program uses. An address the system refuses has its own code, `RELKIT_PORT_UNAVAILABLE`.
+- A provider that fails keeps a built server up and not ready, as before; `relkit start` then names the logged failure as the cause.
+- A built server logs the error that stopped its start, then ends with status 1. When the application listens for uncaught errors, the server throws the error again after the log, so an error tracker still gets it.
+- A failure record is written also when the application captures no logs. The record of a failed cleanup has `cleanup: true`, so `relkit start` does not take it for the reason.
+- An error while the modules of a built server load comes before its logger, so outside `relkit start` the runtime prints it raw, as before. `relkit start` shows it with its secrets masked.
+- A production server that esbuild bundles has lines of at most 500 characters: Node prints the whole line that threw, and the error after it was lost in a full pipe. `bun build` has no such setting, so a server for Node that Bun bundled can still lose it.
+- `relkit docker` reads the config after it wrote the Docker files, so a config it cannot read fails with those files in place. It ended with status 0 and a `note` before; the change of status and the removed field are Breaking (9.3).
 
 ## Workflow follow-up
 

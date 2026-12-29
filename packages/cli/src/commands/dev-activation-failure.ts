@@ -3,6 +3,7 @@ import type { Failure } from "relkit/diagnostics/failure";
 import { causeOf, createFailure, systemFailure } from "relkit/diagnostics/failure";
 import { cliOriginalError } from "../cli-errors.js";
 import { recordOf } from "../cli-failure.js";
+import { SLOW_START } from "../supervisor/application-failure-codes.js";
 import { CandidateVerificationError } from "../supervisor/verification-error.js";
 import { CandidateExitedError } from "./dev-activation-exit.js";
 import type { DevActivationAttempt } from "./dev-activation.types.js";
@@ -49,10 +50,6 @@ export function stoppedApplication<Thrown>(thrown: Thrown): boolean {
 
   return original instanceof CandidateExitedError || original instanceof CandidateVerificationError;
 }
-
-/** What to look for when the application answered nothing. */
-const SLOW_START =
-  "Look for startup code that waits, such as a connection or an `await` outside of a function.";
 
 /** Adds why an application did not answer: the failure it logged, or the last answer it gave. */
 function verificationFailure(

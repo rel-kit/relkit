@@ -6,8 +6,11 @@
  */
 import { join } from "node:path";
 import { Effect, Option } from "effect";
+import { causeOf } from "relkit/diagnostics/failure";
 import { readAppDiscovery } from "../scaffolding/project-discovery-app.js";
-import { CliFileSystem } from "../services/filesystem.service.js";
+import type { CliFailureError } from "../cli-errors.js";
+import { failWith } from "../cli-failure.js";
+import { readProjectFile, type projectFileWriter } from "./docker-project-files.js";
 import {
   composeServices,
   composeSource,
@@ -17,36 +20,35 @@ import {
 } from "./docker-compose-files.js";
 import type { DockerComposeResult, DockerFileReport } from "./docker.types.js";
 
+const CONFIG = "relkit.config.ts";
+const UNREADABLE = "RELKIT_DOCKER_CONFIG_UNREADABLE";
+
 /**
  * Writes `compose.yaml` and the `.env.local` values for the project's stores.
  * @param projectRoot - Absolute project root.
+ * @param write - Writes one file of the project.
  * @returns The status of both files, and what a differing `compose.yaml` lacks; requires
  *   CliFileSystem. An application without such a store gets neither file.
  */
 export const writeDevelopmentServices = Effect.fn("Cli.docker.compose")(function* (
   projectRoot: string,
+  write: ReturnType<typeof projectFileWriter>,
 ) {
-  const files = yield* CliFileSystem;
-  const read = (path: string) => files.readText(join(projectRoot, path)).pipe(Effect.option);
-  const config = yield* read("relkit.config.ts");
+  const read = (path: string) => readProjectFile(projectRoot, path);
+  const config = yield* read(CONFIG);
   if (Option.isNone(config)) return { files: [] } satisfies DockerComposeResult;
-  const stores = yield* Effect.try(() => declaredStores(config.value, projectRoot)).pipe(
-    Effect.option,
-  );
-  if (Option.isNone(stores))
-    return {
-      files: [],
-      note: "relkit.config.ts has no defineApp call RelKit can read, so no compose.yaml was written.",
-    } satisfies DockerComposeResult;
-  const services = composeServices(stores.value);
+  const stores = yield* Effect.try({
+    try: () => declaredStores(config.value, projectRoot),
+    catch: unreadableConfig,
+  });
+  const services = composeServices(stores);
   if (services.length === 0) return { files: [] } satisfies DockerComposeResult;
   const report: DockerFileReport[] = [];
   const composeText = composeSource(services);
   const compose = yield* read("compose.yaml");
   const kept = Option.isSome(compose) && compose.value !== composeText;
   const lacking = kept ? missingServices(compose.value, services) : [];
-  if (Option.isNone(compose))
-    yield* files.writeText(join(projectRoot, "compose.yaml"), composeText);
+  if (Option.isNone(compose)) yield* write("compose.yaml", composeText);
   report.push({
     path: "compose.yaml",
     status: Option.isNone(compose) ? "created" : kept ? "kept" : "unchanged",
@@ -59,7 +61,7 @@ export const writeDevelopmentServices = Effect.fn("Cli.docker.compose")(function
       before,
       services.flatMap((service) => service.variables),
     );
-    if (next.text !== before) yield* files.writeText(join(projectRoot, ".env.local"), next.text);
+    if (next.text !== before) yield* write(".env.local", next.text);
     report.push({
       path: ".env.local",
       status: before === undefined ? "created" : next.added.length > 0 ? "updated" : "unchanged",
@@ -79,6 +81,15 @@ export const writeDevelopmentServices = Effect.fn("Cli.docker.compose")(function
       : {}),
   } satisfies DockerComposeResult;
 });
+
+function unreadableConfig(error: unknown): CliFailureError {
+  return failWith({
+    code: UNREADABLE,
+    message: `${CONFIG} has no \`defineApp\` call RelKit can read, so its stores are not known.`,
+    where: { file: CONFIG },
+    causes: [causeOf(error, UNREADABLE)],
+  });
+}
 
 /**
  * Reads which stores the application declares from the config source.

@@ -2,6 +2,7 @@ import { Context, Effect, Layer } from "effect";
 import { cliAdapterError, cliPromise, cliTry } from "../cli-errors.js";
 import { observeCli } from "../cli-runtime.js";
 import { CliCleanup, cleanupEffect } from "../services/cleanup.service.js";
+import { invalidPort } from "./ports.js";
 import type { StartNativeOperations } from "./start.types.js";
 import { runtime } from "../runtime/index.js";
 
@@ -24,8 +25,9 @@ export function startNativeLive(fetcher: typeof fetch = fetch) {
         allocate: Effect.fn("StartNative.allocate")(
           function* (port, hostname) {
             yield* cliTry("start.port", () => {
-              if (!Number.isSafeInteger(port) || port < 0 || port > 65_535)
-                throw new RangeError("port must be between 0 and 65535.");
+              if (!Number.isSafeInteger(port) || port < 0 || port > 65_535) {
+                throw invalidPort(String(port), "port", true);
+              }
             });
             if (port !== 0) return port;
             return yield* Effect.scoped(

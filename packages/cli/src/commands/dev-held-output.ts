@@ -3,12 +3,9 @@
  * it was written; one that fails shows its error first and the end of this output after it, so the
  * reader does not search the error between other lines.
  */
-import { Schema } from "effect";
-import { createFailure, type Failure } from "relkit/diagnostics/failure";
 import type { HeldCandidateOutput } from "./dev-activation.types.js";
 import type { DevLog, DevLogEvent } from "./dev.types.js";
-import { runtimeLogSchema } from "./dev-log-record.schemas.js";
-import { failureSchema } from "../failure.schemas.js";
+import { loggedFailure, readableLine } from "./logged-failure.js";
 
 /** Output events held for one attempt before they are released to the log. */
 const MAX_HELD_EVENTS = 500;
@@ -52,7 +49,11 @@ export function logCandidateEvent(
   }
 
   const lines = output.split("\n");
-  held.diagnostic = lines.map(loggedFailure).filter(isPresent).at(-1) ?? held.diagnostic;
+  held.diagnostic =
+    lines
+      .map((line) => loggedFailure(line))
+      .filter(isPresent)
+      .at(-1) ?? held.diagnostic;
   held.tail = `${held.tail}${lines.map(readable).filter(isPresent).join("\n")}\n`.slice(-MAX_TAIL);
   if (held.dropped) {
     return;
@@ -98,53 +99,9 @@ export function takeOutputTail(held: HeldCandidateOutput): string | undefined {
   return text === "" ? undefined : text;
 }
 
-/** Reads the failure a runtime log record carries: a provider that did not start, for example. */
-function loggedFailure(line: string): Failure | undefined {
-  const { level, fields } = runtimeRecord(line) ?? {};
-  if (level !== "error" || fields === undefined) {
-    return undefined;
-  }
-
-  const { failure, code, detail } = fields;
-  if (Schema.is(failureSchema)(failure)) {
-    return failure;
-  } else if (typeof code !== "string" || !code.startsWith("RELKIT_")) {
-    return undefined;
-  }
-
-  // The words often start with the code, which the printer writes itself.
-  const text = typeof detail === "string" ? detail.replace(`${code}: `, "").trim() : "";
-
-  return createFailure({ code, message: text === "" ? code : text });
-}
-
-/** Writes a runtime log record as a line; the failure of one is the failure that is shown. */
+/** Writes a record as a line; the failure of one is the failure that is shown. */
 function readable(line: string): string | undefined {
-  const record = runtimeRecord(line);
-
-  if (record === undefined) {
-    return line;
-  } else if (loggedFailure(line) !== undefined) {
-    return undefined;
-  } else {
-    return `${record.level} ${record.component} ${record.message}`;
-  }
-}
-
-function runtimeRecord(line: string): typeof runtimeLogSchema.Type | undefined {
-  const start = line.indexOf("\u001e{");
-  if (start === -1) {
-    return undefined;
-  }
-
-  try {
-    const record: unknown = JSON.parse(line.slice(start + 1));
-
-    return Schema.is(runtimeLogSchema)(record) ? record : undefined;
-  } catch {
-    // Not a record: the application printed it.
-    return undefined;
-  }
+  return loggedFailure(line) === undefined ? readableLine(line) : undefined;
 }
 
 function isPresent<Value>(value: Value | undefined): value is Value {

@@ -5,6 +5,7 @@
  */
 import { RUNTIME_INTEGRATION_PLAN_FILE } from "relkit/contracts";
 import { SERVER_BOOTSTRAP_SOURCE } from "./build-server-bootstrap.js";
+import { SERVER_FAILURE_HELPER_SOURCE } from "./build-server-failure.js";
 import { serverEngineImports } from "./build-server-engine-imports.js";
 import { serverEmailsImport } from "./build-server-emails.js";
 import { serverPdfsImport } from "./build-server-pdfs.js";
@@ -38,6 +39,7 @@ ${specializedImports}
 import { ${engine.imports} } from "relkit/engine";
 ${planImport}
 let InspectorQueryError;
+import { causeOf, codedFailure, failureOf, issuesFailure, systemFailure } from "relkit/diagnostics/failure";
 import { currentExecutionContext, publicTrace } from "relkit/invocation";
 import { createObservabilityRuntime, createTelemetryExporterFanout } from "relkit/observability";
 import { consoleHumanSink, createLoggerLayer, formatHumanLog, stdoutJsonSink, redactFailureDetail } from "relkit/runtime-effect";
@@ -50,6 +52,7 @@ import { runtimeManifest } from "./runtime.manifest.ts";
 ${serverEmailsImport(input.graph)}
 ${serverPdfsImport(input.graph)}
 ${SERVER_BOOTSTRAP_SOURCE}
+${SERVER_FAILURE_HELPER_SOURCE}
 ${engine.stubs}
 
 `;

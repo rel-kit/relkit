@@ -74,7 +74,7 @@ function valid(value: number, name: string, allowZero: boolean): number {
  * @param allowZero - Whether zero is allowed.
  * @returns A failure that names where the value came from.
  */
-function invalidPort(found: string, name: string, allowZero: boolean): CliFailureError {
+export function invalidPort(found: string, name: string, allowZero: boolean): CliFailureError {
   return failWith({
     code: "RELKIT_PORT_INVALID",
     message: `${name} must be a whole number from ${allowZero ? 0 : 1} through 65535.`,

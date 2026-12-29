@@ -80,3 +80,14 @@ export function cliValidation<A>(run: () => A): Effect.Effect<A, CliFailureError
     ),
   );
 }
+
+/**
+ * Tells an absent file or folder from one that is there and cannot be read.
+ * @param error - A failed file operation.
+ * @returns Whether the operating system reported that the path does not exist.
+ */
+export function isMissingFile(error: CliAdapterError): boolean {
+  const original = cliOriginalError(error);
+
+  return original instanceof Error && "code" in original && original.code === "ENOENT";
+}

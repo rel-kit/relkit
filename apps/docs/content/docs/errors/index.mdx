@@ -225,6 +225,7 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_DOCKER_CANCELLED`](/docs/errors/relkit-docker-cancelled)                                                         | Docker operation was cancelled                                                 |
 | [`RELKIT_DOCKER_COMMAND_FAILED`](/docs/errors/relkit-docker-command-failed)                                               | Docker command failed                                                          |
 | [`RELKIT_DOCKER_COMMAND_TIMEOUT`](/docs/errors/relkit-docker-command-timeout)                                             | Docker command timed out                                                       |
+| [`RELKIT_DOCKER_CONFIG_UNREADABLE`](/docs/errors/relkit-docker-config-unreadable)                                         | relkit docker could not read the application's stores                          |
 | [`RELKIT_DOCKER_FILE_CONFLICT`](/docs/errors/relkit-docker-file-conflict)                                                 | relkit docker would overwrite a different file                                 |
 | [`RELKIT_DOCKER_HEALTH_FAILED`](/docs/errors/relkit-docker-health-failed)                                                 | Docker container is unhealthy                                                  |
 | [`RELKIT_DOCKER_HEALTH_TIMEOUT`](/docs/errors/relkit-docker-health-timeout)                                               | Docker container did not become healthy                                        |
@@ -516,6 +517,7 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_PENDING_REQUEST_MISMATCH`](/docs/errors/relkit-pending-request-mismatch)                                         | Operation ID reused with a different request                                   |
 | [`RELKIT_PORT_IN_USE`](/docs/errors/relkit-port-in-use)                                                                   | The port is already in use                                                     |
 | [`RELKIT_PORT_INVALID`](/docs/errors/relkit-port-invalid)                                                                 | The port is not valid                                                          |
+| [`RELKIT_PORT_UNAVAILABLE`](/docs/errors/relkit-port-unavailable)                                                         | The server may not listen on the address                                       |
 | [`RELKIT_PROFILE_INVALID`](/docs/errors/relkit-profile-invalid)                                                           | Profile name is invalid                                                        |
 | [`RELKIT_PROGRESS_AFTER_SETTLEMENT`](/docs/errors/relkit-progress-after-settlement)                                       | Progress sent after the function finished                                      |
 | [`RELKIT_PROGRESS_TOO_LARGE`](/docs/errors/relkit-progress-too-large)                                                     | Progress update is too large                                                   |
@@ -607,7 +609,13 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_SERVICE_USAGE`](/docs/errors/relkit-service-usage)                                                               | A relkit service command is missing an argument                                |
 | [`RELKIT_SOURCE_LOCATION_INVALID`](/docs/errors/relkit-source-location-invalid)                                           | Source location is invalid                                                     |
 | [`RELKIT_SOURCE_RESOLUTION`](/docs/errors/relkit-source-resolution)                                                       | Import cannot be resolved                                                      |
+| [`RELKIT_START_BUILD_INVALID`](/docs/errors/relkit-start-build-invalid)                                                   | The build cannot be read                                                       |
+| [`RELKIT_START_BUILD_MISMATCH`](/docs/errors/relkit-start-build-mismatch)                                                 | The build does not match this version of RelKit                                |
 | [`RELKIT_START_BUILD_MISSING`](/docs/errors/relkit-start-build-missing)                                                   | No build to start                                                              |
+| [`RELKIT_START_NOT_READY`](/docs/errors/relkit-start-not-ready)                                                           | The server did not become ready                                                |
+| [`RELKIT_START_OPTION_INVALID`](/docs/errors/relkit-start-option-invalid)                                                 | A start option is out of range                                                 |
+| [`RELKIT_START_RUNTIME_MISSING`](/docs/errors/relkit-start-runtime-missing)                                               | The runtime of the build is not installed                                      |
+| [`RELKIT_START_STOP_TIMEOUT`](/docs/errors/relkit-start-stop-timeout)                                                     | The server did not stop in time                                                |
 | [`RELKIT_START_USAGE`](/docs/errors/relkit-start-usage)                                                                   | Invalid relkit start arguments                                                 |
 | [`RELKIT_STORAGE_SHARED_BUCKET`](/docs/errors/relkit-storage-shared-bucket)                                               | Two storage entries use one bucket                                             |
 | [`RELKIT_STREAM_ALREADY_CONSUMED`](/docs/errors/relkit-stream-already-consumed)                                           | Stream was already read                                                        |

@@ -34,8 +34,7 @@ ${SERVER_PUSH_SOURCE}
 ${serverPdfsSource(input.graph)}
 ${serverShutdownSource(agentSource.release)}
 } catch (error) {
-  await runtimeOwner.shutdown(async () => {});
-  throw error;
+  await failStart(error);
 }
 `;
 }

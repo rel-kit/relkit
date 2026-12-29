@@ -117,35 +117,6 @@ async function resolveRateLimitStore(storeId) {
   if (providerRegistry === undefined) throw new Error("Provider registry unavailable.");
   return provider(providerRegistry, "cache", cache.profile);
 }
-function errorCode(error) {
-  if (error !== null && typeof error === "object" && typeof error.code === "string") return error.code;
-  if (error !== null && typeof error === "object" && error.name === "EnvResolutionError") return "RELKIT_ENVIRONMENT_INVALID";
-  return error instanceof Error ? error.name : "unknown";
-}
-function errorMessage(error) {
-  return error instanceof Error ? error.message : String(error);
-}
-function recordRuntimeFailure(component, message, error, source) {
-  const record = telemetry.collect({
-    version: 2,
-    signal: "log",
-    timestamp: new Date().toISOString(),
-    level: "error",
-    component,
-    message,
-    fields: { code: errorCode(error), detail: errorMessage(error), ...(environment !== "production" && process.env.RELKIT_DEV_LOGS === "1" ? { error: redactFailureDetail(error, undefined, 0, true) } : {}) },
-    generationId,
-    graphHash,
-    source,
-  });
-  writeRuntimeLog(record);
-}
-function writeRuntimeLog(record) {
-  if (record?.signal !== "log") return;
-  if (environment === "production") stdoutJsonSink.write(record);
-  else if (process.env.RELKIT_DEV_LOGS === "1") process.stdout.write("\\u001e" + JSON.stringify(record) + "\\n");
-  else consoleHumanSink.write(formatHumanLog(record), record);
-}
 // Development error logs of a request wait for its request line, so the cause prints beneath it.
 const heldHttpLogs = new Map();
 const releasedHttpLogs = new Set();

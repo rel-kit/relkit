@@ -30,6 +30,7 @@ import { notificationCodes } from "./notifications.js";
 import { observabilityCodes } from "./observability.js";
 import { renameCodes } from "./rename.js";
 import { runtimeCodes } from "./runtime.js";
+import { startCodes } from "./start.js";
 import { systemCodes } from "./system.js";
 import { templateCodes } from "./templates.js";
 
@@ -65,6 +66,7 @@ export const DIAGNOSTIC_CODES: readonly DiagnosticCodeEntry[] = Object.freeze(
     ...migrateCodes,
     ...observabilityCodes,
     ...renameCodes,
+    ...startCodes,
     ...systemCodes,
     ...templateCodes,
     ...emailCodes,
@@ -94,6 +96,7 @@ export const RELKIT_NON_CODE_NAMES: ReadonlySet<string> = new Set([
   "RELKIT_ENV",
   "RELKIT_GENERATION_ID",
   "RELKIT_GENERATION_TOKEN",
+  "RELKIT_HOSTNAME",
   "RELKIT_INSPECTOR_PORT",
   "RELKIT_INSPECTOR_SESSION_TOKEN",
   "RELKIT_INTERNAL_ENDPOINT_TOKEN",

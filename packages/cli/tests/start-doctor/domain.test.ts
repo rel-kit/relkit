@@ -1,3 +1,4 @@
+import { runningServer } from "./native-fixture.js";
 import { expect, it } from "@effect/vitest";
 import { defineApp } from "relkit/config";
 import { defineEnv } from "relkit/config";
@@ -186,7 +187,7 @@ it.effect("uses a controlled clock deadline and interrupts a stalled readiness r
         ),
     });
     const task = yield* Effect.forkScoped(
-      waitForStartHealthEffect("localhost", 3000, 100, { exitCode: null }).pipe(
+      waitForStartHealthEffect("localhost", 3000, 100, runningServer()).pipe(
         Effect.provide(layer),
         Effect.provide(Logger.layer([])),
       ),
@@ -219,7 +220,7 @@ it.effect("retries only idempotent health probes and recovers from transient fai
         ),
     });
     const task = yield* Effect.forkScoped(
-      waitForStartHealthEffect("localhost", 3000, 100, { exitCode: null }).pipe(
+      waitForStartHealthEffect("localhost", 3000, 100, runningServer()).pipe(
         Effect.provide(layer),
         Effect.provide(Logger.layer([])),
       ),
