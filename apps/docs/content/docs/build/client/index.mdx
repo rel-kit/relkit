@@ -52,18 +52,20 @@ Writes `contract.ts`, `client.ts`, `client-registry.d.ts` and `client-manifest.j
 
 ## What you can do
 
-| Task                           | API                                                         | Page                                                                  |
-| ------------------------------ | ----------------------------------------------------------- | --------------------------------------------------------------------- |
-| Call without React             | `createApi`, `createWebSocketClient`, `createAutoClient`    | [Transports](/docs/build/client/transports)                           |
-| Read a route                   | `useRoute`, `useSuspenseRoute`, `useInfiniteRoute`          | [Query routes](/docs/build/client/routes)                             |
-| Submit a change                | `useRouteMutation`, `useRouteUtils`                         | [Mutations](/docs/build/client/mutations)                             |
-| Follow the signed-in session   | `BetterAuthRelkitClientProvider`                            | [Authentication](/docs/build/client/authentication)                   |
-| Render on the server           | `createServerClient`, `createRelkitServerContext`           | [SSR](/docs/build/client/ssr)                                         |
-| Embed the contract fingerprint | `withRelkit`, `relkit`                                      | [Build integration](/docs/build/client/build-integration)             |
-| Watch a response stream        | `useStream`                                                 | [Streaming](/docs/build/routes/streaming#use-from-the-frontend)       |
-| Run or watch an agent          | `useAgent`                                                  | [Agent streaming](/docs/build/agents/streaming#use-from-the-frontend) |
-| Trigger or control a job       | `useJobRun`, `useJobTrigger`, `useJobCancel`, `useJobRetry` | [Job clients](/docs/build/jobs/clients#use-from-react)                |
-| Subscribe to channels          | `useRealtime`, `useChannel`                                 | [Realtime React](/docs/build/realtime/react)                          |
+| Task                            | API                                                         | Page                                                                  |
+| ------------------------------- | ----------------------------------------------------------- | --------------------------------------------------------------------- |
+| Call without React              | `createApi`, `createWebSocketClient`, `createAutoClient`    | [Transports](/docs/build/client/transports)                           |
+| Read a route                    | `useRoute`, `useSuspenseRoute`, `useInfiniteRoute`          | [Query routes](/docs/build/client/routes)                             |
+| Submit a change                 | `useRouteMutation`, `useRouteUtils`                         | [Mutations](/docs/build/client/mutations)                             |
+| Follow the signed-in session    | `BetterAuthRelkitClientProvider`                            | [Authentication](/docs/build/client/authentication)                   |
+| Render on the server            | `createServerClient`, `createRelkitServerContext`           | [SSR](/docs/build/client/ssr)                                         |
+| Embed the contract fingerprint  | `withRelkit`, `relkit`                                      | [Build integration](/docs/build/client/build-integration)             |
+| Watch a response stream         | `useStream`                                                 | [Streaming](/docs/build/routes/streaming#use-from-the-frontend)       |
+| Run or watch an agent           | `useAgent`                                                  | [Agent streaming](/docs/build/agents/streaming#use-from-the-frontend) |
+| Trigger or control a job        | `useJobRun`, `useJobTrigger`, `useJobCancel`, `useJobRetry` | [Job clients](/docs/build/jobs/clients#use-from-react)                |
+| Subscribe to channels           | `useRealtime`, `useChannel`                                 | [Realtime React](/docs/build/realtime/react)                          |
+| Show notifications              | `useNotifications`, `useNotificationPreferences`, `usePush` | [Notifications in the browser](/docs/build/notifications/browser)     |
+| Reach the client in a component | `useRelkitClient`                                           | [API](/docs/api/client#userelkitclient)                               |
 
 ## Good to know [#limits]
 

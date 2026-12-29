@@ -350,6 +350,23 @@ Calls run as `system`, on the running app. No `dependencies`: the handler takes 
 `getRelkit()` still works; it throws
 [`RELKIT_APPLICATION_NOT_RUNNING`](https://relkit.dev/docs/errors/relkit-application-not-running) outside the app.
 
+### Receive a webhook
+
+Mount the provider's handler like any raw route, or point a function route at it. In production the
+server lets a `POST`, `PUT`, `PATCH` or `DELETE` through by its headers:
+
+| The request has                                                           | Answer                |
+| ------------------------------------------------------------------------- | --------------------- |
+| No `Origin`, `Referer`, `Sec-Fetch-Site` or cookie, as webhook senders do | Goes on to the route  |
+| A foreign `Referer`, no `Origin`                                          | `403` `origin-denied` |
+| A cookie, no `Origin`, no `Referer`                                       | `403` `origin-denied` |
+| An `Origin` that is neither the app's own nor in `RELKIT_ALLOWED_ORIGINS` | `403` `origin-denied` |
+
+This holds for every route, `/mcp` and auth paths too: the check stops browsers, not scripts.
+
+Route auth and your signature check still run. Check the signature: without it, anyone can call the
+route.
+
 ## Add HTTP middleware
 
 ### Define path-scoped policy
