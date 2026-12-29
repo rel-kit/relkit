@@ -25,23 +25,25 @@ Read in this order and stop at the first source that answers the question:
 The `references/` folder of this skill holds short quick references. Where one differs from the
 docs of the installed version, the docs win.
 
-| Area                                  | Quick reference                                                            |
-| ------------------------------------- | -------------------------------------------------------------------------- |
-| CLI commands and options              | [CLI](references/cli.md)                                                   |
-| Config, environments, stores          | [Configuration](references/config-environments.md)                         |
-| Services, functions, events, errors   | [Domain APIs](references/domain-apis.md)                                   |
-| Routes and request policy             | [HTTP](references/http-apis.md), [streaming](references/streaming-apis.md) |
-| Tasks and jobs                        | [Jobs](references/jobs-apis.md)                                            |
-| Agents, tools, prompts                | [Agents](references/agent-apis.md)                                         |
-| Emails and PDFs (Labs)                | [Emails and PDFs](references/emails-pdfs-apis.md)                          |
-| Inbox and push (Labs)                 | [Notifications](references/notifications-apis.md)                          |
-| Service packages (Labs)               | [Exported and imported services](references/service-packages.md)           |
-| React hooks and the typed client      | [Client](references/client-apis.md)                                        |
-| Database, auth, cache, storage        | [Data](references/data-apis.md), [realtime](references/realtime-apis.md)   |
-| Tracing and the Inspector             | [Observability](references/observability-apis.md)                          |
-| Tests                                 | [Testing](references/testing-apis.md)                                      |
-| Docker image and host                 | [Deployment](references/deployment.md)                                     |
-| Moving a flat app to grouped services | [Layout migration](references/layout-migration.md)                         |
+| Area                                  | Quick reference                                                                |
+| ------------------------------------- | ------------------------------------------------------------------------------ |
+| CLI commands and options              | [CLI](references/cli.md)                                                       |
+| Config, environments, stores          | [Configuration](references/config-environments.md)                             |
+| Service design, functions, errors     | [Domain APIs](references/domain-apis.md)                                       |
+| Events and subscribers                | [Events](references/events-apis.md)                                            |
+| Routes and request policy             | [HTTP](references/http-apis.md), [streaming](references/streaming-apis.md)     |
+| Tasks and jobs                        | [Jobs](references/jobs-apis.md)                                                |
+| Agents, tools, prompts                | [Agents](references/agent-apis.md)                                             |
+| Emails (Labs)                         | [Emails](references/emails-apis.md)                                            |
+| PDFs (Labs)                           | [PDFs](references/pdfs-apis.md)                                                |
+| Inbox and push (Labs)                 | [Notifications](references/notifications-apis.md)                              |
+| Service packages (Labs)               | [Import](references/service-import.md), [export](references/service-export.md) |
+| Typed client and every React hook     | [Client](references/client-apis.md)                                            |
+| Database, auth, cache, storage        | [Data](references/data-apis.md), [realtime](references/realtime-apis.md)       |
+| Tracing and the Inspector             | [Observability](references/observability-apis.md)                              |
+| Tests                                 | [Testing](references/testing-apis.md)                                          |
+| Docker image and host                 | [Deployment](references/deployment.md)                                         |
+| Moving a flat app to grouped services | [Layout migration](references/layout-migration.md)                             |
 
 ## Start every task
 
@@ -69,9 +71,36 @@ Infer the kind of request; do not ask the user to classify it.
 
 ## Answer the design questions
 
-Before you edit, answer each question in the plan, in one line each. Read the docs page of an API
-you have not used in this project before you answer for it. An answer you cannot give is a
-question for the user, not a guess.
+Pick the questions by the kind of request and answer each in one line. Record the answers in the
+plan you state before editing, and again in the pull request description or the commit message
+when the work ends in one, so a reviewer reads the design and not only the diff. Read the docs
+page of an API you have not used in this project before you answer for it. An answer you cannot
+give is a question for the user, not a guess.
+
+| Request    | Answer                                                                       |
+| ---------- | ---------------------------------------------------------------------------- |
+| New app    | The new app questions, then all ten for its first capability                 |
+| Feature    | All ten                                                                      |
+| Bug or fix | The fix questions, then 7, 8 and 10; all ten when the fix changes a contract |
+| Discussion | None; say which answers each option would change                             |
+
+New app:
+
+- **Purpose:** what does the application do, and who calls it: a browser, another server, a model?
+- **Services:** which domains does it start with, one line each? See
+  [service design](references/domain-apis.md).
+- **Data:** which database engine, or none? What must survive a restart?
+- **Sign-in:** who signs in, and how?
+- **Starter:** which template, and why not a smaller one?
+
+Bug or fix:
+
+- **Cause:** what is the confirmed cause, and what shows it? A guess is recorded as a guess.
+- **Scope:** what is the smallest change that fixes it? Does it change an input, an output, an
+  error, a route, an event payload or a durable version? Then it changes a contract.
+- **Regression:** which test fails before the fix and passes after it?
+
+Feature, and anything that changes a contract:
 
 1. **Owner:** which service owns this rule and its state? Why not an existing one?
 2. **Kind:** which descriptor is it, and why not the others? A function for a call that answers
@@ -169,7 +198,8 @@ question for the user, not a guess.
    [Receive a webhook](https://relkit.dev/docs/build/routes/raw-handlers#webhooks).
 9. Verify the change (see Verify the change).
 
-Read [domain design](references/domain-apis.md) when choosing boundaries, and
+Read [service design](references/domain-apis.md) for the standard service layout and who owns
+what, and
 [Services](https://relkit.dev/docs/build/services) and
 [Routes](https://relkit.dev/docs/build/routes) for the current APIs.
 
@@ -237,49 +267,36 @@ Never do these:
 
 ## Add an email or a PDF
 
-Labs. Read [Emails](https://relkit.dev/docs/build/emails) or
-[PDFs](https://relkit.dev/docs/build/pdfs) first.
+Labs. Read [Emails](references/emails-apis.md) or [PDFs](references/pdfs-apis.md) first.
 
 1. Run `bun run relkit add email <name> --service <service>` or
-   `bun run relkit add pdf <name> --service <service>`. It writes the descriptor and the template
-   under `src/templates/emails/` or `src/templates/pdfs/`; the first run installs the engine and
-   adds the template settings to `tsconfig.json`. `--provider resend|usesend|ses` on an email also
-   adds the `providers.email` entry, its package and its variables.
-2. Edit the descriptor's `input` and the template. A template imports only `src/templates` and
-   `src/platform`.
-3. List it under `dependencies.emails` or `dependencies.pdfs`, then call
+   `bun run relkit add pdf <name> --service <service>`; `--provider resend|usesend|ses` on an
+   email also adds the provider entry. A template imports only `src/templates` and `src/platform`.
+2. List it under `dependencies.emails` or `dependencies.pdfs`, then call
    `context.emails.<service>.<name>.send({ to, input })` or
-   `context.pdfs.<service>.<name>.render(input)`. `render` returns `{ bytes, filename,
-contentType }` for an attachment or a bucket. RelKit does not retry a failed send. After a
-   timeout the email may have gone out: retry only with an `idempotencyKey`, or it can send twice.
-4. `relkit dev` keeps every email in the local outbox under `.relkit/state/emails` and sends
-   nothing. Pass `--send-emails` only on the user's word: it reaches real inboxes. Preview a
-   template in the Inspector.
-5. Test with `app.emails.sent()`: a test application sends nothing and needs no provider variable.
+   `context.pdfs.<service>.<name>.render(input)`.
+3. RelKit does not retry a failed send. After a timeout the email may have gone out: retry only
+   with an `idempotencyKey`, or it can send twice.
+4. `relkit dev` keeps every email in the local outbox and sends nothing. Pass `--send-emails`
+   only on the user's word: it reaches real inboxes.
+5. Test with `app.emails.sent()`: a test application sends nothing.
 
 ## Import or export a service package
 
-Labs. Read [Import a service](https://relkit.dev/docs/build/services/import) or
-[Export a service](https://relkit.dev/docs/build/services/export) first.
+Labs. Read [import](references/service-import.md) or [export](references/service-export.md) first.
 
-- **Import:** install the package, then run `bun run relkit add service <folder> --from <package>`.
-  It writes `src/services/<folder>/service.ts` with `importService`, binds each requirement, writes
-  a stub for each required hook, adds the variables to `.env.example` and writes the first
-  migration without applying it. A run without a terminal passes each choice as an option; read
-  `bun run relkit add service --help`. Call members by the folder's name, such as
-  `payments.charge`. The import is served over HTTP only by route files that name its functions,
-  and its middleware runs only where a file under `src/routes/middleware/` mounts it. Application
-  code reads an import's tables and never writes them.
-- **Before a new version:** `bun run relkit service diff <folder> --to <version>` shows what it
-  changes; `bun run relkit add service <folder> --from <package> --update` adds what it asks for and
-  keeps your lines.
+- **Import:** install the package, then run `bun run relkit add service <folder> --from <package>`;
+  it writes the first migration without applying it. Call members by the folder's name, such as
+  `payments.charge`. Its functions are served only by route files that name them, and its
+  middleware runs only where you mount it. Read an import's tables; never write them.
+- **Before a new version:** `bun run relkit service diff <folder> --to <version>`, then
+  `bun run relkit add service <folder> --from <package> --update`.
 - **Remove:** `bun run relkit remove service <folder>`. Its tables stay, but the next
   `relkit db migrate create` writes a migration that drops them, and `--drop-tables` writes that
   migration at once. Either way the rows are lost when it is applied: get the user's word first,
   and read every migration before `relkit db migrate up`.
-- **Export:** wrap the service in `src/services/<name>/export.ts` with `exportService`, declare
-  `props` and hooks there, and give `dev` values so `relkit dev` runs it alone. `relkit build` then
-  builds a library in `dist/` with its contract; `relkit` must be in `peerDependencies`.
+- **Export:** wrap the service in `src/services/<name>/export.ts` with `exportService`, and give
+  `dev` values so `relkit dev` runs it alone. `relkit` must be in `peerDependencies`.
 
 ## Upgrade RelKit
 

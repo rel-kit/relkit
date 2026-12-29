@@ -84,6 +84,23 @@ Writes `contract.ts`, `client.ts`, `client-registry.d.ts` and `client-manifest.j
 [Install the base client](https://relkit.dev/docs/build/client/transports#install-the-caller). Step by step:
 [Call your API from React](https://relkit.dev/guides/frontend/connect-react).
 
+### What you can do
+
+| Task                            | API                                                         | Page                                                                                    |
+| ------------------------------- | ----------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Call without React              | `createApi`, `createWebSocketClient`, `createAutoClient`    | [Transports](https://relkit.dev/docs/build/client/transports)                           |
+| Read a route                    | `useRoute`, `useSuspenseRoute`, `useInfiniteRoute`          | [Query routes](https://relkit.dev/docs/build/client/routes)                             |
+| Submit a change                 | `useRouteMutation`, `useRouteUtils`                         | [Mutations](https://relkit.dev/docs/build/client/mutations)                             |
+| Follow the signed-in session    | `BetterAuthRelkitClientProvider`                            | [Authentication](https://relkit.dev/docs/build/client/authentication)                   |
+| Render on the server            | `createServerClient`, `createRelkitServerContext`           | [SSR](https://relkit.dev/docs/build/client/ssr)                                         |
+| Embed the contract fingerprint  | `withRelkit`, `relkit`                                      | [Build integration](https://relkit.dev/docs/build/client/build-integration)             |
+| Watch a response stream         | `useStream`                                                 | [Streaming](https://relkit.dev/docs/build/routes/streaming#use-from-the-frontend)       |
+| Run or watch an agent           | `useAgent`                                                  | [Agent streaming](https://relkit.dev/docs/build/agents/streaming#use-from-the-frontend) |
+| Trigger or control a job        | `useJobRun`, `useJobTrigger`, `useJobCancel`, `useJobRetry` | [Job clients](https://relkit.dev/docs/build/jobs/clients#use-from-react)                |
+| Subscribe to channels           | `useRealtime`, `useChannel`                                 | [Realtime React](https://relkit.dev/docs/build/realtime/react)                          |
+| Show notifications              | `useNotifications`, `useNotificationPreferences`, `usePush` | [Notifications in the browser](https://relkit.dev/docs/build/notifications/browser)     |
+| Reach the client in a component | `useRelkitClient`                                           | [API](https://relkit.dev/docs/api/client#userelkitclient)                               |
+
 ### Good to know
 
 - Keep backend source, secrets and descriptors out of the browser bundle.
@@ -135,6 +152,16 @@ if (order.error) return <p role="alert">{order.error.message}</p>;
 
 Undeclared failures get a code named for the status, such as `NOT_FOUND` or `UNAUTHORIZED`, or
 `NETWORK_ERROR` when no response came.
+
+### Choose query helpers
+
+| API                                                                                | Use when                                                                             |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| [`useRoute`](https://relkit.dev/docs/api/client#useroute)                          | The component shows loading, error and data.                                         |
+| [`useSuspenseRoute`](https://relkit.dev/docs/api/client#usesuspenseroute)          | Suspense and error boundaries own them. Throws while the provider is not ready.      |
+| [`useInfiniteRoute`](https://relkit.dev/docs/api/client#useinfiniteroute)          | The backend takes page input: `initialPageParam`, `input(page)`, `getNextPageParam`. |
+| [`useRouteUtils`](https://relkit.dev/docs/api/client#userouteutils)                | You need the raw query and mutation option builders.                                 |
+| [`createTanstackQueryUtils`](https://relkit.dev/docs/api/client#all-exported-apis) | Your own QueryClient, outside the hooks. From `@relkit/client/tanstack-query`.       |
 
 ### Load more pages
 
