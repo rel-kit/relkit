@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+## 1.10.0 (2026-12-29)
+
+### New
+
+- the `relkit` skill in new projects covers emails and PDFs, notifications, exported and imported services, the React client, event consumers and webhooks, each with a quick reference built from its docs pages. It asks ten design questions before an edit and lists what `relkit check` enforces, and its upgrade steps name `relkit migrate`, Bun 1.4.1 and Better Auth 1.7.32. [Coding agents](https://relkit.dev/docs/learn/coding-agents)
+- a new project fails `relkit check` on more mistakes. The starters set `nameCollision`, `dependencyUnused`, `handleInHandler` and `handleOutsideStartup` to `"error"` in `relkit.config.ts`, beside `deprecated: "error"`. An existing project keeps its levels. [Check levels](https://relkit.dev/docs/operate/cli/check#check-levels)
+
+### Fixed
+
+- on Bun 1.5, `relkit check`, `relkit dev` and `relkit build` loaded a descriptor file twice when another descriptor file imports it, such as an agent whose `instructions` is an imported prompt. The generated server then stopped at start with `RELKIT_DESCRIPTOR_IDENTITY_CONFLICT`, "Descriptor identity is already bound". Bun 1.4 and Node were not affected.
+
 ## 1.9.0 (2026-12-28)
 
 ### Breaking
