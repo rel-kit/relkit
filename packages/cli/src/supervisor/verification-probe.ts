@@ -2,7 +2,7 @@ import { Clock, Effect } from "effect";
 import { CandidateVerificationError } from "./verification-error.js";
 import type { CandidateProbeResponse, CandidateVerificationOptions } from "./verification.types.js";
 import type { SupervisorCandidateToken } from "./state-machine.types.js";
-import { requestProbe } from "./verification-http.js";
+import { requestProbe, UnansweredProbe } from "./verification-http.js";
 import { rejectVerification, validateVerification } from "./verification-errors.js";
 import { assertEnvelope, readinessState, timeoutError } from "./verification-metadata.js";
 export {
@@ -25,7 +25,8 @@ export function requiredProbe(
 ): Effect.Effect<CandidateProbeResponse, unknown> {
   return Effect.gen(function* () {
     const probe = yield* requestProbe(options, path, deadline, fetcher);
-    if (probe === undefined) return yield* rejectVerification(timeoutError());
+    if (probe instanceof UnansweredProbe)
+      return yield* rejectVerification(timeoutError(probe.cause));
     yield* validateVerification(() => assertEnvelope(probe));
     if (!probe.response.ok)
       return yield* rejectVerification(
@@ -54,9 +55,11 @@ export function pollHealth(
 ): Effect.Effect<CandidateProbeResponse, unknown> {
   return Effect.gen(function* () {
     let last: CandidateProbeResponse | undefined;
+    let unanswered: unknown;
     while ((yield* Clock.currentTimeMillis) < deadline) {
       const probe = yield* requestProbe(options, path, deadline, fetcher);
-      if (probe !== undefined) {
+      if (probe instanceof UnansweredProbe) unanswered = probe.cause ?? unanswered;
+      else {
         yield* validateVerification(() => assertEnvelope(probe));
         last = probe;
         if (yield* validateVerification(() => accepts(probe))) return probe;
@@ -70,17 +73,22 @@ export function pollHealth(
         return yield* rejectVerification(
           new CandidateVerificationError(
             "RELKIT_CANDIDATE_ENVIRONMENT_NOT_READY",
-            "Candidate environment is not ready.",
+            "The application is not ready: its environment is not valid.",
           ),
         );
       if (!readiness.providerReady)
         return yield* rejectVerification(
           new CandidateVerificationError(
             "RELKIT_CANDIDATE_PROVIDER_NOT_READY",
-            "Candidate providers are not ready.",
+            "The application is not ready: a provider did not start.",
           ),
         );
     }
-    return yield* rejectVerification(timeoutError());
+    const refused =
+      last === undefined
+        ? unanswered
+        : new Error(`${path} answered with status ${last.response.status}.`);
+
+    return yield* rejectVerification(timeoutError(refused));
   });
 }

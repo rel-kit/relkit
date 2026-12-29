@@ -21,6 +21,7 @@ import { acceptSeed, seedInvalidation, storableSeed, type SeedBaseline } from ".
 import type { EvaluatorResponse } from "../compiler/discovery/evaluator-protocol.types.js";
 import { projectCapabilitiesLayer } from "../services/project-capabilities.js";
 import { installEdgeHandlers } from "../edge-failure.js";
+import { recordOf } from "../cli-failure.js";
 import { cliTry } from "../cli-errors.js";
 import { runCliEffect } from "../cli-runtime.js";
 import type { DevCheckResponse } from "./dev-check.types.js";
@@ -161,7 +162,10 @@ process.on("message", (message: object) => {
     const response = await runCliEffect(
       answer(message).pipe(
         Effect.catchCause((cause) =>
-          Effect.succeed<DevCheckResponse>({ id: idOf(message), error: Cause.pretty(cause) }),
+          Effect.succeed<DevCheckResponse>({
+            id: idOf(message),
+            error: recordOf(Cause.squash(cause)),
+          }),
         ),
       ),
       projectCapabilitiesLayer,

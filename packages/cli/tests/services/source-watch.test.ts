@@ -4,14 +4,22 @@ import { Deferred, Effect } from "effect";
 import { CliCleanup } from "../../src/services/cleanup.service.js";
 import { makeDevSessionEngineEffect } from "../../src/commands/dev-session-engine.js";
 import { DevSession } from "../../src/commands/dev-session.js";
+import { unprintedIssues } from "../../src/cli-cleanup-presentation.js";
+import { sessionExitCode } from "../../src/commands/dev-self-stop.js";
+import type { DevLogEvent } from "../../src/commands/dev.types.js";
+import type { CliCommandContext } from "../../src/main-support-types.js";
 import { sourceWatchFixture } from "./source-watch-fixture.js";
+
+const textContext = { json: false } as unknown as CliCommandContext;
 
 it.live(
   "native watch failure is supervised and every stop joins despite another stop throwing",
   () =>
     Effect.gen(function* () {
       const fixture = yield* sourceWatchFixture(true);
+      const events: DevLogEvent[] = [];
       const session = new DevSession({
+        onLog: (event) => events.push(event),
         projectRoot: process.cwd(),
         compile: () => {
           throw new Error("Unexpected compile.");
@@ -43,6 +51,12 @@ it.live(
             ),
           ).toBe(true);
           expect(session.isStopping).toBe(true);
+          expect(events.filter((event) => event.event === "dev.failed")).toMatchObject([
+            { level: "error", fields: { failure: { code: "RELKIT_DEV_WATCH_FAILED" } } },
+          ]);
+          expect(unprintedIssues(evidence).map((issue) => issue.operation)).toEqual([
+            "dev.watch.registration.release",
+          ]);
         }),
       ).pipe(Effect.provide(fixture.graph));
     }),
@@ -55,7 +69,9 @@ it.live(
     Effect.gen(function* () {
       const fixture = yield* sourceWatchFixture(false);
       const primary = new Error("Unexpected invalidation defect.");
+      const events: DevLogEvent[] = [];
       const session = new DevSession({
+        onLog: (event) => events.push(event),
         projectRoot: process.cwd(),
         compile: () => {
           throw new Error("Unexpected compile.");
@@ -79,6 +95,17 @@ it.live(
             ),
           ).toBe(true);
           expect(session.isStopping).toBe(true);
+          expect(events.filter((event) => event.event === "dev.failed")).toMatchObject([
+            {
+              fields: {
+                failure: {
+                  code: "RELKIT_DEV_RELOAD_FAILED",
+                  causes: [{ message: "Unexpected invalidation defect." }],
+                },
+              },
+            },
+          ]);
+          expect(sessionExitCode(session, textContext)).toBe(1);
         }),
       ).pipe(Effect.provide(fixture.graph));
     }),

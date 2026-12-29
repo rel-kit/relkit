@@ -121,7 +121,8 @@ test("check and dev fail with RELKIT_AUTH_ENTITIES_STALE when the config enables
     const message: string = stale.json.error.message;
     expect(message).toContain("Missing: AuthOrganization, AuthMember, AuthInvitation");
     expect(message).toContain("AuthSession.activeOrganizationId");
-    expect(message).toContain("Run: relkit auth generate");
+    expect(message).not.toContain("relkit auth generate");
+    expect(stale.json.error.fix).toContain("`relkit auth generate`");
   }
 }, 120_000);
 

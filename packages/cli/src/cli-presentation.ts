@@ -7,7 +7,7 @@ import { canonicalJson } from "relkit/contracts";
 import { createFailure, redactFailure, type Failure } from "relkit/diagnostics/failure";
 import { printFailure } from "relkit/diagnostics/failure-printer";
 import type { OutputForm } from "relkit/diagnostics/failure-printer";
-import { cleanupFailure, cleanupRecord } from "./cli-cleanup-presentation.js";
+import { cleanupFailure, cleanupRecord, unprintedIssues } from "./cli-cleanup-presentation.js";
 import { recordOf, toFailure, withStack } from "./cli-failure.js";
 import { halfDone, outcomeOf } from "./cli-outcome.js";
 import { createReporter, failureLines } from "./cli-reporter.js";
@@ -124,7 +124,7 @@ export function invocationPresentation(options: PresentationOptions): Invocation
       },
     },
     cleanup: (issues) => {
-      evidence = issues;
+      evidence = unprintedIssues(issues);
     },
     settle: (settled, signal) => {
       const failed = settled.exitCode !== 0;

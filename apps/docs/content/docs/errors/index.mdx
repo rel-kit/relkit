@@ -44,6 +44,8 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_AGENT_TOOL_UNKNOWN`](/docs/errors/relkit-agent-tool-unknown)                                                     | Agent called an unknown tool                                                   |
 | [`RELKIT_APP_DUPLICATE`](/docs/errors/relkit-app-duplicate)                                                               | More than one app config is exported                                           |
 | [`RELKIT_APP_ENTRY_NAME_CONFLICT`](/docs/errors/relkit-app-entry-name-conflict)                                           | Two defineApp entries would share a name                                       |
+| [`RELKIT_APP_EXITED`](/docs/errors/relkit-app-exited)                                                                     | The application stopped while it was serving                                   |
+| [`RELKIT_APP_START_FAILED`](/docs/errors/relkit-app-start-failed)                                                         | The application raised an error while it started                               |
 | [`RELKIT_APP_STORE_REQUIRED`](/docs/errors/relkit-app-store-required)                                                     | A feature needs a store the application does not declare                       |
 | [`RELKIT_APPLICATION_BUILD_UNAVAILABLE`](/docs/errors/relkit-application-build-unavailable)                               | No build for createRelkit                                                      |
 | [`RELKIT_APPLICATION_NOT_RUNNING`](/docs/errors/relkit-application-not-running)                                           | No application is running                                                      |
@@ -83,14 +85,14 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_CANCELLED`](/docs/errors/relkit-cancelled)                                                                       | Operation was cancelled                                                        |
 | [`RELKIT_CANDIDATE_ACTIVATION_MISMATCH`](/docs/errors/relkit-candidate-activation-mismatch)                               | Reloaded app does not match the build                                          |
 | [`RELKIT_CANDIDATE_API_VERSION_UNSUPPORTED`](/docs/errors/relkit-candidate-api-version-unsupported)                       | Reloaded app uses an unsupported internal API                                  |
-| [`RELKIT_CANDIDATE_ENVIRONMENT_NOT_READY`](/docs/errors/relkit-candidate-environment-not-ready)                           | Reloaded app environment is not ready                                          |
+| [`RELKIT_CANDIDATE_ENVIRONMENT_NOT_READY`](/docs/errors/relkit-candidate-environment-not-ready)                           | The application's environment is not valid                                     |
 | [`RELKIT_CANDIDATE_GENERATION_MISMATCH`](/docs/errors/relkit-candidate-generation-mismatch)                               | Reloaded app reported the wrong version                                        |
 | [`RELKIT_CANDIDATE_GENERATOR_VERSION_UNSUPPORTED`](/docs/errors/relkit-candidate-generator-version-unsupported)           | Reloaded app was built by a different RelKit version                           |
 | [`RELKIT_CANDIDATE_GRAPH_HASH_MISMATCH`](/docs/errors/relkit-candidate-graph-hash-mismatch)                               | Reloaded app does not match its graph                                          |
 | [`RELKIT_CANDIDATE_GRAPH_VERSION_UNSUPPORTED`](/docs/errors/relkit-candidate-graph-version-unsupported)                   | Reloaded app uses an unsupported graph version                                 |
-| [`RELKIT_CANDIDATE_HEALTH_TIMEOUT`](/docs/errors/relkit-candidate-health-timeout)                                         | Reloaded app did not become healthy in time                                    |
+| [`RELKIT_CANDIDATE_HEALTH_TIMEOUT`](/docs/errors/relkit-candidate-health-timeout)                                         | The application did not become ready in time                                   |
 | [`RELKIT_CANDIDATE_MANIFEST_VERSION_UNSUPPORTED`](/docs/errors/relkit-candidate-manifest-version-unsupported)             | Reloaded app uses an unsupported manifest version                              |
-| [`RELKIT_CANDIDATE_PROVIDER_NOT_READY`](/docs/errors/relkit-candidate-provider-not-ready)                                 | Reloaded app services are not ready                                            |
+| [`RELKIT_CANDIDATE_PROVIDER_NOT_READY`](/docs/errors/relkit-candidate-provider-not-ready)                                 | A provider of the application did not start                                    |
 | [`RELKIT_CANDIDATE_RESPONSE_INVALID`](/docs/errors/relkit-candidate-response-invalid)                                     | Reloaded app returned an invalid health response                               |
 | [`RELKIT_CHECK_FAILED`](/docs/errors/relkit-check-failed)                                                                 | Project check failed                                                           |
 | [`RELKIT_CHECK_STAGE_FAILED`](/docs/errors/relkit-check-stage-failed)                                                     | A step of relkit check stopped                                                 |
@@ -208,10 +210,16 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_DEPRECATED_TEST_PROVIDERS`](/docs/errors/relkit-deprecated-test-providers)                                       | Test uses resourceProviders or providers                                       |
 | [`RELKIT_DESCRIPTOR_IDENTITY_CONFLICT`](/docs/errors/relkit-descriptor-identity-conflict)                                 | Definition has conflicting IDs                                                 |
 | [`RELKIT_DESCRIPTOR_INVALID`](/docs/errors/relkit-descriptor-invalid)                                                     | Definition is invalid                                                          |
+| [`RELKIT_DEV_CHECK_STOPPED`](/docs/errors/relkit-dev-check-stopped)                                                       | The check process of relkit dev stopped                                        |
 | [`RELKIT_DEV_COMPILE_FAILED`](/docs/errors/relkit-dev-compile-failed)                                                     | Project has errors at dev startup                                              |
+| [`RELKIT_DEV_ENVIRONMENT_FAILED`](/docs/errors/relkit-dev-environment-failed)                                             | The .env files could not be loaded                                             |
+| [`RELKIT_DEV_INSPECTOR_FAILED`](/docs/errors/relkit-dev-inspector-failed)                                                 | The Inspector connection could not start                                       |
+| [`RELKIT_DEV_RELOAD_FAILED`](/docs/errors/relkit-dev-reload-failed)                                                       | relkit dev could not reload any more                                           |
 | [`RELKIT_DEV_SEND_EMAILS_NO_ENTRY`](/docs/errors/relkit-dev-send-emails-no-entry)                                         | --send-emails has no email entry to send through                               |
 | [`RELKIT_DEV_SEND_PUSH_NO_ENTRY`](/docs/errors/relkit-dev-send-push-no-entry)                                             | --send-push has no push entry to send through                                  |
+| [`RELKIT_DEV_TYPECHECK_STOPPED`](/docs/errors/relkit-dev-typecheck-stopped)                                               | Type errors are no longer reported                                             |
 | [`RELKIT_DEV_USAGE`](/docs/errors/relkit-dev-usage)                                                                       | Invalid relkit dev arguments                                                   |
+| [`RELKIT_DEV_WATCH_FAILED`](/docs/errors/relkit-dev-watch-failed)                                                         | File changes could not be watched                                              |
 | [`RELKIT_DISK_FULL`](/docs/errors/relkit-disk-full)                                                                       | The disk is full                                                               |
 | [`RELKIT_DOCKER_ARGUMENT_INVALID`](/docs/errors/relkit-docker-argument-invalid)                                           | Docker setting is invalid                                                      |
 | [`RELKIT_DOCKER_CANCELLED`](/docs/errors/relkit-docker-cancelled)                                                         | Docker operation was cancelled                                                 |
@@ -507,6 +515,7 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_PENDING_RECOVERY_UNAVAILABLE`](/docs/errors/relkit-pending-recovery-unavailable)                                 | Pending job cannot be retried                                                  |
 | [`RELKIT_PENDING_REQUEST_MISMATCH`](/docs/errors/relkit-pending-request-mismatch)                                         | Operation ID reused with a different request                                   |
 | [`RELKIT_PORT_IN_USE`](/docs/errors/relkit-port-in-use)                                                                   | The port is already in use                                                     |
+| [`RELKIT_PORT_INVALID`](/docs/errors/relkit-port-invalid)                                                                 | The port is not valid                                                          |
 | [`RELKIT_PROFILE_INVALID`](/docs/errors/relkit-profile-invalid)                                                           | Profile name is invalid                                                        |
 | [`RELKIT_PROGRESS_AFTER_SETTLEMENT`](/docs/errors/relkit-progress-after-settlement)                                       | Progress sent after the function finished                                      |
 | [`RELKIT_PROGRESS_TOO_LARGE`](/docs/errors/relkit-progress-too-large)                                                     | Progress update is too large                                                   |

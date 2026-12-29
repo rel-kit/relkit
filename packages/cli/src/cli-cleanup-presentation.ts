@@ -12,6 +12,23 @@ const CODE = "RELKIT_CLI_CLEANUP_FAILED";
 /** A command that keeps failing to release a resource would fill the terminal. */
 const MOST_ISSUES = 128;
 
+/** Work that ended with an error `relkit dev` printed when it happened. */
+const PRINTED = new Set([
+  "dev.activation.worker",
+  "dev.inspector.support",
+  "dev.watch.native",
+  "dev.watch.worker",
+]);
+
+/**
+ * Leaves out what the command said already, so one failure is not printed again as a cleanup.
+ * @param evidence - Settled cleanup ledger, including runtime disposal.
+ * @returns What is still to say.
+ */
+export function unprintedIssues(evidence: readonly CleanupIssue[]): readonly CleanupIssue[] {
+  return evidence.filter(({ operation }) => !PRINTED.has(operation));
+}
+
 /**
  * Builds the record of a cleanup that failed. It never replaces the outcome of the command.
  * @param evidence - Settled cleanup ledger, including runtime disposal.

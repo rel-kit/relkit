@@ -5,17 +5,23 @@
  * Waiters are keyed by the subprocess, so replies from a retired generation never reach a
  * request addressed to its successor, and a timed-out or cancelled wait removes itself.
  */
+import { keepCandidateFailure } from "./candidate-failure.js";
 import type { CandidateMessage, CandidateReplyMatcher } from "./candidate-ipc.types.js";
 export type { CandidateMessage, CandidateReplyMatcher } from "./candidate-ipc.types.js";
 
 const waiters = new WeakMap<object, Set<(message: CandidateMessage) => boolean>>();
 
 /**
- * Delivers one message from a candidate to the first waiter that accepts it.
+ * Delivers one message from a candidate to the first waiter that accepts it. The report of what
+ * stopped the application has no waiter: it is kept until the process ended.
  * @param subprocess - Candidate process that sent the message.
  * @param message - Deserialized message.
  */
 export function dispatchCandidateMessage(subprocess: object, message: CandidateMessage): void {
+  if (keepCandidateFailure(subprocess, message)) {
+    return;
+  }
+
   for (const waiter of waiters.get(subprocess) ?? []) if (waiter(message)) return;
 }
 

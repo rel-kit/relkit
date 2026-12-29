@@ -41,10 +41,14 @@ afterAll(async () => {
  * Saves a file, waits for the failure report, and checks its timing and presentation.
  * @param path - Project file.
  * @param text - Contents that make the new process exit.
- * @param location - `file:line` the block must name.
+ * @param expected - `file:line` the block must name, and the words of the error.
  * @returns Milliseconds until the failure was reported.
  */
-async function expectExitReported(path: string, text: string, location: string) {
+async function expectExitReported(
+  path: string,
+  text: string,
+  { location, message }: { readonly location: string; readonly message: string },
+) {
   const before = await dev.get("/b1");
   const from = dev.output().length;
   fixture.write(path, text);
@@ -53,8 +57,8 @@ async function expectExitReported(path: string, text: string, location: string) 
   await Bun.sleep(1_000);
   const block = failureBlock(dev, from);
   expect(block).toMatch(/^\S+ ERROR build +Reload failed; previous version is still serving/u);
-  expect(block).toContain("The new version exited with code 1 before it was ready.");
   expect(block).toContain(location);
+  expect(block).toContain(`error RELKIT_APP_START_FAILED: ${message}`);
   expect(block).not.toContain("TIMEOUT");
   const after = dev.output().slice(from);
   expect(after.match(/Reload failed/gu)).toHaveLength(1);
@@ -68,7 +72,10 @@ test(
   async () => {
     await settle(dev, fixture, "v1");
     const text = `${functionSource("b1", "v2")}${throwsWhenServed("function failure")}`;
-    const reported = await expectExitReported(file, text, `${file}:13:`);
+    const reported = await expectExitReported(file, text, {
+      location: `${file}:13:`,
+      message: "function failure",
+    });
     console.log(`function exit reported after ${reported} ms`);
     fixture.write(file, functionSource("b1", "v3"));
     expect(await served(dev, "b1 v3", BUDGET_MS)).toBeDefined();
@@ -96,7 +103,10 @@ test(
     await settle(dev, fixture, "v7");
     const config = "relkit.config.ts";
     const text = `${configSource(1_048_576)}${throwsWhenServed("configuration failure")}`;
-    const reported = await expectExitReported(config, text, `${config}:6:`);
+    const reported = await expectExitReported(config, text, {
+      location: `${config}:6:`,
+      message: "configuration failure",
+    });
     console.log(`configuration exit reported after ${reported} ms`);
     const from = dev.output().length;
     fixture.write(config, configSource(2_097_152));

@@ -1,3 +1,4 @@
+import type { Failure } from "relkit/diagnostics/failure";
 import type { CheckResult } from "./check-result.js";
 import type { TimingSpan } from "../timings/timings.types.js";
 import type { CheckCachePolicy } from "../cache/check-cache.types.js";
@@ -28,7 +29,7 @@ export type DevCheckResponse =
       /** Spans the worker recorded for this check, when the request asked for them. */
       readonly timings?: readonly TimingSpan[];
     }
-  | { readonly id: number; readonly error: string };
+  | { readonly id: number; readonly error: Failure };
 
 /**
  * The seed a cached start hands to the check worker started after "Ready" (design D6): the

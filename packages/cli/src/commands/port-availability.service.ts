@@ -1,5 +1,6 @@
 import { Context, Effect, Layer } from "effect";
 import { cliAdapterError, cliOriginalError, cliPromise, cliTry } from "../cli-errors.js";
+import { failWith } from "../cli-failure.js";
 import { observeCli } from "../cli-runtime.js";
 import { CliProcess, processLayer } from "../services/process.service.js";
 import type { PortProbeOperations } from "./port-availability.types.js";
@@ -67,10 +68,11 @@ export const portProbeLive = Layer.effect(
                 return yield* Effect.fail(
                   cliAdapterError(
                     "port.occupied",
-                    new Error(
-                      `Port ${port} on ${hostname} is already in use by ${owner}. Stop it or choose another with ${override}.`,
-                      { cause: original },
-                    ),
+                    failWith({
+                      code: "RELKIT_PORT_IN_USE",
+                      message: `Port ${port} on ${hostname} is already in use by ${owner}.`,
+                      fix: { text: `Stop it, or choose another port with \`${override}\`.` },
+                    }),
                   ),
                 );
               }),

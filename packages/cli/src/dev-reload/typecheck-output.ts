@@ -7,6 +7,8 @@ import { isAbsolute, relative } from "node:path";
 import type { TypecheckLine } from "./typecheck-output.types.js";
 
 const DIAGNOSTIC = /^(.+?)\((\d+),(\d+)\): (error|warning) (TS\d+): (.*)$/u;
+/** An error of the whole project, such as an option that does not exist. */
+const GLOBAL_DIAGNOSTIC = /^(error|warning) (TS\d+): (.*)$/u;
 const FINISHED = /Found (\d+) errors?\b/u;
 const STARTED = /(Starting compilation in watch mode|File change detected)/u;
 
@@ -21,10 +23,12 @@ export function parseTypecheckLine(line: string, projectRoot: string): Typecheck
   const text = line.replace(/^\[?\d{1,2}:\d{2}:\d{2}(?:\s?[AP]M)?\]?\s+-\s+/u, "").trim();
   const diagnostic = DIAGNOSTIC.exec(text);
   if (diagnostic !== null) {
-    const [, file = "", lineNumber = "1", column = "1", , code = "", message = ""] = diagnostic;
+    const [, file = "", lineNumber = "1", column = "1", severity, code = "", message = ""] =
+      diagnostic;
     return {
       kind: "diagnostic",
       diagnostic: {
+        severity: severity === "warning" ? "warning" : "error",
         file: isAbsolute(file) ? relative(projectRoot, file).replaceAll("\\", "/") : file,
         line: Number(lineNumber),
         column: Number(column),
@@ -33,6 +37,12 @@ export function parseTypecheckLine(line: string, projectRoot: string): Typecheck
       },
     };
   }
+  const [, severity, code, message] = GLOBAL_DIAGNOSTIC.exec(text) ?? [];
+  if (code !== undefined && message !== undefined)
+    return {
+      kind: "diagnostic",
+      diagnostic: { severity: severity === "warning" ? "warning" : "error", code, message },
+    };
   const finished = FINISHED.exec(text);
   if (finished !== null) return { kind: "finished", errors: Number(finished[1]) };
   if (STARTED.test(text)) return { kind: "started" };

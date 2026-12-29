@@ -2,6 +2,7 @@
  * Verifies request-log severity and the request line layout of the development terminal log, and
  * the block of a failed reload.
  */
+import { formatDiagnostics } from "relkit/diagnostics";
 import { expect, test } from "bun:test";
 import type { LogRecord } from "relkit/runtime-effect";
 import { formatDevLog } from "../../src/commands/dev-log-format.js";
@@ -86,23 +87,56 @@ test("client errors log at info except authentication, authorization and rate li
   expect(level({ type: "request.cancelled", status: 499 })).toBe("debug");
 });
 
-test("a failed reload shows the cause the failed process wrote under its first line", () => {
-  const record: LogRecord = {
-    ...request("/"),
-    level: "error",
-    component: "cli.dev",
-    message: "dev.generation.failed",
-    fields: {
-      message: "The new version exited with code 1 before it was ready.",
-      previousActive: true,
-      cause: "error: boom\n    at src/services/b1.function.ts:13:66",
-    },
-  };
-  const lines = formatDevLog(record, { columns: 120 }).split("\n");
+/** @returns A record of the development command. */
+function devRecord(message: string, fields: LogRecord["fields"]): LogRecord {
+  return { ...request("/"), level: "error", component: "cli.dev", message, fields };
+}
+
+const FAILURE = {
+  code: "RELKIT_APP_START_FAILED",
+  message: "boom",
+  severity: "error",
+  where: { file: "src/b1.function.ts", line: 2, column: 7 },
+} as const;
+
+test("a failed reload prints its failure once, with the lines of the file", () => {
+  const record = devRecord("dev.generation.failed", {
+    message: "boom",
+    cause: "  next: only for readers of the log",
+    failure: FAILURE,
+    previousActive: true,
+  });
+  const lines = formatDevLog(record, { source: () => "first\nthrow boom;\n" }).split("\n");
+
   expect(lines[0]).toContain("Reload failed; previous version is still serving");
-  expect(lines.slice(1).map((line) => line.trim())).toEqual([
-    "The new version exited with code 1 before it was ready.",
-    "error: boom",
-    "at src/services/b1.function.ts:13:66",
-  ]);
+  expect(lines[1]).toBe("src/b1.function.ts:2:7 - error RELKIT_APP_START_FAILED: boom");
+  expect(lines.join("\n")).toContain("> 2 | throw boom;");
+  expect(lines.join("\n")).not.toContain("readers of the log");
+  expect(lines.join("\n").match(/next: /gu)).toHaveLength(1);
+});
+
+test("a terminal gets the labelled layout under the line of the log", () => {
+  const record = devRecord("dev.failed", { message: "boom", failure: FAILURE });
+  const text = formatDevLog(record, { interactive: true, columns: 80 });
+
+  expect(text).toContain("Development server failed");
+  expect(text).toMatch(/Cause +RELKIT_APP_START_FAILED/u);
+  expect(text).toMatch(/Where +src\/b1\.function\.ts:2:7/u);
+});
+
+test("type errors after a save print as `relkit check` prints them", () => {
+  const diagnostics = [
+    { severity: "error", file: "src/a.ts", line: 1, column: 7, code: "TS2322", message: "Wrong." },
+    { severity: "error", code: "TS5023", message: "Unknown compiler option 'nope'." },
+  ] as const;
+  const record = devRecord("dev.typecheck.failed", {
+    errors: 2,
+    diagnostics: diagnostics.map((diagnostic) => ({ ...diagnostic })),
+  });
+  const text = formatDevLog(record, { source: () => "const a: string = 1;" });
+
+  expect(text).toContain("2 type errors; reloads continue");
+  expect(text).toContain(
+    formatDiagnostics(diagnostics, { command: "check", source: () => "const a: string = 1;" }),
+  );
 });

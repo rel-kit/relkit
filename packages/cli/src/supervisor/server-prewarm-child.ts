@@ -10,6 +10,7 @@ import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 import { join, sep } from "node:path";
 import { installProjectHandlers } from "../edge-failure.js";
+import { runServerEntry } from "./server-entry.js";
 import { fileStamp, manifestModules } from "./server-prewarm-files.js";
 
 /** How far a file system's clock may trail this process's when telling a file was saved. */
@@ -19,7 +20,7 @@ interface PrewarmStart {
   readonly relkitPrewarmStart: { readonly entry: string; readonly env: Record<string, string> };
 }
 
-// Until a candidate takes this process; from then on the application handles its own errors.
+// Until a candidate takes this process; from then on its entry reports the application's errors.
 const removeFailureHandlers = installProjectHandlers();
 // Missing or broken modules are the candidate's to report; the warm-up only saves their load.
 const preload = process.argv[2];
@@ -116,14 +117,11 @@ function start(message: unknown): void {
   if (typeof message !== "object" || message === null || !("relkitPrewarmStart" in message)) return;
   process.off("message", start);
   process.off("disconnect", abandon);
-  removeFailureHandlers();
   const { entry, env } = (message as PrewarmStart).relkitPrewarmStart;
   void warmed.then(async () => {
     setEnvironment(env);
-    const module = (await import(pathToFileURL(entry).href)) as {
-      readonly activateRelkitApplication?: () => Promise<void>;
-    };
-    await module.activateRelkitApplication?.();
+    removeFailureHandlers();
+    await runServerEntry(entry);
   });
 }
 process.on("message", start);

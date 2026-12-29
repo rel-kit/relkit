@@ -56,14 +56,14 @@
 
 ## 5. `relkit dev`
 
-- [ ] 5.1 Carry the application's error from the child as a record with its file and line; add `RELKIT_APP_START_FAILED`; keep the last bytes of child output; hold first-start output for at most two seconds or 64 KiB and print failure, held output, outcome in that order; stop relabelling application stderr as `WARN` (D8). Verify `packages/cli/tests/commands/dev-candidate-diagnostic.test.ts`, an application that prints more than 64 KiB before it throws, and one that hangs.
-- [ ] 5.2 Give the first-start sites of inventory section J their own codes and causes: a bad `PORT`, a busy port, a failed environment load, a readiness timeout with its last error; make `RELKIT_DEV_COMPILE_FAILED` carry its diagnostics as causes. Verify one test per line, in text and `--json`.
-- [ ] 5.3 Print the reason whenever `dev` stops itself: application exit after ready, watcher error, activation defect; exit non-zero. Verify one test each and that Ctrl+C still prints no error.
-- [ ] 5.4 Fix the running sites of section J: a crashed `tsc --watch`, global tsconfig errors, a reload worker crash, check-worker errors as records, the Inspector being unavailable. Verify one test per line.
-- [ ] 5.5 Print type errors in watch mode through the printer; delete the layout in `dev-log-reload-format.ts`. Verify the dev log tests.
-- [ ] 5.6 Apply the internal-error rule of D8 with real package roots. Verify a RelKit bug called from a handler, a linked package and a database outage.
-- [ ] 5.7 Delete the `next:` detection in `errorLines`, now that no producer writes it. Verify `rg` finds no `next:` text in a message under `packages/*/src` and that no failure prints two fixes.
-- [ ] 5.8 Have the `effect-reviewer` agent review the phase diff, and fix what it finds. Verify the phase's tests again.
+- [x] 5.1 Carry the application's error from the child as a record with its file and line; add `RELKIT_APP_START_FAILED`; keep the last bytes of child output; hold first-start output for at most two seconds or 64 KiB and print failure, held output, outcome in that order; stop relabelling application stderr as `WARN` (D8). Verify `packages/cli/tests/commands/dev-candidate-diagnostic.test.ts`, an application that prints more than 64 KiB before it throws, and one that hangs.
+- [x] 5.2 Give the first-start sites of inventory section J their own codes and causes: a bad `PORT`, a busy port, a failed environment load, a readiness timeout with its last error; make `RELKIT_DEV_COMPILE_FAILED` carry its diagnostics as causes. Verify one test per line, in text and `--json`.
+- [x] 5.3 Print the reason whenever `dev` stops itself: application exit after ready, watcher error, activation defect; exit non-zero. Verify one test each and that Ctrl+C still prints no error.
+- [x] 5.4 Fix the running sites of section J: a crashed `tsc --watch`, global tsconfig errors, a reload worker crash, check-worker errors as records, the Inspector being unavailable. Verify one test per line.
+- [x] 5.5 Print type errors in watch mode through the printer; delete the layout in `dev-log-reload-format.ts`. Verify the dev log tests.
+- [x] 5.6 Apply the internal-error rule of D8 with real package roots. Verify a RelKit bug called from a handler, a linked package and a database outage.
+- [x] 5.7 Delete the `next:` detection in `errorLines`, now that no producer writes it. Verify `rg` finds no `next:` text in a message under `packages/*/src` and that no failure prints two fixes.
+- [x] 5.8 Have the `effect-reviewer` agent review the phase diff, and fix what it finds. Verify the phase's tests again.
 
 ## 6. `relkit start`, the built server and `relkit docker`
 
@@ -144,6 +144,11 @@
 - After a failed rollback the cleanup failure names what stayed, and the outcome says only that not every change could be undone, so the list prints once.
 - A nested result is a check or doctor report first, and an error object only with a `RELKIT_*` code: the application may log an object with an `error` of its own.
 - Every file of a project under creation counts as RelKit's, except `node_modules`, so an error in it asks for a bug report.
+- `relkit dev` starts the server through a small entry of its own that sends the error as a record. When the application handles uncaught errors itself, that entry removes its own handlers, so the application behaves as in production.
+- Node children of the CLI use source maps for the project's files, not for installed packages, so an error names the source line and the start stays fast.
+- Output of a reload is held until the new version is verified. `dev` logs once why it stopped itself and returns a failure status; with `--log-level fatal` or `none` the reason prints after the log.
+- The messages in `worker-log.ts` stay: a server log prints no catalog fix, so nothing is said twice.
+- The use-effect skill forbids `unknown`. A caught value has no other type, so the CLI keeps it at that edge, as the code around it does.
 
 ## Workflow follow-up
 

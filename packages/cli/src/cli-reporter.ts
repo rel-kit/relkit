@@ -86,40 +86,19 @@ export function failureLines(
   form: OutputForm,
   command?: string,
 ): readonly string[] {
-  if (hasAdvice(failure.message)) {
-    return errorLines(failure.code, failure.message);
-  }
-
   const options = { ...form, ...named(command) };
 
   return form.terminal ? terminalLines(failure, options) : plainLines(failure, options);
 }
 
 /**
- * Formats a terminal failure as its code and message, then the next step and docs link.
+ * Formats a failure as its code and message, then the next step and docs link.
  * @param code - Public failure code.
  * @param message - Public failure message.
- * @returns Lines to print; the docs line is left out when the message already links the page. A
- *   message that wraps another error's `next:` or `docs:` line keeps that one and gets no second.
+ * @returns Lines to print.
  */
 export function errorLines(code: string, message: string): readonly string[] {
-  const [first = "", ...hints] = plainLines(createFailure({ code, message }));
-  const docs = hints.find((line) => line.startsWith("  docs: "))?.slice("  docs: ".length);
-
-  return [
-    first,
-    ...hints.filter((line) => {
-      if (line.startsWith("  next: ")) {
-        return !/^ {2}next: /mu.test(message);
-      } else {
-        return !/^ {2}docs: /mu.test(message) && (docs === undefined || !message.includes(docs));
-      }
-    }),
-  ];
-}
-
-function hasAdvice(message: string): boolean {
-  return /^ {2}(?:next|docs): |https:\/\/relkit\.dev\/docs\/errors\//mu.test(message);
+  return plainLines(createFailure({ code, message }));
 }
 
 function named(command: string | undefined): { readonly command?: string } {

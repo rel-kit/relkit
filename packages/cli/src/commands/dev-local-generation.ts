@@ -2,9 +2,9 @@
 import { Effect, Ref } from "effect";
 import type { CandidateCompile, CandidateCompileRequest } from "../supervisor/index.js";
 import { DEFAULT_TOOLING_CONFIG } from "../compiler/index.js";
-import { cliTry } from "../cli-errors.js";
+import { cliAdapterError, cliTry } from "../cli-errors.js";
 import { CliProject } from "../services/project.service.js";
-import { formatDevDiagnostics } from "./dev-local-diagnostics.js";
+import { compileError } from "./dev-compile-failure.js";
 import { telemetryConfigurationFromGraphEffect } from "./dev-telemetry-config.js";
 import type { DevCompilerOptions } from "./dev-local.types.js";
 import type { DevGenerationState } from "./dev-local-generation.types.js";
@@ -42,9 +42,9 @@ export const compileDevGenerationEffect = Effect.fn("Dev.compileGeneration")(fun
     check: async () => checked,
   });
   if (!built.ok)
-    return yield* cliTry("dev.build.diagnostics", () => {
-      throw new Error(formatDevDiagnostics(options.projectRoot, built.diagnostics, options.color));
-    });
+    return yield* Effect.fail(
+      cliAdapterError("dev.build.diagnostics", compileError(built.diagnostics)),
+    );
   // Later saves compare against this check to decide whether they can swap in place.
   yield* Ref.update(
     state.checks,
@@ -79,11 +79,9 @@ const selectGenerationCheck = Effect.fn("Dev.selectGenerationCheck")(function* (
       generationId: `dev-${request.token.sourceToken}-${request.token.generationToken}`,
     }));
   if (!checked.ok)
-    return yield* cliTry("dev.compiler.diagnostics", () => {
-      throw new Error(
-        formatDevDiagnostics(options.projectRoot, checked.diagnostics, options.color),
-      );
-    });
+    return yield* Effect.fail(
+      cliAdapterError("dev.compiler.diagnostics", compileError(checked.diagnostics)),
+    );
   return checked;
 });
 

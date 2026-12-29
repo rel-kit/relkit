@@ -89,6 +89,15 @@ export function startServerPrewarm(projectRoot: string): void {
 }
 
 /**
+ * Stops the process when no candidate took it: a project that did not pass its first check starts
+ * none, and the open channel to the process would keep the CLI from ending.
+ */
+export function stopServerPrewarm(): void {
+  prewarmed?.child.kill("SIGKILL");
+  prewarmed = undefined;
+}
+
+/**
  * Keeps the prewarmed process only when it imported exactly the modules of the new manifest and
  * none of them changed since, so that it runs what the check read. Called after the generation.
  * @param projectRoot - Absolute project root.

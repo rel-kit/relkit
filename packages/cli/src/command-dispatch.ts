@@ -111,22 +111,25 @@ function selectCommandEffect(invocation: CliInvocation, context: CliCommandConte
           Promise.all([
             import("./auth/auth-stale-gate.js"),
             // The server process starts warming up while the command loads (design D9).
-            import("./supervisor/candidate-prewarm.js").then((prewarm) =>
-              prewarm.startServerPrewarm(projectRootOf(args, context.cwd ?? process.cwd())),
-            ),
+            import("./supervisor/candidate-prewarm.js").then((prewarm) => {
+              prewarm.startServerPrewarm(projectRootOf(args, context.cwd ?? process.cwd()));
+
+              return prewarm;
+            }),
             import("./commands/dev-command.js"),
             import("./services/dev.service.js"),
           ]),
-        ([auth, , dev, service]) =>
+        ([auth, prewarm, dev, service]) =>
           auth.authStaleGate(projectRootOf(args, context.cwd ?? process.cwd())).pipe(
             Effect.flatMap((stale) => {
               if (stale === undefined)
                 return dev
                   .runDevCommandEffect(args, context)
-                  .pipe(Effect.provide(service.devLiveLayer()), Effect.as(CLI_EXIT_CODES.success));
-              context.reporter.failure(recordOf(stale));
+                  .pipe(Effect.provide(service.devLiveLayer()));
+              context.reporter.failure(auth.staleFailure(stale));
               return Effect.succeed(stale.exitCode);
             }),
+            Effect.ensuring(Effect.sync(prewarm.stopServerPrewarm)),
           ),
       );
     case "start":

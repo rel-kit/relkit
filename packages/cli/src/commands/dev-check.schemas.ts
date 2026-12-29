@@ -96,7 +96,7 @@ export const generatedOutputsSchema = Schema.Struct({
 
 /** Complete response record accepted at the private IPC boundary. */
 export const devCheckResponseSchema = Schema.Union([
-  Schema.Struct({ id: Schema.Number, error: Schema.String }),
+  Schema.Struct({ id: Schema.Number, error: failureSchema }),
   Schema.Struct({
     id: Schema.Number,
     reimported: Schema.optionalKey(Schema.Array(Schema.String)),

@@ -2,10 +2,11 @@
 
 /** One type error or warning with its source location. */
 export interface TypecheckDiagnostic {
-  /** Project-relative file. */
-  readonly file: string;
-  readonly line: number;
-  readonly column: number;
+  readonly severity: "error" | "warning";
+  /** Project-relative file; absent, with the position, for an error of the whole project. */
+  readonly file?: string;
+  readonly line?: number;
+  readonly column?: number;
   /** Compiler code such as `TS2322`. */
   readonly code: string;
   readonly message: string;

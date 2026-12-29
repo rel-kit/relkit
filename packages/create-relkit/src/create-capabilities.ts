@@ -100,7 +100,7 @@ export function checkCreateCapability(
     const tested =
       testedTuples(identity).join(", ") || `none for RelKit ${identity.release} for ${project}`;
     throw new CreateUntestedError(
-      `${subject}, and --strict refuses untested combinations. Tested: ${tested}. See ${CREATE_UNTESTED_DOCS}`,
+      `${subject}, and --strict refuses untested combinations. Tested: ${tested}.`,
     );
   }
   return Object.freeze({

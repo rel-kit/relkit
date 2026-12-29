@@ -35,6 +35,6 @@ export function literal(value: unknown): string {
 export function identifier(where: string, value: string): string {
   if (IDENTIFIER.test(value)) return value;
   throw new AuthFieldUnsupportedError(
-    `RELKIT_AUTH_FIELD_UNSUPPORTED: ${where} has the name ${JSON.stringify(value)}, which is not a TypeScript identifier; nothing was written.`,
+    `${where} has the name ${JSON.stringify(value)}, which is not a TypeScript identifier; nothing was written.`,
   );
 }

@@ -41,7 +41,8 @@ it.effect(
         expect(failure._tag).toBe("CliFailureError");
         if (failure._tag === "CliFailureError") {
           expect(failure.code).toBe("RELKIT_DEV_COMPILE_FAILED");
-          expect(failure.message).toContain("Initial check failed.");
+          expect(failure.message).toBe("The project has 1 error.");
+          expect(failure.failure?.causes?.[0]?.message).toContain("Initial check failed.");
         }
       }
       expect(requests).toHaveLength(2);

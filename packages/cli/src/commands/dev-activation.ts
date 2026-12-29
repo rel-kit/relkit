@@ -3,11 +3,9 @@
  * atomic activation through the existing supervisor. Selective expected recovery
  * preserves last-known-good traffic and never swallows mixed Causes.
  */
-import { CandidateVerificationError } from "../supervisor/verification-error.js";
 import { Effect, Exit, Ref } from "effect";
 import type { SupervisorCandidateToken } from "../supervisor/index.js";
-import { redactFailureDetail } from "relkit/runtime-effect";
-import { CliAdapterError, cliOriginalError, cliTry } from "../cli-errors.js";
+import { CliAdapterError, cliAdapterError, cliOriginalError, cliTry } from "../cli-errors.js";
 import { observeCli, runCliEffect } from "../cli-runtime.js";
 import { CliDevSupervisor } from "../services/dev-supervisor.service.js";
 import { resolveActivationFingerprintEffect } from "./dev-activation-fingerprint.js";
@@ -15,11 +13,12 @@ import { devSessionCapabilitiesLayer } from "./dev-session-engine.js";
 import { acquireActivationAttempt, acquireActivationCandidate } from "./dev-activation-acquire.js";
 import { publishActivation, observeActivatedChild } from "./dev-activation-publish.js";
 import { drainCandidateEffect } from "./dev-drain.js";
-import {
-  CandidateExitedError,
-  failOnCandidateExit,
-  releaseHeldOutput,
-} from "./dev-activation-exit.js";
+import { activationFailure, stoppedApplication } from "./dev-activation-failure.js";
+import { failOnCandidateExit } from "./dev-activation-exit.js";
+import { FIRST_START_HOLD_MS, releaseHeldOutput } from "./dev-held-output.js";
+import { failedGeneration } from "./dev-generation-failed.js";
+import { failWith, recordOf } from "../cli-failure.js";
+import { projectSource, withFrames } from "./diagnostic-source.js";
 import { generationIdentity } from "./dev-activation-identity.js";
 import type { DevSession } from "./dev-session.js";
 import type { DevActivationAttempt } from "./dev-activation.types.js";
@@ -42,8 +41,6 @@ export const activateCandidateEffect = Effect.fn("Dev.activate")(
           const { generationToken } = attempt.token;
           const rejected = session.options.inspectionRejected?.(generationToken);
           return yield* runActivation(attempt).pipe(
-            // Output held while the reload was verified is logged unless the failure carries it.
-            Effect.ensuring(Effect.sync(() => releaseHeldOutput(attempt.output, session.log))),
             // A generation that never became the serving target rolls back inspection resources
             // prepared for it; one published before a later failure keeps them.
             Effect.onExit(() =>
@@ -61,6 +58,8 @@ export const activateCandidateEffect = Effect.fn("Dev.activate")(
                 return Effect.failCause(cause);
               return recoverActivation(attempt, reason.error);
             }),
+            // Whatever a failure did not take is still logged.
+            Effect.ensuring(Effect.sync(() => releaseHeldOutput(attempt.output, session.log))),
           );
         }),
       ),
@@ -90,7 +89,8 @@ const runActivation = Effect.fn("Dev.activation.protocol")(function* (
     fingerprints: new Map([...state.fingerprints, [token.generationToken, fingerprint]]),
   }));
   const supervisorVerification = sdk.verify({
-    candidate,
+    // Without `dispose`: the attempt's Scope stops the process, after the failure has a name.
+    candidate: { token: candidate.token, port: candidate.port },
     activationFingerprint: fingerprint,
     signal,
     ...(session.options.candidateVerificationFetch === undefined
@@ -105,6 +105,13 @@ const runActivation = Effect.fn("Dev.activation.protocol")(function* (
   });
   const routeVerification =
     session.options.candidateVerificationEffect?.(candidate, signal) ?? Effect.void;
+  // A first start that waits for something must show what it printed about it.
+  if (initial)
+    yield* Effect.forkScoped(
+      Effect.sleep(FIRST_START_HOLD_MS).pipe(
+        Effect.andThen(Effect.sync(() => releaseHeldOutput(attempt.output, session.log))),
+      ),
+    );
   // A process that exits while it is verified fails the attempt now, not at the health timeout.
   yield* Effect.raceFirst(
     Effect.all([supervisorVerification, routeVerification], {
@@ -166,21 +173,26 @@ const recoverActivation = Effect.fn("Dev.activation.failure")(function* (
 ) {
   const { session, token, initial } = attempt;
   yield* cliTry("dev.state.failed", () => failState(session, token, cliOriginalError(error)));
-  if (initial) return yield* Effect.fail(error);
-  const original = cliOriginalError(error);
+  // A newer save, a stop or an error from before the process keeps its own words.
+  if (initial && (attempt.signal.aborted || !stoppedApplication(error)))
+    return yield* Effect.fail(error);
+  // A newer version replaced this attempt, so its output and its failure are nobody's problem.
+  const superseded = attempt.signal.aborted;
+  const failure = superseded
+    ? recordOf(cliOriginalError(error), "RELKIT_DEV_RELOAD_FAILED")
+    : activationFailure(attempt, error);
+  if (initial) {
+    const framed = withFrames(failure, projectSource(session.projectRoot));
+
+    return yield* Effect.fail(cliAdapterError("dev.initial.failed", failWith(framed)));
+  }
+
   session.log({
-    level: session.abortController.signal.aborted ? "debug" : "error",
+    level: superseded ? "debug" : "error",
     event: "dev.generation.failed",
     fields: {
-      message:
-        original instanceof CandidateVerificationError
-          ? `${original.code}: ${original.message}`
-          : error.message,
-      error: redactFailureDetail(original, undefined, 0, true),
+      ...failedGeneration(failure),
       previousActive: session.active !== undefined,
-      ...(original instanceof CandidateExitedError && original.output !== ""
-        ? { cause: redactFailureDetail(original.output) }
-        : {}),
       ...generationIdentity(session, "restart"),
     },
   });

@@ -99,10 +99,10 @@ export const cliCodes = [
   },
   {
     code: "RELKIT_CANDIDATE_ENVIRONMENT_NOT_READY",
-    title: "Reloaded app environment is not ready",
+    title: "The application's environment is not valid",
     happened:
-      "During `relkit dev`, the reloaded app started but reported that its environment variables are not valid yet.",
-    fix: "Run `relkit env check` to see which variables are missing or invalid, fix them, then save a file to reload.",
+      "The application started under `relkit dev`, but an environment variable it needs is missing or not valid.",
+    fix: "Run `relkit env check` to see which variables are missing or invalid, fix them, then start `relkit dev` again, or save a file when it still runs.",
   },
   {
     code: "RELKIT_CANDIDATE_GENERATION_MISMATCH",
@@ -134,10 +134,10 @@ export const cliCodes = [
   },
   {
     code: "RELKIT_CANDIDATE_HEALTH_TIMEOUT",
-    title: "Reloaded app did not become healthy in time",
+    title: "The application did not become ready in time",
     happened:
-      "During `relkit dev`, the reloaded app did not answer its health checks before the time limit, so RelKit kept the previous version running.",
-    fix: "Check the logs above for slow or failing startup code, such as a database connection, fix it and save a file to reload.",
+      "The application did not pass its health checks before the time limit of `relkit dev`. A version that was already serving keeps serving.",
+    fix: "Look for startup code that waits, such as a connection or an `await` outside of a function, then start `relkit dev` again, or save a file when it still runs.",
   },
   {
     code: "RELKIT_CANDIDATE_MANIFEST_VERSION_UNSUPPORTED",
@@ -148,10 +148,10 @@ export const cliCodes = [
   },
   {
     code: "RELKIT_CANDIDATE_PROVIDER_NOT_READY",
-    title: "Reloaded app services are not ready",
+    title: "A provider of the application did not start",
     happened:
-      "During `relkit dev`, the reloaded app started but reported that a provider it depends on, such as a database, is not ready.",
-    fix: "Check the logs above for the provider that failed, make sure its service is running (`docker compose ps` lists the ones in `compose.yaml`), then save a file to reload.",
+      "The application started under `relkit dev`, but a provider it depends on, such as a database, is not ready.",
+    fix: "Make sure the service of the provider is running (`docker compose ps` lists the ones in `compose.yaml`), then start `relkit dev` again, or save a file when it still runs.",
   },
   {
     code: "RELKIT_CANDIDATE_RESPONSE_INVALID",

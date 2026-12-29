@@ -1,6 +1,6 @@
 ---
 title: RELKIT_CANDIDATE_ENVIRONMENT_NOT_READY
-description: "Reloaded app environment is not ready."
+description: "The application's environment is not valid."
 type: reference
 pagination: false
 search:
@@ -13,11 +13,11 @@ sidebar:
 
 ## What happened
 
-During `relkit dev`, the reloaded app started but reported that its environment variables are not valid yet.
+The application started under `relkit dev`, but an environment variable it needs is missing or not valid.
 
 ## What to do
 
-Run `relkit env check` to see which variables are missing or invalid, fix them, then save a file to reload.
+Run `relkit env check` to see which variables are missing or invalid, fix them, then start `relkit dev` again, or save a file when it still runs.
 
 Reported by `@relkit/cli`, `relkit/diagnostics`.
 

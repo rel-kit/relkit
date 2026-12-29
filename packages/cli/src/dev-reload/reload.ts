@@ -10,9 +10,10 @@
 import { statSync } from "node:fs";
 import { resolve } from "node:path";
 import { Effect, Ref } from "effect";
-import { redactFailureDetail } from "relkit/runtime-effect";
 import { observeCli } from "../cli-runtime.js";
-import { formatDevDiagnostics } from "../commands/dev-local-diagnostics.js";
+import { recordOf } from "../cli-failure.js";
+import { compileFailure } from "../commands/dev-compile-failure.js";
+import { failedGeneration, failureField } from "../commands/dev-generation-failed.js";
 import type { CheckResult } from "../commands/check-result.types.js";
 import type { DevCompilerOptions } from "../commands/dev-local.types.js";
 import type { DevGenerationState } from "../commands/dev-local-generation.types.js";
@@ -57,8 +58,18 @@ export function makeDevReload(
           generationId: `dev-reload-${request.version}`,
         })
         .pipe(Effect.result);
-      if (checked._tag === "Failure") return restart(request, checked.failure.message);
-      if (!checked.success.ok) return reportFailure(options, request, checked.success);
+      if (checked._tag === "Failure") {
+        const failure = recordOf(checked.failure);
+        // The restart checks again in a new process, and reports what fails there.
+        request.log({
+          level: "warn",
+          event: "dev.check.stopped",
+          fields: { message: failure.message, failure: failureField(failure) },
+        });
+
+        return restart(request, failure.message);
+      }
+      if (!checked.success.ok) return reportFailure(request, checked.success);
       const blocker = swapBlocker(previous, checked.success);
       if (blocker !== undefined) return yield* handOver(state, request, checked.success, blocker);
       return yield* swap(options, state, request, checked.success, startedAt);
@@ -168,25 +179,15 @@ function restart(request: DevReloadRequest, reason: string): DevReloadOutcome {
 
 /**
  * Reports a failed check with its source locations; the previous handlers keep serving.
- * @param options - Project root and colour policy.
  * @param request - The save.
  * @param checked - Failed check.
  * @returns `failed`.
  */
-function reportFailure(
-  options: DevCompilerOptions,
-  request: DevReloadRequest,
-  checked: CheckResult,
-): DevReloadOutcome {
-  const message = formatDevDiagnostics(options.projectRoot, checked.diagnostics, options.color);
+function reportFailure(request: DevReloadRequest, checked: CheckResult): DevReloadOutcome {
   request.log({
     level: "error",
     event: "dev.generation.failed",
-    fields: {
-      message,
-      error: redactFailureDetail(new Error(message), undefined, 0, true),
-      previousActive: true,
-    },
+    fields: { ...failedGeneration(compileFailure(checked.diagnostics)), previousActive: true },
   });
   return "failed";
 }

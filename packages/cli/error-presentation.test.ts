@@ -46,7 +46,7 @@ test("creation errors", () => {
     code: created.status,
     stderr: created.stderr
       .replace(/RelKit [\d.]+ for an? \w+ project created on \w+ [\d.]+/u, "<versions>")
-      .replace(/Tested: .+?\. See /u, "Tested: <combinations>. See ")
+      .replace(/Tested: .+?\.$/mu, "Tested: <combinations>.")
       .trim(),
   }).toMatchSnapshot();
   expect(existsSync(join(destination, "package.json"))).toBe(false);
@@ -92,29 +92,7 @@ test("every RelKit code gets a docs link, known codes also get the next step", (
     expect.stringMatching(/^ {2}next: .+/u),
     "  docs: https://relkit.dev/docs/errors/relkit-dev-usage",
   ]);
-  expect(
-    errorLines(
-      "RELKIT_CREATE_UNTESTED",
-      "Untested. See https://relkit.dev/docs/errors/relkit-create-untested",
-    ).at(-1),
-  ).toMatch(/^ {2}next: /u);
   expect(errorLines("EACCES", "Permission denied")).toEqual(["EACCES: Permission denied"]);
-});
-
-test("a message that wraps another error's next step and docs link gets no second set", () => {
-  const wrapped = [
-    "The project check failed with the new files in place, so the changes were not kept.",
-    "src/a.ts:1:1 - error RELKIT_ID_INVALID: Bad ID.",
-    "  next: Rename it.",
-    "  docs: https://relkit.dev/docs/errors/relkit-id-invalid",
-  ].join("\n");
-  expect(errorLines("RELKIT_ADD_VALIDATION_FAILED", wrapped)).toEqual([
-    `RELKIT_ADD_VALIDATION_FAILED: ${wrapped}`,
-  ]);
-  expect(errorLines("RELKIT_ADD_VALIDATION_FAILED", "bad check\n  next: Report it.")).toEqual([
-    "RELKIT_ADD_VALIDATION_FAILED: bad check\n  next: Report it.",
-    "  docs: https://relkit.dev/docs/errors/relkit-add-validation-failed",
-  ]);
 });
 
 test("start without a build names the missing build and `relkit build`", async () => {

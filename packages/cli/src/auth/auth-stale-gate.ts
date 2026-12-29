@@ -11,9 +11,19 @@ import { observeCli } from "../cli-runtime.js";
 import { processLayer } from "../services/process.service.js";
 import { fileSystemLayer } from "../services/filesystem.service.js";
 import { findAuthConfig, findDatabaseFolder } from "./auth-application.js";
-import type { AuthResponse } from "./auth.schemas.js";
+import { createFailure, type Failure } from "relkit/diagnostics/failure";
+import type { AuthError, AuthResponse } from "./auth.schemas.js";
 
 export { projectRootOf } from "../project-root-option.js";
+
+/**
+ * Builds the record of a failed stale check.
+ * @param stale - What the auth worker answered.
+ * @returns The failure the command reports.
+ */
+export function staleFailure({ code, message }: typeof AuthError.Type): Failure {
+  return createFailure({ code, message });
+}
 
 /**
  * Runs the stale check when it applies.

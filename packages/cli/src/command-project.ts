@@ -1,5 +1,4 @@
 /** Runs check/build through the existing project service and stable diagnostic presentation. */
-import { recordOf } from "./cli-failure.js";
 import { Effect } from "effect";
 import { createDiagnostic, formatDiagnosticsEffect, type Diagnostic } from "relkit/diagnostics";
 import { projectSource } from "./commands/diagnostic-source.js";
@@ -15,7 +14,7 @@ import type { CheckResult } from "./commands/check.js";
 import type { BuildResult } from "./commands/build.js";
 import { optionalProjectRoot } from "./command-start.js";
 import { checkJsonResult } from "./command-check-outputs.js";
-import { authStaleGate, projectRootOf } from "./auth/auth-stale-gate.js";
+import { authStaleGate, projectRootOf, staleFailure } from "./auth/auth-stale-gate.js";
 /**
  * Composes project checking/building and stable diagnostic formatting.
  * @param invocation - Selected check or build invocation.
@@ -39,7 +38,7 @@ export const executeProjectEffect = Effect.fn("Cli.project-command")(function* (
         projectRootOf(invocation.args, context.cwd ?? process.cwd()),
       );
       if (stale !== undefined) {
-        context.reporter.failure(recordOf(stale));
+        context.reporter.failure(staleFailure(stale));
         return stale.exitCode;
       }
     }

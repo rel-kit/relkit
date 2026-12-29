@@ -117,6 +117,8 @@ export interface DevOptions {
     readonly verbose?: boolean;
     readonly color?: boolean;
     readonly columns?: number;
+    /** Whether a person reads the log in a terminal, which gets the labelled layout. */
+    readonly interactive?: boolean;
   };
   readonly observability?: Omit<SupervisorObservabilityOptions, "activationFingerprint">;
   /** Closes the session's compiler during shutdown, in the same session graph. */

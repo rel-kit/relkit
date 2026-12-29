@@ -1,6 +1,6 @@
 ---
 title: RELKIT_CANDIDATE_PROVIDER_NOT_READY
-description: "Reloaded app services are not ready."
+description: "A provider of the application did not start."
 type: reference
 pagination: false
 search:
@@ -13,11 +13,11 @@ sidebar:
 
 ## What happened
 
-During `relkit dev`, the reloaded app started but reported that a provider it depends on, such as a database, is not ready.
+The application started under `relkit dev`, but a provider it depends on, such as a database, is not ready.
 
 ## What to do
 
-Check the logs above for the provider that failed, make sure its service is running (`docker compose ps` lists the ones in `compose.yaml`), then save a file to reload.
+Make sure the service of the provider is running (`docker compose ps` lists the ones in `compose.yaml`), then start `relkit dev` again, or save a file when it still runs.
 
 Reported by `@relkit/cli`, `relkit/diagnostics`.
 

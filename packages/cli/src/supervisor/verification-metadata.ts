@@ -147,11 +147,17 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
-/** Constructs the existing health deadline error. @returns Public timeout code/message. */
-export function timeoutError(): CandidateVerificationError {
+/**
+ * Constructs the health deadline error.
+ * @typeParam Cause - What the last request failed with.
+ * @param cause - The last failure, absent when no request ended before the deadline.
+ * @returns Public timeout code/message.
+ */
+export function timeoutError<Cause>(cause?: Cause): CandidateVerificationError {
   return new CandidateVerificationError(
     "RELKIT_CANDIDATE_HEALTH_TIMEOUT",
-    "Candidate health checks did not complete before the timeout.",
+    "The application did not pass its health checks in time.",
+    cause === undefined ? {} : { cause },
   );
 }
 

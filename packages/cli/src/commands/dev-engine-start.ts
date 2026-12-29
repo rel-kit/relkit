@@ -4,7 +4,9 @@
  * backend Ready event contains only serving backend links, never a pending URL.
  */
 import { Cause, Effect, Fiber, Ref } from "effect";
-import { cliTry } from "../cli-errors.js";
+import { cliOriginalError, cliTry } from "../cli-errors.js";
+import { createFailure, type Failure } from "relkit/diagnostics/failure";
+import { recordOf } from "../cli-failure.js";
 import { observeCli } from "../cli-runtime.js";
 import { CliDevSupervisor } from "../services/dev-supervisor.service.js";
 import { CliPortProbe } from "./port-availability.service.js";
@@ -12,6 +14,7 @@ import { CliInspectorSupport } from "./dev-inspector-support.service.js";
 import { installDevSignals } from "./dev-signals.js";
 import { logDevReadyEffect } from "./dev-ready.js";
 import { provideDevEngine } from "./dev-engine-state.js";
+import { failureField } from "./dev-generation-failed.js";
 import type { DevEngineState } from "./dev-engine-state.types.js";
 import type { DevSession } from "./dev-session.js";
 import type { DevSessionEngine } from "./dev-session.types.js";
@@ -161,7 +164,7 @@ function forkInspectorSupport(
               session.log({
                 level: "error",
                 event: "dev.inspector.failed",
-                fields: { message: "Inspector unavailable; backend remains serving." },
+                fields: { failure: failureField(inspectorFailure(cause)) },
               }),
             ).pipe(
               Effect.catchCause((logCause) =>
@@ -178,6 +181,17 @@ function forkInspectorSupport(
         yield* Ref.set(owner.inspector, fiber);
       }),
     );
+  });
+}
+
+/** Says that the Inspector has no data, and why. */
+function inspectorFailure(cause: Cause.Cause<unknown>): Failure {
+  const code = "RELKIT_DEV_INSPECTOR_FAILED";
+
+  return createFailure({
+    code,
+    message: "The Inspector cannot read this application. The application is still served.",
+    causes: [recordOf(cliOriginalError(Cause.squash(cause)), code)],
   });
 }
 
