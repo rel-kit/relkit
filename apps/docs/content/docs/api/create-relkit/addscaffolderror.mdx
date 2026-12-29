@@ -18,10 +18,11 @@ Import from `@relkit/cli/scaffolding`, `create-relkit`. The [subpath index](/doc
 declare class AddScaffoldError { constructor(
     readonly code: AddFailureCode,
     message: string,
+    readonly report?: AddFailureReport,
   ) }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/add-errors.ts#L20)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/add-errors.ts#L47)
 
 ## Example
 
@@ -35,4 +36,4 @@ declare class AddScaffoldError { constructor(
 readonly exitCode: 1 | 2 | 130
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/add-errors.ts#L21)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/add-errors.ts#L48)

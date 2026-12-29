@@ -55,4 +55,6 @@ export interface ScaffoldStatus {
   readonly message: (message: string) => void;
   /** @param ok - Outcome. @param message - Existing final message. @returns Nothing. */
   readonly finish: (ok: boolean, message: string) => void;
+  /** Ends the progress line without a final message, for a failure that prints its own. @returns Nothing. */
+  readonly clear: () => void;
 }

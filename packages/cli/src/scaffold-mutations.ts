@@ -12,6 +12,7 @@ import { CliGenerator } from "./services/generator.service.js";
 import { CliInteraction } from "./cli-interaction.service.js";
 import { cliAdapterError, cliOriginalError } from "./cli-errors.js";
 import { createScaffoldStatusEffect } from "./cli-status.js";
+import { failureReport } from "./failure-report.js";
 import { showScaffoldPlan, scaffoldProgress } from "./scaffold-presentation.js";
 import {
   CLI_EXIT_CODES,
@@ -118,10 +119,19 @@ export const executeAddEffect = Effect.fn("Scaffold.add")(
     }
     const status = yield* createScaffoldStatusEffect(runtime, context.json, "Scaffolding failed.");
     status.start("Applying scaffold...");
-    const result = yield* generator.applyAdd(plan, {
-      signal: context.signal,
-      ...(context.json ? {} : { onProgress: scaffoldProgress(status, runtime, context) }),
-    });
+    const result = yield* generator
+      .applyAdd(plan, {
+        signal: context.signal,
+        ...(context.json ? {} : { onProgress: scaffoldProgress(status, runtime, context) }),
+      })
+      .pipe(
+        // A failure that prints its own headline replaces the generic one.
+        Effect.tapError((error) =>
+          Effect.sync(() => {
+            if (failureReport(cliOriginalError(error)) !== undefined) status.clear();
+          }),
+        ),
+      );
     status.finish(true, "Scaffold applied.");
     context.reporter.output(result, formatAddResult(result));
     return 0;

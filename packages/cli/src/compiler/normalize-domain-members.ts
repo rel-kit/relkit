@@ -44,8 +44,8 @@ export function validateDomainId(work: NormalizationWork, descriptor: Normalized
       descriptor,
       NORMALIZE_CODES.id,
       descriptor.kind === "service"
-        ? `Service ID must equal its domain ID "${domain}".`
-        : `Domain descriptor ID must start with "${domain}.".`,
+        ? `Service ID "${descriptor.id}" must equal its domain ID "${domain}".`
+        : `Domain descriptor ID "${descriptor.id}" must start with "${domain}.".`,
     );
 }
 

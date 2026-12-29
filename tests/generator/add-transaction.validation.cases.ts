@@ -18,7 +18,7 @@ export async function case1Validation() {
     try {
       await expect(applyScaffoldPlan(createPlan(root, {}))).rejects.toMatchObject({
         code: ADD_FAILURE_CODES.validation,
-        message: "project CLI used",
+        message: expect.stringMatching(/so the changes were not kept\.\nproject CLI used$/u),
       });
     } finally {
       globalCli.mockRestore();

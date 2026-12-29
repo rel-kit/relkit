@@ -46,15 +46,16 @@ export function createReporter(json: boolean, io: CliIo): CliReporter {
  * Formats a terminal failure as its code and message, then the next step and docs link.
  * @param code - Public failure code.
  * @param message - Public failure message.
- * @returns Lines to print; the docs line is left out when the message already links the page.
+ * @returns Lines to print; the docs line is left out when the message already links the page. A
+ *   message that wraps another error's `next:` or `docs:` line keeps that one and gets no second.
  */
 export function errorLines(code: string, message: string): string[] {
   const lines = [`${code}: ${message}`];
   if (!code.startsWith("RELKIT_")) return lines;
   const fix = diagnosticCode(code)?.fix;
-  if (fix !== undefined) lines.push(`  next: ${fix}`);
+  if (fix !== undefined && !/^ {2}next: /mu.test(message)) lines.push(`  next: ${fix}`);
   const docs = diagnosticDocsUrl(code);
-  if (!message.includes(docs)) lines.push(`  docs: ${docs}`);
+  if (!message.includes(docs) && !/^ {2}docs: /mu.test(message)) lines.push(`  docs: ${docs}`);
   return lines;
 }
 /**

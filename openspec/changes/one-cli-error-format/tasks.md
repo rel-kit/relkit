@@ -1,0 +1,120 @@
+# Tasks
+
+> Every task with code follows the [use-effect skill](../../../.agents/skills/use-effect/SKILL.md),
+> and every TypeScript file a task changes is checked in its final state with the traits server's
+> `check_traits` against `.agents/traits` before the box is ticked. User-facing text goes through the
+> [relkit-docs skill](../../../.agents/skills/relkit-docs/SKILL.md) or the `docs-writer` agent.
+>
+> [inventory.md](inventory.md) is the acceptance list. A task that names one of its sections is
+> verified with one test per line of that section, not one per command or class. A site found while
+> working is added to the inventory first.
+>
+> Each phase lands its own tests and runs only the suites it touches. A phase that adds a code adds
+> its catalog entry and regenerated page in the same commit; entries that do not fit a catalog file
+> near its size limit go in a new file. A file near 250 lines gets a helper split out before it grows.
+
+## 1. Record, printer, redactor and library errors
+
+- [ ] 1.1 Add the `Failure` record, the coded-error base and the redactor in `relkit/diagnostics/failure`, without Effect or catalog imports, and register the entry in `packages/relkit/package.json`, `scripts/release-package-contract-tables.ts`, `scripts/maturity-features.ts`, `scripts/maturity-coverage-paths.ts` and `apps/docs/scripts/public-api-manifests.ts` (design D1, D5). Verify the package typecheck, a test that the launcher's import graph loads no Effect module, and one redactor test per form D5 lists.
+- [ ] 1.2 Add `found`, `expected`, `owner` and `causes` to `Diagnostic` and carry them through every site of inventory section P (D2). Verify the fields survive a cached check, the dev check worker, the build record, template checks and CI annotations, and that `tests/compiler/fixtures` are unchanged.
+- [ ] 1.3 Add the printer in `relkit/diagnostics/failure-printer`: terminal layout with frame, redirected forms, JSON object with `output`, the stream taken from the caller, with the wrapping moved from `packages/cli/src/failure-report.ts` (D3, D6). Verify unit tests for wrap, alignment, wrapped causes, `suggestion` in place of the fix, a narrow width and each output, and that a built server contains no catalog text.
+- [ ] 1.4 Render diagnostics through the printer in `reporter-render.ts`, keeping redirected output and its stream. Verify `packages/relkit/tests/diagnostics/reporter.test.ts` passes without snapshot changes.
+- [ ] 1.5 Move the library errors of inventory section O to the coded-error base, split over two sessions: runtime packages first, then `packages/better-auth`, `packages/testing` and `packages/inspector`. Copy the record through `refusalOf`, `refusedError` and job failure records; keep the deprecation reporter protocol's message complete (D4). Verify their unit tests, that each `message` is one sentence, and that the fix and docs are on the error's `failure` field.
+- [ ] 1.6 Let a catalog fix name the commands it applies to, and review every entry whose fix names a command, starting with `RELKIT_DB_DEPENDENCY` (D14). Verify a printer test that drops a fix under another command, and the regenerated error pages.
+- [ ] 1.7 Add `scripts/error-presentation.ts` in report-only mode with today's sites as its allow-list (D13). Verify unit tests for each rule and that the report lists the inventory's sites.
+- [ ] 1.8 Have the `effect-reviewer` agent review the phase diff, and fix what it finds. Verify the phase's tests again.
+
+## 2. One path in the CLI, `create-relkit` and the launcher
+
+- [ ] 2.1 Make `toFailure`, `createReporter` and the catch of `runCli` build and print records, keep every failure of a `Cause` with several, and replace the fixed sentences for `db` and `migrate` in `main.ts`; leave the `next:` detection in place until 5.7 (D4, D5, D6). Verify `packages/cli/error-presentation.test.ts` with refreshed snapshots, a test with two failures in one `Cause`, and that `--json` keeps `code` and `message`.
+- [ ] 2.2 Catch failures outside `runCli` through the printer, per inventory section A, with the handler of D8: abort, wait for cleanup, print, exit 1; own handlers in the check stages, evaluator, prewarm child and check worker; none in built servers. Verify one test per line of section A's first five lines, each in text and `--json`, and that an uncaught error during `dev` leaves no application process behind.
+- [ ] 2.3 Launcher: records, `--json`, codes for invalid JSON, permission errors, a missing `npx` or `pnpm` and a `bun` that cannot be spawned; forward SIGHUP; split a helper out of `launcher/index.ts` first. Verify `packages/relkit/tests/launcher/missing-cli.test.ts` and one test per case.
+- [ ] 2.4 `create-relkit` and the CLI's `create` path: records and warnings per inventory section B, except the nested check (4.4). Verify the `create-relkit` tests and that `EACCES` is not published as the code.
+- [ ] 2.5 End the progress line before any result or diagnostic for every command and every check stage that has one; print a cleanup failure after the main error as a record; print the outcome line for every command that fails in a terminal; print the stop line on Ctrl+C for every command, with the applied-state line for `db` and `migrate`; treat SIGHUP as a stop (D11). Verify an order test and an outcome test per command, a cleanup-failure test and a cancelled `db migrate up` test.
+- [ ] 2.6 Usage errors: the closest match as a command on its own line, kept with the list of available commands, and an example for a missing option; the parser's own text, the root menu and removed commands; split a helper out of `cli-effect-runtime.ts` first. Verify tests for `relkit add constant`, `relkit add route` without `--path`, an unknown root command and `relkit deploy`.
+- [ ] 2.7 Move `--verbose` from `dev` to the shared root flags as D3 describes. Verify `relkit --verbose dev`, `relkit dev --verbose`, `relkit create --verbose`, that every command still parses, and one shortened and one full failure.
+- [ ] 2.8 Have the `effect-reviewer` agent review the phase diff, and fix what it finds. Verify the phase's tests again.
+
+## 3. `relkit check` and `relkit build`
+
+- [ ] 3.1 Set `found` and `expected` in `validateDomainId` and the other identity and reference rules that compare two values. Verify the affected `expected.diagnostics.json` fixtures, `bun run test:compiler`, and that `check` and `build` print the same finding the same way.
+- [ ] 3.2 Provide source text to the renderer in `check` and `build`, loaded only after a finding exists; group, shorten and count TypeScript and bundler findings in a terminal; report type errors even when the bundler fails first (D3, D10). Verify a test with three errors on one line, a frame test and a build where both fail.
+- [ ] 3.3 Give `RELKIT_BUILD_FAILED` its cause at both creators and for every error `build` can catch; make every node and edge validator name the kind, ID and file (D5, D9). Verify the `promptId` case names the agent and its file, an edge case, a node with an invalid ID, and that no text output contains `graph.nodes[`, `Graph nodes[` or `Graph edges[`.
+- [ ] 3.4 Fix the remaining sites of inventory sections H and I: coded records for the stale-auth gate, "Application check failed." and "Application build failed."; evaluator exit, timeout and output kept; missing TypeScript reported; config issues without the fixed example; `diagnostics.json` redacted. Verify one test per line.
+- [ ] 3.5 Add the check rule for a constant registered twice with both locations (D8). Verify a compiler fixture.
+- [ ] 3.6 Measure `start-unchanged` and `build-unchanged` with `scripts/benchmark-dev-loop.ts` against their one-second budget. Verify the recorded numbers.
+- [ ] 3.7 Have the `effect-reviewer` agent review the phase diff, and fix what it finds. Verify the phase's tests again.
+
+## 4. `relkit add` and `relkit create`
+
+- [ ] 4.1 Run the nested check with `--json`, read the result from stdout only, accept the check result and the gate's error object, set `owner` from the plan, decide pending steps from codes (D7). Verify `tests/generator/add-transaction.test.ts`, an add that leaves `RELKIT_AUTH_ENTITIES_STALE` pending and keeps its files, a warning on stderr beside a good result, and a 1.9.0 result, mixed output lines, no JSON and a crash.
+- [ ] 4.2 Build the add failure as a record, delete the patterns in `add-check-failure.ts` and the `report` field with its two types from `create-relkit`; show what a name was normalized to. Verify `packages/cli/tests/scaffolding/add-check-failure.test.ts` rewritten on data, a generated file that clashes with a project file, and the regenerated API pages.
+- [ ] 4.3 Fix the remaining sites of inventory section C: own codes for file, permission and registry failures; a fetch timeout; "Nothing was changed" only after a successful rollback, else the files left behind; package-manager output passed through. Verify one test per line.
+- [ ] 4.4 `create`: read the nested `relkit dev --prepare --json` and doctor as data from stdout; pass install and git output through. Verify the generator tests for a failed install and a failed check.
+- [ ] 4.5 Run `relkit add service pub_settings` and an add in a project with its own error in a copy of a generated project, in a real terminal and redirected. Verify against the `cli-scaffolding` scenarios and keep both outputs in the ignored `.relkit/one-cli-error-format/` for the pull request.
+- [ ] 4.6 Have the `effect-reviewer` agent review the phase diff, and fix what it finds. Verify the phase's tests again.
+
+## 5. `relkit dev`
+
+- [ ] 5.1 Carry the application's error from the child as a record with its file and line; add `RELKIT_APP_START_FAILED`; keep the last bytes of child output; hold first-start output for at most two seconds or 64 KiB and print failure, held output, outcome in that order; stop relabelling application stderr as `WARN` (D8). Verify `packages/cli/tests/commands/dev-candidate-diagnostic.test.ts`, an application that prints more than 64 KiB before it throws, and one that hangs.
+- [ ] 5.2 Give the first-start sites of inventory section J their own codes and causes: a bad `PORT`, a busy port, a failed environment load, a readiness timeout with its last error; make `RELKIT_DEV_COMPILE_FAILED` carry its diagnostics as causes. Verify one test per line, in text and `--json`.
+- [ ] 5.3 Print the reason whenever `dev` stops itself: application exit after ready, watcher error, activation defect; exit non-zero. Verify one test each and that Ctrl+C still prints no error.
+- [ ] 5.4 Fix the running sites of section J: a crashed `tsc --watch`, global tsconfig errors, a reload worker crash, check-worker errors as records, the Inspector being unavailable. Verify one test per line.
+- [ ] 5.5 Print type errors in watch mode through the printer; delete the layout in `dev-log-reload-format.ts`. Verify the dev log tests.
+- [ ] 5.6 Apply the internal-error rule of D8 with real package roots. Verify a RelKit bug called from a handler, a linked package and a database outage.
+- [ ] 5.7 Delete the `next:` detection in `errorLines`, now that no producer writes it. Verify `rg` finds no `next:` text in a message under `packages/*/src` and that no failure prints two fixes.
+- [ ] 5.8 Have the `effect-reviewer` agent review the phase diff, and fix what it finds. Verify the phase's tests again.
+
+## 6. `relkit start`, the built server and `relkit docker`
+
+- [ ] 6.1 Give the `start` sites of inventory section K their own codes with found and expected values and the fix: a build made by another version or with other hashes, a broken build, an option or port out of range, a missing `bun` or `node`, a busy port found by a probe, a stop deadline. Verify one test per line.
+- [ ] 6.2 Make "exited with code N", "did not become ready" and an exit after ready carry the server's own error; classify an uncoded startup error of a built server as `RELKIT_APP_START_FAILED` without a file (D8). Verify a missing variable under `relkit start`, an uncoded throw in a production build, and JSON log lines in production mode.
+- [ ] 6.3 Fix the built-server sites of section K: the raw rethrow, a failing shutdown that replaces the startup error, generated `CODE: message` text, the two empty `catch` blocks, the unhandled shutdown rejection, native codes in `recordRuntimeFailure`; keep the migration result's shape and add its cause. Verify one test per line.
+- [ ] 6.4 `relkit docker`: an unreadable `package.json`, a failed write with what was written, and a config failure that today becomes a success note. Verify one test each.
+- [ ] 6.5 Have the `effect-reviewer` agent review the phase diff, and fix what it finds. Verify the phase's tests again.
+
+## 7. The other commands
+
+- [ ] 7.1 `db migrate`, per inventory section F: records through the worker schema, any catalog code accepted, the real cause redacted, a true statement per subcommand of what was applied, distinct codes for a bad `package.json`, a version mismatch and a missing package. Verify one test per line, including a password in the URL.
+- [ ] 7.2 `auth generate`, `add auth`, `remove auth`, per section E: the same, and the right code and exit status for a database failure. Verify one test per line.
+- [ ] 7.3 Imports, `remove service` and the middleware mount, per the first seven lines of section D. Verify one test per line.
+- [ ] 7.4 `service diff`, `service info` and the registry client, per the rest of section D: 401 and 403 as an authentication failure, replies redacted. Verify one test per line.
+- [ ] 7.5 `migrate`, `migrate layout` and `rename`, per section G: a `Cause` with several failures, the recovery code and record path first, no `RELKIT_LAYOUT_FAILED` for `rename` or code migrations. Verify one test per line, including a publish failure whose restore also fails, a missing `git` and a missing rollback record.
+- [ ] 7.6 `graph` and `env`, per section M. Verify one test per line.
+- [ ] 7.7 `doctor`, `client`, `cache` and `docker`'s shared reads, per section M. Verify one test per line.
+- [ ] 7.8 `jobs`, per section N: a 2xx reply that cannot be read is a failure, the body of a failed reply is kept redacted, local errors keep their own code. Verify one test per line.
+- [ ] 7.9 `inspector`, per section N, in the CLI and in `packages/inspector/src`. Verify one test per line.
+- [ ] 7.10 `mcp`, per section N. Verify one test per line.
+- [ ] 7.11 Delete the remaining text readers named in the inventory. Verify `rg` finds no pattern on `next:` or a leading code in `packages/cli/src` and `packages/relkit/src`.
+- [ ] 7.12 Have the `effect-reviewer` agent review the phase diff, and fix what it finds. Verify the phase's tests again.
+
+## 8. Runtime request errors
+
+- [ ] 8.1 Write one error record for every branch of inventory section L, once per request, with the function, route or middleware ID; in development add the file, the failing fields as path, expected type and received kind, and the first project frame; split a helper out of `response-mapping.ts` first (D12). Verify one test per line, that a received value never appears in the log, that production writes no message or stack, and that the response body is unchanged.
+- [ ] 8.2 Release a request's error records before its request line in development logs, keeping the pairing and the 256-request limit (D11). Verify two parallel failing requests.
+- [ ] 8.3 Have the `effect-reviewer` agent review the phase diff, and fix what it finds. Verify the phase's tests again.
+
+## 9. Guard, sweep and docs
+
+- [ ] 9.1 Read what the inventory lists under "Not read", add what is found and fix it. Verify one test per added line.
+- [ ] 9.2 Make `scripts/error-presentation.ts` fail in `bun run prepush` and the pull request workflow, with its allow-list at its final size and a row in the rules table of `CONTRIBUTING.md` (D13). Verify the script passes on the tree and fails on each rule's fixture.
+- [ ] 9.3 Rewrite "Messages" in `WRITING.md`, the error page generator's format line and the CLI pages that quote output, split over two sessions; add the changeset and upgrade guide sections that D16 calls for. Verify `bun scripts/user-text.ts`, `bun scripts/breaking-migrations.ts`, `bun run test:docs` and the docs review checklist.
+- [ ] 9.4 Run every case and rule of rel-kit/relkit#301 and one failure per inventory section against a generated project, in a terminal and redirected. Verify each against its scenario and keep the outputs in the ignored `.relkit/one-cli-error-format/` for the pull request.
+- [ ] 9.5 Have the `effect-reviewer` agent review the phase diff, and fix what it finds. Verify the phase's tests again.
+
+## Decided
+
+- The owner asked for one change covering every command, not one command at a time (2026-12-29).
+- Two reviews by separate sessions found gaps in two drafts; their site lists became `inventory.md`, and tasks are verified per line of it.
+- Changed `message` text and a move from no code or `RELKIT_INTERNAL_ERROR` to a real code ship as Fixed. A move from one published code or exit status to another ships as Breaking with a guide section (D16).
+- The usage requirement keeps the list of available commands that `cli-scaffolding` already promises, and adds the closest match above it.
+- No task waits for the pull request: tasks 4.5 and 9.4 save their outputs, and opening the pull request posts them.
+- The guard runs inside `bun run check`, which `prepush` and the pull request workflow both run, so no workflow file changes.
+- A production server keeps writing request errors to the observability sink only.
+- RPC, realtime, agent and MCP tool-call errors stay out: they answer a client, not the terminal.
+
+## Workflow follow-up
+
+- Commit, run `bun scripts/ci-local.ts --full` on the commit, push once it passes and open the pull request with
+  `Closes #301` and the outputs saved by tasks 4.5 and 9.4.
+- Archive the change before merge.

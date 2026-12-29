@@ -1,0 +1,40 @@
+# Spec Delta
+
+## ADDED Requirements
+
+### Requirement: The error log of a failed request names what failed
+
+Every request that ends in a generic 500 SHALL write exactly one error log record that names the
+function, or the route or middleware when no function is involved, and carries the request ID of the
+response. In production the record SHALL carry no message, stack or file name. In development the record SHALL name the function's
+file; when a handler throws, the file and line of the throw; when output validation fails, each
+field by path with the type expected and the kind of value received. A received value and the
+validation library's own message SHALL NOT be logged. A request's error records SHALL be written
+before the record that reports its status, and records of parallel requests SHALL stay paired with
+their own request. The response body SHALL stay
+as the "Internal failures stay out of the response" requirement defines it.
+
+#### Scenario: Output validation fails
+
+- **WHEN** a function returns an object without a field its output schema requires
+- **THEN** the error log names the function, its file and the missing field with the expected type, and the response body is the generic 500
+
+#### Scenario: A handler throws
+
+- **WHEN** a handler throws a `TypeError` during a request in development
+- **THEN** the error log names the function and the file and line of the throw, and is printed before the line that reports the 500 response
+
+#### Scenario: An undeclared error
+
+- **WHEN** a handler fails with an error the function does not declare
+- **THEN** one error record with the function and the request ID is written, where none was before
+
+#### Scenario: A value that fails validation
+
+- **WHEN** output validation fails on a field that holds a customer's email address
+- **THEN** the log names the field and says a string was received, and the address appears nowhere
+
+#### Scenario: A middleware fails
+
+- **WHEN** a middleware throws before any function runs
+- **THEN** one error record names the middleware and the request ID

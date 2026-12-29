@@ -54,7 +54,7 @@ export const cliCodes = [
     title: "Project check failed after relkit add",
     happened:
       "`relkit add` made its changes, but the follow-up run of the project's `check` script reported errors, so the changes were not kept.",
-    fix: "Run `relkit check` to see the errors in your project, fix them, then run `relkit add` again.",
+    fix: "Run `relkit check` to see the errors in your project, fix them, then run `relkit add` again. When every error is in a file the command generated, the message says so: that is likely a bug in RelKit, so report it with the command you ran.",
   },
   {
     code: "RELKIT_ARTIFACT_WRITE_FAILED",

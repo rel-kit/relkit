@@ -19,6 +19,7 @@ import { domainError } from "create-relkit/generator-errors";
 import { packageManagerCommands, projectPackageManager } from "create-relkit/package-manager";
 
 import type { ApplyScaffoldContext } from "./add-transaction.types.js";
+import { checkFailure } from "./add-check-failure.js";
 
 /** The next step of a plan that brings tables; the command runs after the files are written. */
 export const CREATE_MIGRATION = "relkit db migrate create";
@@ -57,7 +58,7 @@ export const checkEffect = Effect.fn("ScaffoldTransaction.check")(
     const reason = pendingReason(result, plan.nextSteps);
     if (reason !== undefined)
       return { status: "skipped", reason, command } satisfies ScaffoldVerification;
-    yield* requireSuccess(result, ADD_FAILURE_CODES.validation, args);
+    yield* requireSuccess(result, args, (output) => checkFailure(output, plan));
     return { status: "passed", command } satisfies ScaffoldVerification;
   },
   (effect) => observeExecution("generator", "ScaffoldTransaction.check", effect),
@@ -80,7 +81,11 @@ export const runEffect = Effect.fn("ScaffoldTransaction.run")(
     cwd: string,
     label = "",
   ) {
-    yield* requireSuccess(yield* outputEffect(context, command, cwd), code, command, label);
+    yield* requireSuccess(
+      yield* outputEffect(context, command, cwd),
+      command,
+      (output) => new AddScaffoldError(code, label + output),
+    );
   },
   (effect) => observeExecution("generator", "ScaffoldTransaction.run", effect),
 );
@@ -96,16 +101,15 @@ const outputEffect = Effect.fn("ScaffoldTransaction.output")(function* (
   return result;
 });
 
-/** Fails with the command's own output when it did not succeed. */
+/** Fails with the command's own output, as the caller's failure, when it did not succeed. */
 function requireSuccess(
   result: GeneratorCommandResult,
-  code: typeof ADD_FAILURE_CODES.installation | typeof ADD_FAILURE_CODES.validation,
   command: readonly string[],
-  label = "",
+  failure: (output: string) => AddScaffoldError,
 ) {
   if (result.exitCode === 0) return Effect.void;
   const output = result.stderr?.trim() || result.stdout?.trim() || `${command[0]} failed.`;
-  return Effect.fail(domainError(new AddScaffoldError(code, label + output)));
+  return Effect.fail(domainError(failure(output)));
 }
 
 /** Says what is still to make when the next steps answer every error a failed check printed. */

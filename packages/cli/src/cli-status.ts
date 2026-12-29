@@ -114,5 +114,10 @@ function createScaffoldStatus(runtime: CliRuntime, json: boolean, allowed = true
       MutableRef.set(state.ref, "closed");
       if (value && current === "active") ok ? value.stop(message) : value.error(message);
     },
+    clear: () => {
+      const current = MutableRef.get(state.ref);
+      MutableRef.set(state.ref, "closed");
+      if (value && current === "active") value.clear();
+    },
   };
 }

@@ -25,7 +25,7 @@
     "descriptorId": "unbound.fixture",
     "file": "src/ambiguous/functions/ambiguous.function.ts",
     "line": 11,
-    "message": "Domain descriptor ID must start with \"ambiguous.\".",
+    "message": "Domain descriptor ID \"unbound.fixture\" must start with \"ambiguous.\".",
     "severity": "error"
   },
   {

@@ -10,6 +10,7 @@ import { CliTimings } from "./timings/timings.service.js";
 import { parserTimingsArguments } from "./timings/timings-process.js";
 import { invocationRecorder, presentTimingsAtExit } from "./timings/timings-present.js";
 import { checkStageVariable } from "./check-stage-variable.js";
+import { failureReport, failureReportLines } from "./failure-report.js";
 import {
   createReporter,
   installSignals,
@@ -76,6 +77,12 @@ export async function runCli(
     // A stop on Ctrl+C or SIGTERM is not an error: one closing line, the established exit status.
     if (!json && !migration && !database && isStopSignal(failure)) {
       if (!closing.closed()) io.stderr(STOPPED_LINE);
+      return failure.exitCode;
+    }
+    const report = json ? undefined : failureReport(failure);
+    if (report !== undefined) {
+      const columns = (runtime.io === undefined ? process.stderr.columns : undefined) ?? 80;
+      for (const line of failureReportLines(report, columns)) io.stderr(line);
       return failure.exitCode;
     }
     reporter.error(

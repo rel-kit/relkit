@@ -102,6 +102,22 @@ test("every RelKit code gets a docs link, known codes also get the next step", (
   expect(errorLines("EACCES", "Permission denied")).toEqual(["EACCES: Permission denied"]);
 });
 
+test("a message that wraps another error's next step and docs link gets no second set", () => {
+  const wrapped = [
+    "The project check failed with the new files in place, so the changes were not kept.",
+    "src/a.ts:1:1 - error RELKIT_ID_INVALID: Bad ID.",
+    "  next: Rename it.",
+    "  docs: https://relkit.dev/docs/errors/relkit-id-invalid",
+  ].join("\n");
+  expect(errorLines("RELKIT_ADD_VALIDATION_FAILED", wrapped)).toEqual([
+    `RELKIT_ADD_VALIDATION_FAILED: ${wrapped}`,
+  ]);
+  expect(errorLines("RELKIT_ADD_VALIDATION_FAILED", "bad check\n  next: Report it.")).toEqual([
+    "RELKIT_ADD_VALIDATION_FAILED: bad check\n  next: Report it.",
+    "  docs: https://relkit.dev/docs/errors/relkit-add-validation-failed",
+  ]);
+});
+
 test("start without a build names the missing build and `relkit build`", async () => {
   const result = await failure(["start", "--project-root", empty]);
   expect(result.code).toBe(1);
