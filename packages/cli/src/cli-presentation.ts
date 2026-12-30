@@ -10,7 +10,7 @@ import type { OutputForm } from "relkit/diagnostics/failure-printer";
 import { cleanupFailure, cleanupRecord, unprintedIssues } from "./cli-cleanup-presentation.js";
 import { recordOf, toFailure, withStack } from "./cli-failure.js";
 import { halfDone, outcomeOf } from "./cli-outcome.js";
-import { createReporter, failureLines } from "./cli-reporter.js";
+import { createReporter, failureLines, reporterOf } from "./cli-reporter.js";
 import { isStopSignal, STOPPED_LINE, type ClosingLineTracker } from "./cli-stop-line.js";
 import { isUncaught } from "./invocation-signals.js";
 import { projectRootOf } from "./project-root-option.js";
@@ -116,7 +116,7 @@ export function invocationPresentation(options: PresentationOptions): Invocation
   };
 
   return {
-    reporter: {
+    reporter: reporterOf({
       output: (value, human) => {
         if (HELD_RESULTS.has(command)) result = () => publish(value, human);
         else publish(value, human);
@@ -124,7 +124,7 @@ export function invocationPresentation(options: PresentationOptions): Invocation
       failure: (failure) => {
         held = failure;
       },
-    },
+    }),
     cleanup: (issues) => {
       evidence = unprintedIssues(issues);
     },

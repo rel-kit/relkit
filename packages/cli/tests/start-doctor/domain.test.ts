@@ -5,6 +5,7 @@ import { defineEnv } from "relkit/config";
 import { Deferred, Effect, Fiber, Layer, Logger, Ref } from "effect";
 import { TestClock } from "effect/testing";
 import { generatorFileSystemLive } from "create-relkit";
+import { reporterOf } from "../../src/cli-reporter.js";
 import ts from "../../src/typescript-parser.js";
 import { CliFileSystem } from "../../src/services/filesystem.service.js";
 import { CliModules } from "../../src/services/modules.service.js";
@@ -126,7 +127,7 @@ it.effect("reports usage without acquiring prerequisite work", () =>
     const errors: string[] = [];
     const result = yield* runDoctorEffect(["--unknown"], {
       json: false,
-      reporter: { output: () => undefined, failure: ({ code }) => errors.push(code) },
+      reporter: reporterOf({ output: () => undefined, failure: ({ code }) => errors.push(code) }),
     }).pipe(
       Effect.provide(
         Layer.succeed(CliDoctor, {

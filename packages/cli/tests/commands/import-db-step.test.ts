@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Effect } from "effect";
 import type { Failure } from "relkit/diagnostics/failure";
+import { reporterOf } from "../../src/cli-reporter.js";
 import { dbStepEffect } from "../../src/imports/import-db-step.js";
 
 test("a failed step is part of the command's own document", async () => {
@@ -17,10 +18,10 @@ test("a failed step is part of the command's own document", async () => {
     cwd: root,
     signal: new AbortController().signal,
     log: () => undefined,
-    reporter: {
+    reporter: reporterOf({
       output: () => undefined,
       failure: (failure: Failure) => void failures.push(failure),
-    },
+    }),
   } as const;
   try {
     await writeFile(join(root, "package.json"), '{ "name": "app" }');

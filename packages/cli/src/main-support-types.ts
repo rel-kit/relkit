@@ -25,6 +25,8 @@ export interface CliReporter {
   readonly output: (value: unknown, human?: string) => void;
   /** Emits a failure. */
   readonly failure: (failure: Failure) => void;
+  /** Emits a failure that is only a code and a message. */
+  readonly error: (code: string, message: string) => void;
 }
 /** Synchronous native callback bridge to the invocation's scoped logging queue. */
 export type CliLogger = (

@@ -49,6 +49,28 @@ test("a place above the stack is a file also when Node writes it as a URL", () =
   expect(applicationFailure(error, root).where).toEqual({ file: "src/two words.ts", line: 7 });
 });
 
+test.each([
+  `Cannot find package '@/platform' imported from`,
+  `Package import specifier "#platform/db" is not defined in package ${root}/package.json imported from`,
+  `Invalid module "@/platform/db" is not a valid package name imported from`,
+])("the file of an import Node cannot resolve is the project's: %s", (words) => {
+  const importer = file(
+    "app/alias.ts",
+    'export {};\nimport "#platform/db";\nimport "@/platform/db";',
+  );
+  const failure = applicationFailure(thrownIn([relkit], new Error(`${words} ${importer}`)), root);
+
+  expect(failure).toMatchObject({ code: "RELKIT_APP_START_FAILED", where: { file: "alias.ts" } });
+});
+
+test("an apostrophe in a path does not end the name of the module", () => {
+  const importer = file("app/o'brien/a.ts", 'import { on } from "./first";\nimport "./missing";');
+  const missing = join(root, "o'brien/missing");
+  const error = new Error(`Cannot find module '${missing}' imported from ${importer}`);
+
+  expect(applicationFailure(error, root).where).toEqual({ file: "o'brien/a.ts", line: 2 });
+});
+
 test("an error inside RelKit called from a handler points at the handler", () => {
   expect(applicationFailure(thrownIn([relkit, handler]), root)).toMatchObject({
     code: "RELKIT_APP_START_FAILED",

@@ -25,6 +25,10 @@ import {
 /** A chain longer than this is a cycle or repeats itself. */
 const DEEPEST_CAUSE = 8;
 
+/** How Node words an import it could not resolve: the module, then the file that imports it. */
+const UNRESOLVED =
+  /^(?:Cannot find (?:module|package)|Package import specifier|Package subpath|Invalid module) (['"])(.+?)\1(?: is not .+)? imported from (.+)$/u;
+
 /** What the runtimes add to an error of a module they could not load. */
 interface ModuleError {
   readonly position?: { readonly file?: string; readonly line?: number; readonly column?: number };
@@ -158,8 +162,7 @@ function namedLocation<Thrown>(thrown: Thrown): FailureLocation | undefined {
     return { file: file.startsWith("file://") ? fileURLToPath(file) : file, line: Number(line) };
   }
 
-  const [, missing, importer] =
-    /^Cannot find (?:module|package) '(.+)' imported from (.+)$/u.exec(messageOf(thrown)) ?? [];
+  const [, , missing, importer] = UNRESOLVED.exec(messageOf(thrown)) ?? [];
 
   return missing === undefined || importer === undefined
     ? undefined

@@ -1,6 +1,7 @@
 /** Preserves mixed Effect causes and redacts native adapter details at the migration result boundary. */
 import { expect, it } from "@effect/vitest";
 import { Cause, Effect, Exit } from "effect";
+import { reporterOf } from "../../src/cli-reporter.js";
 import { cliAdapterError, CliFailureError } from "../../src/cli-errors.js";
 import { reportMigrationFailure } from "../../src/commands/migrate-failure.js";
 import type { CliCommandContext } from "../../src/main-support.js";
@@ -17,12 +18,12 @@ function context(output: string[]): CliCommandContext {
     json: true,
     signal: new AbortController().signal,
     log: () => undefined,
-    reporter: {
+    reporter: reporterOf({
       output: (value) => {
         output.push(JSON.stringify(value));
       },
       failure: () => undefined,
-    },
+    }),
   };
 }
 

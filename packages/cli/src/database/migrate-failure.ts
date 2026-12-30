@@ -17,7 +17,7 @@ const NOTHING_DONE: Readonly<Record<MigrateAction, string>> = {
 };
 
 /** What stays of the migration that failed, on the databases that do not undo it. */
-const HALF_APPLIED: Readonly<Record<string, string>> = {
+const HALF_APPLIED: Readonly<Partial<Record<string, string>>> = {
   mysql:
     "MySQL commits each schema statement at once, so statements of the failed migration may stay applied.",
   mongo: "MongoDB does not undo a failed migration, so a part of it may stay applied.",
@@ -78,9 +78,11 @@ export async function stoppedRun<Thrown>(
 }
 
 function halfApplied({ dialect, outsideTransaction }: StoppedRun): string | undefined {
-  return outsideTransaction && dialect === "postgres"
+  const always = HALF_APPLIED[dialect];
+
+  return always === undefined && outsideTransaction
     ? "A migration that runs outside a transaction is not undone, so a part of it may stay applied."
-    : HALF_APPLIED[dialect];
+    : always;
 }
 
 async function wrote({ action, written }: StoppedRun): Promise<string> {

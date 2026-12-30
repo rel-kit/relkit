@@ -8,7 +8,7 @@ import { loadCommand } from "./command-load.js";
 import type { CliStatus } from "./cli-interaction.types.js";
 import { createCliStatusEffect } from "./cli-status.js";
 import { createCliLoggerEffect } from "./cli-logger.js";
-import { invocationForm } from "./cli-reporter.js";
+import { invocationForm, reporterOf } from "./cli-reporter.js";
 import { parseEffectCliEffect, type CliInvocation } from "./cli-effect-runtime.js";
 import { usageFailure } from "./cli-usage-errors.js";
 import {
@@ -176,7 +176,7 @@ const executeInvocationEffect = Effect.fn("Cli.command")(
 
 /** Ends the progress line before the command writes its result or its failure. */
 function endedBeforeResult(reporter: CliReporter, status: CliStatus): CliReporter {
-  return {
+  return reporterOf({
     output: (value, human) => {
       status.finish(!(isRecord(value) && value["ok"] === false));
       reporter.output(value, human);
@@ -185,7 +185,7 @@ function endedBeforeResult(reporter: CliReporter, status: CliStatus): CliReporte
       status.finish(false);
       reporter.failure(failure);
     },
-  };
+  });
 }
 
 function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {

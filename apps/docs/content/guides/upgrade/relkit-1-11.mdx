@@ -14,13 +14,14 @@ rule.
 
 ## Who must act [#who-must-act]
 
-| You                                            | Do                                                           |
-| ---------------------------------------------- | ------------------------------------------------------------ |
-| Compare an exit status of `relkit` in CI       | Check the [exit statuses](#exit-statuses).                   |
-| Compare a `RELKIT_*` code in a script          | Check the [error codes](#error-codes).                       |
-| Match the words of an error                    | Match the code instead. [Many messages changed](#messages).  |
-| List an event-only function in `defineService` | Take it out: [`relkit check` fails on it](#event-functions). |
-| None of these                                  | Nothing.                                                     |
+| You                                            | Do                                                              |
+| ---------------------------------------------- | --------------------------------------------------------------- |
+| Compare an exit status of `relkit` in CI       | Check the [exit statuses](#exit-statuses).                      |
+| Compare a `RELKIT_*` code in a script          | Check the [error codes](#error-codes).                          |
+| Match the words of an error                    | Match the code instead. [Many messages changed](#messages).     |
+| List an event-only function in `defineService` | Take it out: [`relkit check` fails on it](#event-functions).    |
+| Register one constant name in two files        | Rename one: [`relkit check` fails on it](#duplicate-constants). |
+| None of these                                  | Nothing.                                                        |
 
 ## Exit statuses [#exit-statuses]
 
@@ -39,21 +40,24 @@ wrote before stay in place.
 
 ## Error codes [#error-codes]
 
-| When                                                                        | Was                                   | Now                                                                                        |
-| --------------------------------------------------------------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `relkit auth` cannot use the database                                       | `RELKIT_AUTH_CONFIG`                  | `RELKIT_DB_MIGRATE_FAILED`, with the database's error in `causes`                          |
-| `relkit auth` cannot read or write a file                                   | `RELKIT_AUTH_CONFIG`                  | A file code                                                                                |
-| An installed package lacks a module RelKit loads                            | `RELKIT_DB_DEPENDENCY`                | `RELKIT_DB_DEPENDENCY_VERSION`                                                             |
-| `relkit jobs trigger` cannot connect to the server                          | `RELKIT_JOB_SUBMISSION_UNKNOWN`       | `RELKIT_JOBS_REQUEST_FAILED`                                                               |
-| A package registry answers 401 or 403                                       | `RELKIT_SERVICE_REGISTRY_UNREACHABLE` | `RELKIT_SERVICE_REGISTRY_DENIED`                                                           |
-| An installed service has a broken contract                                  | `RELKIT_SERVICE_UNKNOWN`              | `RELKIT_SERVICE_CONTRACT_INVALID`                                                          |
-| `relkit rename` or `relkit migrate` fails outside a layout move             | `RELKIT_LAYOUT_FAILED`                | `RELKIT_RENAME_FAILED`, `RELKIT_MIGRATE_FAILED`, `RELKIT_SOURCE_RESOLUTION` or a file code |
-| `relkit migrate --write` cannot run git                                     | `RELKIT_MIGRATE_DIRTY`                | `RELKIT_MIGRATE_GIT_UNAVAILABLE`                                                           |
-| `relkit mcp` finds a session it cannot use                                  | `RELKIT_MCP_NO_SESSION`               | `RELKIT_MCP_SESSION_UNUSABLE`                                                              |
-| `relkit mcp`: `@modelcontextprotocol/server` is installed and fails to load | `RELKIT_MCP_SERVER_MISSING`           | The error it failed with                                                                   |
-| `relkit graph` cannot read the graph file                                   | `RELKIT_GRAPH_INVALID`                | A file code                                                                                |
-| `relkit env` finds a contract it cannot load                                | `RELKIT_ENV_NOT_FOUND`                | `RELKIT_ENV_FAILED`                                                                        |
-| `relkit client` finds a broken local contract                               | `RELKIT_CLIENT_CONTRACT_MISSING`      | `RELKIT_CLIENT_CONTRACT_INVALID`                                                           |
+| When                                                                        | Was                                                                                   | Now                                                                                        |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `relkit auth` cannot use the database                                       | `RELKIT_AUTH_CONFIG`                                                                  | `RELKIT_DB_MIGRATE_FAILED`, with the database's error in `causes`                          |
+| `relkit auth` cannot read or write a file                                   | `RELKIT_AUTH_CONFIG`                                                                  | A file code                                                                                |
+| An installed package lacks a module RelKit loads                            | `RELKIT_DB_DEPENDENCY`                                                                | `RELKIT_DB_DEPENDENCY_VERSION`                                                             |
+| `relkit jobs trigger` cannot connect to the server                          | `RELKIT_JOB_SUBMISSION_UNKNOWN`                                                       | `RELKIT_JOBS_REQUEST_FAILED`                                                               |
+| A package registry answers 401 or 403                                       | `RELKIT_SERVICE_REGISTRY_UNREACHABLE`                                                 | `RELKIT_SERVICE_REGISTRY_DENIED`                                                           |
+| An installed service has a broken contract                                  | `RELKIT_SERVICE_UNKNOWN`                                                              | `RELKIT_SERVICE_CONTRACT_INVALID`                                                          |
+| `relkit rename` or `relkit migrate` fails outside a layout move             | `RELKIT_LAYOUT_FAILED`                                                                | `RELKIT_RENAME_FAILED`, `RELKIT_MIGRATE_FAILED`, `RELKIT_SOURCE_RESOLUTION` or a file code |
+| `relkit migrate --write` cannot run git                                     | `RELKIT_MIGRATE_DIRTY`                                                                | `RELKIT_MIGRATE_GIT_UNAVAILABLE`                                                           |
+| `relkit mcp` finds a session it cannot use                                  | `RELKIT_MCP_NO_SESSION`                                                               | `RELKIT_MCP_SESSION_UNUSABLE`                                                              |
+| `relkit mcp`: `@modelcontextprotocol/server` is installed and fails to load | `RELKIT_MCP_SERVER_MISSING`                                                           | The error it failed with                                                                   |
+| `relkit graph` cannot read the graph file                                   | `RELKIT_GRAPH_INVALID`                                                                | A file code                                                                                |
+| `relkit env` finds a contract it cannot load                                | `RELKIT_ENV_NOT_FOUND`                                                                | `RELKIT_ENV_FAILED`                                                                        |
+| `relkit client` finds a broken local contract                               | `RELKIT_CLIENT_CONTRACT_MISSING`                                                      | `RELKIT_CLIENT_CONTRACT_INVALID`                                                           |
+| A `relkit jobs` input file is not JSON                                      | `RELKIT_JOBS_FAILED`                                                                  | `RELKIT_JOBS_INPUT_INVALID`                                                                |
+| `.relkit/generated/jobs.manifest.json` is there and is not a jobs manifest  | No error: `relkit jobs` did without it                                                | `RELKIT_JOBS_MANIFEST_INVALID`                                                             |
+| Another command cannot use a file, a port or a connection                   | The command's general code, such as `RELKIT_JOBS_FAILED` for a missing `--input-file` | A file code, `RELKIT_PORT_IN_USE` or `RELKIT_CONNECTION_FAILED`                            |
 
 A file code is one of `RELKIT_FILE_MISSING`, `RELKIT_FILE_ACCESS`, `RELKIT_FILE_KIND`,
 `RELKIT_FILES_LIMIT` and `RELKIT_DISK_FULL`.
@@ -232,6 +236,13 @@ buckets and job services put them in the message before.
 [`RELKIT_EVENT_FUNCTION_TARGET_INVALID`](/docs/errors/relkit-event-function-target-invalid) when
 `functions` of a service lists an event-only function. `relkit dev` and `relkit build` refused it
 before. Remove the name: an event function runs from its event and needs no listing.
+
+## One constant name in two files [#duplicate-constants]
+
+`relkit check` now fails with
+[`RELKIT_DUPLICATE_CONSTANT`](/docs/errors/relkit-duplicate-constant) when two `defineConstants`
+calls register the same name. Before, the check passed and the application did not start. Rename the
+constant in one file, or keep it in one file only.
 
 ## Verify [#verify]
 

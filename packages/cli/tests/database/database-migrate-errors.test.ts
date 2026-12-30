@@ -150,6 +150,31 @@ test("a config that does not load names its own error", async () => {
   expect(JSON.stringify(result.json.error.causes)).toContain("no luck");
 }, 60_000);
 
+test("a folder without a config names the file, and nothing of RelKit", async () => {
+  const root = await databaseApp();
+  await rm(join(root, "relkit.config.ts"));
+  const { code, json } = await run(root, ["db", "migrate", "status"], {});
+  expect(code).toBe(2);
+  expect(json.error.code).toBe("RELKIT_DB_CONFIG");
+  expect(json.error.message).toContain("relkit.config.ts was not found in");
+  expect(json.error.causes).toBeUndefined();
+}, 60_000);
+
+test.each(["@/platform/db", "~/platform/db", "#platform/db", "src/platform/db"])(
+  "an alias that does not resolve, %s, is not a missing package",
+  async (alias) => {
+    const root = await databaseApp();
+    await write(root, "relkit.config.ts", `import ${JSON.stringify(alias)};\nexport default {};\n`);
+    const { code, json } = await run(root, ["db", "migrate", "status"], {});
+    expect(code).toBe(2);
+    expect(json.error.code).toBe("RELKIT_DB_CONFIG");
+    expect(json.error.causes).toMatchObject([
+      { code: "RELKIT_APP_START_FAILED", where: { file: "relkit.config.ts", line: 1 } },
+    ]);
+  },
+  60_000,
+);
+
 test("an application that prints much does not stop the command", async () => {
   const root = await databaseApp();
   const service = join(root, "src/services/store/service.ts");
@@ -191,7 +216,9 @@ test("each subcommand says what the database records after a failure", async () 
   // The transaction of the run took them back, or another run applied others meanwhile.
   expect(await words({ migrations: executed(["a", "c"]) })).toBe("No migration was applied.");
   expect(await words({ dialect: "mysql" })).toContain("may stay applied");
-  expect(await words({ outsideTransaction: true })).toContain("outside a transaction");
+  for (const dialect of ["postgres", "sqlite"])
+    expect(await words({ dialect, outsideTransaction: true })).toContain("outside a transaction");
+  expect(await words({ dialect: "mongo", outsideTransaction: true })).toContain("MongoDB");
   expect(await words({ action: "create" })).toContain("after it wrote the migration Migration1_x");
   expect(
     await words({ migrations: { status: () => Promise.reject(new Error("gone")) } }),

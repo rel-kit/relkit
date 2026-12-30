@@ -9,6 +9,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Effect, Exit, Layer } from "effect";
+import { reporterOf } from "../../src/cli-reporter.js";
 import { runInspectorEffect } from "../../src/commands/inspector.js";
 import { ContributorTerminal } from "../../src/contributor-process.service.js";
 import type { CliCommandContext } from "../../src/main-support.js";
@@ -58,7 +59,7 @@ function context(cwd: string): CliCommandContext {
     cwd,
     signal: new AbortController().signal,
     log: () => undefined,
-    reporter: { output: () => undefined, failure: () => undefined },
+    reporter: reporterOf({ output: () => undefined, failure: () => undefined }),
   };
 }
 

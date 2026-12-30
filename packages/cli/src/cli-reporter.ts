@@ -63,7 +63,7 @@ export function createReporter(
     else for (const line of failureLines(value, form, command)) io.stderr(line);
   };
 
-  return {
+  return reporterOf({
     output: (value, human) =>
       io.stdout(
         json
@@ -71,6 +71,21 @@ export function createReporter(
           : (human ?? (typeof value === "string" ? value : canonicalJson(value))),
       ),
     failure,
+  });
+}
+
+/**
+ * Completes a reporter, so a failure that is only a code and a message goes where the others go.
+ * @param sinks - What the reporter does with a result and with a failure.
+ * @returns The reporter.
+ */
+export function reporterOf(sinks: Pick<CliReporter, "output" | "failure">): CliReporter {
+  const { output, failure } = sinks;
+
+  return {
+    output,
+    failure,
+    error: (code, message) => failure(createFailure({ code, message })),
   };
 }
 

@@ -15,6 +15,10 @@ import { applicationFailure } from "../supervisor/application-failure.js";
 import { appModule, modulePath } from "./application-modules.js";
 
 const CONFIG = "RELKIT_DB_CONFIG";
+const CONFIG_FILE = "relkit.config.ts";
+
+/** The name of a package, alone or before a subpath. A path alias such as `@/platform` has none. */
+const PACKAGE = /^(?:@[a-z\d-][\w.-]*\/)?[a-z\d][\w.-]*(?:\/|$)/iu;
 
 /** A database service of the application. */
 export interface DatabaseTarget {
@@ -51,11 +55,17 @@ export async function loadApplication(root: string): Promise<object> {
 }
 
 async function importConfig(root: string): Promise<{ readonly default?: unknown }> {
+  const path = resolve(root, CONFIG_FILE);
+  // Without the file, the import that fails is one of RelKit, whose place is not the user's.
+  if ((await readOptionalFile(path)) === undefined) {
+    throw usage(`${CONFIG_FILE} was not found in ${root}.`);
+  }
+
   try {
-    return await import(pathToFileURL(resolve(root, "relkit.config.ts")).href);
+    return await import(pathToFileURL(path).href);
   } catch (error) {
     const specifier = unresolvedModule(error);
-    if (specifier !== undefined) {
+    if (specifier !== undefined && !(await startsInFolder(root, specifier))) {
       // Says whether the package is absent, broken or of another version.
       await modulePath(root, specifier);
     }
@@ -84,7 +94,15 @@ function unresolvedModule(error: unknown): string | undefined {
   const [, named] = /^Cannot find package '([^']+)'/u.exec(message) ?? [];
   const module = specifier ?? named;
 
-  return module === undefined || /^(?:[./]|file:)/u.test(module) ? undefined : module;
+  return module !== undefined && PACKAGE.test(module) ? module : undefined;
+}
+
+/** Whether an import such as `src/platform/db` names a folder of the application, not a package. */
+async function startsInFolder(root: string, specifier: string): Promise<boolean> {
+  const [first] = specifier.split("/");
+  const entries = await listOptionalFolder(root);
+
+  return entries.some((entry) => entry.isDirectory() && entry.name === first);
 }
 
 /**
