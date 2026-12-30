@@ -2,7 +2,7 @@
 import { expect, spyOn } from "bun:test";
 import { chmod, mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { formatDiagnostics } from "relkit/diagnostics";
+import type { Diagnostic } from "relkit/diagnostics";
 import { ADD_FAILURE_CODES, applyScaffoldPlan } from "../../packages/cli/src/scaffolding/index.ts";
 import { createPlan, withRoot } from "./add-transaction.fixture.js";
 export async function case1Validation() {
@@ -18,7 +18,7 @@ export async function case1Validation() {
     try {
       await expect(applyScaffoldPlan(createPlan(root, {}))).rejects.toMatchObject({
         code: ADD_FAILURE_CODES.validation,
-        message: "project CLI used",
+        failure: { output: { text: "project CLI used" } },
       });
     } finally {
       globalCli.mockRestore();
@@ -90,8 +90,13 @@ export async function case6PendingMigration() {
       operations: [{ path: "src/value.ts", action: "create", content: "export {};\n" }],
       nextSteps: ["relkit db migrate create", "relkit db migrate up"],
     });
-    const failing = (...found: Parameters<typeof formatDiagnostics>[0][number][]) => ({
-      commandRunner: async () => ({ exitCode: 1, stderr: formatDiagnostics(found) }),
+    const failing = (...diagnostics: Diagnostic[]) => ({
+      commandRunner: async () => ({
+        exitCode: 1,
+        stdout: JSON.stringify({ ok: false, diagnostics }),
+        // Must not hide the result.
+        stderr: "warn: a notice of the runtime",
+      }),
       relkitExecutable: "relkit",
     });
     const refused = { code: ADD_FAILURE_CODES.validation };
@@ -116,21 +121,23 @@ export async function case6PendingMigration() {
 /** The auth entities are generated after `relkit add auth` wrote the config they come from. */
 export async function case7PendingAuthEntities() {
   await withRoot(async (root) => {
-    // The check stops at this one before it looks at anything else, and prints it without a severity.
-    const stale =
-      "RELKIT_AUTH_ENTITIES_STALE: better-auth.ts and auth.entities.ts differ.\nMissing: AuthUser\nRun: relkit auth generate\n  next: Run `relkit auth generate`.";
+    // The check stops at this one before it looks at anything else, and prints it as its error.
+    const stale = "RELKIT_AUTH_ENTITIES_STALE";
     const plan = createPlan(root, {
       operations: [{ path: "src/value.ts", action: "create", content: "export {};\n" }],
       nextSteps: ["relkit auth generate"],
     });
-    const failing = (stderr: string) => ({
-      commandRunner: async () => ({ exitCode: 1, stderr }),
+    const failing = (code: string) => ({
+      commandRunner: async () => ({
+        exitCode: 1,
+        stdout: JSON.stringify({ error: { code, message: "Both files differ." } }),
+      }),
       relkitExecutable: "relkit",
     });
     const refused = { code: ADD_FAILURE_CODES.validation };
 
     await expect(
-      applyScaffoldPlan(plan, failing("RELKIT_AUTH_CONFIG_INVALID: No Better Auth config.")),
+      applyScaffoldPlan(plan, failing("RELKIT_AUTH_CONFIG_INVALID")),
     ).rejects.toMatchObject(refused);
     // Each next step answers its own code only.
     for (const nextSteps of [[], ["relkit db migrate create"]])

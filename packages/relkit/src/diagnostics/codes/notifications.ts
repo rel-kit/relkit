@@ -3,6 +3,13 @@ import type { DiagnosticCodeEntry } from "./codes.types.js";
 
 export const notificationCodes = [
   {
+    code: "RELKIT_NOTIFICATION_APP_URL_MISSING",
+    title: "Push has no address to open",
+    happened:
+      "A push has a path as its `url`, and its entry in `providers.push` has no `appUrl`, so tapping the push opens no page.",
+    fix: "Set `appUrl` of the entry to your application's address.",
+  },
+  {
     code: "RELKIT_NOTIFICATION_SERVICE_MISSING",
     title: "A notification has no service to deliver it",
     happened:

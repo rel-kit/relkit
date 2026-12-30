@@ -84,7 +84,7 @@ async function filters(database: TestMongo): Promise<void> {
     assert.equal(await tenant.tasks.update({ where: { id: other.id }, data: { name: "x" } }), null);
     assert.equal(await tenant.tasks.deleteMany({ where: {} }), 1);
     assert.equal(await all.tasks.count(), 2);
-    await assert.rejects(active.context.tasks.findMany(), /RELKIT_DB_FILTER_PARAMS/u);
+    await assert.rejects(active.context.tasks.findMany(), { code: "RELKIT_DB_FILTER_PARAMS" });
   } finally {
     await active.close();
   }
@@ -145,11 +145,11 @@ async function keylessView(database: TestMongo): Promise<void> {
 
 /** The migrations and the service refuse the view, and nothing is created. */
 async function assertRefused(service: Service, database: TestMongo, view: string): Promise<void> {
-  await assert.rejects(migrated(service, database), /RELKIT_DB_VIEW_DIALECT/u);
+  await assert.rejects(migrated(service, database), { code: "RELKIT_DB_VIEW_DIALECT" });
   const connection = { entry: "default", adapterId: "mongo", url: database.url };
   await assert.rejects(
     activateDatabaseService(service, { connection, mongoDriver }),
-    new RegExp(`RELKIT_DB_VIEW_DIALECT: View ${view} is declared in a service of database.default`),
+    new RegExp(`View ${view} is declared in a service of database.default`),
   );
   assert.deepEqual(await database.db.listCollections().toArray(), [], "nothing was created");
 }
@@ -160,7 +160,7 @@ async function hooksAndAudit(database: TestMongo): Promise<void> {
   try {
     await assert.rejects(
       active.context.accounts.insert({ data: { email: "x@blocked.test", plan: "free" } }),
-      /RELKIT_DB_HOOK_FAILED/u,
+      { code: "RELKIT_DB_HOOK_FAILED" },
     );
     assert.equal(await active.context.accounts.count(), 0);
     await runDatabaseInvocation(

@@ -1,5 +1,9 @@
 /** Composes create and add transactions with existing prompt, progress, and consent policies. */
-import { Effect } from "effect";
+import { Cause, Effect } from "effect";
+import { generatorCleanupFailures } from "create-relkit/generator-cleanup";
+import { retainCliCleanupFailures } from "./cli-cleanup-evidence.js";
+import { failWith, recordOf } from "./cli-failure.js";
+import { invocationForm } from "./cli-reporter.js";
 import { observeCli } from "./cli-runtime.js";
 import {
   createClackPromptDriver,
@@ -12,6 +16,7 @@ import { CliGenerator } from "./services/generator.service.js";
 import { CliInteraction } from "./cli-interaction.service.js";
 import { cliAdapterError, cliOriginalError } from "./cli-errors.js";
 import { createScaffoldStatusEffect } from "./cli-status.js";
+import { rollbackFailure, scaffoldFailure } from "./scaffold-failure.js";
 import { showScaffoldPlan, scaffoldProgress } from "./scaffold-presentation.js";
 import {
   CLI_EXIT_CODES,
@@ -47,10 +52,7 @@ export const executeCreateEffect = Effect.fn("Scaffold.create")(
           const error = cliOriginalError(wrapped);
           if (error instanceof Error && "code" in error) {
             return error.code === "RELKIT_CREATE_USAGE" || error.code === "RELKIT_CREATE_UNTESTED"
-              ? cliAdapterError(
-                  "create.resolve",
-                  fail(error.code, error.message, CLI_EXIT_CODES.usage),
-                )
+              ? cliAdapterError("create.resolve", failWith(recordOf(error), CLI_EXIT_CODES.usage))
               : wrapped;
           }
           return cliAdapterError(
@@ -60,24 +62,44 @@ export const executeCreateEffect = Effect.fn("Scaffold.create")(
         }),
       );
     for (const warning of resolved.warnings ?? [])
-      context.io?.stderr(formatCreateWarning(warning).trimEnd());
-    const status = yield* createScaffoldStatusEffect(
-      runtime,
-      context.json,
-      "Project creation failed.",
-    );
-    const result = yield* generator.generate(resolved.options, {
-      ...context,
-      interactive,
-      ...(prompt ? { promptDriver: prompt } : {}),
-      ...(context.json ? {} : { onProgress: scaffoldProgress(status, runtime, context) }),
-    });
+      context.io?.stderr(formatCreateWarning(warning, invocationForm(args, runtime)).trimEnd());
+    const status = yield* createScaffoldStatusEffect(runtime, context.json);
+    const result = yield* generator
+      .generate(resolved.options, {
+        ...context,
+        interactive,
+        ...(prompt ? { promptDriver: prompt } : {}),
+        ...(context.json ? {} : { onProgress: scaffoldProgress(status, runtime, context) }),
+      })
+      .pipe(keepingCleanupFailures(context));
     status.finish(true, "Project created.");
     if (result !== undefined) context.reporter.output(result, formatGenerateResult(result));
     return CLI_EXIT_CODES.success;
   },
   (effect) => observeCli("scaffold.create", effect),
 );
+
+/** A finalizer, since a stop interrupts the generator and nothing after it would run. */
+function keepingCleanupFailures({ signal }: CliCommandContext) {
+  return <A, E, R>(effect: Effect.Effect<A, E, R>): Effect.Effect<A, E, R> =>
+    Effect.onError(effect, (cause) =>
+      Effect.sync(() => {
+        keepCleanupFailures(Cause.squash(cause), Cause.squash(cause));
+        if (signal.aborted) keepCleanupFailures(signal, signal.reason);
+      }),
+    );
+}
+
+/** Hands what the generator could not remove to the invocation, which prints it after the error. */
+function keepCleanupFailures(source: unknown, owner: unknown): void {
+  retainCliCleanupFailures(
+    owner,
+    generatorCleanupFailures(cliOriginalError(source)).map(({ operation, cause, files }) => ({
+      operation,
+      cause: Cause.fail(files === undefined ? cause : rollbackFailure(cause, files)),
+    })),
+  );
+}
 
 /**
  * Composes add planning, explicit consent and owned mutation.
@@ -91,13 +113,17 @@ export const executeAddEffect = Effect.fn("Scaffold.add")(
     const generator = yield* CliGenerator;
     const interactive = context.tty === true && context.ci !== true && !context.json;
     const prompt = interactive ? (context.promptDriver ?? createClackPromptDriver()) : undefined;
-    const resolved = yield* generator.resolveAdd(args, {
-      interactive,
-      signal: context.signal,
-      ...(context.cwd ? { cwd: context.cwd } : {}),
-      ...(prompt ? { promptDriver: prompt } : {}),
-    });
-    const plan = yield* generator.planAdd(resolved.request);
+    const resolved = yield* generator
+      .resolveAdd(args, {
+        interactive,
+        signal: context.signal,
+        ...(context.cwd ? { cwd: context.cwd } : {}),
+        ...(prompt ? { promptDriver: prompt } : {}),
+      })
+      .pipe(Effect.mapError((error) => scaffoldFailure(error)));
+    const plan = yield* generator
+      .planAdd(resolved.request)
+      .pipe(Effect.mapError((error) => scaffoldFailure(error, resolved.request)));
     showScaffoldPlan(formatScaffoldPlan(plan), "Planned changes", context, prompt);
     if (resolved.prompted && prompt) {
       const interaction = yield* CliInteraction;
@@ -116,12 +142,17 @@ export const executeAddEffect = Effect.fn("Scaffold.add")(
         );
       }
     }
-    const status = yield* createScaffoldStatusEffect(runtime, context.json, "Scaffolding failed.");
+    const status = yield* createScaffoldStatusEffect(runtime, context.json);
     status.start("Applying scaffold...");
-    const result = yield* generator.applyAdd(plan, {
-      signal: context.signal,
-      ...(context.json ? {} : { onProgress: scaffoldProgress(status, runtime, context) }),
-    });
+    const result = yield* generator
+      .applyAdd(plan, {
+        signal: context.signal,
+        ...(context.json ? {} : { onProgress: scaffoldProgress(status, runtime, context) }),
+      })
+      .pipe(
+        Effect.mapError((error) => scaffoldFailure(error, plan.request)),
+        keepingCleanupFailures(context),
+      );
     status.finish(true, "Scaffold applied.");
     context.reporter.output(result, formatAddResult(result));
     return 0;

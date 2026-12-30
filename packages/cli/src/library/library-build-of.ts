@@ -5,8 +5,8 @@
  */
 import { join } from "node:path";
 import { Effect, Option } from "effect";
-import { createDiagnostic } from "relkit/diagnostics";
 import { buildFailure } from "../commands/build-result.js";
+import { buildFailureDiagnostics } from "../commands/build-failure-diagnostics.js";
 import type { BuildResult } from "../commands/build.types.js";
 import type { CheckResult } from "../commands/check-result.types.js";
 import type { DeferredTypecheck } from "../commands/check-deferred.types.js";
@@ -26,24 +26,18 @@ export const libraryBuildOf = Effect.fn("Library.buildOf")(function* (options: {
   const exports = yield* exportFilesEffect(projectRoot);
   if (exports.length === 0) return Option.none<BuildResult>();
   const dist = join(projectRoot, "dist");
-  if (Option.isSome(typecheck)) {
-    const typed = yield* typecheck.value;
-    if (!typed.result.ok)
-      return Option.some(buildFailure(projectRoot, dist, typed.result.diagnostics));
-  }
+  const { ok, diagnostics } = Option.isSome(typecheck) ? (yield* typecheck.value).result : checked;
+  if (!ok) return Option.some(buildFailure(projectRoot, dist, diagnostics));
   const built = yield* buildLibraryEffect({
     projectRoot,
     graphText: checked.outputs.graph,
     exports,
   }).pipe(
-    Effect.catchTag("CliAdapterError", (error) =>
+    Effect.catch((error) =>
       Effect.succeed(
         buildFailure(projectRoot, dist, [
-          createDiagnostic({
-            code: "RELKIT_BUILD_FAILED",
-            severity: "error",
-            message: error.message,
-          }),
+          ...diagnostics,
+          ...buildFailureDiagnostics(error, projectRoot),
         ]),
       ),
     ),

@@ -3,14 +3,15 @@ import { Effect, Ref } from "effect";
 import { resolve } from "node:path";
 import { cliTry, cliValidation } from "../cli-errors.js";
 import { observeCli } from "../cli-runtime.js";
-import { fail } from "../main-support.js";
+import { fail, failWith } from "../cli-failure.js";
 import type { CliCommandContext } from "../main-support-types.js";
 import {
   configuredPortsEffect,
   developmentPortsEffect,
   rejectInspectorPort,
 } from "./dev-inspector.js";
-import { formatDevDiagnostics } from "./dev-local-diagnostics.js";
+import { compileFailure } from "./dev-compile-failure.js";
+import { projectSource, withFrames } from "./diagnostic-source.js";
 import { parseProjectArgs } from "./project-args.js";
 import { telemetryConfigurationFromGraphEffect } from "./dev-telemetry-config.js";
 import { checkInitialDevProjectEffect } from "./dev-initial-check.js";
@@ -24,7 +25,7 @@ import { SEND_PUSH_VARIABLE } from "./build-server-push.js";
  * Composes retention, compiler/local services, generated stage, stable session and watcher.
  * @param args - Existing dev command flags.
  * @param context - Scoped invocation cancellation and output policy.
- * @returns Completion after all session work and native cleanup have joined.
+ * @returns The exit status after all session work and native cleanup have joined.
  */
 export const devCommandOperationEffect = Effect.fn("Dev.command")(
   function* (args: readonly string[], context: CliCommandContext) {
@@ -38,6 +39,7 @@ export const devCommandOperationEffect = Effect.fn("Dev.command")(
         !context.json &&
         process.env.NO_COLOR === undefined &&
         process.stderr.isTTY === true,
+      interactive: context.form?.terminal === true && !context.json,
     };
     // The `.env` helper runs beside the cache lookup; the first server start takes its values.
     yield* (yield* CliDevEnvironment).prefetch(projectRoot);
@@ -50,10 +52,10 @@ export const devCommandOperationEffect = Effect.fn("Dev.command")(
     const { checked } = initial;
     if (!checked.ok)
       return yield* Effect.fail(
-        fail(
-          "RELKIT_DEV_COMPILE_FAILED",
-          formatDevDiagnostics(projectRoot, checked.diagnostics, terminal.color),
-        ),
+        failWith({
+          ...withFrames(compileFailure(checked.diagnostics), projectSource(projectRoot)),
+          headline: "The project has errors, so it was not started.",
+        }),
       );
     if (
       options.sendEmails === true &&

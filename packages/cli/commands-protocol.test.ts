@@ -188,7 +188,7 @@ function capture() {
       json: true,
       reporter: {
         output: (value: unknown) => outputs.push(value),
-        error: (code: string, message: string) => errors.push({ code, message }),
+        failure: ({ code, message }) => errors.push({ code, message }),
       },
     },
   };

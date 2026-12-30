@@ -36,8 +36,11 @@ export function createOtlpTransport(options: OtlpTransportOptions): OtlpTranspor
       });
       if (!response.ok) {
         const detail = (await response.text()).trim().replace(/\s+/g, " ").slice(0, 500);
-        throw new Error(
-          `OTLP ${signal} export failed with status ${response.status}${detail ? `: ${detail}` : ""}`,
+        throw Object.assign(
+          new Error(
+            `OTLP ${signal} export failed with status ${response.status}${detail ? `: ${detail}` : ""}`,
+          ),
+          { status: response.status },
         );
       }
     },

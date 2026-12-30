@@ -7,7 +7,8 @@ import { Effect, Schema } from "effect";
 import { projectPackageManager, type PackageManagerName } from "create-relkit/package-manager";
 import { checkProjectEffect } from "../commands/check.js";
 import { cliTry } from "../cli-errors.js";
-import { fail } from "../main-support.js";
+import { failureOfDiagnostic } from "relkit/diagnostics";
+import { fail, failWith } from "../cli-failure.js";
 import { CliFileSystem } from "../services/filesystem.service.js";
 import { CliProcess } from "../services/process.service.js";
 import { LayoutFiles } from "./layout-files.service.js";
@@ -75,19 +76,23 @@ const validationProjection = Effect.fn("Migration.validate.project")(function* (
   const result = yield* checkProjectEffect({ projectRoot: root });
   if (!result.ok)
     return yield* Effect.fail(
-      fail(
-        "RELKIT_LAYOUT_CHECK_FAILED",
-        "Staged application check failed; resolve baseline or candidate diagnostics before migration.",
-      ),
+      failWith({
+        code: "RELKIT_LAYOUT_CHECK_FAILED",
+        message: "The check of a copy of the project failed, so no file was moved.",
+        causes: result.diagnostics
+          .filter(({ severity }) => severity === "error")
+          .map((diagnostic) => failureOfDiagnostic(diagnostic)),
+      }),
     );
   const processes = yield* CliProcess;
   const checked = yield* processes.run(typecheckRequest(root, manager));
   if (checked.exitCode !== 0)
     return yield* Effect.fail(
-      fail(
-        "RELKIT_LAYOUT_TYPECHECK_FAILED",
-        "Staged project typecheck failed or is unavailable; source publication was refused.",
-      ),
+      failWith({
+        code: "RELKIT_LAYOUT_TYPECHECK_FAILED",
+        message: "The type check of a copy of the project failed, so no file was moved.",
+        output: { source: `${manager} run typecheck`, text: checked.stdout + checked.stderr },
+      }),
     );
   const parsed = yield* Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.Json))(
     result.outputs.graph,

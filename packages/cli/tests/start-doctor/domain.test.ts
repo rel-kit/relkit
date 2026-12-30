@@ -1,9 +1,11 @@
+import { runningServer } from "./native-fixture.js";
 import { expect, it } from "@effect/vitest";
 import { defineApp } from "relkit/config";
 import { defineEnv } from "relkit/config";
 import { Deferred, Effect, Fiber, Layer, Logger, Ref } from "effect";
 import { TestClock } from "effect/testing";
 import { generatorFileSystemLive } from "create-relkit";
+import { reporterOf } from "../../src/cli-reporter.js";
 import ts from "../../src/typescript-parser.js";
 import { CliFileSystem } from "../../src/services/filesystem.service.js";
 import { CliModules } from "../../src/services/modules.service.js";
@@ -125,7 +127,7 @@ it.effect("reports usage without acquiring prerequisite work", () =>
     const errors: string[] = [];
     const result = yield* runDoctorEffect(["--unknown"], {
       json: false,
-      reporter: { output: () => undefined, error: (code) => errors.push(code) },
+      reporter: reporterOf({ output: () => undefined, failure: ({ code }) => errors.push(code) }),
     }).pipe(
       Effect.provide(
         Layer.succeed(CliDoctor, {
@@ -186,7 +188,7 @@ it.effect("uses a controlled clock deadline and interrupts a stalled readiness r
         ),
     });
     const task = yield* Effect.forkScoped(
-      waitForStartHealthEffect("localhost", 3000, 100, { exitCode: null }).pipe(
+      waitForStartHealthEffect("localhost", 3000, 100, runningServer()).pipe(
         Effect.provide(layer),
         Effect.provide(Logger.layer([])),
       ),
@@ -219,7 +221,7 @@ it.effect("retries only idempotent health probes and recovers from transient fai
         ),
     });
     const task = yield* Effect.forkScoped(
-      waitForStartHealthEffect("localhost", 3000, 100, { exitCode: null }).pipe(
+      waitForStartHealthEffect("localhost", 3000, 100, runningServer()).pipe(
         Effect.provide(layer),
         Effect.provide(Logger.layer([])),
       ),

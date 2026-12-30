@@ -6,6 +6,7 @@
  */
 import { getDescriptorIdentity } from "relkit/invocation";
 import type { DescriptorAny } from "relkit/contracts";
+import { issuesFailure } from "relkit/diagnostics/failure";
 import { databaseEntryConnection } from "relkit/database/server";
 import { bindPushEntries } from "relkit/engine";
 import { bindApplicationDatabases, importsAmong } from "relkit/services";
@@ -20,6 +21,14 @@ export interface RelkitTestDatabases {
   readonly primary?: object;
   /** Closes every database once. */
   readonly close: () => Promise<void>;
+}
+
+/** The failure of imports that the application's services cannot be bound to. */
+function bindingError(issues: readonly { readonly code: string; readonly message: string }[]) {
+  const code = issues[0]?.code ?? "RELKIT_SERVICE_IMPORT_OPTION_INVALID";
+  const failure = issuesFailure(code, issues);
+
+  return Object.assign(new Error(failure.message), { code, failure });
 }
 
 /** Whether a service is a database service of `relkit/database`. */
@@ -82,8 +91,7 @@ export async function openRelkitTestDatabases(
       declarations.map((declaration) => [getDescriptorIdentity(declaration), declaration]),
     ),
   );
-  if (issues.length > 0)
-    throw new Error(issues.map((issue) => `${issue.code}: ${issue.message}`).join("\n"));
+  if (issues.length > 0) throw bindingError(issues);
   bindPushEntries(imports, entries?.application);
   const opened: { id: string; context: object; close: () => Promise<void>; primary: boolean }[] =
     [];

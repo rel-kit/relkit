@@ -4,6 +4,7 @@
  * overflow and interruption all release it before forwarding can occur.
  */
 import { Effect } from "effect";
+import { logCodedWarning } from "relkit/contracts/operation";
 import { connectionAttempt, rejectConnection } from "./connection-error.js";
 
 /**
@@ -48,8 +49,12 @@ export const readInspectionBody = Effect.fn("Inspection.readBody")(function* (
       }),
     (reader) =>
       connectionAttempt("body.cancel", () => reader.cancel()).pipe(
-        Effect.catchTag("InspectionConnectionError", () =>
-          Effect.logWarning("Inspection request reader cancellation failed"),
+        Effect.catchTag("InspectionConnectionError", (error) =>
+          logCodedWarning(
+            "RELKIT_INSPECTOR_CLEANUP_FAILED",
+            "Inspection request reader cancellation failed",
+            error,
+          ),
         ),
         Effect.ensuring(Effect.sync(() => reader.releaseLock())),
       ),

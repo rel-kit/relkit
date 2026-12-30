@@ -6,7 +6,7 @@ import {
   many,
   one,
   optional,
-  required,
+  requiredPart,
   usage,
   requiredName,
   type ParsedAddArguments,
@@ -79,7 +79,7 @@ export function executionRequest(
         ...common,
         kind: "event-function",
         name: requiredName(parsed),
-        event: required(one(values, "event"), "--event is required."),
+        event: requiredPart(parsed, one(values, "event"), "--event is required."),
         delivery: choice(one(values, "delivery"), "delivery", DELIVERIES, "durable")!,
         ...optional("profile", one(values, "profile")),
       };
@@ -96,7 +96,7 @@ export function executionRequest(
         ...common,
         kind: "job",
         name: requiredName(parsed),
-        target: required(one(values, "target"), "--target is required."),
+        target: requiredPart(parsed, one(values, "target"), "--target is required."),
         ...optional("profile", one(values, "profile")),
       };
   }

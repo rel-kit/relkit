@@ -2,6 +2,7 @@ import { Effect } from "effect";
 import { FailureDetailError, rememberFailureEffect } from "./failure-internals.js";
 import { observeInvocation, runInvocationSync } from "./invocation-observability.js";
 import { brandAcrossCopies } from "./package-identity.js";
+import type { Failure } from "../diagnostics/failure/index.js";
 import type { ErrorRetry, FailureKind, FailureOutcome, FailureTag } from "./failure.types.js";
 import type { FailureSpec } from "./failure-runtime.types.js";
 
@@ -24,6 +25,7 @@ export class RuntimeFailure {
   readonly capability?: string;
   readonly profile?: string;
   readonly operation?: string;
+  readonly failure?: Failure;
 
   constructor(spec: FailureSpec, cause: unknown) {
     runInvocationSync(initializeRuntimeFailureEffect(this, spec, cause));

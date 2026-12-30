@@ -22,6 +22,8 @@ export interface OtlpExporterOptions {
   readonly retryDelayMs?: number;
   readonly signal?: AbortSignal;
   readonly delay?: (milliseconds: number) => Promise<void>;
+  /** Receives what made the exporter drop a batch, after its last try. */
+  readonly reportFailure?: (error: unknown) => void;
 }
 ```
 

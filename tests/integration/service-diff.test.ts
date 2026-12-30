@@ -6,6 +6,8 @@
  * application (an import's folder) and in the package (an exported service).
  */
 import { expect, test } from "bun:test";
+import { rm } from "node:fs/promises";
+import { join } from "node:path";
 import {
   application,
   cli,
@@ -74,7 +76,8 @@ test("in a package, a removed function is listed under Removed", async () => {
 });
 
 test("without a graph, a removed function is listed under Removed with a note to run the check", async () => {
-  const root = await application({ ".relkit/generated/application.graph.json": "" });
+  const root = await application();
+  await rm(join(root, ".relkit/generated/application.graph.json"));
   const result = await cli(root, "service", "diff", "payments", "--to", "2.0.0");
   expect(result.code, result.output).toBe(0);
   expect(result.output).toContain("Removed\n  function refund\n");
@@ -147,4 +150,25 @@ test("a missing --to is a usage failure", async () => {
   const result = await cli(await application(), "service", "diff", "payments");
   expect(result.code).toBe(2);
   expect(result.output).toContain("RELKIT_SERVICE_USAGE: Usage: relkit service diff <name>");
+});
+
+test("a contract that cannot be read is not a missing package", async () => {
+  const root = await project({
+    "src/services/payments/service.ts":
+      'import { moyasar } from "@acme/moyasar";\nexport const payments = importService(moyasar);\n',
+    "node_modules/@acme/moyasar/package.json": '{ "name": "@acme/moyasar", "version": "1.5.0" }',
+    "node_modules/@acme/moyasar/dist/contract.json": "{",
+  });
+  const result = await cli(root, "service", "diff", "payments", "--to", "1.6.0");
+  expect(result.code).toBe(1);
+  expect(result.output).toContain("RELKIT_SERVICE_CONTRACT_INVALID");
+  expect(result.output).toContain("dist/contract.json is not valid JSON");
+});
+
+test("a graph that cannot be read is not a missing one", async () => {
+  const root = await application({ ".relkit/generated/application.graph.json": "{" });
+  const result = await cli(root, "service", "diff", "payments", "--to", "1.6.0");
+  expect(result.code).toBe(1);
+  expect(result.output).toContain("RELKIT_GRAPH_INVALID");
+  expect(result.output).toContain("relkit check");
 });

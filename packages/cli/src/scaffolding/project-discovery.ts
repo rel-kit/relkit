@@ -3,9 +3,10 @@
 import { join, resolve } from "node:path";
 import { Context, Effect, Layer } from "effect";
 import { observeExecution } from "relkit/contracts/operation";
+import { createFailure } from "relkit/diagnostics/failure";
 import { ADD_FAILURE_CODES, AddScaffoldError } from "create-relkit/add-types";
 import { GeneratorFileSystem } from "create-relkit/generator-filesystem";
-import { domainError, domainTry } from "create-relkit/generator-errors";
+import { domainError, domainTry, errorMessage, hasErrno } from "create-relkit/generator-errors";
 import { runGeneratorPromise } from "create-relkit/generator-runtime";
 import { discoveryFacts } from "./project-discovery-facts.js";
 import type { ProjectDiscoveryService } from "./project-discovery.service.types.js";
@@ -33,17 +34,14 @@ export const projectDiscoveryLive = Layer.effect(
           Effect.gen(function* () {
             const root = resolve(projectRoot);
             const appSource = yield* Effect.gen(function* () {
-              yield* fs.readText(join(root, "package.json"));
-              return yield* fs.readText(join(root, "relkit.config.ts"));
+              const manifest = yield* fs.readText(join(root, "package.json"));
+              const config = yield* fs.readText(join(root, "relkit.config.ts"));
+              yield* readableManifestEffect(manifest);
+
+              return config;
             }).pipe(
-              Effect.mapError(() =>
-                domainError(
-                  new AddScaffoldError(
-                    ADD_FAILURE_CODES.invalidProject,
-                    `${root} is not a RelKit project (package.json and relkit.config.ts are required).`,
-                  ),
-                ),
-              ),
+              // A file that exists and cannot be read is a different mistake than a wrong folder.
+              Effect.mapError((error) => (hasErrno(error, "ENOENT") ? notAProject(root) : error)),
             );
             const paths = yield* fs.glob(root, "src/**/*.ts");
             const modules = yield* Effect.forEach(
@@ -90,4 +88,29 @@ export function discoverProject(projectRoot: string): Promise<ProjectDiscovery> 
   return runGeneratorPromise(
     discoverProjectEffect(projectRoot).pipe(Effect.provide(projectDiscoveryLive)),
   );
+}
+
+function notAProject(root: string) {
+  return domainError(
+    new AddScaffoldError(
+      ADD_FAILURE_CODES.invalidProject,
+      `${root} is not a RelKit project (package.json and relkit.config.ts are required).`,
+    ),
+  );
+}
+
+/** Stops on a broken manifest here, before a plan edits it. */
+function readableManifestEffect(text: string) {
+  return Effect.try({
+    try: () => JSON.parse(text) as unknown,
+    catch: (cause) => {
+      const code = ADD_FAILURE_CODES.invalidProject;
+      const message = `package.json is not valid JSON: ${errorMessage(cause)}.`;
+      const where = { file: "package.json", owner: "project" } as const;
+
+      return domainError(
+        new AddScaffoldError(code, message, createFailure({ code, message, where })),
+      );
+    },
+  });
 }

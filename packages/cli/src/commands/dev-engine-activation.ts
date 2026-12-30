@@ -8,6 +8,7 @@ import { observeCli } from "../cli-runtime.js";
 import { activateCandidateEffect } from "./dev-activation.js";
 import { reloadGenerationLog } from "./dev-activation-identity.js";
 import { provideDevEngine } from "./dev-engine-state.js";
+import { stopForReloadFailure } from "./dev-self-stop.js";
 import type { CliAdapterError } from "../cli-errors.js";
 import type { DevEngineState } from "./dev-engine-state.types.js";
 import type { DevSession } from "./dev-session.js";
@@ -40,7 +41,9 @@ export function devActivationWorker(owner: DevEngineState, session: DevSession) 
     Effect.catchCause((cause) =>
       Cause.hasInterruptsOnly(cause)
         ? Effect.void
-        : owner.cleanup.record("dev.activation.worker", cause),
+        : owner.cleanup
+            .record("dev.activation.worker", cause)
+            .pipe(Effect.andThen(Effect.sync(() => stopForReloadFailure(session, cause)))),
     ),
   );
 }

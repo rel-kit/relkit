@@ -1,3 +1,4 @@
+import { runningServer } from "./native-fixture.js";
 import { expect, it } from "@effect/vitest";
 import { Effect, Layer, Logger, Metric } from "effect";
 import { CliCleanup, cleanupLayer } from "../../src/services/cleanup.service.js";
@@ -31,7 +32,7 @@ it.effect("retains HTTP body cleanup failures without changing health status", (
 it.effect("observes independently called readiness without recording private bind inputs", () =>
   Effect.gen(function* () {
     const registry: Metric.MetricRegistry = new Map();
-    yield* waitForStartHealthEffect("private-host", 54321, 100, { exitCode: null }).pipe(
+    yield* waitForStartHealthEffect("private-host", 54321, 100, runningServer()).pipe(
       Effect.provide(
         Layer.succeed(CliStartNative, {
           allocate: () => Effect.succeed(54321),

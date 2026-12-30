@@ -29,6 +29,14 @@ function duplicate(error: unknown): boolean {
   return (error as { code?: unknown } | undefined)?.code === 11000;
 }
 
+/** Ten minutes without a line would look like a run that hangs. */
+function warnOfWait(): void {
+  process.emitWarning(
+    "Another migration run holds the lock, so this one waits for it. If that run crashed, its lock ends ten minutes after it started.",
+    { type: "RelkitWarning", code: "RELKIT_DB_MIGRATION_LOCKED" },
+  );
+}
+
 /**
  * Runs migration work while holding the lock.
  * @typeParam Value - The work's result.
@@ -44,6 +52,7 @@ export async function withMongoLock<Value>(
     getDb(): { collection(name: string): LockCollection };
   };
   const locks = connection.getDb().collection(COLLECTION);
+  let waiting = false;
   for (;;) {
     // A lock whose run crashed has expired; removing it lets this run take it.
     await locks.deleteOne({ _id: LOCK_ID, expiresAt: { $lt: new Date() } });
@@ -52,6 +61,8 @@ export async function withMongoLock<Value>(
       break;
     } catch (error) {
       if (!duplicate(error)) throw error;
+      if (!waiting) warnOfWait();
+      waiting = true;
       await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
     }
   }

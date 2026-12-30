@@ -40,7 +40,7 @@ export interface JobsOperations {
    * @param root - Explicit project root.
    * @returns Accepted projection or the existing undefined fallback.
    */
-  readonly manifest: (root: string) => Effect.Effect<JobsManifestView | undefined>;
+  readonly manifest: (root: string) => Effect.Effect<JobsManifestView | undefined, CliAdapterError>;
   /**
    * Resolves and submits one job mutation exactly once.
    * @param parsed - Existing operation and idempotency identifiers.

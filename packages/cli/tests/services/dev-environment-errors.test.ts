@@ -62,6 +62,10 @@ it.effect("a rejected helper leaves the next resolution and its permit usable", 
     expect(Result.isFailure(result)).toBe(true);
     if (Result.isFailure(result)) {
       expect(result.failure.operation).toBe("dev.environment.load");
+      expect(result.failure.cause).toMatchObject({
+        code: "RELKIT_DEV_ENVIRONMENT_FAILED",
+        message: expect.stringMatching(/^`\.env` could not be loaded: .+ exited with code 1\.$/u),
+      });
       expect(String(result.failure.cause)).not.toContain("synthetic-private-value");
     }
     expect((yield* service.resolve("/project")).VALUE).toBe("repaired");
@@ -102,8 +106,13 @@ it.effect("timeout joins interrupted helper cleanup and releases the shared perm
       yield* TestClock.adjust(3_000);
       const result = yield* Fiber.join(loading);
       expect(Result.isFailure(result)).toBe(true);
-      if (Result.isFailure(result))
+      if (Result.isFailure(result)) {
         expect(result.failure.operation).toBe("dev.environment.timeout");
+        expect(result.failure.cause).toMatchObject({
+          code: "RELKIT_DEV_ENVIRONMENT_FAILED",
+          message: "`.env` could not be loaded: they took longer than 3 seconds.",
+        });
+      }
       expect(cleaned).toBe(true);
       yield* service.resolve("/project");
       expect(attempts).toBe(2);

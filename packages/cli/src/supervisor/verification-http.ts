@@ -4,25 +4,31 @@ import type { CandidateProbeResponse, CandidateVerificationOptions } from "./ver
 import { CandidateVerificationError } from "./verification-error.js";
 import { rejectVerification } from "./verification-errors.js";
 
+/** A health request without an answer, and why when the runtime said it. */
+export class UnansweredProbe {
+  /** @param cause - What the request failed with, absent when the deadline ended it. */
+  constructor(readonly cause?: unknown) {}
+}
+
 /**
  * Performs one bounded probe with a real native signal for both fetch and body consumption.
  * @param options - Candidate identity and explicit request cancellation.
  * @param path - Declaration-owned internal endpoint.
  * @param deadline - Shared absolute deadline from the injected Clock.
  * @param fetcher - Acquired native platform boundary.
- * @returns A valid object response, or undefined for unavailable/expired probes.
+ * @returns A valid object response, or why there is none.
  */
 export function requestProbe(
   options: CandidateVerificationOptions,
   path: string,
   deadline: number,
   fetcher: typeof fetch,
-): Effect.Effect<CandidateProbeResponse | undefined, unknown> {
+): Effect.Effect<CandidateProbeResponse | UnansweredProbe, unknown> {
   return Effect.gen(function* () {
     if (options.signal?.aborted)
       return yield* Effect.fail(options.signal.reason ?? new Error("Verification was aborted."));
     const remaining = deadline - (yield* Clock.currentTimeMillis);
-    if (remaining <= 0) return undefined;
+    if (remaining <= 0) return new UnansweredProbe();
     return yield* Effect.scoped(
       Effect.gen(function* () {
         const controller = yield* Effect.acquireRelease(
@@ -52,10 +58,13 @@ export function requestProbe(
           Effect.catch((error) =>
             error instanceof CandidateVerificationError
               ? rejectVerification(error)
-              : Effect.succeed(undefined),
+              : Effect.succeed(new UnansweredProbe(error)),
           ),
         );
-        return yield* Effect.raceFirst(response, Effect.as(Effect.sleep(remaining), undefined));
+        return yield* Effect.raceFirst(
+          response,
+          Effect.as(Effect.sleep(remaining), new UnansweredProbe()),
+        );
       }),
     );
   });

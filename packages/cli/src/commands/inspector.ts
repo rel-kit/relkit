@@ -9,7 +9,7 @@
  */
 import { dirname, join, resolve } from "node:path";
 import { Effect, Option, Schema } from "effect";
-import { cliValidation } from "../cli-errors.js";
+import { cliValidation, isMissingFile } from "../cli-errors.js";
 import { observeCli } from "../cli-runtime.js";
 import { ContributorTerminal } from "../contributor-process.service.js";
 import { fail, type CliCommandContext } from "../main-support.js";
@@ -79,7 +79,11 @@ const resolveInspectorBin = Effect.fn("Cli.inspector.resolveBin")(function* (pro
   const files = yield* CliFileSystem;
   for (let directory = projectRoot; ; directory = dirname(directory)) {
     const path = join(directory, "node_modules", INSPECTOR_PACKAGE, "package.json");
-    const text = yield* files.readText(path).pipe(Effect.option);
+    // One that is there and cannot be read is not a missing package.
+    const text = yield* files.readText(path).pipe(
+      Effect.asSome,
+      Effect.catchIf(isMissingFile, () => Effect.succeedNone),
+    );
     if (Option.isSome(text)) {
       const manifest = yield* Schema.decodeUnknownEffect(InspectorManifest)(text.value).pipe(
         Effect.option,

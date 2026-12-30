@@ -22,7 +22,9 @@ type CliFailure = Error & {
   readonly exitCode: number;
   /** Native termination signal when one caused the failure. */
   readonly signal?: "SIGINT" | "SIGTERM" | "SIGHUP";
+  /** What the printer shows, when the failure knows more than its code and message. */
+  readonly failure?: Failure;
 };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/main-support-types.ts#L133)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/main-support-types.ts#L143)

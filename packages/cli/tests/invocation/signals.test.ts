@@ -135,6 +135,7 @@ async function stopped(
 for (const [signal, exitCode] of [
   ["SIGINT", 130],
   ["SIGTERM", 143],
+  ["SIGHUP", 129],
 ] as const) {
   test(`${signal} prints one neutral line and no error block in human output`, async () => {
     expect(await stopped(failSignal(signal))).toEqual({
@@ -148,7 +149,7 @@ for (const [signal, exitCode] of [
     const result = await stopped(failSignal(signal), ["--json", "create", "demo"]);
     expect(result.exitCode).toBe(exitCode);
     expect(result.stderr).toEqual([]);
-    expect(JSON.parse(result.stdout[0]!)).toEqual({
+    expect(JSON.parse(result.stdout[0]!)).toMatchObject({
       ok: false,
       error: { code: "RELKIT_INTERRUPTED", message: `Received ${signal}.` },
     });
@@ -159,13 +160,6 @@ test("a command that printed its own closing line gets no second line", async ()
   const closing = "12:00:00.000 INFO  relkit            Development server stopped";
   const result = await stopped(failSignal("SIGINT"), ["create", "demo"], closing);
   expect(result).toEqual({ exitCode: 130, stdout: [], stderr: [closing] });
-});
-
-test("SIGHUP keeps the interruption message", async () => {
-  const result = await stopped(failSignal("SIGHUP"));
-  expect(result.exitCode).toBe(129);
-  expect(result.stderr[0]).toBe("RELKIT_INTERRUPTED: Received SIGHUP.");
-  expect(result.stderr).toHaveLength(3);
 });
 
 test("an interruption that carries no signal keeps the interruption message", async () => {

@@ -99,7 +99,7 @@ try {
     null,
   );
   assert.equal(await tenant.projects.deleteMany({ where: {} }), 1);
-  await assert.rejects(active.context.projects.findMany(), /RELKIT_DB_FILTER_PARAMS/);
+  await assert.rejects(active.context.projects.findMany(), { code: "RELKIT_DB_FILTER_PARAMS" });
   console.log(`filters: pass on ${runtime}`);
 } finally {
   await active.close();
@@ -113,7 +113,7 @@ try {
   await audited.createSchema();
   await assert.rejects(
     audited.context.accounts.insert({ data: { email: "x@blocked.test", plan: "free" } }),
-    /RELKIT_DB_HOOK_FAILED/u,
+    { code: "RELKIT_DB_HOOK_FAILED" },
   );
   assert.equal(await audited.context.accounts.count(), 0);
   await runDatabaseInvocation(

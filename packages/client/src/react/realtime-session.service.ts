@@ -45,12 +45,14 @@ export function createRealtimeSessions(
   };
   /** Publishes connection status to both manager and channel observers.
    * @param shared - Current shared connection.
-   * @param status - Its next native lifecycle state. */
-  const report = (shared: SharedSubscription, status: RealtimeStatus): void => {
+   * @param status - Its next native lifecycle state.
+   * @param error - Why it failed. */
+  const report = (shared: SharedSubscription, status: RealtimeStatus, error?: unknown): void => {
     setStatus(status);
     if (shared.status === status) return;
     shared.status = status;
-    for (const listener of shared.statusListeners) safely(() => listener(status));
+    shared.error = error;
+    for (const listener of shared.statusListeners) safely(() => listener(status, error));
   };
   /** Pulls ordered frames with no intermediate buffer and owns reconnect delays.
    * @param key - Complete manager-local sharing key.
@@ -91,8 +93,8 @@ export function createRealtimeSessions(
           for (const listener of shared.listeners) safely(() => listener(frame));
         }
         if (!signal.aborted) report(shared, "stale");
-      } catch {
-        if (!signal.aborted) report(shared, "error");
+      } catch (error) {
+        if (!signal.aborted) report(shared, "error", error);
       }
       if (!signal.aborted) await delay(250, signal).catch(() => undefined);
     }
@@ -130,7 +132,7 @@ export function createRealtimeSessions(
       entry.listeners.add(listener);
       if (statusListener !== undefined) {
         entry.statusListeners.add(statusListener);
-        safely(() => statusListener(entry.status));
+        safely(() => statusListener(entry.status, entry.error));
       }
       if (created)
         void owner

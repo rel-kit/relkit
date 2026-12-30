@@ -1,9 +1,10 @@
 /**
  * The result of `relkit db migrate create | up | down | status`, which the worker writes and the
  * CLI decodes. It names the service, its dialect and its migration folder, and lists migration
- * names; it never carries a connection value or a statement.
+ * names. A failure can quote a statement, as the driver does, and never a connection value.
  */
 import { Schema } from "effect";
+import { WorkerError } from "./worker-failure.js";
 
 /** The subcommands. */
 export const MigrateAction = Schema.Literals(["create", "up", "down", "status"]);
@@ -46,29 +47,5 @@ export const MigrateSuccess = Schema.Struct({
 });
 export type MigrateSuccess = typeof MigrateSuccess.Type;
 
-/** The codes a run can fail with. */
-export const MigrateCode = Schema.Literals([
-  "RELKIT_DB_CONFIG",
-  "RELKIT_DB_DEPENDENCY",
-  "RELKIT_DB_HISTORY",
-  "RELKIT_DB_MIGRATE_FAILED",
-  "RELKIT_DB_MIGRATION_PENDING",
-  "RELKIT_DB_SCHEMA_DRIFT",
-]);
-
-/** A failed run: 2 for usage and configuration, 1 for an operational failure. */
-export const MigrateError = Schema.Struct({
-  ok: Schema.Literal(false),
-  code: MigrateCode,
-  message: Schema.String,
-  exitCode: Schema.Literals([1, 2]),
-});
-export const MigrateResponse = Schema.Union([MigrateSuccess, MigrateError]);
+export const MigrateResponse = Schema.Union([MigrateSuccess, WorkerError]);
 export type MigrateResponse = typeof MigrateResponse.Type;
-
-/** An expected failure with a tool-authored, secret-free message. */
-export class MigrateFailure extends Schema.TaggedError<MigrateFailure>()("MigrateFailure", {
-  code: MigrateCode,
-  message: Schema.String,
-  exitCode: MigrateError.fields.exitCode,
-}) {}

@@ -138,7 +138,7 @@ test("a flat-layout service at src/templates stops the command before any write"
   for (const kind of ["email", "pdf"])
     await expect(plan(root, [kind, "Welcome", "--service", "accounts"])).rejects.toMatchObject({
       code: ADD_FAILURE_CODES.templatesFolderTaken,
-      message: expect.stringContaining("relkit migrate layout"),
+      failure: { where: { file: "src/templates/service.ts" } },
     });
   await rm(join(root, "src/templates"), { recursive: true });
   const flat = await plan(root, ["email", "Welcome", "--service", "accounts"]);

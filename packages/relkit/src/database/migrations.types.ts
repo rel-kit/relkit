@@ -44,6 +44,17 @@ export interface MigrationStatus {
   readonly unknown: readonly string[];
 }
 
+/** How far one run goes, and what it tells its caller. */
+export interface MigrationRunOptions {
+  /** The last migration of the run. */
+  readonly to?: string;
+  /**
+   * Told each migration as it starts and once it finished. The failure of a later migration can
+   * still undo a finished one, on a database that runs them all in one transaction.
+   */
+  readonly onMigration?: (name: string, stage: "started" | "finished") => void;
+}
+
 /** The migrations of one open database service. */
 export interface Migrations {
   /** Writes one migration from the entity diff, or the initial migration of an existing schema. */
@@ -56,9 +67,9 @@ export interface Migrations {
     readonly adoptTables?: boolean;
   }) => Promise<CreatedMigration>;
   /** Applies the pending migrations, up to `to`; returns the names applied. */
-  readonly up: (options?: { readonly to?: string }) => Promise<readonly string[]>;
+  readonly up: (options?: MigrationRunOptions) => Promise<readonly string[]>;
   /** Reverts applied migrations down to `to`, or the last one; returns the names reverted. */
-  readonly down: (options?: { readonly to?: string }) => Promise<readonly string[]>;
+  readonly down: (options?: MigrationRunOptions) => Promise<readonly string[]>;
   /** The applied, pending and unknown migrations. */
   readonly status: () => Promise<MigrationStatus>;
   /** Whether the entities differ from the last recorded schema. */

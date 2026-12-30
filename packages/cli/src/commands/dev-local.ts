@@ -8,7 +8,6 @@ import { cliCleanupSnapshotUnsafe, retainCliCleanupFailures } from "../cli-clean
 import { makeDevLocalCompilerEffect } from "./dev-local-compiler.js";
 import type { TelemetryConfiguration } from "relkit/observability";
 import type { DevLocalCompiler, EffectDevLocalCompiler } from "./dev-local.types.js";
-export { formatDevDiagnostics } from "./dev-local-diagnostics.js";
 export { makeDevLocalCompilerEffect } from "./dev-local-compiler.js";
 export type { DevLocalCompiler } from "./dev-local.types.js";
 

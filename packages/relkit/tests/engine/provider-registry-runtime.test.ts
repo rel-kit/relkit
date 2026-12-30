@@ -311,6 +311,10 @@ test("cleans up a readiness failure without exposing its cause", async () => {
   expect(failure).toMatchObject({ code: "RELKIT_PROVIDER_READINESS_FAILED" });
   expect(String(failure)).not.toContain("synthetic-secret-readiness");
   expect(JSON.stringify(failure)).not.toContain("synthetic-secret-readiness");
+  // The kind of the error is what an operator may read about it.
+  expect(failure).toMatchObject({
+    failure: { causes: [{ message: "An error of the kind Error was thrown." }] },
+  });
   expect(released).toEqual([second.id, first.id]);
 });
 

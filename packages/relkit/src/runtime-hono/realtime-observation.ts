@@ -2,6 +2,7 @@ import { REALTIME_RUNTIME_LIMITS } from "../contracts/index.js";
 import { Clock, Context, Effect, Layer, Option, Stream } from "effect";
 import { createHash } from "node:crypto";
 import { httpBoundary, httpIterable, observeHttp, runHttp } from "./http-effect.js";
+import { releasePresence } from "./realtime-presence.js";
 import { observeHttpStream } from "./http-stream-observation.js";
 import type { RouteMaterializationOptions } from "./materialize-routes.js";
 import type { RealtimeFrame } from "./realtime-observation.types.js";
@@ -102,17 +103,7 @@ function observe(
               }),
             ),
           ),
-          () =>
-            observeHttp(
-              "realtime.presence.release",
-              httpBoundary("realtime.presence.release", () =>
-                owner.provider.releasePresence(lease),
-              ),
-            ).pipe(
-              Effect.catch(() =>
-                Effect.logWarning("Presence release failed; the bounded lease will expire"),
-              ),
-            ),
+          () => releasePresence(owner.provider, lease),
         );
         initial.push({ kind: "presence", presence: snapshot });
       }

@@ -91,7 +91,10 @@ test("rejects an ownership collision instead of changing operator state", async 
       jobId: "job",
       buildId: "build",
     }),
-  ).rejects.toThrow("RELKIT_SCHEDULE_OWNERSHIP_CONFLICT:same");
+  ).rejects.toMatchObject({
+    code: "RELKIT_JOB_SCHEDULE_SYNC_FAILED",
+    message: expect.stringContaining("The schedule same already exists"),
+  });
   expect(listQuery).toEqual({ scope: "trusted", jobId: "job" });
 });
 test("keeps an owned operator pause while updating input/build and gives each tick a fresh identity", async () => {
@@ -176,35 +179,58 @@ test("Effect reconciliation injects the native provider and exposes typed owners
 test("native write recovery retries ambiguous outcomes and stops on a terminal error", async () => {
   let calls = 0;
   const recovered = await Effect.runPromise(
-    writeWithRecoveryEffect(async () => {
-      calls += 1;
-      return calls === 1 ? { outcome: "unknown" } : { outcome: "updated" };
-    }, context),
+    writeWithRecoveryEffect(
+      "hourly",
+      async () => {
+        calls += 1;
+        return calls === 1 ? { outcome: "unknown" } : { outcome: "updated" };
+      },
+      context,
+    ),
   );
   expect(recovered).toEqual({ outcome: "updated" });
   expect(calls).toBe(2);
   const failed = await Effect.runPromise(
     Effect.result(
-      writeWithRecoveryEffect(async () => {
-        calls += 1;
-        throw new Error("409 conflict");
-      }, context),
+      writeWithRecoveryEffect(
+        "hourly",
+        async () => {
+          calls += 1;
+          throw new Error("409 conflict");
+        },
+        context,
+      ),
     ),
   );
   expect(Result.isFailure(failed)).toBe(true);
   if (Result.isFailure(failed)) expect(failed.failure.operation).toBe("write");
   expect(calls).toBe(3);
 });
+test("a schedule that was never confirmed keeps the reason of the last try", async () => {
+  const lost = Object.assign(new Error("read ECONNRESET"), { code: "ECONNRESET", syscall: "read" });
+
+  await expect(
+    writeWithRecovery("hourly", async () => Promise.reject(lost), context),
+  ).rejects.toMatchObject({
+    code: "RELKIT_JOB_SCHEDULE_SYNC_FAILED",
+    message: expect.stringContaining("hourly"),
+    failure: { causes: [{ code: "RELKIT_CONNECTION_FAILED" }] },
+  });
+});
 test("unsupported native writes fail without retrying", async () => {
   let calls = 0;
   await expect(
     writeWithRecovery(
+      "hourly",
       async () => {
         calls += 1;
         return { outcome: "unsupported" };
       },
       { ...context, operationId: "schedule-upsert" },
     ),
-  ).rejects.toThrow("RELKIT_SCHEDULE_UNSUPPORTED:schedule-upsert");
+  ).rejects.toMatchObject({
+    code: "RELKIT_JOB_SCHEDULE_SYNC_FAILED",
+    message: "The jobs service does not support the kind of schedule hourly is.",
+  });
   expect(calls).toBe(1);
 });

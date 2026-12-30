@@ -1,5 +1,5 @@
 import { observeExecution } from "../runtime-effect/index.js";
-import { Clock, Context, Effect, Exit, Layer, Ref, Scope } from "effect";
+import { Clock, Context, Effect, Exit, Layer, Option, Ref, Scope } from "effect";
 import { enginePromise, engineTry, runEnginePromise, runEngineSync } from "./engine-runtime.js";
 import {
   createInProcessEventProvider,
@@ -12,6 +12,7 @@ import {
   create,
   issue,
   ready,
+  releaseIssue,
   validateOptions,
   validateRuntimeValue,
 } from "./provider-registry-lifecycle.js";
@@ -62,7 +63,7 @@ export const acquireProviderRegistry = Effect.fn("Engine.providers.acquire")(
       collectRegistrations(options.runtimeIntegrationModules),
     );
     const owner = yield* Scope.fork(yield* Scope.Scope, "sequential");
-    const releaseFailed = yield* Ref.make(false);
+    const maybeReleaseFailure = yield* Ref.make(Option.none<ProviderRegistryError>());
     const released = yield* Ref.make(false);
     const handles: Record<string, ProviderHandle> = {};
     const readiness: ProviderReadinessDuration[] = [];
@@ -93,12 +94,15 @@ export const acquireProviderRegistry = Effect.fn("Engine.providers.acquire")(
               enginePromise(() =>
                 Promise.resolve(generation.release ? generation.release() : generation.dispose?.()),
               ).pipe(
-                Effect.catch(() =>
+                Effect.catch((cause) =>
                   Effect.gen(function* () {
-                    yield* Ref.set(releaseFailed, true);
-                    yield* Effect.logError("Provider release failed", {
-                      code: "RELKIT_PROVIDER_RELEASE_FAILED",
-                    });
+                    const failure = releaseIssue(requirement, cause);
+                    yield* Ref.update(maybeReleaseFailure, (first) =>
+                      Option.isSome(first) ? first : Option.some(failure),
+                    );
+                    yield* Effect.logError(failure.message).pipe(
+                      Effect.annotateLogs({ code: failure.code, failure: failure.failure }),
+                    );
                   }),
                 ),
               ),
@@ -144,10 +148,8 @@ export const acquireProviderRegistry = Effect.fn("Engine.providers.acquire")(
         Effect.gen(function* () {
           if (yield* Ref.getAndSet(released, true)) return;
           yield* Scope.close(owner, Exit.void);
-          if (yield* Ref.get(releaseFailed))
-            return yield* Effect.fail(
-              issue("RELKIT_PROVIDER_RELEASE_FAILED", undefined, "Provider release failed."),
-            );
+          const maybeFailure = yield* Ref.get(maybeReleaseFailure);
+          if (Option.isSome(maybeFailure)) return yield* Effect.fail(maybeFailure.value);
         }),
       ),
     );
@@ -208,5 +210,6 @@ function constructionFailure(
         "RELKIT_PROVIDER_CONSTRUCTION_FAILED",
         requirement,
         `Provider construction failed for binding "${requirement.bindingId}".`,
+        cause,
       );
 }

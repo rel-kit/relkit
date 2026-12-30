@@ -1,9 +1,10 @@
 /**
  * The result of `relkit auth generate`, `relkit add auth <plugin>`, `relkit remove auth <plugin>`
  * and the stale check, which the auth worker writes and the CLI decodes. It names files, entities
- * and fields; it never carries a connection value or a statement.
+ * and fields. A failure can quote a statement, as the driver does, and never a connection value.
  */
 import { Schema } from "effect";
+import { WorkerError } from "../database/worker-failure.js";
 
 /** What the worker was asked to do. */
 export const AuthAction = Schema.Literals(["generate", "add", "remove", "check"]);
@@ -41,29 +42,5 @@ export const AuthSuccess = Schema.Struct({
 });
 export type AuthSuccess = typeof AuthSuccess.Type;
 
-/** The codes a run can fail with. */
-export const AuthCode = Schema.Literals([
-  "RELKIT_AUTH_CONFIG",
-  "RELKIT_AUTH_FIELD_UNSUPPORTED",
-  "RELKIT_AUTH_ENTITIES_STALE",
-  "RELKIT_DB_CONFIG",
-  "RELKIT_DB_DEPENDENCY",
-  "RELKIT_DB_HISTORY",
-  "RELKIT_DB_MIGRATE_FAILED",
-]);
-
-/** A failed run: 2 for usage and configuration, 1 for an operational failure. */
-export const AuthError = Schema.Struct({
-  ok: Schema.Literal(false),
-  code: AuthCode,
-  message: Schema.String,
-  exitCode: Schema.Literals([1, 2]),
-});
-export const AuthResponse = Schema.Union([AuthSuccess, AuthError]);
+export const AuthResponse = Schema.Union([AuthSuccess, WorkerError]);
 export type AuthResponse = typeof AuthResponse.Type;
-
-/** An expected failure with a tool-authored, secret-free message. */
-export class AuthCommandFailure extends Schema.TaggedError<AuthCommandFailure>()(
-  "AuthCommandFailure",
-  { code: AuthCode, message: Schema.String, exitCode: AuthError.fields.exitCode },
-) {}

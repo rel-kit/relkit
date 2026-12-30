@@ -5,6 +5,7 @@
  * itself again on Bun and exits with Bun's status.
  */
 import { spawn } from "node:child_process";
+import { printEdge } from "../edge-failure.js";
 import { timingsOriginEnvironment } from "../timings/timings-process.js";
 import { constants } from "node:os";
 
@@ -35,20 +36,28 @@ export function handOffToBun(entry: string, args: readonly string[]): Promise<nu
       stdio: "inherit",
       env: { ...process.env, ...timingsOriginEnvironment(), RELKIT_BUN_HANDOFF: "0" },
     });
-    const interrupt = () => child.kill("SIGINT");
-    const terminate = () => child.kill("SIGTERM");
-    const cleanup = () => {
-      process.off("SIGINT", interrupt);
-      process.off("SIGTERM", terminate);
-    };
-    process.on("SIGINT", interrupt);
-    process.on("SIGTERM", terminate);
-    child.once("error", () => {
+    const handlers = (["SIGINT", "SIGTERM", "SIGHUP"] as const).map((signal) => {
+      const handler = () => void child.kill(signal);
+      process.on(signal, handler);
+
+      return () => process.off(signal, handler);
+    });
+    let failed = false;
+    const cleanup = () => handlers.forEach((remove) => remove());
+    child.once("error", (error) => {
+      failed = true;
       cleanup();
-      resolve(undefined);
+      const warning = {
+        code: "RELKIT_BUN_REQUIRED",
+        message: `Bun could not be started (${error.message}), so this command runs on Node.`,
+        severity: "warning",
+      } as const;
+      void printEdge(warning, args).finally(() => resolve(undefined));
     });
     child.once("close", (status, signal) => {
       cleanup();
+      // Node also closes a process that never started, with a negative status.
+      if (failed) return;
       resolve(status ?? (signal ? 128 + constants.signals[signal] : 1));
     });
   });

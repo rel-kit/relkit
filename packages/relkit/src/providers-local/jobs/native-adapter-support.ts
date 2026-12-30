@@ -1,3 +1,4 @@
+import { isFailure, redactFailure } from "../../diagnostics/failure/index.js";
 import { nativeNow } from "../native-services.js";
 import type { LocalSleepSuspension } from "./native-adapter-support.types.js";
 import { canonicalJson } from "../../contracts/index.js";
@@ -65,6 +66,7 @@ export function failureOf(value: unknown): JobErrorEnvelope {
       message: value.message,
       ...(isRetry(value.retry) ? { retry: value.retry } : {}),
       ...(typeof value.afterMs === "number" ? { afterMs: value.afterMs } : {}),
+      ...(isFailure(value.failure) ? { failure: redactFailure(value.failure) } : {}),
     };
   }
   return {

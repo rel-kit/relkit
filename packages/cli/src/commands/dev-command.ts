@@ -8,7 +8,7 @@ import type { CliCommandContext } from "../main-support-types.js";
  * Executes the development session through one explicit native domain.
  * @param args - Existing dev flags.
  * @param context - Invocation cancellation and output policy.
- * @returns Completion after the session's resources have joined.
+ * @returns The exit status after the session's resources have joined.
  */
 export const runDevCommandEffect = Effect.fn("Dev.run")(
   (args: readonly string[], context: CliCommandContext) =>
@@ -18,8 +18,11 @@ export const runDevCommandEffect = Effect.fn("Dev.run")(
 /** Runs the native development command at its public Promise boundary.
  * @param args - Existing dev flags.
  * @param context - Native invocation context.
- * @returns Public completion after scoped shutdown.
+ * @returns The exit status after scoped shutdown.
  */
-export function runDevCommand(args: readonly string[], context: CliCommandContext): Promise<void> {
+export function runDevCommand(
+  args: readonly string[],
+  context: CliCommandContext,
+): Promise<number> {
   return runCliEffect(runDevCommandEffect(args, context), devLiveLayer(), context.signal);
 }

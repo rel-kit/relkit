@@ -40,8 +40,6 @@ export interface DockerFileReport {
 /** What the development services part wrote, and what a kept `compose.yaml` lacks. */
 export interface DockerComposeResult {
   readonly files: readonly DockerFileReport[];
-  /** Why no `compose.yaml` was considered, when the config could not be read. */
-  readonly note?: string;
   readonly missing?: {
     /** Service blocks to paste under `services:`. */
     readonly services: string;

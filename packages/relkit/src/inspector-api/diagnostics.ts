@@ -29,6 +29,10 @@ const DIAGNOSTIC_FIELDS = [
   "related",
   "suggestion",
   "documentationPath",
+  "found",
+  "expected",
+  "owner",
+  "causes",
 ] as const;
 
 /**

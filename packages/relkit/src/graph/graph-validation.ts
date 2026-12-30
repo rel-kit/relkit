@@ -1,11 +1,16 @@
 import { GRAPH_VERSION } from "../contracts/index.js";
 import { Effect } from "effect";
-import { validateEventTargetsEffect, GraphEventTargetsError } from "./event-validation.js";
+import {
+  eventTargetTypeError,
+  validateEventTargetsEffect,
+  GraphEventTargetsError,
+} from "./event-validation.js";
 import {
   attemptValidation,
   failValidation,
   GraphValidationError,
 } from "./graph-validation-error.js";
+import { nameGraphMember, type GraphMemberPlace } from "./graph-member-name.js";
 import { observeGraph, runGraph } from "./graph-observability.js";
 import { isGraphEdgeKind, isGraphNodeKind } from "./model.js";
 import {
@@ -30,10 +35,15 @@ export function validateGraphShapeEffect(
     "validation.graph",
     Effect.gen(function* () {
       const graph = yield* attemptValidation("validation.graph", () => checkGraphShape(value));
-      for (const [index, node] of graph.nodes.entries())
-        yield* validateNodeEffect(node, root, index);
-      for (const [index, edge] of graph.edges.entries())
-        yield* attemptValidation("validation.graph", () => validateEdge(edge, index, graph.nodes));
+      const { nodes, edges } = graph;
+      for (const [index, node] of nodes.entries())
+        yield* validateNodeEffect(node, root, index).pipe(
+          named({ list: "nodes", index, member: node, nodes }),
+        );
+      for (const [index, edge] of edges.entries())
+        yield* attemptValidation("validation.graph", () => validateEdge(edge, index, nodes)).pipe(
+          named({ list: "edges", index, member: edge, nodes }),
+        );
       yield* validateEventTargetsEffect(value as ApplicationGraph);
     }),
   );
@@ -50,10 +60,17 @@ export function validateGraphShape(value: unknown, root?: string): void {
   try {
     return runGraph(validateGraphShapeEffect(value, root));
   } catch (error) {
-    if (error instanceof GraphValidationError || error instanceof GraphEventTargetsError)
-      throw new TypeError(error.message);
+    if (error instanceof GraphEventTargetsError) throw eventTargetTypeError(error);
+    if (error instanceof GraphValidationError) throw new TypeError(error.message);
     throw error;
   }
+}
+/** Names the member a validator rejected by its author's words instead of its index. */
+function named(place: GraphMemberPlace) {
+  return Effect.mapError(
+    ({ operation, message }: GraphValidationError) =>
+      new GraphValidationError({ operation, message: nameGraphMember(message, place) }),
+  );
 }
 function checkGraphShape(value: unknown): {
   readonly nodes: readonly unknown[];
@@ -66,7 +83,17 @@ function checkGraphShape(value: unknown): {
     fail(
       `Graph contract version ${String(value.contractVersion)} is unsupported; expected ${GRAPH_VERSION}. Regenerate with \`relkit check\`.`,
     );
-  rejectUnboundIdentities(value);
+  const { nodes, edges, ...header } = value;
+  rejectUnboundIdentities(header, "Graph");
+  for (const [list, members] of [
+    ["nodes", nodes],
+    ["edges", edges],
+  ] as const)
+    members.forEach((member: unknown, index: number) =>
+      rejectUnboundIdentities(member, `Graph ${list}[${index}]`, false, (message) =>
+        nameGraphMember(message, { list, index, member, nodes }),
+      ),
+    );
   if (value.appId !== undefined && !isCanonicalId(value.appId)) fail("Graph appId is invalid.");
   return { nodes: value.nodes, edges: value.edges };
 }
@@ -127,20 +154,26 @@ function validateHookEdge(
 function nodeFor(nodes: readonly unknown[], id: unknown): Record<string, unknown> | undefined {
   return nodes.find((node): node is Record<string, unknown> => isRecord(node) && node.id === id);
 }
-function rejectUnboundIdentities(value: unknown, path = "graph", identityField = false): void {
+function rejectUnboundIdentities(
+  value: unknown,
+  path: string,
+  identityField = false,
+  name: (message: string) => string = (message) => message,
+): void {
   if (typeof value === "string") {
-    if (identityField && value.startsWith("unbound.")) fail(`${path} is not a canonical identity.`);
+    if (identityField && value.startsWith("unbound."))
+      fail(name(`${path} is not a canonical identity.`));
     return;
   }
   if (Array.isArray(value)) {
     value.forEach((entry, index) =>
-      rejectUnboundIdentities(entry, `${path}[${index}]`, identityField),
+      rejectUnboundIdentities(entry, `${path}[${index}]`, identityField, name),
     );
     return;
   }
   if (!isRecord(value)) return;
   for (const [key, child] of Object.entries(value)) {
-    rejectUnboundIdentities(child, `${path}.${key}`, isIdentityField(key));
+    rejectUnboundIdentities(child, `${path}.${key}`, isIdentityField(key), name);
   }
 }
 function isIdentityField(key: string): boolean {

@@ -9,7 +9,9 @@ import { getEntry, isRecord } from "./materialize-routes-utils.js";
 import type { RouteMaterializationOptions } from "./materialize-routes.js";
 import { getRequestState } from "./middleware.js";
 import { withProvide } from "./middleware-data.js";
+import { middlewareOwner, setRequestOwner } from "./request-owner.js";
 import { failureOutcome, recordDetail } from "./request-record-utils.js";
+import { thrownError } from "./thrown-failure.js";
 
 /** Registers declared middleware deterministically before materialized routes.
  * @param app - Hono application receiving the configured endpoints or middleware.
@@ -86,7 +88,8 @@ function createMiddlewareHandler(
         durationMs: Math.max(0, Date.now() - startedAt),
         outcome: failure.outcome,
       });
-      throw cause;
+      setRequestOwner(context, middlewareOwner(middlewareId, options.plan));
+      throw thrownError(cause);
     }
   };
 }

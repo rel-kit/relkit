@@ -1,5 +1,7 @@
 /** Formats `create-relkit --help` from the same option lists the parser accepts, and creation warnings. */
 
+import { createFailure } from "relkit/diagnostics/failure";
+import { plainLines, terminalLines, type OutputForm } from "relkit/diagnostics/failure-printer";
 import type { CreateCapabilityWarning } from "./create-capabilities.types.js";
 import { CREATE_TEMPLATES } from "./options.js";
 import { PACKAGE_MANAGERS } from "./package-manager.js";
@@ -24,16 +26,25 @@ export function formatCreateHelp(): string {
     "  --force-empty-directory  Allow an existing empty destination",
     "  --strict  Refuse combinations CI has not tested instead of warning",
     "  --json  Print a machine-readable result",
+    "  --verbose  Print long output whole",
     "  -h, --help  Show this help",
     "",
   ].join("\n");
 }
 
 /**
- * Formats one coded creation warning for standard error.
+ * Lays out one coded creation warning for standard error.
  * @param warning - Warning returned by option resolution.
- * @returns One line with the code, explanation and docs link.
+ * @param form - How the invocation prints; without it, text goes there as to a pipe.
+ * @returns The lines of the warning, ending with a newline.
  */
-export function formatCreateWarning(warning: CreateCapabilityWarning): string {
-  return `${warning.code}: ${warning.message} See ${warning.docs}\n`;
+export function formatCreateWarning(warning: CreateCapabilityWarning, form?: OutputForm): string {
+  const { code, message, docs } = warning;
+  const failure = createFailure({ code, message, docs, severity: "warning" });
+  const lines =
+    form?.terminal === true
+      ? terminalLines(failure, { ...form, command: "create" })
+      : plainLines(failure, { command: "create", severity: true });
+
+  return `${lines.join("\n")}\n`;
 }

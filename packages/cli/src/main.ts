@@ -4,20 +4,15 @@ import { runCliEffect } from "./cli-runtime.js";
 import { interactionLayer } from "./cli-interaction.service.js";
 import { fileSystemLayer } from "./services/filesystem.service.js";
 import { runCliProgram } from "./main-effect.js";
-import { isStopSignal, STOPPED_LINE, trackClosingLine } from "./cli-stop-line.js";
-import { isJsonMode } from "./cli-effect-runtime.js";
+import { commandWord } from "./cli-command-word.js";
+import { invocationPresentation } from "./cli-presentation.js";
+import { invocationForm } from "./cli-reporter.js";
+import { trackClosingLine } from "./cli-stop-line.js";
 import { CliTimings } from "./timings/timings.service.js";
 import { parserTimingsArguments } from "./timings/timings-process.js";
 import { invocationRecorder, presentTimingsAtExit } from "./timings/timings-present.js";
 import { checkStageVariable } from "./check-stage-variable.js";
-import {
-  createReporter,
-  installSignals,
-  toFailure,
-  type CliIo,
-  type CliRuntime,
-  type CliReporter,
-} from "./main-support.js";
+import { installSignals, type CliIo, type CliRuntime } from "./main-support.js";
 
 export * from "./cli-help-model.js";
 export * from "./main-support.js";
@@ -33,26 +28,17 @@ export async function runCli(
   runtime: CliRuntime = {},
 ): Promise<number> {
   const closing = trackClosingLine(runtime.io ?? processIo);
-  const io = closing.io;
-  const json = isJsonMode(argv);
+  const { io } = closing;
+  const form = invocationForm(argv, runtime);
   // Read before the check consumes the variable: a preparing stage hands its timings on.
   const stage = checkStageVariable();
   const timings = invocationRecorder(argv);
-  const migration = argv.find((argument) => !argument.startsWith("-")) === "migrate";
-  const database = argv.find((argument) => !argument.startsWith("-")) === "db";
-  const reporter = createReporter(json, io);
-  let publish: (() => void) | undefined;
-  const commandReporter: CliReporter =
-    migration || database
-      ? {
-          output: (value, human) => {
-            publish = () => reporter.output(value, human);
-          },
-          error: (code, message) => {
-            publish = () => reporter.error(code, message);
-          },
-        }
-      : reporter;
+  const presentation = invocationPresentation({
+    closing,
+    form,
+    command: commandWord(argv),
+    args: argv,
+  });
   const controller = new AbortController();
   const signal = runtime.signal
     ? AbortSignal.any([runtime.signal, controller.signal])
@@ -61,32 +47,22 @@ export async function runCli(
     runtime.installSignalHandlers === false ? () => undefined : installSignals(controller);
   try {
     if (signal.aborted) throw signal.reason;
-    const code = await runCliEffect(
-      runCliProgram(parserTimingsArguments(argv), runtime, commandReporter, io, json, signal).pipe(
-        Effect.provideService(CliTimings, timings),
-      ),
+    const exitCode = await runCliEffect(
+      runCliProgram(
+        parserTimingsArguments(argv),
+        runtime,
+        presentation.reporter,
+        io,
+        form.json,
+        signal,
+      ).pipe(Effect.provideService(CliTimings, timings)),
       Layer.merge(fileSystemLayer, interactionLayer),
       signal,
-      { json, io: (migration || database) && json ? { stdout: io.stderr, stderr: io.stderr } : io },
+      presentation.cleanup,
     );
-    publish?.();
-    return code;
-  } catch (error) {
-    const failure = toFailure(error, signal);
-    // A stop on Ctrl+C or SIGTERM is not an error: one closing line, the established exit status.
-    if (!json && !migration && !database && isStopSignal(failure)) {
-      if (!closing.closed()) io.stderr(STOPPED_LINE);
-      return failure.exitCode;
-    }
-    reporter.error(
-      failure.code,
-      database
-        ? "Database migration stopped without success. Inspect configuration and SQL; rollback is not guaranteed."
-        : migration
-          ? "Migration stopped without reporting successful publication; check the migration records in .relkit/migrations."
-          : failure.message,
-    );
-    return (migration || database) && signal.aborted ? 130 : failure.exitCode;
+    return presentation.settle({ exitCode }, signal);
+  } catch (thrown) {
+    return presentation.settle({ thrown }, signal);
   } finally {
     removeSignals();
     // `relkit dev` printed at readiness; check and build print here, after their result.

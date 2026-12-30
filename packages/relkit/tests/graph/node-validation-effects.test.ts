@@ -13,14 +13,14 @@ describe("typed graph node validation", () => {
     [
       "invalid source",
       functionNode({ source: { file: "../outside.ts", line: 1, column: 1 } }),
-      ".source is invalid",
+      "source is invalid",
     ],
     ["invalid invocation", functionNode({ invocationMode: "inline" }), "invocationMode"],
-    ["invalid exposure", functionNode({ exposure: "private" }), ".exposure"],
+    ["invalid exposure", functionNode({ exposure: "private" }), "exposure"],
     [
       "invalid generated ID",
       functionNode({ generated: { agentId: "bad/id" } }),
-      ".generated.agentId",
+      "generated.agentId",
     ],
     [
       "invalid task version",
@@ -61,7 +61,7 @@ describe("typed graph node validation", () => {
         implicit: false,
         default: true,
       },
-      ".name is invalid",
+      "name is invalid",
     ],
     [
       "invalid job flags",
@@ -88,7 +88,7 @@ describe("typed graph node validation", () => {
     [
       "invalid agent tool",
       { kind: "agent", id: "orders.agent", source, toolIds: ["bad/id"], generatedFunction: null },
-      ".toolIds[0]",
+      "toolIds[0]",
     ],
     [
       "invalid agent bucket",
@@ -100,7 +100,7 @@ describe("typed graph node validation", () => {
         generatedFunction: null,
         backendBucketId: "bad/id",
       },
-      ".backendBucketId",
+      "backendBucketId",
     ],
     ["legacy app metadata", appNode({ providerBindings: [] }), "legacy provider data"],
     [
@@ -118,7 +118,7 @@ describe("typed graph node validation", () => {
         ownerKind: "task",
         phase: "before",
       },
-      ".phase",
+      "phase",
     ],
     [
       "invalid hook owner",
@@ -130,7 +130,7 @@ describe("typed graph node validation", () => {
         ownerKind: "agent",
         phase: "before",
       },
-      ".ownerKind",
+      "ownerKind",
     ],
   ])("rejects %s", (_label, node, expected) => {
     expect(validationMessage(graph([node]))).toContain(expected);

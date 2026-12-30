@@ -9,6 +9,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Effect, Exit, Layer } from "effect";
+import { reporterOf } from "../../src/cli-reporter.js";
 import { runInspectorEffect } from "../../src/commands/inspector.js";
 import { ContributorTerminal } from "../../src/contributor-process.service.js";
 import type { CliCommandContext } from "../../src/main-support.js";
@@ -58,7 +59,7 @@ function context(cwd: string): CliCommandContext {
     cwd,
     signal: new AbortController().signal,
     log: () => undefined,
-    reporter: { output: () => undefined, error: () => undefined },
+    reporter: reporterOf({ output: () => undefined, failure: () => undefined }),
   };
 }
 
@@ -148,4 +149,22 @@ test("an installed manifest without the bin fails as invalid instead of missing"
   expect(Exit.isFailure(exit)).toBe(true);
   if (Exit.isFailure(exit))
     expect(JSON.stringify(exit.cause)).toContain("RELKIT_INSPECTOR_INVALID");
+});
+
+test("a manifest that cannot be read is not a missing package", async () => {
+  const root = await application(false);
+  await mkdir(join(root, "node_modules/@relkit/inspector/package.json"), { recursive: true });
+  const exit = await Effect.runPromiseExit(
+    runInspectorEffect([], context(root)).pipe(
+      Effect.provide(
+        Layer.merge(
+          fileSystemLayer,
+          Layer.succeed(ContributorTerminal, { run: () => Effect.succeed(0) }),
+        ),
+      ),
+    ),
+  );
+
+  expect(Exit.isFailure(exit)).toBe(true);
+  expect(String(exit)).not.toContain("RELKIT_INSPECTOR_MISSING");
 });

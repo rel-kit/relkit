@@ -1,5 +1,6 @@
 import { applyControlEffect } from "./agent-control-application.js";
 import { Context, Effect, Layer } from "effect";
+import { logCodedWarning } from "relkit/contracts/operation";
 import { httpBoundary, observeHttp, runHttp } from "./http-effect.js";
 import type { ResolvedAgent } from "./agent-control-worker.types.js";
 
@@ -52,8 +53,12 @@ const consumeAgentControlsEffect = Effect.fn("AgentControls.consumeAgentControls
         approvals,
         active,
       ).pipe(
-        Effect.catch(() =>
-          Effect.logWarning("Agent control could not be applied; continuing observation"),
+        Effect.catch((error) =>
+          logCodedWarning(
+            "RELKIT_AGENT_SUPERVISION_FAILED",
+            "Agent control could not be applied; continuing observation",
+            error,
+          ),
         ),
       );
     }

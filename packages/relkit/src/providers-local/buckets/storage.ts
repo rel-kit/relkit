@@ -126,8 +126,8 @@ async function listObjects(objectRoot: string): Promise<readonly StoredLocalBuck
     let contents: string;
     try {
       contents = await readFile(path, "utf8");
-    } catch {
-      throw new LocalBucketStateError("Bucket object state cannot be read");
+    } catch (cause) {
+      throw new LocalBucketStateError("Bucket object state cannot be read", { cause });
     }
     try {
       values.push(parseObject(contents));
@@ -172,8 +172,8 @@ function parseObject(contents: string, expectedKey?: string): StoredLocalBucketO
       throw new Error();
     }
     return value;
-  } catch {
-    throw new LocalBucketStateError("Bucket object state is malformed");
+  } catch (cause) {
+    throw new LocalBucketStateError("Bucket object state is malformed", { cause });
   }
 }
 

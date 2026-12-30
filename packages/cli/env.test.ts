@@ -17,7 +17,7 @@ function reporter() {
     outputs,
     reporter: {
       output: (value: unknown) => outputs.push(value),
-      error: (code: string, message: string) => outputs.push({ code, message }),
+      failure: ({ code, message }) => outputs.push({ code, message }),
     },
   };
 }

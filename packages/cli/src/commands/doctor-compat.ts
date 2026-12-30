@@ -3,6 +3,8 @@ import { Effect, Layer, Schema } from "effect";
 import { dirname, join, resolve } from "node:path";
 import { generatorFileSystemLive, resolveProjectDependenciesEffect } from "../scaffolding/index.js";
 import cliManifest from "../../package.json" with { type: "json" };
+import type { Failure } from "relkit/diagnostics/failure";
+import { recordOf } from "../cli-failure.js";
 import { observeCli, runCliEffect } from "../cli-runtime.js";
 import { CliFileSystem, fileSystemLayer } from "../services/filesystem.service.js";
 import type { DoctorCheck, PackageJson } from "./doctor.types.js";
@@ -11,18 +13,35 @@ import { CliDoctorToolchain, doctorToolchainLayer } from "./doctor-toolchain.ser
 export type { PackageJson } from "./doctor.types.js";
 import { readJsonEffect, record } from "./doctor-compat-metadata.js";
 import { runtime } from "../runtime/index.js";
-export { readJsonEffect, readJson, isAppDescriptor } from "./doctor-compat-metadata.js";
+export {
+  readJsonEffect,
+  readJson,
+  readManifestEffect,
+  isAppDescriptor,
+} from "./doctor-compat-metadata.js";
 
 /**
  * Compares installed versions with strictly resolved project catalogs.
  * @param manifest - Optional authored package metadata.
  * @param root - Project catalog and dependency resolution root.
+ * @param failure - Why there is no metadata, when that is known.
  * @returns Ordered Bun, TypeScript and RelKit compatibility results.
  */
 export const versionChecksEffect = Effect.fn("Doctor.versions")(
-  function* (manifest: PackageJson | undefined, root: string) {
-    if (manifest === undefined)
-      return [{ name: "packages", ok: false, message: "package.json was not found." }];
+  function* (manifest: PackageJson | undefined, root: string, failure?: Failure) {
+    if (manifest === undefined) {
+      const missing = failure === undefined || failure.code === "RELKIT_PROJECT_REQUIRED";
+
+      return [
+        {
+          name: "packages",
+          ok: false,
+          message: missing ? "package.json was not found." : "package.json could not be read.",
+          ...(failure === undefined ? {} : { failure }),
+        },
+      ];
+    }
+
     // The runtime is compared with the CLI's own `engines` range. The project's `packageManager` names
     // the version it was created with, so a newer pin must not refuse a runtime RelKit supports.
     const runtimeName = runtime.name === "bun" ? "Bun" : "Node";
@@ -36,7 +55,8 @@ export const versionChecksEffect = Effect.fn("Doctor.versions")(
         {
           name: "packages",
           ok: false,
-          message: `Dependency versions could not be resolved: ${resolution.failure instanceof Error ? resolution.failure.message : String(resolution.failure)}`,
+          message: "Dependency versions could not be resolved.",
+          failure: recordOf(resolution.failure, "RELKIT_DOCTOR_FAILED"),
         },
       ];
     const dependencies = resolution.success;

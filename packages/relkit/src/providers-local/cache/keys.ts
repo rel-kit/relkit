@@ -42,8 +42,8 @@ export function createLocalCacheKey(
 ): string {
   try {
     return canonicalJson({ cacheId, key, schemaVersion });
-  } catch {
-    throw new LocalCacheKeyError();
+  } catch (cause) {
+    throw new LocalCacheKeyError({ cause });
   }
 }
 
@@ -55,7 +55,7 @@ export function createLocalCacheKey(
 export function serializeLocalCacheValue(value: unknown): string {
   try {
     return canonicalJson(value);
-  } catch {
-    throw new LocalCacheValueError();
+  } catch (cause) {
+    throw new LocalCacheValueError({ cause });
   }
 }

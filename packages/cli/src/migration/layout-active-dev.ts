@@ -1,9 +1,12 @@
 /** Detects known live RelKit development commands by their native cwd before publication. */
 import { Effect } from "effect";
 import { realpath } from "node:fs/promises";
-import { cliPromise } from "../cli-errors.js";
+import { cliOriginalError, cliPromise } from "../cli-errors.js";
 import { CliProcess } from "../services/process.service.js";
-import { fail } from "../main-support.js";
+import type { FailureInput } from "relkit/diagnostics/failure";
+import { fail, failWith, recordOf } from "../cli-failure.js";
+
+const UNAVAILABLE = "RELKIT_LAYOUT_PROCESS_INSPECTION_UNAVAILABLE";
 
 /**
  * Refuses a known live dev process while leaving unrelated editors and processes alone.
@@ -12,16 +15,14 @@ import { fail } from "../main-support.js";
  * @remarks Unknown external watchers still require the plan's explicit stop-development advice.
  */
 export const assertNoActiveLayoutDev = Effect.fn("Migration.guard.dev")(function* (root: string) {
-  const processes = yield* CliProcess;
   const canonicalRoot = yield* cliPromise("migration.dev.root", () => realpath(root));
-  const listing = yield* processes.run({ command: "ps", args: ["-Ao", "pid=,args="], cwd: root });
-  if (listing.exitCode !== 0)
+  const listing = yield* inspect(root, "ps", ["-Ao", "pid=,args="]);
+  if (listing.exitCode !== 0) {
     return yield* Effect.fail(
-      fail(
-        "RELKIT_LAYOUT_PROCESS_INSPECTION_UNAVAILABLE",
-        "Cannot inspect active development processes.",
-      ),
+      unavailable("ps", { output: { source: "ps", text: listing.stderr } }),
     );
+  }
+
   for (const line of listing.stdout.split("\n")) {
     const match = /^\s*(\d+)\s+(.+)$/.exec(line);
     if (
@@ -30,11 +31,7 @@ export const assertNoActiveLayoutDev = Effect.fn("Migration.guard.dev")(function
       !/(?:relkit(?:\/[^ ]+)?|bun|npm|pnpm)\s+(?:run\s+)?dev(?:\s|$)/.test(match[2] ?? "")
     )
       continue;
-    const cwd = yield* processes.run({
-      command: "lsof",
-      args: ["-a", "-p", String(match[1]), "-d", "cwd", "-Fn"],
-      cwd: root,
-    });
+    const cwd = yield* inspect(root, "lsof", ["-a", "-p", String(match[1]), "-d", "cwd", "-Fn"]);
     if (
       cwd.exitCode === 0 &&
       cwd.stdout.split("\n").some((path) => path === `n${root}` || path === `n${canonicalRoot}`)
@@ -47,3 +44,22 @@ export const assertNoActiveLayoutDev = Effect.fn("Migration.guard.dev")(function
       );
   }
 });
+
+/** Runs a system tool that lists processes; one that is not installed is named. */
+function inspect(cwd: string, command: string, args: readonly string[]) {
+  return Effect.gen(function* () {
+    return yield* (yield* CliProcess).run({ command, args, cwd });
+  }).pipe(
+    Effect.mapError((error) =>
+      unavailable(command, { causes: [recordOf(cliOriginalError(error), UNAVAILABLE)] }),
+    ),
+  );
+}
+
+function unavailable(command: string, reason: Pick<FailureInput, "causes" | "output">) {
+  return failWith({
+    code: UNAVAILABLE,
+    message: `\`${command}\` could not list the running development processes.`,
+    ...reason,
+  });
+}

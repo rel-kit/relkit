@@ -32,15 +32,15 @@ describe("declared graph edge validation", () => {
   });
   test.each([
     [{ ...validHookEdge, kind: "unknown" }, "invalid kind"],
-    [{ ...validHookEdge, from: "bad/id" }, ".from is invalid"],
-    [{ ...validHookEdge, to: "bad/id" }, ".to is invalid"],
+    [{ ...validHookEdge, from: "bad/id" }, "from is invalid"],
+    [{ ...validHookEdge, to: "bad/id" }, "to is invalid"],
     [
       { kind: "targets-function", from: "orders.route", to: "orders.create", role: "secondary" },
-      ".role is invalid",
+      "role is invalid",
     ],
     [
       { kind: "targets-task", from: "orders.route", to: "orders.send", role: "secondary" },
-      ".role is invalid",
+      "role is invalid",
     ],
     [
       {
@@ -50,7 +50,7 @@ describe("declared graph edge validation", () => {
         member: "",
         order: 0,
       },
-      ".member is invalid",
+      "member is invalid",
     ],
     [
       {
@@ -60,7 +60,7 @@ describe("declared graph edge validation", () => {
         member: "created",
         order: -1,
       },
-      ".order is invalid",
+      "order is invalid",
     ],
     [
       {
@@ -70,7 +70,7 @@ describe("declared graph edge validation", () => {
         order: 0,
         match: "sometimes",
       },
-      ".match is invalid",
+      "match is invalid",
     ],
     [
       {
@@ -80,12 +80,12 @@ describe("declared graph edge validation", () => {
         order: 1.5,
         match: "always",
       },
-      ".order is invalid",
+      "order is invalid",
     ],
-    [{ ...validHookEdge, phase: "other" }, ".phase is invalid"],
-    [{ ...validHookEdge, to: "orders.missing" }, ".to must reference a hook"],
+    [{ ...validHookEdge, phase: "other" }, "phase is invalid"],
+    [{ ...validHookEdge, to: "orders.missing" }, "to must reference a hook"],
     [{ ...validHookEdge, from: "orders.other" }, "must originate at its hook owner"],
-    [{ ...validHookEdge, phase: "after" }, ".phase does not match"],
+    [{ ...validHookEdge, phase: "after" }, "phase does not match"],
   ])("rejects malformed edge %#", (edge, expected) => {
     expect(message(edge)).toContain(expected);
   });

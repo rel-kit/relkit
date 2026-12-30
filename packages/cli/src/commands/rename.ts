@@ -4,19 +4,20 @@
  * that moves a stored ID data is keyed by needs `--accept-identity-change`.
  */
 import { resolve } from "node:path";
-import { Effect, Exit } from "effect";
+import { Effect } from "effect";
 import { cliValidation } from "../cli-errors.js";
 import { CLI_EXIT_CODES, fail, type CliCommandContext } from "../main-support.js";
 import { LayoutFiles } from "../migration/layout-files.service.js";
 import { migrationFile } from "../migration/layout-paths.js";
 import { createCodeReceipt } from "../migration/code-receipt.js";
 import { publishCodeEdits, restoreCodeEdits } from "../migration/code-publication.js";
+import { publishGuarded } from "../migration/recovery.js";
 import { assertTouchedFilesClean } from "../migration/code-operations.js";
 import type { CodeReceiptEditRecord } from "../migration/code-receipt.schemas.js";
 import { planRename } from "../rename/rename-plan.js";
 import { KIND_SUFFIX } from "../rename/rename-target.js";
 import type { RenameKind, RenamePlan } from "../rename/rename.types.js";
-import { reportMigrationFailure } from "./migrate-failure.js";
+import { reportingMigrationFailure } from "./migrate-failure.js";
 
 const source = /\.[cm]?[jt]sx?$/;
 const skipped = /(?:^|\/)(?:node_modules|\.relkit|dist)\//;
@@ -68,14 +69,11 @@ export const runRenameEffect = Effect.fn("Cli.rename")(
       options.root,
       edits.map((edit) => edit.path),
     );
-    const receipt = yield* Effect.acquireUseRelease(
-      createCodeReceipt(options.root, edits),
-      ({ path, receipt }) => publishCodeEdits(path, receipt).pipe(Effect.as(path)),
-      ({ path, receipt }, exit) =>
-        Exit.isFailure(exit)
-          ? restoreCodeEdits(path, receipt, true).pipe(Effect.asVoid, Effect.orDie)
-          : Effect.void,
-    );
+    const receipt = yield* publishGuarded(createCodeReceipt(options.root, edits), {
+      publish: ({ path, receipt }) => publishCodeEdits(path, receipt).pipe(Effect.as(path)),
+      restore: ({ path, receipt }) => restoreCodeEdits(path, receipt, true),
+      rollback: "relkit migrate --rollback",
+    });
     context.reporter.output(
       {
         ok: true,
@@ -90,8 +88,7 @@ export const runRenameEffect = Effect.fn("Cli.rename")(
     );
     return CLI_EXIT_CODES.success;
   },
-  (effect, _args, context) =>
-    effect.pipe(Effect.catchCause((cause) => reportMigrationFailure(cause, context))),
+  (effect, _args, context) => reportingMigrationFailure(effect, context, "RELKIT_RENAME_FAILED"),
 );
 
 /** The JSON fields every result shares. */

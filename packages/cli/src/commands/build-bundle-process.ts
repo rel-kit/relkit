@@ -4,9 +4,10 @@
  */
 import { join } from "node:path";
 import { Effect } from "effect";
-import { cliPromise, cliTry } from "../cli-errors.js";
+import { cliAdapterError, cliPromise } from "../cli-errors.js";
 import { runtime as cliRuntime } from "../runtime/index.js";
 import { bundleWithEsbuild } from "./build-bundle-esbuild.js";
+import { bunBundleError } from "./bundle-failure.js";
 import type { ProcessCapabilities } from "../services/process.types.js";
 import { HTTP_TRANSPORT_REQUIREMENTS } from "relkit/runtime-hono/transports";
 import type { RuntimeAdapterName } from "relkit/runtime";
@@ -93,9 +94,8 @@ export const runBundleProcess = Effect.fn("Project.bundleProcess")(function* (
     cwd: root,
   });
   if (child.exitCode !== 0)
-    return yield* cliTry("build.bundle", () => {
-      throw new Error(
-        child.stderr.trim() || child.stdout.trim() || "Unable to bundle the production server.",
-      );
-    });
+    return yield* cliAdapterError(
+      "build.bundle",
+      bunBundleError(child.stderr.trim() || child.stdout.trim(), child.exitCode),
+    );
 });

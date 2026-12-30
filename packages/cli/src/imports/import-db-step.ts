@@ -5,6 +5,8 @@
  * JSON document, so the command prints one document. Otherwise the step prints as it always does.
  */
 import { Effect, Layer } from "effect";
+import { failureJson } from "relkit/diagnostics/failure-printer";
+import { reporterOf } from "../cli-reporter.js";
 import { runDbEffect } from "../commands/db.js";
 import type { CliCommandContext } from "../main-support.js";
 import { fileSystemLayer } from "../services/filesystem.service.js";
@@ -36,10 +38,10 @@ export const dbStepEffect = Effect.fn("Imports.dbStep")(function* (
 ) {
   const json: { migration?: unknown; error?: unknown } = {};
   const reporter: CliCommandContext["reporter"] = context.json
-    ? {
+    ? reporterOf({
         output: (value) => void (json.migration = value),
-        error: (code, message) => void (json.error = { code, message }),
-      }
+        failure: (failure) => void (json.error = failureJson(failure, { command: "db" })),
+      })
     : context.reporter;
   const status = yield* runDbEffect(args, { ...context, cwd: root, reporter }).pipe(
     Effect.provide(Layer.merge(processLayer, fileSystemLayer)),

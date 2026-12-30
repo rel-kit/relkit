@@ -3,6 +3,7 @@
  * commit they leave some at a time, each user's in order, under one time limit. What fails or is
  * left then is one report, without a word of whom it was for.
  */
+import { namedCause } from "../../src/contracts/named-cause.js";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { createHeldSends } from "../../src/database/held-sends.js";
 import type { HeldSendOutcome, HeldSendReport } from "../../src/database/held-sends.types.js";
@@ -94,7 +95,10 @@ test("a provider that never answers holds the response a few seconds, and is int
   expect(signals.every((signal) => signal?.aborted)).toBe(true);
   expect(outcomes).toMatchObject([{ outcome: "failed" }]);
   expect(reports).toMatchObject([{ code: "RELKIT_DB_HELD_SEND_FAILED" }]);
-  expect(reports[0]!.cause.message).toBe("100 of 100 events were not sent");
+  expect(reports[0]!.cause.message).toBe("100 of 100 events were not sent.");
+  expect(namedCause(reports[0]!.cause, "RELKIT_DB_HELD_SEND_FAILED").message).toBe(
+    "100 of 100 events were not sent.",
+  );
 });
 
 test("an event that fails stops no other, and the report names no user", async () => {
@@ -109,6 +113,7 @@ test("an event that fails stops no other, and the report names no user", async (
   expect(told).toEqual(["ada", "cy"]);
   expect(reports).toHaveLength(1);
   expect(`${reports[0]!.message} ${reports[0]!.cause.message}`).not.toMatch(/ada|bo\b|cy/u);
+  expect(reports[0]!.cause.message).toContain("An error of the kind Error was thrown.");
 });
 
 test("the application's own held sends stay apart, in their place", async () => {

@@ -63,7 +63,9 @@ export const restoreCodeEdits = Effect.fn("Migration.code.restore")(function* (
       return yield* Effect.fail(
         fail(
           "RELKIT_MIGRATE_RECOVERY_CONFLICT",
-          `${edit.path} was edited after the migration, so rollback changed nothing; migration record: ${path}`,
+          partial
+            ? `${edit.path} was edited while the command ran, so no file was put back.`
+            : `${edit.path} was edited after the migration, so rollback changed nothing; migration record: ${path}`,
         ),
       );
     }

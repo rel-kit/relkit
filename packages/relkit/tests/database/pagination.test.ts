@@ -47,12 +47,18 @@ test("perPage defaults to 20 and is at most 100; the rules fail before any state
   const db = active.context;
   const first = await db.users.findMany({ page: 1 });
   expect([first.rows.length, first.perPage, first.lastPage]).toEqual([20, 20, 5]);
-  await expect(db.users.findMany({ page: 1, perPage: 500 })).rejects.toThrow("RELKIT_DB_PAGE");
-  await expect(db.users.findMany({ page: 0 })).rejects.toThrow("RELKIT_DB_PAGE");
+  await expect(db.users.findMany({ page: 1, perPage: 500 })).rejects.toMatchObject({
+    code: "RELKIT_DB_PAGE",
+  });
+  await expect(db.users.findMany({ page: 0 })).rejects.toMatchObject({ code: "RELKIT_DB_PAGE" });
   // @ts-expect-error -- page and limit together.
-  await expect(db.users.findMany({ page: 1, limit: 10 })).rejects.toThrow("RELKIT_DB_PAGE");
+  await expect(db.users.findMany({ page: 1, limit: 10 })).rejects.toMatchObject({
+    code: "RELKIT_DB_PAGE",
+  });
   // @ts-expect-error -- perPage without page.
-  await expect(db.users.findMany({ perPage: 10 })).rejects.toThrow("RELKIT_DB_PAGE");
+  await expect(db.users.findMany({ perPage: 10 })).rejects.toMatchObject({
+    code: "RELKIT_DB_PAGE",
+  });
   expect(await db.users.findMany({ limit: 10, offset: 20 })).toHaveLength(10);
 });
 

@@ -35,8 +35,12 @@ test("an abruptly exited compiler reports its bounded stderr instead of hanging"
   await withProject(
     'console.error("compiler fixture failed"); process.exit(7);',
     async (projectRoot) => {
-      await expect(checkDevProject({ projectRoot, generationId: "crashed" })).rejects.toThrow(
-        "Development compiler exited (7): compiler fixture failed",
+      await expect(checkDevProject({ projectRoot, generationId: "crashed" })).rejects.toMatchObject(
+        {
+          code: "RELKIT_DEV_CHECK_STOPPED",
+          message: "The process that checks the project exited with code 7.",
+          failure: { output: { text: expect.stringContaining("compiler fixture failed") } },
+        },
       );
     },
   );

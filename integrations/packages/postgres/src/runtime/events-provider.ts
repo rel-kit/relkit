@@ -73,6 +73,7 @@ export function createPostgresEventProvider(
   const afterCommit = (envelope: UnknownEventEnvelope) => {
     for (const trigger of triggers.values())
       if (trigger.delivery === "ephemeral" && trigger.eventId === envelope.eventId)
+        // The server records a failed delivery where it runs; this one is not tried again.
         void trigger.invoke(envelope).catch(() => undefined);
   };
   const provider: PostgresEventProvider = {

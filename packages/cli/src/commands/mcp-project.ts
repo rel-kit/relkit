@@ -39,14 +39,24 @@ async function runCli(root: string, args: readonly string[]): Promise<McpCommand
     stderr: "pipe",
     env: { ...process.env, CI: "1", NO_COLOR: "1" },
   });
-  const timer = setTimeout(() => child.kill(), COMMAND_TIMEOUT_MS);
+  let expired = false;
+  const timer = setTimeout(() => {
+    expired = true;
+    child.kill();
+  }, COMMAND_TIMEOUT_MS);
   try {
     const [stdout, stderr, exitCode] = await Promise.all([
       new Response(child.stdout).text(),
       new Response(child.stderr).text(),
       child.exited,
     ]);
-    return { exitCode, output: parseOutput(stdout), stderr: stderr.slice(-8192) };
+
+    return {
+      exitCode,
+      output: parseOutput(stdout),
+      stderr: stderr.slice(-8192),
+      ...(expired ? { stoppedAfterMinutes: COMMAND_TIMEOUT_MS / 60_000 } : {}),
+    };
   } finally {
     clearTimeout(timer);
   }

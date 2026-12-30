@@ -103,6 +103,7 @@ it("leaves no retry behind when a refused channel is turned off", async () => {
   });
   const hook = await renderHook(useOrders, {} as Props);
   await until(() => expect(hook.current().status).toBe("error"));
+  expect(hook.current().error).toMatchObject({ status: 403 });
   await hook.render({ enabled: false });
   const before = opens;
   expect(vi.getTimerCount()).toBe(0);

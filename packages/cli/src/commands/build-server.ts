@@ -10,6 +10,7 @@ import { serverAgentSource } from "./build-server-agents.js";
 import type { ServerSourceConfiguration, ServerSourceEmission } from "./build-server.types.js";
 import { serverImportsSource } from "./build-server-imports.js";
 import { serverIdentitySource } from "./build-server-identity.js";
+import { SERVER_FAILURE_SOURCE } from "./build-server-failure.js";
 import { SERVER_TELEMETRY_SOURCE } from "./build-server-telemetry.js";
 import { serverApplicationSource } from "./build-server-application.js";
 import { serverProviderSource } from "./build-server-provider.js";
@@ -72,6 +73,7 @@ export function serverSource(
     serverImportsSource(input),
     EMBEDDED_ACTIVATION_START,
     serverIdentitySource(input),
+    SERVER_FAILURE_SOURCE,
     SERVER_TELEMETRY_SOURCE,
     serverApplicationSource(input),
     serverProviderSource(

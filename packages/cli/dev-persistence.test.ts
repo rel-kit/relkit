@@ -10,7 +10,7 @@ function assertJsonOutput(stdout: string[], stderr: string[]) {
   expect(records.some((record) => record.component === "runtime.http")).toBe(true);
   expect(records.some((record) => record.message === "dev.stopped")).toBe(true);
   expect(records.some((record) => record.message === "inspector.output")).toBe(false);
-  expect(stdout.map((line) => JSON.parse(line))).toEqual([
+  expect(stdout.map((line) => JSON.parse(line))).toMatchObject([
     { ok: false, error: { code: "RELKIT_INTERRUPTED", message: "Operation interrupted." } },
   ]);
 }

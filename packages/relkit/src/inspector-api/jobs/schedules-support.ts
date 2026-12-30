@@ -144,7 +144,9 @@ export async function readBody(request: Request): Promise<Record<string, JsonVal
   try {
     const value: unknown = JSON.parse(raw);
     if (isRecord(value)) return value as Record<string, JsonValue>;
-  } catch {}
+  } catch {
+    // Refused below, like JSON that is not an object.
+  }
   throw new InspectorJobsError("RELKIT_INSPECTOR_JOBS_OPERATION_INVALID", 400);
 }
 

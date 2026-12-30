@@ -5,7 +5,7 @@
  */
 import { randomBytes, randomUUID } from "node:crypto";
 import { Clock, Context, Effect, Layer, Ref } from "effect";
-import { observeExecution } from "relkit/contracts/operation";
+import { logCodedWarning, observeExecution } from "relkit/contracts/operation";
 import { InspectionFiles } from "./files.service.js";
 import { InspectionNative } from "./native.service.js";
 import { createInspectionHandler } from "./bridge-handler.js";
@@ -79,8 +79,12 @@ const startBridge = Effect.fn("Inspection.start")(function* (
     files
       .removeOwned(path, descriptor)
       .pipe(
-        Effect.catchTag("InspectionConnectionError", () =>
-          Effect.logWarning("Inspection descriptor cleanup rejected; foreign files preserved"),
+        Effect.catchTag("InspectionConnectionError", (error) =>
+          logCodedWarning(
+            "RELKIT_INSPECTOR_CLEANUP_FAILED",
+            "Inspection descriptor cleanup rejected; foreign files preserved",
+            error,
+          ),
         ),
       ),
   );

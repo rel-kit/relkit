@@ -32,7 +32,8 @@ win. Report the conflict instead of resolving it silently.
 scripts/sync-app-skill.ts` copies it into every template under
   `templates/default/v1/*/.agents/skills/relkit`), `.agents/skills/relkit-deploy` and this skill.
 - CLI help and messages in `packages/cli/src` and `packages/create-relkit/src`, and the error
-  catalog in `packages/relkit/src/diagnostics/codes`.
+  catalog in `packages/relkit/src/diagnostics/codes`. Messages follow "Messages" in `WRITING.md`, and
+  `bun scripts/error-presentation.ts` checks how code prints and raises them.
 
 ## Workflow
 

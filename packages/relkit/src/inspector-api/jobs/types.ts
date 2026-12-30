@@ -40,9 +40,13 @@ export class InspectorJobsError extends Schema.TaggedError<InspectorJobsError>()
       | "RELKIT_INSPECTOR_JOBS_OPERATION_INVALID",
     status: 400 | 403 | 404 | 409 | 501 | 503,
     message: string = code,
+    options?: ErrorOptions,
   ) {
     super({ code, status, message });
     this.name = "InspectorJobsError";
+    if (options?.cause !== undefined) {
+      this.cause = options.cause;
+    }
   }
 }
 

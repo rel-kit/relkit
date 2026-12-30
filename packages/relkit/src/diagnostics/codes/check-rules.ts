@@ -1,4 +1,4 @@
-/** Codes reported by the opt-in `relkit check` rules in `check` configuration. */
+/** Codes of the `relkit check` rules in `check` configuration, and of what a check could not use. */
 import type { DiagnosticCodeEntry } from "./codes.types.js";
 
 export const checkRuleCodes = [
@@ -29,5 +29,12 @@ export const checkRuleCodes = [
     happened:
       "A middleware handler or a raw route handler calls `getRelkit()`. The call works and runs as `system`, but the graph does not show it. `server.onStart` and scripts are never reported. `check.handleOutsideStartup` sets the level; it is off by default.",
     fix: "List what the handler uses in `dependencies` on the middleware or the route, and call it on the clients the handler receives: the third argument of a middleware handler, the second of a raw handler. Leave `check.handleOutsideStartup` off to keep using the handle.",
+  },
+  {
+    code: "RELKIT_TYPESCRIPT_MISSING",
+    title: "The project has no TypeScript of its own",
+    happened:
+      "`relkit check` runs the project's own compiler, and neither `typescript` nor `@typescript/native-preview` is installed. RelKit checked the types with the TypeScript it ships and found errors, which may differ from those in your editor.",
+    fix: "Add `typescript` to the project's `devDependencies` and install it.",
   },
 ] as const satisfies readonly DiagnosticCodeEntry[];

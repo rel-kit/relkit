@@ -7,10 +7,10 @@ export interface DevOperations {
   /** Runs the selected development workflow until all scoped resource owners have closed.
    * @param args - Existing dev flags.
    * @param context - Invocation presentation and cancellation.
-   * @returns Completion after scoped session/resource shutdown.
+   * @returns The exit status after scoped session/resource shutdown.
    */
   readonly run: (
     args: readonly string[],
     context: CliCommandContext,
-  ) => Effect.Effect<void, CliAdapterError | CliFailureError, Scope.Scope>;
+  ) => Effect.Effect<number, CliAdapterError | CliFailureError, Scope.Scope>;
 }

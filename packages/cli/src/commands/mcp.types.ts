@@ -40,6 +40,8 @@ export interface McpCommandResult {
   /** Parsed `--json` output when the command printed JSON, else its text. */
   readonly output: unknown;
   readonly stderr: string;
+  /** Set when the command was stopped because it took longer than this many minutes. */
+  readonly stoppedAfterMinutes?: number;
 }
 
 /** Runs `relkit check` and `relkit add` for the session's project. */

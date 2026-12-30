@@ -1,6 +1,8 @@
 import { createRequire } from "node:module";
 import type { TaskExecutor } from "relkit/jobs/adapter";
 import { bindingFrom, envelopeFrom, number, record, text } from "./task-binding-support.js";
+import { TriggerSdkUnavailableError } from "./sdk-unavailable.js";
+import { TriggerRuntimeError } from "./runtime-error.js";
 import { retryDecision } from "./task-failure.js";
 
 /** @experimental */
@@ -40,8 +42,8 @@ export function loadTriggerSdk(): TriggerSdk {
   const require = createRequire(import.meta.url);
   try {
     return require("@trigger.dev/sdk/v3") as TriggerSdk;
-  } catch {
-    throw new Error("RELKIT_TRIGGER_SDK_UNAVAILABLE");
+  } catch (cause) {
+    throw new TriggerSdkUnavailableError(cause);
   }
 }
 
@@ -53,7 +55,11 @@ export function createTriggerTask(
 ): unknown {
   const factory =
     sdk.createTask ?? sdk.task ?? (typeof sdk.tasks === "function" ? sdk.tasks : undefined);
-  if (factory === undefined) throw new Error("RELKIT_TRIGGER_TASK_FACTORY_UNAVAILABLE");
+  if (factory === undefined)
+    throw new TriggerRuntimeError(
+      "RELKIT_TRIGGER_TASK_FACTORY_UNAVAILABLE",
+      "The installed @trigger.dev/sdk has no function that creates a task.",
+    );
   return factory({
     ...createTriggerTaskConfig(definition),
     catchError: retryDecision,

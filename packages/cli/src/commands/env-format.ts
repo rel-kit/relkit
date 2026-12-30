@@ -1,26 +1,32 @@
 import { canonicalJson } from "relkit/contracts";
+import { codedFailure, createFailure, type Failure } from "relkit/diagnostics/failure";
 import type { EnvMetadata, EnvProjection, EnvValueType } from "relkit/config";
 import type {
   EnvStatus,
   ParsedEnvArgs,
   EnvCheckPresentation,
   EnvExplainPresentation,
+  SafeEnvIssue,
 } from "./env.types.js";
 export type { EnvStatus, ParsedEnvArgs, EnvCommandOptions, SafeEnvIssue } from "./env.types.js";
 
 /** Established environment exception with unchanged public code and constructor. */
 export class EnvCommandError extends Error {
   readonly code: string;
+  /** What the printer shows. */
+  readonly failure: Failure;
 
   /**
    * Constructs the existing environment command failure.
    * @param code - Public diagnostic code.
    * @param message - Existing safe failure text.
+   * @param causes - What went wrong first, when something did.
    */
-  constructor(code: string, message: string) {
+  constructor(code: string, message: string, causes: readonly Failure[] = []) {
     super(message);
     this.name = "EnvCommandError";
     this.code = code;
+    this.failure = createFailure({ code, message, ...(causes.length === 0 ? {} : { causes }) });
   }
 }
 
@@ -145,6 +151,34 @@ export function formatCheck(result: EnvCheckPresentation): string {
     ...result.items.map((item) => `${item.name}: ${item.status}`),
     result.ok ? "Environment is valid." : "Environment is invalid.",
   ].join("\n");
+}
+
+/**
+ * Describes each variable that stops the environment from being valid, without its value.
+ * @param issues - Redacted issues of the environment contract.
+ * @param environment - Selected environment name.
+ * @returns One record per variable, with how to set it.
+ */
+export function environmentFailures(
+  issues: readonly SafeEnvIssue[],
+  environment: string,
+): readonly Failure[] {
+  return issues.map(({ name, code }) =>
+    codedFailure({
+      code: "RELKIT_ENVIRONMENT_INVALID",
+      message:
+        code === "missing"
+          ? `${name} is not set, and the ${environment} environment requires it.`
+          : `${name} is set to a value its declaration does not accept.`,
+      fix:
+        code === "missing"
+          ? { text: `Set ${name} in the environment or in an environment file such as \`.env\`.` }
+          : {
+              text: "See what it accepts, then change the value:",
+              command: `relkit env explain ${name}`,
+            },
+    }),
+  );
 }
 
 /**

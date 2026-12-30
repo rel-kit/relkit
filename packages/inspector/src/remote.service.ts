@@ -77,7 +77,9 @@ const readRemoteJson: InspectorRemoteOperations["json"] = (response) =>
         () => response.body?.cancel() ?? Promise.resolve(),
       ).pipe(
         Effect.catchTag("InspectionConnectionError", () =>
-          Effect.logWarning("Rejected inspection response cleanup failed"),
+          Effect.logWarning("Rejected inspection response cleanup failed", {
+            code: "RELKIT_INSPECTOR_CLEANUP_FAILED",
+          }),
         ),
       );
       return yield* new InspectionConnectionError({
@@ -90,7 +92,9 @@ const readRemoteJson: InspectorRemoteOperations["json"] = (response) =>
     return yield* Effect.acquireUseRelease(Effect.succeed(reader), readBoundedBody, (reader) =>
       connectionAttempt("remote.cancel", () => reader.cancel()).pipe(
         Effect.catchTag("InspectionConnectionError", () =>
-          Effect.logWarning("Inspection response cleanup failed"),
+          Effect.logWarning("Inspection response cleanup failed", {
+            code: "RELKIT_INSPECTOR_CLEANUP_FAILED",
+          }),
         ),
         Effect.ensuring(Effect.sync(() => reader.releaseLock())),
       ),

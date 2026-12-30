@@ -4,10 +4,11 @@
  * values, and owns bounded helper processes through CliProcess. Values stay in
  * memory; failures retain safe diagnostics rather than dotenv or helper output.
  */
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { parseEnv } from "node:util";
 import { Context, Effect, Fiber, Layer, Schema, Semaphore } from "effect";
 import { cliAdapterError, cliTry, type CliAdapterError } from "../cli-errors.js";
+import { failWith } from "../cli-failure.js";
 import { observeCli } from "../cli-runtime.js";
 import { developmentEnvironmentFiles } from "../commands/dev-environment-files.js";
 import { CliFileSystem, fileSystemLayer } from "./filesystem.service.js";
@@ -157,7 +158,7 @@ const resolveDevelopmentEnvironment = Effect.fn("DevEnvironment.load")(function*
           Effect.fail(
             cliAdapterError(
               "dev.environment.timeout",
-              new Error("Development environment loading timed out."),
+              environmentError(paths, "they took longer than 3 seconds"),
             ),
           ),
       }),
@@ -166,12 +167,13 @@ const resolveDevelopmentEnvironment = Effect.fn("DevEnvironment.load")(function*
     return yield* Effect.fail(
       cliAdapterError(
         "dev.environment.load",
-        new Error(
-          `${runtime.name === "bun" ? "Bun" : "Node"} could not load the development environment.`,
+        environmentError(
+          paths,
+          `${runtime.name === "bun" ? "Bun" : "Node"} exited with code ${output.exitCode}`,
         ),
       ),
     );
-  const current = yield* decodeEnvironment(output.stdout);
+  const current = yield* decodeEnvironment(output.stdout, paths);
 
   return { ...removed, ...runtimeOptions, ...current };
 });
@@ -199,7 +201,7 @@ const currentEnvironmentFiles = Effect.fn("DevEnvironment.files")(function* (
       return yield* Effect.fail(
         cliAdapterError(
           "dev.environment.size",
-          new Error("Development dotenv file exceeds the 1 MiB limit."),
+          environmentError([path], "the file is larger than 1 MiB"),
         ),
       );
     const text = yield* files.readText(path);
@@ -213,15 +215,26 @@ const currentEnvironmentFiles = Effect.fn("DevEnvironment.files")(function* (
 /**
  * Decodes private helper output with a constant diagnostic that cannot disclose values.
  * @param text - Bounded stdout returned by the owned Bun helper.
+ * @param paths - The files the helper read.
  * @returns Validated string values or a safe typed decoding failure.
  */
-function decodeEnvironment(text: string) {
+function decodeEnvironment(text: string, paths: readonly string[]) {
   return Effect.try({
     try: () => Schema.decodeUnknownSync(developmentEnvironmentSchema)(JSON.parse(text)),
     catch: () =>
       cliAdapterError(
         "dev.environment.decode",
-        new Error("Invalid development environment response."),
+        environmentError(paths, "their values could not be read"),
       ),
+  });
+}
+
+/** Names the files and the reason, never a value or the helper's output, which may quote one. */
+function environmentError(paths: readonly string[], reason: string) {
+  const files = paths.map((path) => `\`${basename(path)}\``).join(", ");
+
+  return failWith({
+    code: "RELKIT_DEV_ENVIRONMENT_FAILED",
+    message: `${files} could not be loaded: ${reason}.`,
   });
 }

@@ -4,22 +4,33 @@
  * the database service the generated entities belong to. The tables come from the application's own
  * `better-auth`, so they match the release it runs.
  */
-import { readdir, readFile } from "node:fs/promises";
 import { basename, dirname, join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
-import { appModule } from "../database/migrate-application.js";
-import { AuthCommandFailure } from "./auth.schemas.js";
+import type { FailureFix } from "relkit/diagnostics/failure";
+import type { CliFailureError } from "../cli-errors.js";
+import { failWith } from "../cli-failure.js";
+import { appModule } from "../database/application-modules.js";
+import { listOptionalFolder, readOptionalFile } from "../optional-files.js";
+import { applicationFailure } from "../supervisor/application-failure.js";
 import type { AuthTable } from "./auth-entities.types.js";
 
-/** A usage or configuration failure (exit 2). */
-export const authUsage = (message: string) =>
-  new AuthCommandFailure({ code: "RELKIT_AUTH_CONFIG", exitCode: 2, message });
+const CONFIG = "RELKIT_AUTH_CONFIG";
+
+/**
+ * A usage or configuration failure (exit 2).
+ * @param message - What is wrong, in one sentence.
+ * @param fix - The next step, when the message has one of its own.
+ * @returns The failure.
+ */
+export function authUsage(message: string, fix?: FailureFix): CliFailureError {
+  return failWith({ code: CONFIG, message, ...(fix === undefined ? {} : { fix }) }, 2);
+}
 
 /** The service folders: `src/services/<name>` and `src/<name>`. */
 async function serviceFolders(root: string): Promise<string[]> {
   const folders: string[] = [];
   for (const base of [join(root, "src/services"), join(root, "src")]) {
-    const entries = await readdir(base, { withFileTypes: true }).catch(() => []);
+    const entries = await listOptionalFolder(base);
     for (const entry of entries)
       if (entry.isDirectory() && !["services", "routes", "platform"].includes(entry.name))
         folders.push(join(base, entry.name));
@@ -31,13 +42,13 @@ async function serviceFolders(root: string): Promise<string[]> {
  * Finds the Better Auth config file.
  * @param root - The application root.
  * @returns Its path, or undefined when the application has none.
- * @throws AuthCommandFailure when there are several.
+ * @throws CliFailureError when there are several.
  */
 export async function findAuthConfig(root: string): Promise<string | undefined> {
   const found: string[] = [];
   for (const folder of await serviceFolders(root)) {
     const file = join(folder, "better-auth.ts");
-    if ((await readFile(file, "utf8").catch(() => undefined)) !== undefined) found.push(file);
+    if ((await readOptionalFile(file)) !== undefined) found.push(file);
   }
   if (found.length > 1)
     throw authUsage(
@@ -51,7 +62,7 @@ export async function findAuthConfig(root: string): Promise<string | undefined> 
  * @param root - The application root.
  * @param requested - `--database`.
  * @returns The folder, or undefined when the application has no such service.
- * @throws AuthCommandFailure when several match and none is requested.
+ * @throws CliFailureError when several match and none is requested.
  */
 export async function findDatabaseFolder(
   root: string,
@@ -59,7 +70,7 @@ export async function findDatabaseFolder(
 ): Promise<string | undefined> {
   const found: string[] = [];
   for (const folder of await serviceFolders(root)) {
-    const text = await readFile(join(folder, "service.ts"), "utf8").catch(() => "");
+    const text = (await readOptionalFile(join(folder, "service.ts"))) ?? "";
     if (/\bdefineDatabase\s*\(/u.test(text) && /["']relkit\/database["']/u.test(text))
       found.push(folder);
   }
@@ -84,17 +95,24 @@ export interface AuthConfigOptions {
 
 /**
  * Loads the config file and reads its instance's options.
+ * @param root - The application root.
  * @param file - The config file.
  * @returns The options.
- * @throws AuthCommandFailure when the file exports no Better Auth instance.
+ * @throws CliFailureError when the file exports no Better Auth instance.
  */
-export async function loadAuthOptions(file: string): Promise<AuthConfigOptions> {
+export async function loadAuthOptions(root: string, file: string): Promise<AuthConfigOptions> {
   let module: Record<string, unknown>;
   try {
     module = (await import(pathToFileURL(file).href)) as Record<string, unknown>;
   } catch (error) {
-    const reason = error instanceof Error ? error.message.split("\n")[0] : String(error);
-    throw authUsage(`Could not load ${basename(file)}: ${reason}`);
+    throw failWith(
+      {
+        code: CONFIG,
+        message: `${relative(root, file)} could not be loaded.`,
+        causes: [applicationFailure(error, root)],
+      },
+      2,
+    );
   }
   const instance = Object.values(module).find(
     (value): value is { options: AuthConfigOptions } =>
@@ -119,7 +137,7 @@ export async function authTables(
   root: string,
   options: AuthConfigOptions,
 ): Promise<Record<string, AuthTable>> {
-  const { getAuthTables } = await appModule(root, "better-auth/db", "better-auth");
+  const { getAuthTables } = await appModule(root, "better-auth/db");
   return getAuthTables(options) as Record<string, AuthTable>;
 }
 
@@ -128,7 +146,7 @@ export async function authTables(
  * `authEntities` and spreads it first in `entities`.
  * @param serviceFile - The database service's `service.ts`.
  * @returns The new text, or undefined when it already registers them.
- * @throws AuthCommandFailure when `entities: {` cannot be found.
+ * @throws CliFailureError when `entities: {` cannot be found.
  */
 export function registerAuthEntities(source: string): string | undefined {
   if (/\bauthEntities\b/u.test(source)) return undefined;

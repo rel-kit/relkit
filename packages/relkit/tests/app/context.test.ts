@@ -45,15 +45,16 @@ test("caches static context values and resolves dynamic constants concurrently p
 
 test("rejects invalid prompts and duplicate constant keys", () => {
   expect(() => definePrompt([])).toThrow("nonempty text");
-  expect(() =>
+  const register = () =>
     createApplicationContextResolver({
       constants: {
         first: defineConstants({ duplicate: 1 }),
         second: defineConstants({ duplicate: 2 }),
       },
       env: {},
-    }),
-  ).toThrow('Constant "duplicate" is registered more than once');
+    });
+  expect(register).toThrow('Constant "duplicate" is registered more than once');
+  expect(register).toThrow(expect.objectContaining({ code: "RELKIT_DUPLICATE_CONSTANT" }));
 });
 
 test("accepts explicit source-disambiguating context descriptor IDs", () => {

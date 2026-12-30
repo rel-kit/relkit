@@ -4,14 +4,16 @@ import { join } from "node:path";
 import { Effect } from "effect";
 
 import {
-  ADD_FAILURE_CODES,
+  AddScaffoldError,
   type ScaffoldPlan,
   type ScaffoldVerification,
 } from "create-relkit/add-types";
+import { domainError, publicFailure } from "create-relkit/generator-errors";
+import { failWith, recordOf } from "../cli-failure.js";
 
 import type { ApplyScaffoldContext } from "./add-transaction.types.js";
 
-import { checkEffect, runEffect, packagesAvailableEffect } from "./add-transaction-process.js";
+import { checkEffect, installEffect, packagesAvailableEffect } from "./add-transaction-process.js";
 import {
   packageManagerCommands,
   projectPackageManager,
@@ -33,14 +35,13 @@ export const verifyScaffoldTransaction = Effect.fn("ScaffoldTransaction.verify")
     };
   else if (installRequired && plan.request.install) {
     context.onProgress?.("Installing dependencies...");
-    yield* runEffect(
+    const command = installCommand(manager, context.bunExecutable);
+    verification = yield* installEffect(
       context,
-      installCommand(manager, context.bunExecutable),
-      ADD_FAILURE_CODES.installation,
+      command,
       plan.projectRoot,
-      `${manager.installText} failed: `,
-    );
-    verification = yield* checkEffect(plan, context);
+      manager.installText,
+    ).pipe(Effect.andThen(checkEffect(plan, context)), Effect.mapError(keptPackages));
   } else if (packages.length > 0 && !(yield* packagesAvailableEffect(plan.projectRoot, packages)))
     verification = {
       status: "skipped",
@@ -82,6 +83,25 @@ export function scaffoldTransactionResult(
       ...(unverified ? [verification.command] : []),
     ]),
   });
+}
+
+/** The rollback restores the project's files; what the install put in `node_modules` stays. */
+function keptPackages(error: unknown) {
+  const thrown = publicFailure(error);
+  if (thrown instanceof AddScaffoldError && thrown.failure === undefined) {
+    return error;
+  }
+
+  const record = {
+    ...recordOf(thrown),
+    outcome: "Your files were restored. Installed packages may still be in `node_modules`.",
+  };
+
+  return domainError(
+    thrown instanceof AddScaffoldError
+      ? new AddScaffoldError(thrown.code, thrown.message, record)
+      : failWith(record),
+  );
 }
 
 /**

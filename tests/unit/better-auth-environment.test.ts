@@ -4,6 +4,8 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { runInNewContext } from "node:vm";
 import { defineEnv, env, resolveEnv } from "relkit/config";
+import * as failures from "relkit/diagnostics/failure";
+import { SERVER_FAILURE_HELPER_SOURCE } from "../../packages/cli/src/commands/build-server-failure.js";
 import { SERVER_RUNTIME_SUPPORT_SOURCE } from "../../packages/cli/src/commands/build-server-runtime-support.js";
 
 const root = resolve(import.meta.dir, "../..");
@@ -26,10 +28,10 @@ test("startup without BETTER_AUTH_SECRET or BETTER_AUTH_URL fails with RELKIT_EN
   const definition = defineEnv({ BETTER_AUTH_SECRET: env.secret(), BETTER_AUTH_URL: env.url() });
   const startup = (source: Record<string, string>) =>
     runInNewContext(
-      `${SERVER_RUNTIME_SUPPORT_SOURCE}
+      `${SERVER_FAILURE_HELPER_SOURCE}${SERVER_RUNTIME_SUPPORT_SOURCE}
       const resolution = resolveRuntimeEnvironment(definition, "production", source);
-      ({ code: resolution.error === undefined ? undefined : errorCode(resolution.error), message: resolution.error?.message ?? "" })`,
-      { resolveEnv, definition, source },
+      ({ code: resolution.error === undefined ? undefined : failureFrom(resolution.error, "").code, message: resolution.error?.message ?? "" })`,
+      { ...failures, resolveEnv, definition, source },
     ) as { readonly code?: string; readonly message: string };
 
   const missing = startup({});

@@ -70,9 +70,9 @@ function modelCode(value: unknown): ModelReadinessCode {
  * @param value - Native value being validated or projected.
  */
 function modelMessage(value: unknown): string {
-  const code = modelCode(value);
-  const message = isRecord(value) && typeof value.message === "string" ? value.message : undefined;
-  return message === undefined ? `${code}: Agent model is not ready.` : message;
+  return isRecord(value) && typeof value.message === "string"
+    ? value.message
+    : "Agent model is not ready.";
 }
 
 /** Recognize a model-provider lookup capability.

@@ -1,4 +1,5 @@
 import type { JsonValue } from "../contracts/index.js";
+import type { Failure } from "../diagnostics/failure/index.js";
 import type { RedactedObservabilityRecord } from "./record-admission.js";
 import type { TelemetryExportRecord } from "./telemetry-sampling.js";
 
@@ -43,6 +44,8 @@ export interface TelemetryExporterFactoryContext {
   readonly name: string;
   readonly configuration: Readonly<Record<string, JsonValue>>;
   readonly signal?: AbortSignal;
+  /** Reports records that an exporter with a queue of its own gave up on, after `exportRecord`. */
+  readonly reportFailure?: (error: unknown) => void;
 }
 
 /**
@@ -78,6 +81,8 @@ export interface TelemetryExporterFailure {
   readonly exporter: string;
   readonly code: "RELKIT_TELEMETRY_EXPORTER_FAILED";
   readonly message: "Telemetry exporter failed.";
+  /** What the exporter threw, by its kind and status; its own words can hold a token. */
+  readonly cause?: Failure;
 }
 
 /**

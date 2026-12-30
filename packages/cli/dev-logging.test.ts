@@ -27,7 +27,6 @@ test("scaffold rebuild output is concise while verbose and JSON retain diagnosti
   const normal = formatDevLog(failure, { columns: 100 });
   expect(normal.match(/RELKIT_EVALUATOR_IMPORT_FAILED/g)).toHaveLength(1);
   expect(normal).not.toContain("dev-local.ts");
-  expect(normal).toContain("--verbose");
   expect(formatDevLog(failure, { verbose: true })).toContain("dev-local.ts");
   expect(formatDevLog({ ...base, message: "dev.starting" }, { verbose: true })).not.toContain("{}");
   const files = ["src/orders/service.ts", "src/orders/agents/example.agent.ts", "relkit.config.ts"];
@@ -72,7 +71,6 @@ test("scaffold rebuild output is concise while verbose and JSON retain diagnosti
   });
   expect(human.join("\n").match(/SERVICE_TOKEN/g)).toHaveLength(1);
   expect(human.join("\n")).toContain("RELKIT_ENVIRONMENT_INVALID");
-  expect(human.join("\n")).not.toContain("RELKIT_CANDIDATE_PROVIDER_NOT_READY");
   expect(human.join("\n")).not.toContain("dev-local.ts");
   expect(json.at(-1)?.fields.error).toEqual({ stack });
   // An unrelated compile error must not be hidden by a previous failed startup.

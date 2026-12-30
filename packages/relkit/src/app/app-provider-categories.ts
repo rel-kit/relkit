@@ -5,15 +5,17 @@
  * name. Both give the same list of entries, each with its key, so the entry normalization names
  * profiles and variable prefixes by the entry's key alone and never by the category. A wrong
  * category, an unknown category and the two forms in one object fail with
- * `RELKIT_PROVIDER_CATEGORY`, which `relkit check` reports from the thrown message.
+ * `RELKIT_PROVIDER_CATEGORY`, which `relkit check` reports from the thrown error.
  */
+import { codedTypeError } from "../diagnostics/failure/index.js";
 import { PROVIDER_CATEGORIES } from "../contracts/provider-categories.js";
 import type { ProviderCategoryName } from "./app-provider-categories.types.js";
 
 export type { ProviderCategoryName } from "./app-provider-categories.types.js";
 export { PROVIDER_CATEGORIES };
 
-const CATEGORY = "RELKIT_PROVIDER_CATEGORY";
+const categoryError = (message: string, text: string) =>
+  codedTypeError({ code: "RELKIT_PROVIDER_CATEGORY", message, fix: { text } });
 
 /** One authored entry of `providers`, located for messages. */
 export interface ProviderEntrySource {
@@ -42,8 +44,9 @@ export function providerEntries(
   const grouped = keys.filter((key) => isCategoryObject(providers[key]));
   const flat = keys.filter((key) => !isCategoryObject(providers[key]));
   if (flat.length > 0 && grouped.length > 0)
-    throw new TypeError(
-      `${CATEGORY}: providers mixes two forms: ${flat[0]} is an entry and ${grouped[0]} is a category. Put every entry in its category: providers: { ai: { … }, jobs: { … }, email: { … }, push: { … } }.`,
+    throw categoryError(
+      `providers mixes two forms: ${flat[0]} is an entry and ${grouped[0]} is a category.`,
+      `Put every entry in its category: providers: { ai: { … }, jobs: { … }, email: { … }, push: { … } }.`,
     );
   if (grouped.length === 0)
     return flat.map((key) => ({ where: `providers.${key}`, key, entry: providers[key] }));
@@ -70,11 +73,15 @@ export function categoryOf(capability: string): ProviderCategoryName | undefined
 export function assertCategory(source: ProviderEntrySource, capability: string): void {
   if (source.category === undefined || PROVIDER_CATEGORIES[source.category] === capability) return;
   const home = categoryOf(capability);
-  throw new TypeError(
-    home === undefined
-      ? `${CATEGORY}: ${source.where} serves ${capability}, which no category of providers holds.`
-      : `${CATEGORY}: ${source.where} serves ${capability}; it goes in providers.${home}.`,
-  );
+  throw home === undefined
+    ? categoryError(
+        `${source.where} serves ${capability}, which no category of providers holds.`,
+        "Remove the entry, or use an adapter of a category: ai, jobs, email or push.",
+      )
+    : categoryError(
+        `${source.where} serves ${capability}.`,
+        `Move the entry to providers.${home}.`,
+      );
 }
 
 /**
@@ -90,8 +97,9 @@ function categoryEntries(
 ): readonly ProviderEntrySource[] {
   const map = providers[category];
   if (!isCategoryName(category) || !isRecord(map))
-    throw new TypeError(
-      `${CATEGORY}: providers.${category} is not a category. The categories are ai, jobs, email and push.`,
+    throw categoryError(
+      `providers.${category} is not a category.`,
+      "Use one of the categories: ai, jobs, email or push.",
     );
   return Object.keys(map)
     .sort((left, right) => left.localeCompare(right))

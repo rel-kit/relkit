@@ -153,7 +153,9 @@ async function readBody(request: Request): Promise<Record<string, JsonValue>> {
   try {
     const value: unknown = await request.json();
     if (isRecord(value)) return value as Record<string, JsonValue>;
-  } catch {}
+  } catch {
+    // The body is optional, and an unreadable one has always meant none.
+  }
   return {};
 }
 

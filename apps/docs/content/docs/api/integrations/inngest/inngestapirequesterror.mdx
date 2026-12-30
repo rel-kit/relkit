@@ -16,7 +16,8 @@ Import from `@relkit/inngest/runtime`. The [subpath index](/docs/api/integration
 declare class InngestApiRequestError { constructor(
     readonly status: number,
     message: string,
+    options?: ErrorOptions,
   ) }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/inngest/src/runtime/runs.ts#L31)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/inngest/src/runtime/runs.ts#L32)

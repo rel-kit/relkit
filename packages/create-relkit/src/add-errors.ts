@@ -1,5 +1,7 @@
 /** The failure of a `relkit add` request, with its stable codes. */
 
+import type { Failure } from "relkit/diagnostics/failure";
+
 /** Stable public diagnostic codes for scaffold failure categories. */
 export const ADD_FAILURE_CODES = Object.freeze({
   usage: "RELKIT_ADD_USAGE",
@@ -23,11 +25,13 @@ export class AddScaffoldError extends Error {
    * Creates a canonical add failure with its category-specific exit code.
    * @param code - Stable add failure category.
    * @param message - User-facing failure diagnostic.
+   * @param failure - The record the printer shows, when it knows more than the code and message.
    * @returns The canonical public error instance.
    */
   constructor(
     readonly code: AddFailureCode,
     message: string,
+    readonly failure?: Failure,
   ) {
     super(message);
     this.name = "AddScaffoldError";

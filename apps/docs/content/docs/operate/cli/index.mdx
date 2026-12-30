@@ -43,6 +43,42 @@ Bun 1.4.1 or later, and the app's dependencies installed. No global install. To 
 Change code: run `check`, `typecheck` and `test`. Stop `dev` before starting another server on its
 port.
 
+## Read an error [#read-an-error]
+
+A terminal shows every command's failure the same way:
+
+```txt title="bun run relkit add service billing"
+▲  Could not add the service "billing".
+
+  Cause    TS2322
+           Type '1' is not assignable to type '1 & UnknownOption<"nope">'.
+  Where    src/services/hello/functions/hello.function.ts:5:39
+  Fix      Fix the errors the message lists in your project, then run `relkit add` again.
+  Docs     https://relkit.dev/docs/errors/relkit-add-validation-failed
+
+  Nothing was changed.
+```
+
+| Part                   | Says                                             |
+| ---------------------- | ------------------------------------------------ |
+| First line             | What did not happen.                             |
+| `Cause`                | What went wrong, from the error that started it. |
+| `Where`                | File, line and column.                           |
+| `Found` and `Expected` | The two values, when a rule compares them.       |
+| `Fix`                  | The next step.                                   |
+| `Docs`                 | The code's page. The link ends with the code.    |
+| Last line              | What the command left behind.                    |
+
+| Output                       | Form                                                                                                                         |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Redirected, such as in CI    | `CODE: message`, then `next:` and `docs:` lines. On standard error; `migrate` and `rename` use standard output.              |
+| `check` findings, redirected | `file:line:column - error CODE: message`. On standard output.                                                                |
+| `--json`                     | `{ "ok": false, "error": { "code", "message", … } }`, or `diagnostics` for `check` and `build` findings. On standard output. |
+
+- Passwords and tokens in a shown cause are masked. Read an output once before you share it.
+- Scripts: use `--json` and compare `code`. The words can change in any release.
+- Long output of another program is cut. `--verbose` prints it whole, with stacks.
+
 ## Time a command [#timings]
 
 Find where a slow `check`, `build` or `dev` start spends its time.

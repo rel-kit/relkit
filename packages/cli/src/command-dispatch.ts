@@ -3,7 +3,10 @@
  * domain's modules load when its command runs, not with the CLI (task 4.10 of
  * `fast-start-and-build`): `relkit dev` loads no scaffolding, jobs or database code.
  */
+import { thrownOf } from "./cli-cause-evidence.js";
+import { recordOf } from "./cli-failure.js";
 import { Cause, Effect, Layer } from "effect";
+import { cleanupLines } from "./cli-cleanup-presentation.js";
 import { cliOriginalError } from "./cli-errors.js";
 import { observeCli, runCliEffect } from "./cli-runtime.js";
 import { loadCommand } from "./command-load.js";
@@ -22,13 +25,16 @@ export function executeCommand(
   invocation: CliInvocation,
   context: CliCommandContext,
 ): Promise<number> {
-  return runCliEffect(executeCommandEffect(invocation, context), Layer.empty, context.signal, {
-    json: context.json,
-    io: context.io ?? {
-      stdout: (line) => process.stdout.write(`${line}\n`),
-      stderr: (line) => process.stderr.write(`${line}\n`),
-    },
-  });
+  const { stderr } = context.io ?? {
+    stderr: (line: string) => process.stderr.write(`${line}\n`),
+  };
+
+  return runCliEffect(
+    executeCommandEffect(invocation, context),
+    Layer.empty,
+    context.signal,
+    (evidence) => cleanupLines(evidence, context.json).forEach((line) => stderr(line)),
+  );
 }
 
 /**
@@ -105,22 +111,25 @@ function selectCommandEffect(invocation: CliInvocation, context: CliCommandConte
           Promise.all([
             import("./auth/auth-stale-gate.js"),
             // The server process starts warming up while the command loads (design D9).
-            import("./supervisor/candidate-prewarm.js").then((prewarm) =>
-              prewarm.startServerPrewarm(projectRootOf(args, context.cwd ?? process.cwd())),
-            ),
+            import("./supervisor/candidate-prewarm.js").then((prewarm) => {
+              prewarm.startServerPrewarm(projectRootOf(args, context.cwd ?? process.cwd()));
+
+              return prewarm;
+            }),
             import("./commands/dev-command.js"),
             import("./services/dev.service.js"),
           ]),
-        ([auth, , dev, service]) =>
+        ([auth, prewarm, dev, service]) =>
           auth.authStaleGate(projectRootOf(args, context.cwd ?? process.cwd())).pipe(
             Effect.flatMap((stale) => {
               if (stale === undefined)
                 return dev
                   .runDevCommandEffect(args, context)
-                  .pipe(Effect.provide(service.devLiveLayer()), Effect.as(CLI_EXIT_CODES.success));
-              context.reporter.error(stale.code, stale.message);
+                  .pipe(Effect.provide(service.devLiveLayer()));
+              context.reporter.failure(stale.failure);
               return Effect.succeed(stale.exitCode);
             }),
+            Effect.ensuring(Effect.sync(prewarm.stopServerPrewarm)),
           ),
       );
     case "start":
@@ -138,7 +147,7 @@ function selectCommandEffect(invocation: CliInvocation, context: CliCommandConte
             graph.runGraphEffect(args, context).pipe(Effect.provide(files.graphFilesLayer)),
             context,
             "RELKIT_GRAPH_FAILED",
-            "RELKIT_GRAPH_USAGE",
+            graph.GRAPH_USAGE_CODES,
           ),
       );
     case "env":
@@ -150,7 +159,7 @@ function selectCommandEffect(invocation: CliInvocation, context: CliCommandConte
             env.runEnvEffect(args, context).pipe(Effect.provide(project.environmentProjectLayer)),
             context,
             "RELKIT_ENV_FAILED",
-            "RELKIT_ENV_USAGE",
+            ["RELKIT_ENV_USAGE"],
           ),
       );
     case "docker":
@@ -205,24 +214,24 @@ function selectCommandEffect(invocation: CliInvocation, context: CliCommandConte
  * @param effect - Native read command.
  * @param context - Existing reporter.
  * @param fallback - Existing unknown-error code.
- * @param usage - Existing usage-error code.
+ * @param usage - Codes of a wrong command line.
  * @returns Lazy reported status; defects are handled only at this terminal policy.
  */
 function reportReadFailure<E, R>(
   effect: Effect.Effect<number, E, R>,
   context: CliCommandContext,
   fallback: string,
-  usage: string,
+  usage: readonly string[],
 ) {
   return effect.pipe(
     Effect.catchCause((cause) =>
       Cause.hasInterruptsOnly(cause)
         ? Effect.failCause(cause)
         : Effect.sync(() => {
-            const error = cliOriginalError(Cause.squash(cause));
-            const code = error instanceof Error && "code" in error ? String(error.code) : fallback;
-            context.reporter.error(code, error instanceof Error ? error.message : String(error));
-            return code === usage ? CLI_EXIT_CODES.usage : CLI_EXIT_CODES.failure;
+            const error = cliOriginalError(thrownOf(cause));
+            const failure = recordOf(error, fallback);
+            context.reporter.failure(failure);
+            return usage.includes(failure.code) ? CLI_EXIT_CODES.usage : CLI_EXIT_CODES.failure;
           }),
     ),
   );

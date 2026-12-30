@@ -1,7 +1,10 @@
+import { createFailure } from "relkit/diagnostics/failure";
 import { resolve } from "node:path";
 
 import { JobsCommandError } from "./jobs-error.js";
 import type { ParsedJobs } from "./jobs.types.js";
+
+const USAGE = "RELKIT_JOBS_USAGE";
 export { JobsCommandError } from "./jobs-error.js";
 export type { ParsedJobs } from "./jobs.types.js";
 
@@ -44,7 +47,15 @@ export function parse(args: readonly string[]): ParsedJobs {
  * @throws JobsCommandError with the existing usage diagnostic.
  */
 export function requireOption(parsed: ParsedJobs, name: string, required = true): void {
-  if (required && !parsed.options[name]) throw usage(`--${name} is required.`);
+  if (!required || parsed.options[name]) return;
+
+  const command = `relkit jobs ${parsed.path.join(" ")} --${name} <${name}>`;
+  const message = `--${name} is required.`;
+  throw new JobsCommandError(
+    USAGE,
+    message,
+    createFailure({ code: USAGE, message, fix: { text: "Add the option:", command } }),
+  );
 }
 
 /**
@@ -64,5 +75,5 @@ export function encode(value: string | undefined): string {
  * @returns Original public error constructor and code.
  */
 export function usage(message: string): JobsCommandError {
-  return new JobsCommandError("RELKIT_JOBS_USAGE", message);
+  return new JobsCommandError(USAGE, message);
 }

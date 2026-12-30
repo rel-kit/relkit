@@ -49,7 +49,8 @@ export function applyCodeRules(
           file: result.changes[0]!.path,
           line: 1,
           rule: "migrate",
-          message: `Files still changed after ${MAX_PASSES} passes. Run relkit migrate again, then check the result.`,
+          code: "RELKIT_MIGRATE_UNSETTLED",
+          message: `The rules still changed files after ${MAX_PASSES} passes.`,
         });
       const changes = [...merged.values()].filter(isChange);
       changes.sort((left, right) => left.path.localeCompare(right.path));

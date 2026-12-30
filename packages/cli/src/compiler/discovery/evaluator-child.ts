@@ -1,8 +1,10 @@
 import { observeCompiler } from "../observability.js";
 import { normalizeSourcePathEffect } from "relkit/contracts";
 import { realpathSync } from "node:fs";
+import { installProjectHandlers } from "../../edge-failure.js";
 import { isAbsolute, relative, resolve } from "node:path";
 import { Effect, Result } from "effect";
+import { echoOutput } from "./evaluator-output-echo.js";
 import { acquireEvaluatorDetectors } from "./evaluator-detectors.js";
 import { acquireDiagnosticsReporter } from "./evaluator-diagnostics-reporter.js";
 import { sideEffectFailureEffect, snapshotModuleEffect } from "./evaluator-child-utils.js";
@@ -112,9 +114,7 @@ export const evaluateCandidates = Effect.fn("Discovery.evaluateCandidates")(
       "discovery",
       "evaluateCandidates",
       effect,
-      () => ({
-        files: request.candidates.length,
-      }),
+      () => ({ files: request.candidates.length }),
       false,
     ),
 );
@@ -143,11 +143,10 @@ export const evaluateCandidate = Effect.fn("Discovery.evaluateCandidate")(
     }
     return yield* Effect.scoped(
       Effect.gen(function* () {
-        const detector = yield* acquireEvaluatorDetectors({
-          projectRoot: request.projectRoot,
-          generatedDirectory: resolve(request.projectRoot, request.generatedDirectory),
-          networkAllowlist: request.networkAllowlist,
-        });
+        const { projectRoot, networkAllowlist } = request;
+        const generatedDirectory = resolve(projectRoot, request.generatedDirectory);
+        const roots = { projectRoot, generatedDirectory, networkAllowlist };
+        const detector = yield* acquireEvaluatorDetectors(roots, echoOutput);
         const reported = yield* acquireDiagnosticsReporter(candidate.file);
         const imported = yield* importCandidate(normalized.success, request.generationId).pipe(
           Effect.result,
@@ -243,6 +242,7 @@ const importCandidate = Effect.fn("Discovery.importEvaluatorCandidate")(function
 });
 if (import.meta.main ?? isMainModule(import.meta.url)) {
   // This process entrypoint is the sole asynchronous runtime/transport boundary.
+  installProjectHandlers();
   const response = await Effect.runPromise(evaluateFromStdin());
   process.stdout.write(encodeEvaluatorFrame(response));
   process.exitCode = response.status === "ok" ? 0 : 1;

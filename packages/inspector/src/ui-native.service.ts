@@ -59,15 +59,14 @@ export const acquireInspectorUi = Effect.fn("Inspector.startUi")(function* (
           },
         });
       } catch (cause) {
-        const code = cause instanceof Error && "code" in cause ? ` (${String(cause.code)})` : "";
-        throw new Error(`Could not start ${node.executable}${code}`, { cause });
+        throw new Error(`${node.executable} could not be started${nativeCode(cause)}.`, { cause });
       }
     }),
     (child) => stopUi(child),
   );
-  yield* Effect.raceFirst(waitUiReady(options), uiExit(child));
+  yield* Effect.raceFirst(waitUiReady(options), uiExit(child, "before it answered"));
   yield* Effect.logInfo(`RelKit Inspector listening at http://${options.hostname}:${options.port}`);
-  return uiExit(child);
+  return uiExit(child, "while the Inspector ran");
 });
 
 /**
@@ -88,23 +87,32 @@ function ensureUiPortFree(options: InspectorOptions) {
       cause instanceof Error && "code" in cause && cause.code === "EADDRINUSE"
         ? new InspectionConnectionError({
             operation: "ui.port-in-use",
-            cause: new Error(`${options.hostname}:${options.port} is already in use`, { cause }),
+            cause: new Error(`Port ${options.port} on ${options.hostname} is already in use.`, {
+              cause,
+            }),
           })
         : new InspectionConnectionError({
             operation: "ui.port",
-            cause: cause instanceof Error ? cause : new Error("UI port check failed", { cause }),
+            cause: new Error(
+              `Port ${options.port} on ${options.hostname} cannot be used${nativeCode(cause)}.`,
+              { cause },
+            ),
           }),
   });
 }
 
+function nativeCode<Thrown>(cause: Thrown): string {
+  return cause instanceof Error && "code" in cause ? ` (${String(cause.code)})` : "";
+}
+
 /** Retains the UI's actual terminal outcome independently from readiness polling. */
-function uiExit(child: RuntimeSubprocess) {
+function uiExit(child: RuntimeSubprocess, when: string) {
   return connectionAttempt("ui.exit", () => child.exited).pipe(
     Effect.flatMap((code) =>
       Effect.fail(
         new InspectionConnectionError({
           operation: "ui.exited",
-          cause: new Error(`Inspector UI exited (${code})`),
+          cause: new Error(`The interface stopped ${when}, with exit code ${code}.`),
         }),
       ),
     ),
@@ -131,7 +139,7 @@ const stopUi = Effect.fn("Inspector.stopUi")(function* (child: RuntimeSubprocess
       ),
     ),
     Effect.catchTag("InspectionConnectionError", () =>
-      Effect.logWarning("Inspector UI cleanup failed"),
+      Effect.logWarning("Inspector UI cleanup failed", { code: "RELKIT_INSPECTOR_CLEANUP_FAILED" }),
     ),
   );
 });

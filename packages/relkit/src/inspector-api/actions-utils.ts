@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { Effect } from "effect";
-import { observeExecution } from "relkit/contracts/operation";
+import { logCodedWarning, observeExecution } from "relkit/contracts/operation";
 import { nativeAttempt, runInspectorPromise, unwrapInspectorFailure } from "./native-edge.js";
 import { inspectorExecution } from "./execution.js";
 import { API_VERSION, PROTOCOL_VERSION, canonicalJson } from "relkit/contracts";
@@ -182,7 +182,13 @@ export const writeAuditEffect = Effect.fn("InspectorControls.audit")(
   (generation: ResolvedActiveGeneration, record: InspectorAuditRecord) =>
     nativeAttempt(() => generation.actions?.audit?.(record)).pipe(
       Effect.asVoid,
-      Effect.catch(() => Effect.logWarning("Inspector action audit sink unavailable")),
+      Effect.catch((error) =>
+        logCodedWarning(
+          "RELKIT_INSPECTION_INCOMPLETE",
+          "Inspector action audit sink unavailable",
+          error,
+        ),
+      ),
     ),
   (effect) => observeExecution("inspector", "control.audit", effect),
 );

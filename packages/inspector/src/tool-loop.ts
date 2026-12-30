@@ -81,7 +81,9 @@ export const inspectionLoop = Effect.fn("Inspector.collectLoop")(function* (
                   ? yield* readHistoryOwner(historyRoot(options))
                   : undefined;
               const hint = historyFailureHint(error, owner);
-              yield* Effect.logWarning(retrying ? `${hint}; retrying every 30s` : hint);
+              yield* Effect.logWarning(retrying ? `${hint}; retrying every 30s` : hint, {
+                code: "RELKIT_INSPECTOR_HISTORY_UNAVAILABLE",
+              });
             });
           }
         }
@@ -136,7 +138,7 @@ const applySelection = Effect.fn("Inspector.applySelection")(function* (
   const project = options.projectRoot ?? options.connectionFile ?? process.cwd();
   for (const notice of selectionNotices(first ? undefined : previous.selection, selection, project))
     yield* notice.level === "warn"
-      ? Effect.logWarning(notice.message)
+      ? Effect.logWarning(notice.message, { code: "RELKIT_INSPECTOR_NOT_CONNECTED" })
       : Effect.logInfo(notice.message);
   const changed = first || selectionKey(previous.selection) !== selectionKey(selection);
   const now = yield* Clock.currentTimeMillis;

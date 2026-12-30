@@ -216,15 +216,14 @@ test("under relkit start a missing RESEND_API_KEY fails startup, naming it and t
 
 test("relkit dev --help lists --send-emails", () => {
   const help = Bun.spawnSync(["bun", bin, "dev", "--help"], { cwd: repository });
-  expect(help.stdout.toString()).toContain(
-    "--send-emails               Send emails through the email entry in providers instead of the local outbox",
+  expect(help.stdout.toString()).toMatch(
+    /--send-emails +Send emails through the email entry in providers instead of the local outbox/u,
   );
 });
 
 test("with email: ses() in the outbox, cancel through a cast fails as unsupported", async () => {
   const run = await dev({ flag: false, entry: "ses", path: "/hello/Cancel" });
-  expect(run.answer, run.output).toStartWith("RELKIT_EMAIL_OPERATION_UNSUPPORTED:");
-  expect(run.answer).toContain("cancel");
+  expect(run.answer, run.output).toStartWith("providers.email (ses) does not support cancel");
 }, 90_000);
 
 test("with the flag missing SES keys fail startup, naming each one and the entry", async () => {

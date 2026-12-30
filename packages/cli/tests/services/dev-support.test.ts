@@ -98,6 +98,9 @@ it.effect("support failure retains mixed Cause evidence and leaves the backend r
       yield* Deferred.await(failed);
       expect(facade.isStopping).toBe(false);
       expect(events.some((event) => event.event === "dev.ready")).toBe(true);
+      expect(events.find((event) => event.event === "dev.inspector.failed")?.fields).toMatchObject({
+        failure: { code: "RELKIT_DEV_INSPECTOR_FAILED", causes: [{ message: "Port conflict" }] },
+      });
       const evidence = yield* engine.cleanup.snapshot();
       expect(
         evidence.some(

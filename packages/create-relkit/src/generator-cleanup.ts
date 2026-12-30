@@ -1,7 +1,7 @@
 import { Cause, Effect, Exit } from "effect";
 import { publicFailure } from "./generator-errors.js";
-import type { GeneratorCleanupFailure } from "./generator-cleanup.types.js";
-export type { GeneratorCleanupFailure } from "./generator-cleanup.types.js";
+import type { CleanupFailureOptions, GeneratorCleanupFailure } from "./generator-cleanup.types.js";
+export type { CleanupFailureOptions, GeneratorCleanupFailure } from "./generator-cleanup.types.js";
 
 // Weak ownership retains diagnostics without extending the lifetime of project results or errors.
 const failures = new WeakMap<object, readonly GeneratorCleanupFailure[]>();
@@ -21,14 +21,14 @@ export function generatorCleanupFailures(value: unknown): readonly GeneratorClea
  * @param exit - Authoritative exit whose failure must not be replaced by release failure.
  * @param operation - Fixed resource-release operation.
  * @param cause - Original cleanup rejection, available for explicit diagnostic inspection.
+ * @param options - The owner that keeps the evidence of an interruption, and what stayed changed.
  * @returns Best-effort bounded warning after evidence has been retained.
- * @param ownerOverride - Optional public owner used to retain interruption cleanup evidence.
  */
 export function recordCleanupFailure(
   exit: Exit.Exit<unknown, unknown>,
   operation: GeneratorCleanupFailure["operation"],
   cause: unknown,
-  ownerOverride?: unknown,
+  { owner: ownerOverride, files }: CleanupFailureOptions = {},
 ): Effect.Effect<void> {
   return Effect.gen(function* () {
     const owner = publicFailure(
@@ -40,12 +40,17 @@ export function recordCleanupFailure(
         owner,
         boundedEvidence([
           ...generatorCleanupFailures(owner),
-          Object.freeze({ operation, cause: original }),
+          Object.freeze({
+            operation,
+            cause: original,
+            ...(files === undefined ? {} : { files }),
+          }),
           ...(owner === original ? [] : generatorCleanupFailures(original)),
         ]),
       );
     }
     yield* Effect.annotateLogs(Effect.logWarning("Generator resource cleanup failed"), {
+      code: "RELKIT_CLI_CLEANUP_FAILED",
       domain: "generator",
       operation,
       outcome: "cleanup-failed",

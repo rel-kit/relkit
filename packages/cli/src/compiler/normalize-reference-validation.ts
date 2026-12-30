@@ -12,7 +12,7 @@ import {
 import { validateRateLimitStoreEffect } from "./normalize-rate-limit.js";
 import { checkDependencyCycles } from "./dependency-cycles.js";
 import { checkDependencyLists } from "./dependency-list-checks.js";
-import { isOutsideServices } from "./dependency-lists.js";
+import { isEventOnly, isOutsideServices, listedEntries } from "./dependency-lists.js";
 
 /**
  * Checks graph-visible references against the authoritative indexes.
@@ -35,7 +35,7 @@ export const passReferencesEffect = Effect.fn("Compiler.passReferences")(
                 work,
                 descriptor,
                 NORMALIZE_CODES.missingTarget,
-                `${descriptor.kind} target ${name} does not resolve to a ${kind}.`,
+                `The ${name} of this ${descriptor.kind} is not a known ${kind}.`,
               );
             }
             if (kind === "function" && descriptor.kind !== "event-trigger") {
@@ -116,6 +116,20 @@ function validateService(
   service: NormalizedDescriptor,
   value: Record<string, unknown>,
 ): void {
+  for (const { kind, entry, targets } of listedEntries(value, work, service.id) ?? []) {
+    const target = targets.find(isEventOnly);
+    if (kind === "functions" && target !== undefined) {
+      add(
+        work,
+        service,
+        NORMALIZE_CODES.eventOnlyTarget,
+        `${service.id} lists event-only function ${entry}, which only its event runs.`,
+        "error",
+        target,
+        "Remove it from the service's functions. Its event runs it without being listed.",
+      );
+    }
+  }
   for (const target of Object.values(value)) {
     const kind = refKind(target);
     if (kind === "function" || kind === "event" || kind === "task" || kind === "job") {

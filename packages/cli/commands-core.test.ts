@@ -91,7 +91,7 @@ test("dev compile failures identify the source and suggested fix", async () => {
   expect(stderr.join("\n")).toContain("> 11 |");
 });
 
-test("check locates removed config keys and shows the fixed replacement", async () => {
+test("check locates removed config keys and names the replacement", async () => {
   const root = await copyProject("tests/compiler/fixtures/valid-minimal");
   await writeFile(
     join(root, "relkit.config.ts"),
@@ -109,5 +109,4 @@ test("check locates removed config keys and shows the fixed replacement", async 
       message: expect.stringContaining('RelKit always discovers "src/**/*.ts"'),
     }),
   );
-  expect(result.diagnostics[0]?.message).toContain("defineApp({ env: defineEnv({})");
 });

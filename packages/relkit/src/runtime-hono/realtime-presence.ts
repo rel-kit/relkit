@@ -1,5 +1,6 @@
 import { Effect } from "effect";
-import { httpBoundary, HttpBoundaryError } from "./http-effect.js";
+import { logCodedWarning } from "relkit/contracts/operation";
+import { httpBoundary, HttpBoundaryError, observeHttp } from "./http-effect.js";
 import type { RouteMaterializationOptions } from "./materialize-routes.js";
 import { channelContext, type SubscribeInput } from "./realtime-rpc-support.js";
 import { assertExpectedIdentity } from "./rpc-identity.js";
@@ -37,3 +38,31 @@ export const presence = Effect.fn("RealtimeSubscriptions.presence")(function* (
     resolved.provider.readPresence({ ...resolved.scope, maxMembers }),
   );
 });
+
+/** The part of the realtime provider that ends a lease. */
+type PresenceProvider = Awaited<ReturnType<typeof channelContext>>["provider"];
+
+/**
+ * Ends a member's presence when its subscription closes.
+ * @param provider - The realtime provider.
+ * @param lease - The lease it gave.
+ * @returns An effect that never fails: a lease that stays expires by itself.
+ */
+export function releasePresence(
+  provider: PresenceProvider,
+  lease: Parameters<PresenceProvider["releasePresence"]>[0],
+): Effect.Effect<void> {
+  return observeHttp(
+    "realtime.presence.release",
+    httpBoundary("realtime.presence.release", () => provider.releasePresence(lease)),
+  ).pipe(
+    Effect.asVoid,
+    Effect.catch((error) =>
+      logCodedWarning(
+        "RELKIT_REALTIME_PRESENCE_RELEASE_FAILED",
+        "Presence release failed; the bounded lease will expire",
+        error,
+      ),
+    ),
+  );
+}

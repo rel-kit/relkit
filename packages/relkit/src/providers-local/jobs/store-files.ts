@@ -6,6 +6,7 @@ import { canonicalJson, deepFreeze, type JsonValue } from "../../contracts/index
 import { ensureOwnedDirectory, quarantineStateFile } from "../state.js";
 import type { JobIndexEntry, JobRecord, JobStoreCheckpoint, JobStoreIndex } from "./store.js";
 import { Effect, Schema } from "effect";
+import { logCodedWarning } from "relkit/contracts/operation";
 import { runLocal } from "../local-effect.js";
 import { JobRecordSchema } from "./store.schemas.js";
 
@@ -103,7 +104,10 @@ export async function recoverJobRecords(
   await syncDirectory(root);
   await writeDurably(path, records.map((record) => `${canonicalJson(record)}\n`).join(""));
   await runLocal(
-    Effect.logWarning("Recovered local journal after quarantining malformed records").pipe(
+    logCodedWarning(
+      "RELKIT_JOB_STORE_STATE_INVALID",
+      "Recovered local journal after quarantining malformed records",
+    ).pipe(
       Effect.annotateLogs({
         domain: "local",
         operation: "JobStore.recover",
@@ -174,9 +178,10 @@ export async function readJobMetadata<T>(
     await quarantineStateFile(path, root);
     await syncDirectory(root);
     await runLocal(
-      Effect.logWarning("Quarantined malformed local journal metadata for reconstruction").pipe(
-        Effect.annotateLogs({ domain: "local", operation: "JobStore.metadataRecovery" }),
-      ),
+      logCodedWarning(
+        "RELKIT_JOB_STORE_STATE_INVALID",
+        "Quarantined malformed local journal metadata for reconstruction",
+      ).pipe(Effect.annotateLogs({ domain: "local", operation: "JobStore.metadataRecovery" })),
     );
     return undefined;
   }

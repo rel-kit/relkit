@@ -19,11 +19,12 @@ declare class GenerateProjectError { constructor(
     readonly code: string,
     message: string,
     temporaryPath?: string,
-    exitCode: 1 | 2 | 130 | 143 = defaultExitCode(code),
+    exitCode: 1 | 2 | 129 | 130 | 143 = defaultExitCode(code),
+    readonly failure?: Failure,
   ) }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/generate-types.ts#L77)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/generate-types.ts#L78)
 
 ## Example
 
@@ -34,10 +35,10 @@ declare class GenerateProjectError { constructor(
 ### exitCode
 
 ```ts
-readonly exitCode: 1 | 2 | 130 | 143
+readonly exitCode: 1 | 2 | 130 | 129 | 143
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/generate-types.ts#L78)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/generate-types.ts#L79)
 
 ### temporaryPath
 
@@ -45,4 +46,4 @@ readonly exitCode: 1 | 2 | 130 | 143
 readonly temporaryPath: string | undefined
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/generate-types.ts#L79)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/generate-types.ts#L80)

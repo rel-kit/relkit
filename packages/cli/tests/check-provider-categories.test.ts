@@ -100,7 +100,8 @@ test("an adapter in the wrong category fails with RELKIT_PROVIDER_CATEGORY", asy
   expect(coded(result, "RELKIT_PROVIDER_CATEGORY")).toEqual([
     expect.objectContaining({
       severity: "error",
-      message: "providers.jobs.main serves email; it goes in providers.email.",
+      message: "providers.jobs.main serves email.",
+      suggestion: "Move the entry to providers.email.",
     }),
   ]);
 });

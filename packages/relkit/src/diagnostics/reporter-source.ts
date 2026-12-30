@@ -1,5 +1,6 @@
 import { Context, Data, Effect, Layer, Option } from "effect";
-import { renderDiagnostic } from "./reporter-render.js";
+import type { FindingGroup } from "./findings.js";
+import { renderDiagnostic, renderGroup } from "./reporter-render.js";
 import type { Diagnostic } from "./diagnostic.types.js";
 import type { DiagnosticReporterOptions } from "./reporter.types.js";
 import type { DiagnosticSourceService } from "./reporter-source.types.js";
@@ -52,6 +53,28 @@ export function renderDiagnosticEffect(
   diagnostic: Diagnostic,
   options: DiagnosticReporterOptions,
 ): Effect.Effect<string, DiagnosticSourceError> {
+  return withSources(diagnostic, options, (resolved) => renderDiagnostic(diagnostic, resolved));
+}
+
+/** Renders findings that print together in a terminal, with typed provider failures.
+ * @param group - One diagnostic, or several findings of one line of code.
+ * @param options - Resolved presentation options.
+ * @returns Effect containing text or DiagnosticSourceError.
+ * @example Effect.runSync(renderGroupEffect([diagnostic], { terminal: {} }));
+ */
+export function renderGroupEffect(
+  group: FindingGroup,
+  options: DiagnosticReporterOptions,
+): Effect.Effect<string, DiagnosticSourceError> {
+  return withSources(group[0], options, (resolved) => renderGroup(group, resolved));
+}
+
+/** Reads the source of every place a diagnostic names, then renders with it. */
+function withSources(
+  diagnostic: Diagnostic,
+  options: DiagnosticReporterOptions,
+  render: (resolved: DiagnosticReporterOptions) => string,
+): Effect.Effect<string, DiagnosticSourceError> {
   const files = [
     ...(diagnostic.file && diagnostic.line !== undefined && diagnostic.column !== undefined
       ? [diagnostic.file]
@@ -71,7 +94,7 @@ export function renderDiagnosticEffect(
     ),
     (sources) => {
       let index = 0;
-      return renderDiagnostic(diagnostic, { ...options, source: () => sources[index++] });
+      return render({ ...options, source: () => sources[index++] });
     },
   );
 }

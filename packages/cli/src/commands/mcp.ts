@@ -8,7 +8,10 @@ import { resolve } from "node:path";
 import { McpServer, fromJsonSchema } from "@modelcontextprotocol/server";
 import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import { Effect } from "effect";
+import { causeOf } from "relkit/diagnostics/failure";
 import { InspectionFilesLive } from "relkit/inspector-api/connection";
+import type { CliFailureError } from "../cli-errors.js";
+import { failWith } from "../cli-failure.js";
 import { observeCli } from "../cli-runtime.js";
 import { fail, type CliCommandContext } from "../main-support.js";
 import { discoverMcpSession } from "./mcp-session.js";
@@ -31,12 +34,12 @@ export const runMcpEffect = Effect.fn("Cli.mcp")(
   function* (args: readonly string[], context: CliCommandContext) {
     const root = resolve(context.cwd ?? process.cwd(), yield* projectRoot(args));
     const session = yield* discoverMcpSession(root);
-    yield* Effect.callback<void>((resume) => {
+    yield* Effect.callback<void, CliFailureError>((resume) => {
       const transport = new StdioServerTransport();
       const server = createMcpServer(session, mcpProjectCommands);
       transport.onclose = () => resume(Effect.void);
       process.stdin.once("end", () => void server.close());
-      void server.connect(transport);
+      server.connect(transport).catch((error: unknown) => resume(Effect.fail(notServing(error))));
       return Effect.promise(() => server.close());
     });
     return 0;
@@ -87,16 +90,31 @@ function register(server: McpServer, tool: McpToolDefinition): void {
   );
 }
 
+/** The client never got a server to talk to. */
+function notServing<Thrown>(error: Thrown): CliFailureError {
+  const code = "RELKIT_MCP_SERVER_FAILED";
+
+  return failWith({
+    code,
+    message: "The MCP server could not start on standard input and output.",
+    causes: [causeOf(error, code)],
+  });
+}
+
 /** Reads `--project-root`; any other flag is a usage error. */
 const projectRoot = Effect.fn("Cli.mcp.args")(function* (args: readonly string[]) {
   let root = ".";
   for (let index = 0; index < args.length; index += 2) {
     const name = args[index];
     const value = args[index + 1];
-    if (name !== "--project-root" || value === undefined)
+    if (name !== "--project-root") {
       return yield* Effect.fail(
         fail("RELKIT_MCP_USAGE", `${name ?? "argument"} is not a relkit mcp option.`, 2),
       );
+    } else if (value === undefined) {
+      return yield* Effect.fail(fail("RELKIT_MCP_USAGE", "--project-root needs a folder.", 2));
+    }
+
     root = value;
   }
   return root;

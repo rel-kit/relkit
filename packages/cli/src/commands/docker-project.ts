@@ -9,6 +9,7 @@ import type { RuntimeName } from "relkit/runtime";
 import { fail } from "../main-support.js";
 import { CliFileSystem } from "../services/filesystem.service.js";
 import { PNPM_VERSION } from "./docker-files.js";
+import { readProjectFile } from "./docker-project-files.js";
 import type { DockerManager, DockerPlan } from "./docker.types.js";
 
 /** Supported lockfiles, in the order an error names them. */
@@ -49,7 +50,7 @@ export const detectDockerPlan = Effect.fn("Cli.docker.detect")(function* (
   runtime: RuntimeName | undefined,
 ) {
   const files = yield* CliFileSystem;
-  const manifest = yield* files.readText(join(root, "package.json")).pipe(Effect.option);
+  const manifest = yield* readProjectFile(root, "package.json");
   if (Option.isNone(manifest))
     return yield* fail(
       "RELKIT_DOCKER_USAGE",

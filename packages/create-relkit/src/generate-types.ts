@@ -1,3 +1,4 @@
+import type { Failure } from "relkit/diagnostics/failure";
 import type { AddResult, ScaffoldWarning } from "./add-types.js";
 import type { CreateOptions } from "./options.js";
 import type { PromptDriver } from "./prompt-driver.js";
@@ -75,7 +76,7 @@ export interface GenerateProjectResult {
  * Public generation failure carrying its diagnostic code, exit status and optional staging path.
  */
 export class GenerateProjectError extends Error {
-  readonly exitCode: 1 | 2 | 130 | 143;
+  readonly exitCode: 1 | 2 | 129 | 130 | 143;
   readonly temporaryPath: string | undefined;
 
   /**
@@ -84,13 +85,15 @@ export class GenerateProjectError extends Error {
    * @param message - User-facing diagnostic or prompt text.
    * @param temporaryPath - Staging directory retained in diagnostic output, when present.
    * @param exitCode - Supported process exit code, defaulting from the public code.
+   * @param failure - The record the printer shows, when it knows more than the code and message.
    * @returns The canonical public error instance.
    */
   constructor(
     readonly code: string,
     message: string,
     temporaryPath?: string,
-    exitCode: 1 | 2 | 130 | 143 = defaultExitCode(code),
+    exitCode: 1 | 2 | 129 | 130 | 143 = defaultExitCode(code),
+    readonly failure?: Failure,
   ) {
     super(message);
     this.temporaryPath = temporaryPath;

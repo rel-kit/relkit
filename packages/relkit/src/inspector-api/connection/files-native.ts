@@ -8,6 +8,7 @@ import { chmod, lstat, mkdir, open, realpath } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { createHash } from "node:crypto";
 import { Effect, Schema } from "effect";
+import { logCodedWarning } from "relkit/contracts/operation";
 import {
   connectionAttempt,
   InspectionConnectionError,
@@ -63,8 +64,12 @@ export const readInspectionFile = Effect.fn("Inspection.readDescriptor")((path: 
         ),
         (handle) =>
           connectionAttempt("descriptor.close", () => handle.close()).pipe(
-            Effect.catchTag("InspectionConnectionError", () =>
-              Effect.logWarning("Inspection descriptor close failed"),
+            Effect.catchTag("InspectionConnectionError", (error) =>
+              logCodedWarning(
+                "RELKIT_INSPECTOR_CLEANUP_FAILED",
+                "Inspection descriptor close failed",
+                error,
+              ),
             ),
           ),
       );

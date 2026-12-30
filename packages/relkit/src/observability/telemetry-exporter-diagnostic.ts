@@ -18,7 +18,10 @@ export const telemetryExporterDiagnosticEffect = Effect.fn("ObservabilityExporte
       signal: "diagnostic",
       code: failure.code,
       severity: "error",
-      message: failure.message,
+      message:
+        failure.cause === undefined
+          ? failure.message
+          : `${failure.message} ${failure.cause.message}`,
       occurredAt: new Date(started).toISOString(),
       descriptorId: `telemetry.exporters.${failure.exporter}`,
     };

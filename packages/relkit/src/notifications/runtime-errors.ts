@@ -2,6 +2,7 @@
  * Coded errors `send` throws before it writes anything (design D6 and D21). A message names the
  * notification and what is wrong, and never an ID or a word of the text: it can reach a log.
  */
+import { codedFailure, CodedError } from "../diagnostics/failure/index.js";
 
 /** The most users one `send` tells. */
 export const MAX_RECIPIENTS = 500;
@@ -18,15 +19,10 @@ export function isTooLong(id: string): boolean {
   return id.length > MAX_ID_LENGTH && [...id].length > MAX_ID_LENGTH;
 }
 
-const docs = (code: string) =>
-  `https://relkit.dev/docs/errors/${code.toLowerCase().replaceAll("_", "-")}`;
-
-/** A coded error with the message, the next step and the docs link of `WRITING.md`. */
-abstract class NotificationCodedError extends Error {
-  abstract readonly code: string;
-
-  protected constructor(code: string, happened: string, next: string) {
-    super(`${code}: ${happened}\n  next: ${next}\n  docs: ${docs(code)}`);
+/** A coded error with what happened and the next step. */
+abstract class NotificationCodedError<Code extends string = string> extends CodedError<Code> {
+  protected constructor(code: Code, message: string, fix: string) {
+    super({ code, message, fix: { text: fix } });
   }
 }
 
@@ -35,6 +31,8 @@ export interface SendRefusal {
   readonly name: string;
   readonly code: string;
   readonly message: string;
+  /** The next step. */
+  readonly fix: string;
 }
 
 /**
@@ -45,17 +43,18 @@ export interface SendRefusal {
  */
 export function refusalOf(cause: unknown): SendRefusal {
   if (!(cause instanceof NotificationCodedError)) throw cause;
-  const { name, code, message } = cause;
-  return { name, code, message };
+  const { name, code, message, failure } = cause;
+  return { name, code, message, fix: failure.fix?.text ?? "" };
 }
 
 /**
  * The error of a refusal, as the caller of `send` gets it.
  * @param refusal - What the service answered.
- * @returns The error, with the name, the code and the message it had.
+ * @returns The error, with the name, the code, the message and the record it had.
  */
-export function refusedError({ name, code, message }: SendRefusal): Error {
-  return Object.assign(new Error(message), { name, code });
+export function refusedError({ name, code, message, fix }: SendRefusal): Error {
+  const failure = codedFailure({ code, message, fix: { text: fix } });
+  return Object.assign(new Error(message), { name, code, failure });
 }
 
 /**
@@ -64,9 +63,8 @@ export function refusedError({ name, code, message }: SendRefusal): Error {
  * @example new NotificationRecipientsError("orders.orderShipped", "501 users");
  * @experimental Notifications are Labs and can change in any release.
  */
-export class NotificationRecipientsError extends NotificationCodedError {
+export class NotificationRecipientsError extends NotificationCodedError<"RELKIT_NOTIFICATION_RECIPIENTS"> {
   override readonly name = "NotificationRecipientsError";
-  readonly code = "RELKIT_NOTIFICATION_RECIPIENTS" as const;
 
   constructor(notification: string, found: string, takes: "users" | "audience" = "users") {
     super(
@@ -84,9 +82,8 @@ export class NotificationRecipientsError extends NotificationCodedError {
  * @example new NotificationTooLongError("orders.orderShipped", "idempotencyKey");
  * @experimental Notifications are Labs and can change in any release.
  */
-export class NotificationTooLongError extends NotificationCodedError {
+export class NotificationTooLongError extends NotificationCodedError<"RELKIT_NOTIFICATION_TOO_LONG"> {
   override readonly name = "NotificationTooLongError";
-  readonly code = "RELKIT_NOTIFICATION_TOO_LONG" as const;
 
   constructor(notification: string, field: "to" | "idempotencyKey") {
     super(
@@ -102,9 +99,8 @@ export class NotificationTooLongError extends NotificationCodedError {
  * @example new NotificationGroupError("fleet.roadClosed", "a group's name has 1 to 100 characters");
  * @experimental Notifications are Labs and can change in any release.
  */
-export class NotificationGroupError extends NotificationCodedError {
+export class NotificationGroupError extends NotificationCodedError<"RELKIT_NOTIFICATION_GROUP"> {
   override readonly name = "NotificationGroupError";
-  readonly code = "RELKIT_NOTIFICATION_GROUP" as const;
 
   constructor(notification: string, problem: string) {
     super(
@@ -121,9 +117,8 @@ export class NotificationGroupError extends NotificationCodedError {
  * @example new NotificationContentError("orders.orderShipped", "inbox", "title: Expected text");
  * @experimental Notifications are Labs and can change in any release.
  */
-export class NotificationContentError extends NotificationCodedError {
+export class NotificationContentError extends NotificationCodedError<"RELKIT_NOTIFICATION_CONTENT"> {
   override readonly name = "NotificationContentError";
-  readonly code = "RELKIT_NOTIFICATION_CONTENT" as const;
 
   constructor(
     notification: string,
@@ -145,9 +140,8 @@ export class NotificationContentError extends NotificationCodedError {
  * @example new NotificationProviderOptionError("orders.orderShipped", "token", "default");
  * @experimental Notifications are Labs and can change in any release.
  */
-export class NotificationProviderOptionError extends NotificationCodedError {
+export class NotificationProviderOptionError extends NotificationCodedError<"RELKIT_NOTIFICATION_PROVIDER_OPTION"> {
   override readonly name = "NotificationProviderOptionError";
-  readonly code = "RELKIT_NOTIFICATION_PROVIDER_OPTION" as const;
 
   constructor(notification: string, field: string, entry: string) {
     super(
@@ -163,9 +157,8 @@ export class NotificationProviderOptionError extends NotificationCodedError {
  * @example new NotificationPayloadTooLargeError("orders.orderShipped", { locale: "en", bytes: 5_020, limit: 3_000 });
  * @experimental Notifications are Labs and can change in any release.
  */
-export class NotificationPayloadTooLargeError extends NotificationCodedError {
+export class NotificationPayloadTooLargeError extends NotificationCodedError<"RELKIT_NOTIFICATION_PAYLOAD_TOO_LARGE"> {
   override readonly name = "NotificationPayloadTooLargeError";
-  readonly code = "RELKIT_NOTIFICATION_PAYLOAD_TOO_LARGE" as const;
 
   constructor(
     notification: string,

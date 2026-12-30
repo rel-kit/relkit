@@ -1,5 +1,6 @@
 /** Verifies build failures and published artifacts retain separate cleanup evidence. */
 import { expect, it } from "@effect/vitest";
+import { failureOf } from "relkit/diagnostics/failure";
 import { Effect, Exit, Layer } from "effect";
 import { DependencySourceLive } from "relkit/provider/dependencies";
 import { CliAdapterError } from "../../src/cli-errors.js";
@@ -24,7 +25,9 @@ it.effect("failed bundling retains its primary failure and separate unlink evide
     if (Exit.isFailure(exit))
       expect(
         exit.cause.reasons.some(
-          (reason) => reason._tag === "Fail" && reason.error.message === "bundle crashed",
+          (reason) =>
+            reason._tag === "Fail" &&
+            failureOf(reason.error.cause)?.output?.text === "bundle crashed",
         ),
       ).toBe(true);
     const cleanup = yield* CliCleanup;

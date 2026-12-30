@@ -13,6 +13,7 @@ import {
   type TriggerSubscription,
 } from "./native.js";
 import { record, triggerSnapshot } from "./sdk-mapping.js";
+import { TriggerRuntimeError } from "./runtime-error.js";
 import { listRuns } from "./sdk-list.js";
 import { triggerTaskIdentifier } from "./sdk-support.js";
 import {
@@ -45,7 +46,7 @@ export function createTriggerSdkNativeClient(
         return handle(response, request);
       } catch (error) {
         if (definiteRejection(error)) throw error;
-        return unknownSubmission(request);
+        return unknownSubmission(request, error);
       }
     },
     get: async (runId: string, context: OperationContext) =>
@@ -96,7 +97,11 @@ export function createTriggerSdkNativeClient(
       context: OperationContext,
       after?: string,
     ): Promise<TriggerSubscription | undefined> => {
-      if (after !== undefined) throw new Error("RELKIT_TRIGGER_SUBSCRIPTION_CURSOR_UNSUPPORTED");
+      if (after !== undefined)
+        throw new TriggerRuntimeError(
+          "RELKIT_TRIGGER_SUBSCRIPTION_CURSOR_UNSUPPORTED",
+          "Trigger.dev cannot resume the watch of a run from a position.",
+        );
       const stream = client.runs.subscribeToRun(runId, { signal: context.signal });
       const iterator = stream as unknown as AsyncIterator<unknown>;
       return {

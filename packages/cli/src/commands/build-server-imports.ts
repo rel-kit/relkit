@@ -5,6 +5,7 @@
  */
 import { RUNTIME_INTEGRATION_PLAN_FILE } from "relkit/contracts";
 import { SERVER_BOOTSTRAP_SOURCE } from "./build-server-bootstrap.js";
+import { SERVER_FAILURE_HELPER_SOURCE } from "./build-server-failure.js";
 import { serverEngineImports } from "./build-server-engine-imports.js";
 import { serverEmailsImport } from "./build-server-emails.js";
 import { serverPdfsImport } from "./build-server-pdfs.js";
@@ -19,7 +20,7 @@ import type { RuntimeAdapterName } from "relkit/runtime";
 export function serverImportsSource(input: ServerSourceEmission): string {
   const { agentSource, options } = input;
   const { specializedImports, jobsManifestImport } = options;
-  const httpImport = `import { createPreparedApp, createHttpAuthRuntime, createHttpSpanRuntime, instrumentHttpRequest } from "relkit/runtime-hono/prepared";`;
+  const httpImport = `import { createPreparedApp, createHttpAuthRuntime, createHttpSpanRuntime, instrumentHttpRequest, recordEscapedRequest, recordEventFailures, recordTaskFailures } from "relkit/runtime-hono/prepared";`;
   let planImport = `import { createRegistrationPlan } from "relkit/graph";`;
   if (input.configuration.httpApplication === "prepared") {
     planImport = `import { deepFreeze } from "relkit/contracts";`;
@@ -38,7 +39,9 @@ ${specializedImports}
 import { ${engine.imports} } from "relkit/engine";
 ${planImport}
 let InspectorQueryError;
+import { causeOf, codedFailure, failureOf, issuesFailure, systemFailure } from "relkit/diagnostics/failure";
 import { currentExecutionContext, publicTrace } from "relkit/invocation";
+import { namedCause } from "relkit/contracts/operation";
 import { createObservabilityRuntime, createTelemetryExporterFanout } from "relkit/observability";
 import { consoleHumanSink, createLoggerLayer, formatHumanLog, stdoutJsonSink, redactFailureDetail } from "relkit/runtime-effect";
 ${httpImport}
@@ -50,6 +53,7 @@ import { runtimeManifest } from "./runtime.manifest.ts";
 ${serverEmailsImport(input.graph)}
 ${serverPdfsImport(input.graph)}
 ${SERVER_BOOTSTRAP_SOURCE}
+${SERVER_FAILURE_HELPER_SOURCE}
 ${engine.stubs}
 
 `;

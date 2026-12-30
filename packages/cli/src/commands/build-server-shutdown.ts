@@ -31,9 +31,15 @@ async function closeEmbedded() {
 }
 
 async function shutdown() {
-  await releaseRuntime();
-  await server.stop(true);
-  process.exit(0);
+  let status = 0;
+  try {
+    await releaseRuntime();
+    await server.stop(true);
+  } catch (error) {
+    recordRuntimeFailure("runtime.lifecycle", "Runtime shutdown failed", error, "direct", { cleanup: true });
+    status = 1;
+  }
+  await endProcess(status);
 }
 
 process.once("SIGINT", () => void shutdown());

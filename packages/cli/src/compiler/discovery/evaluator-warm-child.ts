@@ -12,6 +12,7 @@ import { relative, resolve } from "node:path";
 import { Effect } from "effect";
 import { createModuleReloader } from "relkit/host";
 import { currentRuntime } from "relkit/runtime";
+import { installProjectHandlers } from "../../edge-failure.js";
 import { evaluatorResponse } from "./evaluator-child-framing.js";
 import { evaluateCandidate } from "./evaluator-child.js";
 import { decodeEvaluatorRequest } from "./evaluator-protocol.js";
@@ -19,6 +20,7 @@ import type { CandidateResult } from "./evaluator-child.types.js";
 import type { EvaluatorFailure, EvaluatorModuleResult } from "./evaluator-protocol.types.js";
 import type { WarmEvaluatorReply, WarmEvaluatorRequest } from "./evaluator-warm.types.js";
 
+installProjectHandlers();
 const reloader = createModuleReloader(process.cwd(), (await currentRuntime()).modules);
 const results = new Map<string, CandidateResult>();
 

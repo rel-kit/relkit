@@ -101,5 +101,5 @@ function checked({ token, expiresAt }: PushIdentity): PushIdentity {
 }
 
 function turnedOffLine({ key }: ConfiguredPushEntry): string {
-  return `RELKIT_NOTIFICATION_IDENTITY: providers.push.${key} has identityKey: false, so a browser that names any user of the application gets that user's pushes. Set the entry's identity key, remove identityKey: false, and turn the check on at the provider.`;
+  return `The entry providers.push.${key} has identityKey: false, so a browser that names any user of the application gets that user's pushes. Set the entry's identity key, remove identityKey: false, and turn the check on at the provider.`;
 }

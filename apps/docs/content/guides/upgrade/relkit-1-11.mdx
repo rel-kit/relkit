@@ -1,0 +1,260 @@
+---
+title: Upgrade to RelKit 1.11
+description: Move scripts that read RelKit's exit statuses, error codes or messages from 1.10 to 1.11, where every command prints its errors in one form and names the real cause.
+type: upgrade
+since: 1.11.0
+sidebar:
+  label: "1.11"
+  icon: arrow-up-circle
+---
+
+1.11 prints every error in one form and names the real cause. Some failures got a more exact code or
+exit status. An app that starts needs no code changes, so there is no `relkit migrate`
+rule.
+
+## Who must act [#who-must-act]
+
+| You                                            | Do                                                              |
+| ---------------------------------------------- | --------------------------------------------------------------- |
+| Compare an exit status of `relkit` in CI       | Check the [exit statuses](#exit-statuses).                      |
+| Compare a `RELKIT_*` code in a script          | Check the [error codes](#error-codes).                          |
+| Match the words of an error                    | Match the code instead. [Many messages changed](#messages).     |
+| List an event-only function in `defineService` | Take it out: [`relkit check` fails on it](#event-functions).    |
+| Register one constant name in two files        | Rename one: [`relkit check` fails on it](#duplicate-constants). |
+| None of these                                  | Nothing.                                                        |
+
+## Exit statuses [#exit-statuses]
+
+| Command                                                     | Was   | Now   |
+| ----------------------------------------------------------- | ----- | ----- |
+| `relkit db` and `relkit migrate`, stopped by `SIGTERM`      | `130` | `143` |
+| `relkit db` and `relkit migrate`, stopped by `SIGHUP`       | `130` | `129` |
+| `relkit docker`, when it cannot read `relkit.config.ts`     | `0`   | `1`   |
+| `relkit graph check --hash` with a value that is not a hash | `1`   | `2`   |
+| `relkit inspector` with a wrong option                      | `1`   | `2`   |
+| `relkit auth`, when the database fails                      | `2`   | `1`   |
+| `relkit auth`, when it cannot read or write a file          | `2`   | `1`   |
+
+`relkit docker --json` has no `note` field any more. What it said is now the error, and the files it
+wrote before stay in place.
+
+## Error codes [#error-codes]
+
+| When                                                                        | Was                                                                                   | Now                                                                                        |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `relkit auth` cannot use the database                                       | `RELKIT_AUTH_CONFIG`                                                                  | `RELKIT_DB_MIGRATE_FAILED`, with the database's error in `causes`                          |
+| `relkit auth` cannot read or write a file                                   | `RELKIT_AUTH_CONFIG`                                                                  | A file code                                                                                |
+| An installed package lacks a module RelKit loads                            | `RELKIT_DB_DEPENDENCY`                                                                | `RELKIT_DB_DEPENDENCY_VERSION`                                                             |
+| `relkit jobs trigger` cannot connect to the server                          | `RELKIT_JOB_SUBMISSION_UNKNOWN`                                                       | `RELKIT_JOBS_REQUEST_FAILED`                                                               |
+| A package registry answers 401 or 403                                       | `RELKIT_SERVICE_REGISTRY_UNREACHABLE`                                                 | `RELKIT_SERVICE_REGISTRY_DENIED`                                                           |
+| An installed service has a broken contract                                  | `RELKIT_SERVICE_UNKNOWN`                                                              | `RELKIT_SERVICE_CONTRACT_INVALID`                                                          |
+| `relkit rename` or `relkit migrate` fails outside a layout move             | `RELKIT_LAYOUT_FAILED`                                                                | `RELKIT_RENAME_FAILED`, `RELKIT_MIGRATE_FAILED`, `RELKIT_SOURCE_RESOLUTION` or a file code |
+| `relkit migrate --write` cannot run git                                     | `RELKIT_MIGRATE_DIRTY`                                                                | `RELKIT_MIGRATE_GIT_UNAVAILABLE`                                                           |
+| `relkit mcp` finds a session it cannot use                                  | `RELKIT_MCP_NO_SESSION`                                                               | `RELKIT_MCP_SESSION_UNUSABLE`                                                              |
+| `relkit mcp`: `@modelcontextprotocol/server` is installed and fails to load | `RELKIT_MCP_SERVER_MISSING`                                                           | The error it failed with                                                                   |
+| `relkit graph` cannot read the graph file                                   | `RELKIT_GRAPH_INVALID`                                                                | A file code                                                                                |
+| `relkit env` finds a contract it cannot load                                | `RELKIT_ENV_NOT_FOUND`                                                                | `RELKIT_ENV_FAILED`                                                                        |
+| `relkit client` finds a broken local contract                               | `RELKIT_CLIENT_CONTRACT_MISSING`                                                      | `RELKIT_CLIENT_CONTRACT_INVALID`                                                           |
+| A `relkit jobs` input file is not JSON                                      | `RELKIT_JOBS_FAILED`                                                                  | `RELKIT_JOBS_INPUT_INVALID`                                                                |
+| `.relkit/generated/jobs.manifest.json` is there and is not a jobs manifest  | No error: `relkit jobs` did without it                                                | `RELKIT_JOBS_MANIFEST_INVALID`                                                             |
+| Another command cannot use a file, a port or a connection                   | The command's general code, such as `RELKIT_JOBS_FAILED` for a missing `--input-file` | A file code, `RELKIT_PORT_IN_USE` or `RELKIT_CONNECTION_FAILED`                            |
+
+A file code is one of `RELKIT_FILE_MISSING`, `RELKIT_FILE_ACCESS`, `RELKIT_FILE_KIND`,
+`RELKIT_FILES_LIMIT` and `RELKIT_DISK_FULL`.
+
+A failure that was `RELKIT_INTERNAL_ERROR` or had no code may have its own now.
+
+## Messages [#messages]
+
+A script should read `--json` and compare `code`. The message says what happened in this project,
+and its words can change in any release.
+
+```sh title="Terminal"
+bunx relkit --json graph check --hash wrong
+```
+
+A failure prints `{ "ok": false, "error": { "code", "message", … } }` on standard output. New fields
+beside those two, each only when known: `fix`, `suggestion`, `docs`, `where`, `found`, `expected`,
+`owner`, `causes` and `output`. `check` and `build` list their findings in `diagnostics`, each with its
+`code`.
+
+Redirected output keeps the form `CODE: message`, then `next:` and `docs:`. A terminal shows
+labelled parts: [Read an error](/docs/operate/cli#read-an-error).
+
+An error your application catches changed the same way. `error.message` is one sentence: the code is
+in `error.code`, and the next step in `error.failure.fix`. Emails, notifications, PDFs, caches,
+buckets and job services put them in the message before.
+
+<Accordion>
+<AccordionItem title="Codes whose message changed">
+
+- `RELKIT_ADD_CANCELLED`
+- `RELKIT_ADD_USAGE`
+- `RELKIT_AGENT_RUN_FAILED`
+- `RELKIT_APP_ENTRY_NAME_CONFLICT`
+- `RELKIT_AUTH_CONFIG`
+- `RELKIT_AUTH_ENTITIES_STALE`
+- `RELKIT_AUTH_FIELD_UNSUPPORTED`
+- `RELKIT_BUCKET_STATE_INVALID`
+- `RELKIT_BUILD_FAILED`
+- `RELKIT_CACHE_KEY_INVALID`
+- `RELKIT_CACHE_STATE_INVALID`
+- `RELKIT_CACHE_VALUE_INVALID`
+- `RELKIT_CANDIDATE_ENVIRONMENT_NOT_READY`
+- `RELKIT_CANDIDATE_HEALTH_TIMEOUT`
+- `RELKIT_CANDIDATE_PROVIDER_NOT_READY`
+- `RELKIT_CHECK_FAILED`
+- `RELKIT_CLIENT_CONTRACT_INVALID`
+- `RELKIT_CLIENT_CONTRACT_MISSING`
+- `RELKIT_CLIENT_CONTRACT_TOO_LARGE`
+- `RELKIT_CLIENT_PULL_FAILED`
+- `RELKIT_CLIENT_URL_INVALID`
+- `RELKIT_CLIENT_USAGE`
+- `RELKIT_CLI_CANCELLED`
+- `RELKIT_CLI_CLEANUP_FAILED`
+- `RELKIT_CLI_USAGE`
+- `RELKIT_CREATE_CANCELLED`
+- `RELKIT_CREATE_UNTESTED`
+- `RELKIT_CREATE_USAGE`
+- `RELKIT_DB_COMMIT_FAILED`
+- `RELKIT_DB_CONFIG`
+- `RELKIT_DB_DEPENDENCY`
+- `RELKIT_DB_HELD_SEND_FAILED`
+- `RELKIT_DB_HISTORY`
+- `RELKIT_DB_HOOK_FAILED`
+- `RELKIT_DB_MIGRATE_FAILED`
+- `RELKIT_DB_MIGRATION_PENDING`
+- `RELKIT_DB_REPEATED_STATEMENT`
+- `RELKIT_DB_SCHEMA_DRIFT`
+- `RELKIT_DB_TRANSACTIONS_REQUIRED`
+- `RELKIT_DB_TRANSACTION_ABORTED`
+- `RELKIT_DEPENDENCY_MISSING`
+- `RELKIT_DEV_COMPILE_FAILED`
+- `RELKIT_DOCKER_FILE_CONFLICT`
+- `RELKIT_DOCTOR_FAILED`
+- `RELKIT_DOCTOR_USAGE`
+- `RELKIT_DUPLICATE_ID`
+- `RELKIT_EMAIL_BATCH_REFUSED`
+- `RELKIT_EMAIL_ENGINE_MISSING`
+- `RELKIT_EMAIL_ENGINE_NOT_LOADED`
+- `RELKIT_EMAIL_OPERATION_UNSUPPORTED`
+- `RELKIT_EMAIL_SENDER_MISSING`
+- `RELKIT_ENVIRONMENT_INVALID`
+- `RELKIT_ENV_FAILED`
+- `RELKIT_ENV_NOT_FOUND`
+- `RELKIT_ENV_USAGE`
+- `RELKIT_EVALUATOR_IMPORT_FAILED`
+- `RELKIT_EVALUATOR_PROCESS_FAILED`
+- `RELKIT_EVALUATOR_TIMEOUT`
+- `RELKIT_EVENT_FUNCTION_TARGET_INVALID`
+- `RELKIT_GRAPH_FAILED`
+- `RELKIT_GRAPH_HASH_INVALID`
+- `RELKIT_GRAPH_HASH_MISMATCH`
+- `RELKIT_GRAPH_INVALID`
+- `RELKIT_GRAPH_NOT_FOUND`
+- `RELKIT_GRAPH_USAGE`
+- `RELKIT_INNGEST_EVENT_INVALID`
+- `RELKIT_INNGEST_SCHEDULE_DEFINITION_INVALID`
+- `RELKIT_INSPECTION_INCOMPLETE`
+- `RELKIT_INSPECTOR_INVALID`
+- `RELKIT_INSPECTOR_JOBS_UNAVAILABLE`
+- `RELKIT_INSPECTOR_USAGE`
+- `RELKIT_INTERRUPTED`
+- `RELKIT_JOBS_FAILED`
+- `RELKIT_JOBS_MANIFEST_INVALID`
+- `RELKIT_JOBS_REQUEST_FAILED`
+- `RELKIT_JOBS_USAGE`
+- `RELKIT_JOB_LEASE_EXPIRED`
+- `RELKIT_JOB_STORE_STATE_INVALID`
+- `RELKIT_JOB_SUBMISSION_UNKNOWN`
+- `RELKIT_LAYOUT_CHECK_FAILED`
+- `RELKIT_LAYOUT_CONFLICT`
+- `RELKIT_LAYOUT_DIRTY`
+- `RELKIT_LAYOUT_FAILED`
+- `RELKIT_LAYOUT_GIT_UNAVAILABLE`
+- `RELKIT_LAYOUT_PROCESS_INSPECTION_UNAVAILABLE`
+- `RELKIT_LAYOUT_RECEIPT_INVALID`
+- `RELKIT_LAYOUT_TYPECHECK_FAILED`
+- `RELKIT_LOCAL_PROVIDER_STATE_INVALID`
+- `RELKIT_MAPPING_INCOMPATIBLE`
+- `RELKIT_MCP_NO_SESSION`
+- `RELKIT_MCP_SERVER_MISSING`
+- `RELKIT_MCP_SESSION_AMBIGUOUS`
+- `RELKIT_MCP_SESSION_LOST`
+- `RELKIT_MCP_USAGE`
+- `RELKIT_MIDDLEWARE_INPUT_INCOMPATIBLE`
+- `RELKIT_MIGRATE_CONTRACT_UNAVAILABLE`
+- `RELKIT_MIGRATE_DIRTY`
+- `RELKIT_MIGRATE_RECEIPT_INVALID`
+- `RELKIT_NOTIFICATION_CONNECTION_REFUSED`
+- `RELKIT_NOTIFICATION_CONTENT`
+- `RELKIT_NOTIFICATION_GROUP`
+- `RELKIT_NOTIFICATION_IDENTITY`
+- `RELKIT_NOTIFICATION_PAYLOAD_TOO_LARGE`
+- `RELKIT_NOTIFICATION_PROVIDER_OPTION`
+- `RELKIT_NOTIFICATION_RECIPIENTS`
+- `RELKIT_NOTIFICATION_SYNC_FAILED`
+- `RELKIT_NOTIFICATION_TOO_LONG`
+- `RELKIT_PDF_CHARACTER_UNCOVERED`
+- `RELKIT_PDF_ENGINE_MISSING`
+- `RELKIT_PDF_ENGINE_NOT_LOADED`
+- `RELKIT_PDF_FONT_MISSING`
+- `RELKIT_PDF_IMAGE_UNAVAILABLE`
+- `RELKIT_PROJECT_CLI_INVALID`
+- `RELKIT_PROJECT_CLI_REQUIRED`
+- `RELKIT_PROJECT_CLI_VERSION`
+- `RELKIT_PROJECT_REQUIRED`
+- `RELKIT_PROVIDER_CATEGORY`
+- `RELKIT_PROVIDER_RELEASE_FAILED`
+- `RELKIT_RATE_LIMIT_STORE_REQUIRED`
+- `RELKIT_SERVICE_EXPORT_DEV_VALUE`
+- `RELKIT_SERVICE_IMPORT_CONTRACT_VERSION`
+- `RELKIT_SERVICE_IMPORT_OPTION_INVALID`
+- `RELKIT_SERVICE_IMPORT_PROPS_INVALID`
+- `RELKIT_SERVICE_UNKNOWN`
+- `RELKIT_SOURCE_RESOLUTION`
+- `RELKIT_START_BUILD_MISSING`
+- `RELKIT_STREAM_FAILED`
+- `RELKIT_TELEMETRY_EXPORTER_FAILED`
+- `RELKIT_TEST_DATABASE_UNAVAILABLE`
+- `RELKIT_TIMEOUT`
+- `RELKIT_TRANSFORM_ID_COLLISION`
+- `RELKIT_TRIGGER_SCOPE_MISMATCH`
+- `RELKIT_TRIGGER_SDK_UNAVAILABLE`
+- `RELKIT_TRIGGER_SUBSCRIPTION_CURSOR_UNSUPPORTED`
+- `RELKIT_TRIGGER_TASK_FACTORY_UNAVAILABLE`
+- `RELKIT_TYPESCRIPT_COMPILER_FAILED`
+- `RELKIT_UNEXPECTED_DEFECT`
+- `RELKIT_UNKNOWN_COMMAND`
+
+</AccordionItem>
+</Accordion>
+
+## An event-only function in a service [#event-functions]
+
+`relkit check` now fails with
+[`RELKIT_EVENT_FUNCTION_TARGET_INVALID`](/docs/errors/relkit-event-function-target-invalid) when
+`functions` of a service lists an event-only function. `relkit dev` and `relkit build` refused it
+before. Remove the name: an event function runs from its event and needs no listing.
+
+## One constant name in two files [#duplicate-constants]
+
+`relkit check` now fails with
+[`RELKIT_DUPLICATE_CONSTANT`](/docs/errors/relkit-duplicate-constant) when two `defineConstants`
+calls register the same name. Before, the check passed and the application did not start. Rename the
+constant in one file, or keep it in one file only.
+
+## Verify [#verify]
+
+```sh title="Terminal"
+bun run check
+bunx relkit graph check --hash wrong; echo $?
+```
+
+The second command prints `RELKIT_GRAPH_HASH_INVALID` and `2`.
+
+## Related tasks
+
+- [Versioning and upgrades](/docs/versioning): what a minor release can change.
+- [Read an error](/docs/operate/cli#read-an-error): the parts of a printed error.
+- [Error codes](/docs/errors): one page for each code.

@@ -23,6 +23,9 @@ import { join } from "node:path";
 import { Effect } from "effect";
 import { cleanupEffect } from "../services/cleanup.service.js";
 import { cliTry } from "../cli-errors.js";
+import { reportPass } from "./typecheck-pass.js";
+import { textTail } from "../text-tail.js";
+import { readErrors, reportStopped } from "./typecheck-stopped.js";
 import { parseTypecheckLine } from "./typecheck-output.js";
 import type { DevLog } from "../commands/dev.types.js";
 import type { TypecheckDiagnostic } from "./typecheck-output.types.js";
@@ -37,8 +40,6 @@ import {
 } from "./watch-process.js";
 import type { TypecheckWatchOptions } from "./typecheck-gate.types.js";
 
-/** Diagnostics included in one log record; the count is always complete. */
-const REPORTED_DIAGNOSTICS = 20;
 /** Times the checker is started again because a file was saved during its first pass. */
 const STALE_RESTARTS = 2;
 /** Time without a running pass after which the files saved only during the first pass are checked. */
@@ -125,7 +126,7 @@ function startWatch(
     const watch = spawnWatchProcess(command, {
       cwd: projectRoot,
       stdin: "ignore",
-      stderr: "ignore",
+      stderr: "pipe",
       env: { ...process.env, NO_COLOR: "1" },
     });
     yieldToReloads(watch.child.pid);
@@ -134,6 +135,9 @@ function startWatch(
       if (running(watch)) pauseWatchProcess(watch, paused);
     });
     void watch.child.exited.then(detach, detach).finally(settle);
+    const tail = textTail();
+    const errors = readErrors(watch.child.stderr, tail);
+    let replaced = false;
     let first = true;
     let pass: TypecheckDiagnostic[] = [];
     let buffer = "";
@@ -148,6 +152,7 @@ function startWatch(
         stale = [];
         if (unchecked.length === 0 || stopped) return;
         restarts += 1;
+        replaced = true;
         void stopWatchProcess(watch).then(() => {
           if (!stopped) current = run();
         });
@@ -155,7 +160,7 @@ function startWatch(
       recheck.unref?.();
     };
     const decoder = new TextDecoder();
-    void (async () => {
+    const output = (async () => {
       for (;;) {
         const { done, value } = await watch.reader.read();
         if (done || value === undefined) break;
@@ -164,6 +169,9 @@ function startWatch(
         buffer = lines.pop() ?? "";
         for (const line of lines) {
           const parsed = parseTypecheckLine(line, projectRoot);
+          // What it says outside of a pass explains an exit, such as an unknown option.
+          const global = parsed.kind === "diagnostic" && parsed.diagnostic.file === undefined;
+          if (parsed.kind === "other" || global) tail.add(`${line}\n`);
           if (parsed.kind === "diagnostic") pass.push(parsed.diagnostic);
           if (parsed.kind === "started") {
             pass = [];
@@ -171,6 +179,7 @@ function startWatch(
             clearTimeout(recheck);
           }
           if (parsed.kind !== "finished") continue;
+          tail.clear();
           // The first pass read the project before the checker watched it.
           const saved =
             first && restarts < STALE_RESTARTS ? filesSavedSince(projectRoot, startedAt) : [];
@@ -181,13 +190,18 @@ function startWatch(
             watchedAt = Date.now();
           }
           if (stale.length > 0) scheduleRecheck();
-          if (saved.length === 0) report(log, pass, parsed.errors);
+          if (saved.length === 0) reportPass(log, pass, parsed.errors);
           pass = [];
         }
       }
+      tail.add(buffer);
     })()
       .catch(() => undefined)
       .finally(settle);
+    void watch.child.exited.then(async (exitCode) => {
+      await Promise.all([errors, output]);
+      if (!stopped && !replaced) reportStopped(log, exitCode, tail);
+    });
     return watch;
   };
   let current = run();
@@ -219,25 +233,4 @@ function yieldToReloads(pid: number | undefined): void {
   } catch {
     // A platform that refuses keeps the default priority.
   }
-}
-
-/**
- * Logs one finished pass.
- * @param log - Session log.
- * @param diagnostics - Diagnostics of the pass.
- * @param errors - Error count reported by the checker.
- */
-function report(log: DevLog, diagnostics: readonly TypecheckDiagnostic[], errors: number): void {
-  if (errors === 0) {
-    log({ level: "info", event: "dev.typecheck.passed", fields: { errors: 0 } });
-    return;
-  }
-  log({
-    level: "warn",
-    event: "dev.typecheck.failed",
-    fields: {
-      errors,
-      diagnostics: diagnostics.slice(0, REPORTED_DIAGNOSTICS).map((entry) => ({ ...entry })),
-    },
-  });
 }

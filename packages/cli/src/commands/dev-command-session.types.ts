@@ -13,7 +13,11 @@ export interface DevCommandSessionState {
   readonly projectRoot: string;
   readonly context: CliCommandContext;
   readonly ports: Effect.Success<ReturnType<typeof developmentPortsEffect>>;
-  readonly terminal: { readonly color: boolean; readonly verbose: boolean };
+  readonly terminal: {
+    readonly color: boolean;
+    readonly verbose: boolean;
+    readonly interactive: boolean;
+  };
   readonly initial: Effect.Success<ReturnType<typeof checkInitialDevProjectEffect>>;
   readonly configuration: Ref.Ref<TelemetryConfiguration>;
 }

@@ -12,20 +12,22 @@ import { Context, Effect, Layer, Result } from "effect";
 import { observeHttp, runHttp } from "./http-effect.js";
 import type { RequestMappingIssue } from "./request-mapping.js";
 import { problemBody, problemResponse } from "./problem-details.js";
+import { failedResponse } from "./response-mapping-provider.js";
+import type { RequestFailure } from "./request-failure.js";
+import { refusedValue, thrownFailure } from "./thrown-failure.js";
 import { encodeJson, encodeProblem, genericFailureResponse } from "./response-mapping-encode.js";
 import {
   findError,
   findResponse,
   findSuccess,
   findValidation,
-  internalErrorResponse,
   problemIds,
   jsonResponse,
   responseStatus,
   safeIssue,
   validationIssueAttributes,
 } from "./response-mapping-utils.js";
-import { responseIsValid } from "./response-mapping-validation.js";
+import { refusedResponse } from "./response-mapping-validation.js";
 import type { ResponseMappingOptions } from "./response-mapping.types.js";
 export type { ResponseSchemaEntries } from "./response-mapping-utils.js";
 export type { ResponseMappingOptions, ResponseMode } from "./response-mapping.types.js";
@@ -43,8 +45,8 @@ const success = Effect.fn("ResponseMapping.success")(function* (
 ) {
   const declaration = findSuccess(trigger, options.responseId);
   if (value instanceof Response) return value;
-  if (!(yield* responseIsValid(trigger, declaration, value, options)))
-    return internalErrorResponse(options);
+  const refused = yield* refusedResponse(trigger, declaration, value, options);
+  if (refused !== undefined) return yield* failedResponse(refused, options);
   return yield* encodeJson(value, responseStatus(declaration, 200), options);
 });
 
@@ -62,7 +64,7 @@ const failure = Effect.fn("ResponseMapping.failure")(function* (
   if (cause instanceof InvocationValidationError && cause.phase === "input")
     return yield* validation(trigger, cause.issues, options);
   if (cause instanceof InvocationValidationError && cause.phase === "output")
-    return internalErrorResponse(options);
+    return yield* failedResponse(refusedValue(cause), options);
   const normalized = yield* Effect.result(
     Effect.try({
       try: () =>
@@ -70,35 +72,50 @@ const failure = Effect.fn("ResponseMapping.failure")(function* (
       catch: (error) => error,
     }),
   );
-  if (Result.isFailure(normalized)) return internalErrorResponse(options);
+  if (Result.isFailure(normalized))
+    return yield* failedResponse(thrownFailure(normalized.failure), options);
   const failure = normalized.success;
   if (failure.kind !== "application")
     return yield* genericFailureResponse(trigger, failure, options);
   frameworkTrace.setAttributes({ "relkit.error.id": failure.id });
   if (isAccessFailureId(failure.id))
-    return yield* encodeProblem({
+    return yield* encodeProblem(
+      {
+        ...problemIds(options),
+        status: failure.status ?? 403,
+        code: failure.id,
+        detail: failure.message,
+      },
+      options,
+    );
+  const declaration = findError(trigger, failure.id);
+  if (declaration === undefined)
+    return yield* failedResponse(undeclaredError(trigger, failure.id), options);
+  const refused = yield* refusedResponse(trigger, declaration, failure.data, options);
+  if (refused !== undefined) return yield* failedResponse(refused, options);
+  return yield* encodeProblem(
+    {
       ...problemIds(options),
-      status: failure.status ?? 403,
+      status: responseStatus(declaration, 500),
       code: failure.id,
       detail: failure.message,
-    });
-  const declaration = findError(trigger, failure.id);
-  if (
-    declaration === undefined ||
-    !(yield* responseIsValid(trigger, declaration, failure.data, options))
-  )
-    return internalErrorResponse(options);
-  return yield* encodeProblem({
-    ...problemIds(options),
-    status: responseStatus(declaration, 500),
-    code: failure.id,
-    detail: failure.message,
-    ...(isJsonValue(failure.data) ? { data: failure.data } : {}),
-    ...(failure.retry === "later" && failure.afterMs !== undefined
-      ? { retryAfterMs: failure.afterMs }
-      : {}),
-  });
+      ...(isJsonValue(failure.data) ? { data: failure.data } : {}),
+      ...(failure.retry === "later" && failure.afterMs !== undefined
+        ? { retryAfterMs: failure.afterMs }
+        : {}),
+    },
+    options,
+  );
 });
+
+/** Describes an error that reached a route without a response for it. */
+function undeclaredError(trigger: HttpTriggerRegistration, id: string): RequestFailure {
+  return {
+    code: "RELKIT_ERROR_UNDECLARED",
+    type: "UndeclaredError",
+    summary: `The function failed with "${id}", an error that route "${trigger.id}" has no response for.`,
+  };
+}
 
 /** Sanitizes validation issue paths before producing the declared validation response.
  * @param trigger - Registered route declaration with its target and transport contract.
@@ -121,9 +138,10 @@ const validation = Effect.fn("ResponseMapping.validation")(function* (
     issues: issues.map(safeIssue),
     ...problemIds(options),
   });
-  return (yield* responseIsValid(trigger, declaration, problem, options))
+  const refused = yield* refusedResponse(trigger, declaration, problem, options);
+  return refused === undefined
     ? problemResponse({ ...problem, status })
-    : internalErrorResponse(options);
+    : yield* failedResponse(refused, options);
 });
 
 /** Response construction and validation share one replaceable domain contract. */

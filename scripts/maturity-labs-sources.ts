@@ -96,6 +96,7 @@ export const LABS_SOURCES_BY_FEATURE: Readonly<Record<string, readonly string[]>
     "packages/cli/src/imports/import-targets.ts",
     "packages/cli/src/imports/import-add.ts",
     "packages/cli/src/imports/import-result.ts",
+    "packages/cli/src/imports/import-warnings.ts",
     "packages/cli/src/imports/import-update.ts",
     "packages/cli/src/imports/import-command.ts",
     "packages/cli/src/imports/middleware-mount.ts",

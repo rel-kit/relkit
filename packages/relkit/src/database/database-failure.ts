@@ -128,7 +128,7 @@ export function codedFailure(
   const [, code, what] = known;
   return new DatabaseError({
     code,
-    message: `${code}: ${subject} ${what}; the cause holds the driver's message`,
+    message: `${subject} ${what}; the cause holds the driver's message`,
     ...(options.entity === undefined ? {} : { entity: options.entity }),
     cause: driverCause(failure),
   });

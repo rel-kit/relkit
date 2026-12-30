@@ -62,13 +62,13 @@ ${HTTP_LOG_LEVEL_SOURCE}
 const httpMiddlewareOptions = {
   generationId, graphHash, observability: telemetry, spanRuntime, maxBodyBytes: ${configuration.maxBodyBytes},
   ...(environment === "production" || process.env.RELKIT_DEV_LOGS !== "1" ? {} : { onLifecycleEvent(event) {
-    if (event.type === "request.started") return;
+    if (event.type === "request.started") return holdHttpLogs(event.requestId);
     const level = httpLogLevel(event);
+    releaseHttpLogs(event.requestId);
     writeRuntimeLog(telemetry.collect({ version: 2, signal: "log", timestamp: event.completedAt,
       level, component: "runtime.http", message: event.type,
       requestId: event.requestId, originRequestId: event.requestId, traceId: event.traceId, generationId, graphHash,
       fields: { method: event.method, path: event.path, status: event.status, durationMs: event.durationMs } }));
-    releaseHttpLogs(event.requestId);
   } }),
 };
 ${serverHttpOptionsSource(configuration)}${applicationSource}${FORWARDED_REQUEST_SOURCE}
@@ -89,11 +89,12 @@ const relkitFetch = (request, bindings) => instrumentHttpRequest(forwardedReques
       return problemResponse(503, "Service Unavailable", "not-ready", "The server is not ready yet.");
     try {
       return await ${dispatchSource};
-    } catch {
+    } catch (error) {
+      recordEscapedRequest(request, error, httpApplicationOptions);
       return problemResponse(500, "Internal Server Error", "internal-error", "The request failed unexpectedly.");
     }
   });
 // The development supervisor names its loopback host; built servers and containers keep all interfaces.
-server = await relkitRuntime.serve({ hostname: process.env.RELKIT_HOSTNAME || "0.0.0.0", port: Number(process.env.PORT ?? 3000), fetch: relkitFetch });
+server = await relkitRuntime.serve({ hostname: process.env.RELKIT_HOSTNAME || "0.0.0.0", port: Number(process.env.PORT ?? 3000), fetch: relkitFetch, onError: (error) => recordEscapedRequest(undefined, error, httpApplicationOptions) });
 runtimeOwner.setReady("server", true);`;
 }

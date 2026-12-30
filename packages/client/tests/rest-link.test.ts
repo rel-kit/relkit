@@ -90,6 +90,27 @@ test("files go in a multipart body and an omitted optional catch-all leaves the 
   expect((form.get("attachments") as File).name).toBe("hello.txt");
 });
 
+test("a stream that ends before the server finished it fails after its last item", async () => {
+  const link = createRestLink({
+    baseUrl: "http://relkit.test",
+    fetch: mockFetch(async (input) =>
+      String(input instanceof Request ? input.url : input).endsWith("/client/routes")
+        ? Response.json({ routes: [route({ path: "/report", stream: "sse" })] })
+        : new Response('event: relkit-item\ndata: {"n":1}\n\n', {
+            headers: { "content-type": "text/event-stream" },
+          }),
+    ),
+  });
+  const items: unknown[] = [];
+  const read = async () => {
+    for await (const item of (await link.call(["GET /report"], {}, {})) as AsyncIterable<unknown>)
+      items.push(item);
+  };
+
+  await expect(read()).rejects.toMatchObject({ data: { code: "RELKIT_STREAM_FAILED" } });
+  expect(items).toEqual([{ n: 1 }]);
+});
+
 test("Problem Details become typed errors and SSE routes stream items", async () => {
   const routes = [
     route({

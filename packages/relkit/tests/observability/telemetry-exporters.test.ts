@@ -58,6 +58,7 @@ test("loads static exporters and fans out without cross-exporter blocking", asyn
       exporter: "failing",
       code: "RELKIT_TELEMETRY_EXPORTER_FAILED",
       message: "Telemetry exporter failed.",
+      cause: expect.objectContaining({ message: expect.stringContaining("kind Error") }),
     },
   ]);
   release?.();

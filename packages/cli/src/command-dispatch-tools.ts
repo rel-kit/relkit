@@ -19,17 +19,10 @@ export function selectToolCommandEffect(invocation: CliInvocation, context: CliC
   switch (invocation.command) {
     case "mcp":
       // Loaded on demand: the MCP server SDK is an optional peer that only `relkit mcp` needs.
-      return Effect.tryPromise({
-        try: () => import("./commands/mcp.js"),
-        catch: () =>
-          fail(
-            "RELKIT_MCP_SERVER_MISSING",
-            "relkit mcp needs the @modelcontextprotocol/server package, which is not installed.",
-          ),
-      }).pipe(
-        Effect.flatMap(({ mcpLiveLayer, runMcpEffect }) =>
+      return loadCommand(
+        () => import("./commands/mcp.js").catch(rethrowMissingServer),
+        ({ mcpLiveLayer, runMcpEffect }) =>
           runMcpEffect(args, context).pipe(Effect.provide(mcpLiveLayer)),
-        ),
       );
     case "migrate":
       return loadCommand(
@@ -131,4 +124,28 @@ export function selectToolCommandEffect(invocation: CliInvocation, context: CliC
         fail("RELKIT_COMMAND_UNAVAILABLE", `Command is not implemented: ${invocation.command}`),
       );
   }
+}
+
+/**
+ * Tells the package that is not there from another error of its import, which is its own.
+ * @param error - Why the module of the command did not load.
+ * @returns Never; it throws the coded failure or the same error.
+ */
+export function rethrowMissingServer(error: unknown): never {
+  // Bun rejects with a value that is not always an Error.
+  const { code, message } = Object(error) as {
+    readonly code?: unknown;
+    readonly message?: unknown;
+  };
+  if (
+    code === "ERR_MODULE_NOT_FOUND" &&
+    /['"]@modelcontextprotocol\/server/u.test(String(message))
+  ) {
+    throw fail(
+      "RELKIT_MCP_SERVER_MISSING",
+      "relkit mcp needs the @modelcontextprotocol/server package, which is not installed.",
+    );
+  }
+
+  throw error;
 }

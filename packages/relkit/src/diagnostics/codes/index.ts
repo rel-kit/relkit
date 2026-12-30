@@ -3,12 +3,15 @@ import type { DiagnosticCodeEntry } from "./codes.types.js";
 import { agentAdapterCodes } from "./agent-adapters.js";
 import { appConfigCodes } from "./app-config.js";
 import { authCodes } from "./auth.js";
+import { backgroundCodes } from "./background.js";
 import { bunCodes } from "./bun.js";
 import { checkRuleCodes } from "./check-rules.js";
 import { cliCodes } from "./cli.js";
 import { cliInvocationCodes } from "./cli-invocation.js";
+import { createStepCodes } from "./create-steps.js";
 import { deprecatedCodes } from "./deprecated.js";
 import { dependencyCodes } from "./dependencies.js";
+import { devCodes } from "./dev.js";
 import { dockerCodes } from "./docker.js";
 import { handleCodes } from "./handle.js";
 import { compilerCodes } from "./compiler.js";
@@ -25,8 +28,12 @@ import { mcpCodes } from "./mcp.js";
 import { middlewareCodes } from "./middleware.js";
 import { migrateCodes } from "./migrate.js";
 import { notificationCodes } from "./notifications.js";
+import { observabilityCodes } from "./observability.js";
 import { renameCodes } from "./rename.js";
+import { requestCodes } from "./request.js";
 import { runtimeCodes } from "./runtime.js";
+import { startCodes } from "./start.js";
+import { systemCodes } from "./system.js";
 import { templateCodes } from "./templates.js";
 
 export type { DiagnosticCodeEntry } from "./codes.types.js";
@@ -38,9 +45,11 @@ export const DOCS_ORIGIN = "https://relkit.dev" as const;
 /** Every documented code, sorted by code. */
 export const DIAGNOSTIC_CODES: readonly DiagnosticCodeEntry[] = Object.freeze(
   [
+    ...backgroundCodes,
     ...bunCodes,
     ...cliCodes,
     ...cliInvocationCodes,
+    ...createStepCodes,
     ...launcherCodes,
     ...compilerCodes,
     ...middlewareCodes,
@@ -48,16 +57,21 @@ export const DIAGNOSTIC_CODES: readonly DiagnosticCodeEntry[] = Object.freeze(
     ...checkRuleCodes,
     ...dependencyCodes,
     ...authCodes,
+    ...requestCodes,
     ...runtimeCodes,
     ...handleCodes,
     ...jobsCodes,
     ...durableBackendCodes,
     ...databaseCodes,
+    ...devCodes,
     ...dockerCodes,
     ...inspectorCodes,
     ...mcpCodes,
     ...migrateCodes,
+    ...observabilityCodes,
     ...renameCodes,
+    ...startCodes,
+    ...systemCodes,
     ...templateCodes,
     ...emailCodes,
     ...notificationCodes,
@@ -86,6 +100,7 @@ export const RELKIT_NON_CODE_NAMES: ReadonlySet<string> = new Set([
   "RELKIT_ENV",
   "RELKIT_GENERATION_ID",
   "RELKIT_GENERATION_TOKEN",
+  "RELKIT_HOSTNAME",
   "RELKIT_INSPECTOR_PORT",
   "RELKIT_INSPECTOR_SESSION_TOKEN",
   "RELKIT_INTERNAL_ENDPOINT_TOKEN",

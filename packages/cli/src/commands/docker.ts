@@ -4,15 +4,20 @@
  * written, unless `--force`; identical files are left alone. The files are the user's afterwards.
  * It then writes the development services of the application's stores (docker-compose.ts).
  */
-import { join, resolve } from "node:path";
-import { Effect, Option } from "effect";
+import { resolve } from "node:path";
+import { Effect, Option, Ref } from "effect";
 import type { RuntimeName } from "relkit/runtime";
 import { cliValidation } from "../cli-errors.js";
 import { observeCli } from "../cli-runtime.js";
 import { CLI_EXIT_CODES, fail, type CliCommandContext } from "../main-support.js";
-import { CliFileSystem } from "../services/filesystem.service.js";
 import { writeDevelopmentServices } from "./docker-compose.js";
 import { dockerFiles } from "./docker-files.js";
+import {
+  NOTHING_WRITTEN,
+  partialRun,
+  projectFileWriter,
+  readProjectFile,
+} from "./docker-project-files.js";
 import { detectDockerPlan } from "./docker-project.js";
 import type { DockerComposeResult, DockerFileReport, DockerInvocation } from "./docker.types.js";
 
@@ -21,7 +26,8 @@ import type { DockerComposeResult, DockerFileReport, DockerInvocation } from "./
  * @param args - Normalized `--project-root`, `--runtime` and `--force` from the parser.
  * @param context - Invocation context supplying the working directory and reporter.
  * @returns The success exit code. Fails with `RELKIT_DOCKER_FILE_CONFLICT` when a file differs
- * without `--force`, and with the lockfile errors of `detectDockerPlan`; requires CliFileSystem.
+ * without `--force`, and with the lockfile errors of `detectDockerPlan`. A failure while writing says
+ * which files were written. Requires CliFileSystem.
  */
 export const runDockerEffect = Effect.fn("Cli.docker")(
   function* (args: readonly string[], context: CliCommandContext) {
@@ -29,10 +35,9 @@ export const runDockerEffect = Effect.fn("Cli.docker")(
       dockerInvocation(args, context.cwd ?? process.cwd()),
     );
     const plan = yield* detectDockerPlan(invocation.projectRoot, invocation.runtime);
-    const files = yield* CliFileSystem;
     const rendered = dockerFiles(plan);
     const existing = yield* Effect.forEach(rendered, (file) =>
-      files.readText(join(invocation.projectRoot, file.path)).pipe(Effect.option),
+      readProjectFile(invocation.projectRoot, file.path),
     );
     const conflicts = rendered.filter((file, index) => {
       const before = existing[index]!;
@@ -43,24 +48,33 @@ export const runDockerEffect = Effect.fn("Cli.docker")(
         "RELKIT_DOCKER_FILE_CONFLICT",
         `These files exist with different content: ${conflicts.map((file) => file.path).join(", ")}. Nothing was written. Review them, then rerun with --force to replace them.`,
       );
+
+    const written = yield* Ref.make(NOTHING_WRITTEN);
+    const write = projectFileWriter(invocation.projectRoot, written);
     const report: DockerFileReport[] = [];
-    for (const [index, file] of rendered.entries()) {
-      const before = existing[index]!;
-      if (Option.isSome(before) && before.value === file.content) {
-        report.push({ path: file.path, status: "unchanged" });
-        continue;
+    const services: DockerComposeResult = yield* Effect.gen(function* () {
+      for (const [index, file] of rendered.entries()) {
+        const before = existing[index]!;
+        if (Option.isSome(before) && before.value === file.content) {
+          report.push({ path: file.path, status: "unchanged" });
+          continue;
+        }
+        yield* write(file.path, file.content);
+        report.push({ path: file.path, status: Option.isSome(before) ? "replaced" : "created" });
       }
-      yield* files.writeText(join(invocation.projectRoot, file.path), file.content);
-      report.push({ path: file.path, status: Option.isSome(before) ? "replaced" : "created" });
-    }
-    const services: DockerComposeResult = yield* writeDevelopmentServices(invocation.projectRoot);
+
+      return yield* writeDevelopmentServices(invocation.projectRoot, write);
+    }).pipe(
+      Effect.catch((error) =>
+        Effect.flatMap(Ref.get(written), (done) => Effect.fail(partialRun(error, done))),
+      ),
+    );
     const value = {
       ok: true,
       runtime: plan.runtime,
       packageManager: plan.manager,
       lockfile: plan.lockfile,
       files: [...report, ...services.files],
-      ...(services.note === undefined ? {} : { note: services.note }),
       ...(services.missing === undefined ? {} : { missing: services.missing }),
     };
     yield* Effect.sync(() => context.reporter.output(value, human(value)));
@@ -113,7 +127,6 @@ function human(
   return [
     `Docker files for the ${value.runtime} runtime, installed from ${value.lockfile}:`,
     ...value.files.map((file) => `  ${file.status.padEnd(9)} ${file.path}`),
-    ...(value.note === undefined ? [] : [value.note]),
     ...(value.missing === undefined
       ? []
       : [

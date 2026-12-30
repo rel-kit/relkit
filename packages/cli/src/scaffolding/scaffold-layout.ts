@@ -5,7 +5,7 @@
  */
 
 import { selectApplicationLayout } from "relkit/contracts";
-import { ADD_FAILURE_CODES, AddScaffoldError } from "create-relkit/add-types";
+import { layoutFailure } from "./layout-failure.js";
 import type { ProjectDiscovery } from "./project-discovery-types.js";
 
 /**
@@ -22,11 +22,7 @@ export function scaffoldServiceBoundary(discovery: ProjectDiscovery, name: strin
       ...discovery.artifacts.map((artifact) => ({ file: artifact.path, kind: artifact.kind })),
       ...discovery.services.map((service) => ({ file: service.path, kind: "service" })),
     ]);
-  if (layout.issues.length)
-    throw new AddScaffoldError(
-      ADD_FAILURE_CODES.invalidProject,
-      layout.issues.map((issue) => `${issue.file}: ${issue.message}`).join("\n"),
-    );
+  if (layout.issues.length) throw layoutFailure(layout.issues);
   const existing = discovery.services.find((service) => service.domain === name);
   if (existing) return existing.path;
   const root = layout.kind === "grouped" ? "src/services" : "src";

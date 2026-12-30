@@ -1,0 +1,19 @@
+[
+  {
+    "code": "RELKIT_DUPLICATE_CONSTANT",
+    "column": 23,
+    "descriptorId": "orders.limits",
+    "file": "src/orders/constants/limits.constants.ts",
+    "line": 3,
+    "message": "The constant \"maxItems\" is already registered in src/billing/constants/limits.constants.ts:3.",
+    "related": [
+      {
+        "column": 23,
+        "descriptorId": "billing.limits",
+        "file": "src/billing/constants/limits.constants.ts",
+        "line": 3
+      }
+    ],
+    "severity": "error"
+  }
+]

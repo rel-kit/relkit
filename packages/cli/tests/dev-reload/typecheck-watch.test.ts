@@ -18,6 +18,7 @@ test("parses diagnostics and pass boundaries of tsc --watch output", () => {
   ).toEqual({
     kind: "diagnostic",
     diagnostic: {
+      severity: "error",
       file: "src/a.ts",
       line: 3,
       column: 7,

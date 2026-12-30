@@ -1,6 +1,7 @@
 import type { RuntimeProcesses, RuntimeSubprocess } from "relkit/runtime";
 import type { Effect, Scope } from "effect";
 import type { CliAdapterError } from "../cli-errors.js";
+import type { ServerOutput } from "./start-output.js";
 import type { CliIo } from "../main-support-types.js";
 
 /** Existing production-start options, including native adapter overrides. */
@@ -33,6 +34,8 @@ export interface StartedProject {
 
 /** Scoped domain handle: native ownership stays with the supplied lifetime scope. */
 export interface ScopedStartedProject extends Omit<StartedProject, "stop"> {
+  /** The end of what the server printed, which explains an exit nobody asked for. */
+  readonly settledOutput: Effect.Effect<ServerOutput>;
   /**
    * Stops the owned child and waits for its readers.
    * @returns A lazy idempotent stop; its completion is shared with every caller.
@@ -72,11 +75,22 @@ export interface StartProcessOperations {
   readonly spawn: (request: StartProcessRequest) => Effect.Effect<
     {
       readonly child: RuntimeSubprocess;
+      /** What the child printed until now. */
+      readonly output: ServerOutput;
+      /** The end of what the child printed, once an exited child has said everything. */
+      readonly settledOutput: Effect.Effect<ServerOutput>;
       readonly stop: Effect.Effect<void, CliAdapterError>;
     },
     CliAdapterError,
     Scope.Scope
   >;
+}
+
+/** What the health checks read of the server they wait for. */
+export interface HealthCheckedServer {
+  readonly child: Pick<RuntimeSubprocess, "exitCode" | "signalCode" | "exited">;
+  readonly output: ServerOutput;
+  readonly settledOutput: Effect.Effect<ServerOutput>;
 }
 
 /** Probe callbacks captured once per native startup Layer. */

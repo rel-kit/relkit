@@ -123,8 +123,8 @@ describe("send", () => {
       .send({ to: "ada@example.com", input })
       .catch((error: unknown) => error);
     expect(failure).toBeInstanceOf(EmailSenderMissingError);
-    expect(String((failure as Error).message)).toMatch(/^RELKIT_EMAIL_SENDER_MISSING:/);
-    expect((failure as Error).message).toContain("EMAIL_FROM");
+    expect((failure as Error).message).not.toContain("RELKIT_");
+    expect((failure as EmailSenderMissingError).failure.fix?.text).toContain("EMAIL_FROM");
     expect(messages).toEqual([]);
   });
 

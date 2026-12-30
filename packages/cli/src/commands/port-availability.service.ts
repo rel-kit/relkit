@@ -1,9 +1,38 @@
 import { Context, Effect, Layer } from "effect";
-import { cliAdapterError, cliOriginalError, cliPromise, cliTry } from "../cli-errors.js";
+import {
+  CliFailureError,
+  cliAdapterError,
+  cliOriginalError,
+  cliPromise,
+  cliTry,
+  type CliAdapterError,
+} from "../cli-errors.js";
+import { createFailure, type Failure } from "relkit/diagnostics/failure";
+import { failWith, recordOf } from "../cli-failure.js";
 import { observeCli } from "../cli-runtime.js";
 import { CliProcess, processLayer } from "../services/process.service.js";
 import type { PortProbeOperations } from "./port-availability.types.js";
 import { runtime } from "../runtime/index.js";
+
+const PORT_TAKEN = "RELKIT_PORT_IN_USE";
+
+/** Why the system refuses an address that nothing else uses. */
+const UNUSABLE = new Map([
+  [
+    "EACCES",
+    {
+      why: "the system does not let this user listen on it",
+      fix: "Choose a port from 1024 up, or give the process the right to use the lower ones.",
+    },
+  ],
+  [
+    "EADDRNOTAVAIL",
+    {
+      why: "this machine does not have the address",
+      fix: "Set `RELKIT_HOSTNAME` to an address of this machine, such as `0.0.0.0`.",
+    },
+  ],
+]);
 
 /** Native listener probing with scoped subprocess authority for occupied-port details. */
 export class CliPortProbe extends Context.Service<CliPortProbe, PortProbeOperations>()(
@@ -46,7 +75,10 @@ export const portProbeLive = Layer.effect(
             Effect.catchTag("CliAdapterError", (error) =>
               Effect.gen(function* () {
                 const original = cliOriginalError(error);
-                if (!isAddressInUse(original)) return yield* Effect.fail(error);
+                if (!isAddressInUse(original)) {
+                  return yield* unusableAddress(error, port, hostname);
+                }
+
                 const owner = yield* processes
                   .run({
                     command: "lsof",
@@ -67,10 +99,11 @@ export const portProbeLive = Layer.effect(
                 return yield* Effect.fail(
                   cliAdapterError(
                     "port.occupied",
-                    new Error(
-                      `Port ${port} on ${hostname} is already in use by ${owner}. Stop it or choose another with ${override}.`,
-                      { cause: original },
-                    ),
+                    failWith({
+                      code: PORT_TAKEN,
+                      message: `Port ${port} on ${hostname} is already in use by ${owner}.`,
+                      fix: { text: `Stop it, or choose another port with \`${override}\`.` },
+                    }),
                   ),
                 );
               }),
@@ -96,6 +129,59 @@ function listeningOwner(output: string): string {
   return columns?.[0] !== undefined && columns[1] !== undefined
     ? `${columns[0]} (PID ${columns[1]})`
     : "another process (PID unavailable)";
+}
+
+/**
+ * Tells a port that another program uses from any other failed check.
+ * @param error - The failure of a check.
+ * @returns Whether another program listens on the port.
+ */
+export function isPortTaken(error: CliAdapterError): boolean {
+  const original = cliOriginalError(error);
+
+  return original instanceof CliFailureError && original.code === PORT_TAKEN;
+}
+
+/**
+ * Says why a port cannot be used, without looking for the program that uses it.
+ * @typeParam Thrown - What the listener threw, narrowed here.
+ * @param thrown - The failed bind.
+ * @param address - The port and the host it was tried on.
+ * @returns The record, which names the port.
+ */
+export function portFailure<Thrown>(
+  thrown: Thrown,
+  { port, hostname }: { readonly port: number; readonly hostname: string },
+): Failure {
+  const error = cliAdapterError("port.bind", thrown);
+
+  return isAddressInUse(thrown)
+    ? createFailure({
+        code: PORT_TAKEN,
+        message: `Port ${port} on ${hostname} is already in use.`,
+        fix: { text: "Stop the program that listens on it, or choose another port." },
+      })
+    : recordOf(unusableAddress(error, port, hostname));
+}
+
+/** Names the address a server may not listen on, or does not have; other errors are unchanged. */
+function unusableAddress(error: CliAdapterError, port: number, hostname: string): CliAdapterError {
+  const original = cliOriginalError(error);
+  const code = original instanceof Error && "code" in original ? original.code : undefined;
+  const reason = typeof code === "string" ? UNUSABLE.get(code) : undefined;
+  if (reason === undefined) {
+    return error;
+  }
+
+  return cliAdapterError(
+    error.operation,
+    failWith({
+      code: "RELKIT_PORT_UNAVAILABLE",
+      message: `Port ${port} on ${hostname} cannot be used: ${reason.why}.`,
+      found: `${code}`,
+      fix: { text: reason.fix },
+    }),
+  );
 }
 
 /**

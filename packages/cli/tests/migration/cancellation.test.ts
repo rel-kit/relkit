@@ -4,9 +4,12 @@ import { Effect } from "effect";
 import { runCli } from "../../src/main.js";
 import { failSignal } from "../../src/main-support.js";
 
-it.live("reports one secret-safe migration object and status 130 for either native signal", () =>
+it.live("reports one secret-safe migration object and the status of the native signal", () =>
   Effect.gen(function* () {
-    for (const signal of ["SIGINT", "SIGTERM"] as const) {
+    for (const [signal, status] of [
+      ["SIGINT", 130],
+      ["SIGTERM", 143],
+    ] as const) {
       const controller = new AbortController();
       controller.abort(failSignal(signal));
       const output: string[] = [];
@@ -22,7 +25,7 @@ it.live("reports one secret-safe migration object and status 130 for either nati
           },
         }),
       );
-      expect(code).toBe(130);
+      expect(code).toBe(status);
       expect(output).toHaveLength(1);
       expect(JSON.parse(output[0] ?? "null")).toMatchObject({
         ok: false,

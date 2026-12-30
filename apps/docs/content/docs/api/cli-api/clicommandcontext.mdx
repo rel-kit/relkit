@@ -42,10 +42,14 @@ export interface CliCommandContext {
   readonly promptDriver?: PromptDriver;
   /** Whether this invocation may ask the user for missing inputs. */
   readonly interactive?: boolean;
+  /** Whether long output prints whole and stacks are shown. */
+  readonly verbose?: boolean;
+  /** How a list of findings prints to standard output; without it, as to a pipe. */
+  readonly form?: OutputForm;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/main-support-types.ts#L34)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/main-support-types.ts#L38)
 
 ## Example
 

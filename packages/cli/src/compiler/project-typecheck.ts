@@ -6,7 +6,7 @@
  * program of its own (`check-probes/`). Prepared checks and projects without a compiler are
  * checked by one in-process program instead (`project-typecheck-program.ts`).
  */
-import type { Diagnostic } from "relkit/diagnostics";
+import { createDiagnostic, type Diagnostic } from "relkit/diagnostics";
 import { Effect, Option } from "effect";
 import { realpathSync, rmSync } from "node:fs";
 import { join } from "node:path";
@@ -47,8 +47,12 @@ export const typecheckProjectEffect = Effect.fn("Compiler.typecheckProject")(
     state?: string,
   ) {
     const journal = yield* Effect.serviceOption(TypecheckInputs);
-    if (Option.isSome(journal) || projectCompilerCommand(projectRoot) === undefined)
+    if (Option.isSome(journal))
       return yield* typecheckProgramEffect(projectRoot, generatedDirectory, rules);
+    if (projectCompilerCommand(projectRoot) === undefined) {
+      const found = yield* typecheckProgramEffect(projectRoot, generatedDirectory, rules);
+      return found.some(isTypeError) ? [...found, missingCompiler()] : found;
+    }
     const plan = yield* Effect.sync(() => planProjectCheck(projectRoot, generatedDirectory, rules));
     if (plan === undefined) return [];
     return yield* runCheckPlanEffect(projectRoot, plan, compilerState(projectRoot, state));
@@ -61,6 +65,17 @@ export const typecheckProjectEffect = Effect.fn("Compiler.typecheckProject")(
     _state?: string,
   ) => observeCompiler("configuration", "typecheckProject", effect, () => ({})),
 );
+
+const isTypeError = ({ code }: Diagnostic): boolean => /^TS\d+$/u.test(code);
+
+/** Says whose TypeScript found the errors: the editor may show others, or none. */
+function missingCompiler(): Diagnostic {
+  return createDiagnostic({
+    code: "RELKIT_TYPESCRIPT_MISSING",
+    severity: "warning",
+    message: "The project does not install TypeScript, so RelKit checked it with its own.",
+  });
+}
 
 /**
  * The incremental flags of a check's compiler run (design D10).

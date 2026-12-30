@@ -1,4 +1,6 @@
 import type { DoctorCheck, DoctorResult, ParsedDoctorArgs } from "./doctor.types.js";
+import type { OutputForm } from "relkit/diagnostics/failure-printer";
+import { failureLines, PIPED } from "../cli-reporter.js";
 import { DoctorCommandError } from "./doctor-error.js";
 export type {
   DoctorCheck,
@@ -77,13 +79,15 @@ function requiredValue(args: readonly string[], index: number, option: string): 
 
 /** Formats prerequisite checks using the established terminal rows.
  * @param result - Complete report.
+ * @param form - Whether a terminal shows it, and how wide it is.
  * @returns Existing human output without environment values.
  */
-export function formatDoctor(result: DoctorResult): string {
+export function formatDoctor(result: DoctorResult, form: OutputForm = PIPED): string {
   return [
     ...result.checks.flatMap((check) => [
       `${check.ok ? (check.details?.["severity"] === "warning" ? "!" : "✓") : "✗"} ${check.name}: ${check.message}`,
       ...reasonRows(check),
+      ...failureRows(check, form),
     ]),
     result.ok ? "Doctor passed." : "Doctor found prerequisite failures.",
   ].join("\n");
@@ -101,4 +105,11 @@ function reasonRows(check: DoctorCheck): string[] {
     ...(typeof command === "string" ? [`  \`${command}\` reported:`] : []),
     ...reason.map((line) => `    ${String(line)}`),
   ];
+}
+
+/** Lists why a check failed, as indented rows below it. */
+function failureRows({ failure }: DoctorCheck, form: OutputForm): readonly string[] {
+  return failure === undefined
+    ? []
+    : failureLines(failure, form, "doctor").map((line) => (line === "" ? line : `  ${line}`));
 }

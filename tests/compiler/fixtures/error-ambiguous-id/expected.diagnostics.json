@@ -23,9 +23,11 @@
     "code": "RELKIT_ID_INVALID",
     "column": 16,
     "descriptorId": "unbound.fixture",
+    "expected": "ambiguous.",
     "file": "src/ambiguous/functions/ambiguous.function.ts",
+    "found": "unbound.fixture",
     "line": 11,
-    "message": "Domain descriptor ID must start with \"ambiguous.\".",
+    "message": "Domain descriptor ID \"unbound.fixture\" must start with \"ambiguous.\".",
     "severity": "error"
   },
   {

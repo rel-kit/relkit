@@ -107,9 +107,7 @@ test("a type with no rule fails with RELKIT_AUTH_FIELD_UNSUPPORTED, naming the t
   const handmade: Record<string, AuthTable> = {
     user: { modelName: "user", fields: { photo: { type: "blob" } } },
   };
-  expect(() => renderAuthEntities(handmade, options)).toThrow(
-    /RELKIT_AUTH_FIELD_UNSUPPORTED: user\.photo has type "blob"/u,
-  );
+  expect(() => renderAuthEntities(handmade, options)).toThrow(/^user\.photo has type "blob"/u);
 });
 
 test("a model or field name that is not an identifier fails before it reaches the generated code", () => {
@@ -117,7 +115,7 @@ test("a model or field name that is not an identifier fails before it reaches th
     user: { modelName: "user", fields: { "x: 1 }); evil(); ({ y": { type: "string" } } },
   };
   expect(() => renderAuthEntities(field, options)).toThrow(
-    /RELKIT_AUTH_FIELD_UNSUPPORTED: field .* is not a TypeScript identifier/u,
+    /^field .* is not a TypeScript identifier/u,
   );
   const model: Record<string, AuthTable> = {
     "user-x": { modelName: "user", fields: { name: { type: "string" } } },

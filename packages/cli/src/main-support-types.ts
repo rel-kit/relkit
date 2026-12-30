@@ -1,4 +1,6 @@
 /** Defines CLI invocation I/O, presentation, runtime, and generator adapter contracts. */
+import type { Failure } from "relkit/diagnostics/failure";
+import type { OutputForm } from "relkit/diagnostics/failure-printer";
 import type { LogLevel } from "relkit/runtime-effect";
 import type {
   AddRequest,
@@ -21,7 +23,9 @@ export interface CliIo {
 export interface CliReporter {
   /** Emits an untrusted domain result with optional human presentation. */
   readonly output: (value: unknown, human?: string) => void;
-  /** Emits the established public failure code and message. */
+  /** Emits a failure. */
+  readonly failure: (failure: Failure) => void;
+  /** Emits a failure that is only a code and a message. */
   readonly error: (code: string, message: string) => void;
 }
 /** Synchronous native callback bridge to the invocation's scoped logging queue. */
@@ -58,6 +62,10 @@ export interface CliCommandContext {
   readonly promptDriver?: PromptDriver;
   /** Whether this invocation may ask the user for missing inputs. */
   readonly interactive?: boolean;
+  /** Whether long output prints whole and stacks are shown. */
+  readonly verbose?: boolean;
+  /** How a list of findings prints to standard output; without it, as to a pipe. */
+  readonly form?: OutputForm;
 }
 /** Narrow compatible generator SDK; domain values remain opaque until their owner validates them. */
 export interface CreateRelkitGeneratorApi {
@@ -116,6 +124,8 @@ export interface CliRuntime {
   readonly version?: string;
   /** Explicit terminal detection override. */
   readonly tty?: boolean;
+  /** How failures print to `io`; without it, text goes there as to a pipe. */
+  readonly form?: Partial<OutputForm>;
   /** Explicit continuous integration mode. */
   readonly ci?: boolean;
   /** Continuing caller cancellation; never replaced by a domain-owned controller. */
@@ -137,4 +147,6 @@ export type CliFailure = Error & {
   readonly exitCode: number;
   /** Native termination signal when one caused the failure. */
   readonly signal?: "SIGINT" | "SIGTERM" | "SIGHUP";
+  /** What the printer shows, when the failure knows more than its code and message. */
+  readonly failure?: Failure;
 };

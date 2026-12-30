@@ -12,6 +12,7 @@ import {
   wireInput,
 } from "./task-binding-support.js";
 import { inngestFailure } from "./task-failure.js";
+import { InngestRuntimeError } from "./runtime-error.js";
 
 /** @experimental */
 export function createInngestFunction(
@@ -29,7 +30,10 @@ export function createInngestFunction(
       const native = scheduled ? scheduleMetadata(ctx, definition) : record(data.relkit);
       const input = scheduled ? wireInput(definition.schedule!.input) : data.input;
       if (native === undefined || input === undefined)
-        throw new Error("RELKIT_INNGEST_EVENT_INVALID");
+        throw new InngestRuntimeError(
+          "RELKIT_INNGEST_EVENT_INVALID",
+          "The event of a run holds no RelKit data.",
+        );
       const envelope = envelopeFrom(ctx, native, input);
       const providerSignal = signalFrom(ctx);
       const controller = providerSignal === undefined ? new AbortController() : undefined;

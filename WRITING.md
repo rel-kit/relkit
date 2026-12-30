@@ -55,12 +55,33 @@ removed and what replaces it.
 
 ## Messages
 
-Every error or warning the CLI or runtime shows has four parts:
+Every error or warning the CLI or runtime shows is one record, a `Failure` from
+`relkit/diagnostics/failure`. The printer lays it out. Never write `next:` or `docs:` lines, a code in
+front of a message, or a `console.error` by hand; `bun scripts/error-presentation.ts` fails on them.
 
-1. A stable `RELKIT_*` code.
-2. What happened, in one sentence.
-3. The next step: a command to run, a file to change or an option to pass.
-4. A link to the code's docs page.
+| Part                | Write                                                                                                        |
+| ------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `code`              | A stable `RELKIT_*` code.                                                                                    |
+| `message`           | What happened, in one sentence, with the user's own names. No code and no next step.                         |
+| `where`             | The file, line and column, relative to the project.                                                          |
+| `found`, `expected` | The two values, when a rule compares them. A value the message already has prints once.                      |
+| `fix`               | The next step here: a command, a file to change or an option to pass. Without it, the catalog's step prints. |
+| `causes`            | The error that was caught, through `causeOf`. Never drop it and never copy its words.                        |
+| `outcome`           | What the command left behind, such as "Nothing was changed."                                                 |
+
+A terminal shows the parts with labels, wrapped at its width:
+
+```txt
+▲  Domain descriptor ID "orders.pay" must start with "billing.".
+
+  Cause    RELKIT_ID_INVALID
+  Where    src/services/billing/functions/pay.function.ts:4:20
+  Fix      Use letters and numbers joined by dots, hyphens or underscores. Inside a domain, start
+           IDs with the domain name and give the service the same ID as the domain.
+  Docs     https://relkit.dev/docs/errors/relkit-id-invalid
+```
+
+Redirected output has one form that scripts already read, and `--json` prints the record:
 
 ```txt
 RELKIT_SCHEMA_UNAVAILABLE: input of orders.create cannot produce a JSON Schema.
@@ -68,17 +89,26 @@ RELKIT_SCHEMA_UNAVAILABLE: input of orders.create cannot produce a JSON Schema.
   docs: https://relkit.dev/docs/errors/relkit-schema-unavailable
 ```
 
+- Name what the user typed or wrote: `the service "billing"`, not "the operation".
+- Say what is true. A file that cannot be read is not missing, and a server that was never reached did
+  not refuse.
+- Say "a bug in RelKit" only for a file RelKit generated or an error nothing expected.
+- Never print a value that validation refused, a header, or a whole URL with its password.
+- Set no `fix` when the catalog's step already says it.
+
 Each code has an entry in the catalog under `packages/relkit/src/diagnostics/codes/`. The entry holds the
 code's title, what happened, the next step and, rarely, a hand-written docs page. The docs site
 generates one page per code from the catalog, and docs generation fails when a code the source can
 emit has no entry. To add a code:
 
-1. Emit it with a message that names the thing that failed.
+1. Raise it with `failWith` in the CLI, or a `CodedError` elsewhere, with a message that names the thing that failed.
 2. Add its entry to the catalog file for the package that emits it.
 3. Run `bun run --cwd apps/docs generate` to create its page.
 
-Keep codes stable: a code is part of the public interface. Rename one only in a breaking release,
-with a migration note.
+Keep codes stable: a code is part of the public interface. A failure that moves
+from one published code or exit status to another is a Breaking change, with a section of an upgrade
+guide. One that moves from `RELKIT_INTERNAL_ERROR` or no code to its own is Fixed. The words of a
+message may change in any release.
 
 ## Changelog
 

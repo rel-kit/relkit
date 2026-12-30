@@ -24,7 +24,15 @@ describe("framework port precedence", () => {
     ).toBe(4202);
     expect(resolveInspectorPort({ source: {}, configured: 4203 })).toBe(4203);
     expect(resolveInspectorPort({ source: {} })).toBe(3210);
-    expect(() => resolveApplicationPort({ source: { PORT: "invalid" } })).toThrow("PORT");
+    for (const PORT of ["invalid", "70000", "-1"]) {
+      expect(() => resolveApplicationPort({ source: { PORT } })).toThrow(
+        expect.objectContaining({
+          code: "RELKIT_PORT_INVALID",
+          message: "PORT must be a whole number from 0 through 65535.",
+          failure: expect.objectContaining({ found: PORT }),
+        }),
+      );
+    }
     expect(() => resolveInspectorPort({ source: { RELKIT_INSPECTOR_PORT: "0" } })).toThrow(
       "RELKIT_INSPECTOR_PORT",
     );

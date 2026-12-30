@@ -5,6 +5,7 @@ import { CliCleanup } from "../services/cleanup.service.js";
 import type { SourceWatchOperations } from "../services/source-watch.types.js";
 import { syncWatchConfigurations } from "./dev-watch-config.js";
 import { activeScaffoldWatchFence } from "./dev-watch-paths.js";
+import { stopForReloadFailure } from "./dev-self-stop.js";
 import type { DevSession } from "./dev-session.js";
 import type { DevWatchOwner } from "./dev-watch-owner.types.js";
 
@@ -60,11 +61,7 @@ export const startWatchWorker = Effect.fn("Dev.startWatchWorker")(function* (
         if (Cause.hasInterruptsOnly(cause)) return Effect.void;
         return cleanup
           .record("dev.watch.worker", cause)
-          .pipe(
-            Effect.andThen(
-              Effect.sync(() => session.nativeEngine.requestStop(Cause.squash(cause))),
-            ),
-          );
+          .pipe(Effect.andThen(Effect.sync(() => stopForReloadFailure(session, cause))));
       }),
     ),
     owner.state.scope,

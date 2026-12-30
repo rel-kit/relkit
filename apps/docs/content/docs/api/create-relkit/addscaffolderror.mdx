@@ -18,14 +18,15 @@ Import from `@relkit/cli/scaffolding`, `create-relkit`. The [subpath index](/doc
 declare class AddScaffoldError { constructor(
     readonly code: AddFailureCode,
     message: string,
+    readonly failure?: Failure,
   ) }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/add-errors.ts#L20)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/add-errors.ts#L22)
 
 ## Example
 
-[A maintained usage in the repository](https://github.com/rel-kit/relkit/blob/main/packages/cli/tests/scaffolding/native-transaction.fixture.ts) shows this class in context.
+[A maintained usage in the repository](https://github.com/rel-kit/relkit/blob/main/packages/cli/tests/failure/add-sites.test.ts) shows this class in context.
 
 ## Members
 
@@ -35,4 +36,4 @@ declare class AddScaffoldError { constructor(
 readonly exitCode: 1 | 2 | 130
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/add-errors.ts#L21)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/add-errors.ts#L23)

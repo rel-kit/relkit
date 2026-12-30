@@ -1,5 +1,6 @@
 import { Cause } from "effect";
 import type { JsonValue } from "../contracts/index.js";
+import { redactText as maskSecrets } from "../diagnostics/failure/index.js";
 
 // Node 24 exposes the built-in stack through a shared accessor; Bun uses a data field.
 const nativeStackGetter = Object.getOwnPropertyDescriptor(new Error(), "stack")?.get;
@@ -144,17 +145,20 @@ function errorText(value: Error, key: "name" | "message"): string {
 }
 
 /**
- * Masks bearer credentials and common secret assignments.
+ * Masks bearer credentials and common secret assignments, also short ones, and then what the
+ * shared masking knows, such as a password in a URL.
  * @param value - Potentially sensitive text.
  * @returns Text with recognized secret values replaced.
  */
 function redactText(value: string): string {
-  return value
+  const masked = value
     .replace(/\bBearer\s+[^\s]+/gi, "Bearer [REDACTED]")
     .replace(
       /\b(?:authorization|cookie|password|passwd|secret|token|api[-_]?key)\s*[:=]\s*[^\s,;]+/gi,
       (match) => `${match.slice(0, match.search(/[:=]/) + 1)}[REDACTED]`,
     );
+
+  return maskSecrets(masked).replaceAll("***", "[REDACTED]");
 }
 
 /**

@@ -4,10 +4,11 @@
  * and `dist/contract.json` inside it. It writes nothing. An unreachable registry, or a package or
  * version it does not have, fails with a coded error that carries the registry's answer.
  */
-import { Duration, Effect, Option } from "effect";
+import { Duration, Effect, Option, Redacted } from "effect";
+import { redactText } from "relkit/diagnostics/failure";
 import type { ExportContract } from "relkit/services";
 import { cliTry, type CliFailureError } from "../cli-errors.js";
-import { fail } from "../main-support.js";
+import { fail, failWith, recordOf } from "../cli-failure.js";
 import { CliHttp } from "../services/http.service.js";
 import { registryConfigEffect, registryHeaders, type RegistryConfig } from "./registry-config.js";
 import { boundedBytesEffect, RegistryLimits } from "./registry-limits.js";
@@ -18,6 +19,11 @@ import { tarballFileText } from "./registry-tar.js";
  * @experimental
  */
 export const REGISTRY_UNREACHABLE = "RELKIT_SERVICE_REGISTRY_UNREACHABLE";
+/**
+ * The registry refused the login, or asks for one.
+ * @experimental
+ */
+export const REGISTRY_DENIED = "RELKIT_SERVICE_REGISTRY_DENIED";
 /**
  * The registry has no such package or version.
  * @experimental
@@ -77,7 +83,9 @@ export const registryVersionEffect = Effect.fn("Imports.registryVersion")(functi
     http.text(response, MAX_PACKUMENT_BYTES),
   );
   const packument = yield* cliTry("registry.packument", () => JSON.parse(text) as Packument).pipe(
-    Effect.mapError(() => fail(REGISTRY_UNREACHABLE, `${url} answered with something not JSON.`)),
+    Effect.mapError((error) =>
+      because(REGISTRY_UNREACHABLE, `${url} answered with something not JSON.`, error),
+    ),
   );
   const entry = packument.versions?.[version];
   if (entry === undefined)
@@ -115,7 +123,11 @@ export const registryContractsEffect = Effect.fn("Imports.registryContracts")(fu
   );
   const maybeText = yield* cliTry("registry.tarball", () =>
     tarballFileText(bytes, "dist/contract.json"),
-  ).pipe(Effect.mapError(() => fail(REGISTRY_CONTRACT, `${tarball} is not a gzipped tarball.`)));
+  ).pipe(
+    Effect.mapError((error) =>
+      because(REGISTRY_CONTRACT, `${tarball} is not a gzipped tarball.`, error),
+    ),
+  );
   if (Option.isNone(maybeText))
     return yield* Effect.fail(
       fail(
@@ -127,8 +139,8 @@ export const registryContractsEffect = Effect.fn("Imports.registryContracts")(fu
     "registry.contract",
     () => JSON.parse(maybeText.value) as Readonly<Record<string, ExportContract>>,
   ).pipe(
-    Effect.mapError(() =>
-      fail(REGISTRY_CONTRACT, `dist/contract.json of ${name} is not valid JSON.`),
+    Effect.mapError((error) =>
+      because(REGISTRY_CONTRACT, `dist/contract.json of ${name} is not valid JSON.`, error),
     ),
   );
 });
@@ -166,6 +178,22 @@ function getEffect<A>(
   });
 }
 
+/** What an answer other than 200 means; any other status is a registry that does not work. */
+const ANSWER_CODES: ReadonlyMap<number, string> = new Map([
+  [401, REGISTRY_DENIED],
+  [403, REGISTRY_DENIED],
+  [404, REGISTRY_NOT_FOUND],
+]);
+
+function because<Thrown>(code: string, message: string, thrown: Thrown): CliFailureError {
+  return failWith({ code, message, causes: [recordOf(thrown, code)] });
+}
+
+/** A registry or a proxy may repeat the request it refuses. */
+function tokenValues({ tokens }: RegistryConfig): readonly string[] {
+  return tokens.map(({ token }) => Redacted.value(token));
+}
+
 /** One GET without its time limit. */
 function getOnceEffect<A>(
   config: RegistryConfig,
@@ -182,13 +210,13 @@ function getOnceEffect<A>(
         .request(url, { headers: registryHeaders(config, url) })
         .pipe(
           Effect.mapError((error) =>
-            fail(REGISTRY_UNREACHABLE, `Could not reach ${config.registry}: ${error.message}`),
+            because(REGISTRY_UNREACHABLE, `Could not reach ${config.registry}.`, error),
           ),
         );
       if (!response.ok) {
         const body = yield* http.text(response, 64 * 1024).pipe(Effect.orElseSucceed(() => ""));
-        const answer = body.trim().slice(0, MAX_ANSWER_CHARACTERS);
-        const code = response.status === 404 ? REGISTRY_NOT_FOUND : REGISTRY_UNREACHABLE;
+        const answer = redactText(body.trim(), tokenValues(config)).slice(0, MAX_ANSWER_CHARACTERS);
+        const code = ANSWER_CODES.get(response.status) ?? REGISTRY_UNREACHABLE;
         const status = `${response.status} ${response.statusText}`.trim();
         return yield* Effect.fail(
           fail(
@@ -198,7 +226,7 @@ function getOnceEffect<A>(
         );
       }
       return yield* read(response).pipe(
-        Effect.mapError(() => fail(REGISTRY_UNREACHABLE, `Could not read ${url}.`)),
+        Effect.mapError((error) => because(REGISTRY_UNREACHABLE, `Could not read ${url}.`, error)),
       );
     }),
   );

@@ -36,7 +36,7 @@ function coreHttpOptionsSource(configuration: ServerSourceConfiguration): string
     return loader();
   },
   observability: telemetry,
-  responseMapping: { mode: environment },
+  responseMapping: { mode: environment, ...(environment === "production" ? {} : { projectRoot: process.cwd() }) },
   // Development prints framework logs of a request, such as the redacted cause of a 500, in the
   // terminal; production keeps them in the observability sink only.
   ...(environment === "production" ? {} : { effectLogger: { human: { write: (_line, record) => writeHttpLog(record) } } }),

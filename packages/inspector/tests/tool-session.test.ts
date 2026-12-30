@@ -47,7 +47,9 @@ const run = (script: readonly InspectorSelection[], seconds: number) =>
     const lines: string[] = [];
     const logger = Logger.layer([
       Logger.make((event) => {
-        if (String(event.message).includes("relkit dev")) lines.push(String(event.message));
+        // A warning carries its code after its words.
+        const [words] = [event.message].flat();
+        if (String(words).includes("relkit dev")) lines.push(String(words));
       }),
     ]);
     const scope = yield* Scope.make();

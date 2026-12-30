@@ -6,6 +6,7 @@
 import { upgradeWebSocket, websocket } from "hono/bun";
 import type { BunWebSocketData } from "hono/bun";
 import { processEnvironment } from "../process-environment.js";
+import { reportUnhandled } from "../unhandled-error.js";
 import { answerThenClose } from "./closing-answer.js";
 import { bunModules, bunProcesses } from "./processes.js";
 import { acceptedRequest, internalErrorResponse } from "./request-target.js";
@@ -34,7 +35,7 @@ async function serve(options: RuntimeServeOptions): Promise<RuntimeServer> {
     // Never Bun's development error page, whatever NODE_ENV says: it shows source and paths.
     development: false,
     error: (error) => {
-      console.error(error);
+      reportUnhandled(error, options);
       return internalErrorResponse();
     },
     fetch: async (request, bunServer) => {

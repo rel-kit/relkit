@@ -12,12 +12,16 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { checkStampsHold, currentCheckStamps, keepCheckStamps } from "./check-stamps.js";
 import { stageChildren, type StageContext } from "./check-stage-children.js";
+import type { ProgressLine } from "create-relkit/progress-line";
+import { edgeStep } from "./edge-failure.js";
 import { projectRootOf } from "./project-root-option.js";
 import {
   CHECK_STAGE_VARIABLE,
   type CheckRun,
   type CheckStageCompiler,
 } from "./check-stages.types.js";
+
+const STAGE_FAILED = "RELKIT_CHECK_STAGE_FAILED";
 
 /**
  * Tells whether an invocation is a plain `relkit check`.
@@ -70,7 +74,12 @@ async function runStagedCheck(
   check: CheckRun & { readonly lookFirst: boolean },
 ): Promise<CheckEnd> {
   const { lookFirst, ...run } = check;
-  const directory = mkdtempSync(join(tmpdir(), "relkit-check-"));
+  const directory = edgeStep(
+    STAGE_FAILED,
+    `The check could not create a temporary folder in ${tmpdir()}.`,
+    () => mkdtempSync(join(tmpdir(), "relkit-check-")),
+    "Point the `TMPDIR` variable at a folder you can write to, then run the command again.",
+  );
   const children = stageChildren(run, directory);
   try {
     if (lookFirst) {
@@ -114,17 +123,47 @@ async function runStages(staged: {
   const { file, timed } = context;
   const prepared = await timed("check.stage.prepare", () => context.stage("prepare"));
   if (!existsSync(file("compiler"))) return { status: prepared, handedBack };
-  const compiler = JSON.parse(readFileSync(file("compiler"), "utf8")) as CheckStageCompiler;
+  const compiler = edgeStep(
+    STAGE_FAILED,
+    "The check could not read what its first step prepared.",
+    () => JSON.parse(readFileSync(file("compiler"), "utf8")) as CheckStageCompiler,
+  );
   try {
-    if (context.stopped() === undefined)
-      writeFileSync(
-        file("exit"),
-        JSON.stringify(await timed("check.stage.compiler", () => context.compile(compiler))),
+    // The step failed after it handed the check on, such as in a timer of the project.
+    if (prepared !== 0 && context.stopped() === undefined) {
+      return { status: prepared, handedBack };
+    }
+
+    if (context.stopped() === undefined) {
+      const progress = await compilerProgress(context.args);
+      const status = await timed("check.stage.compiler", () => context.compile(compiler)).finally(
+        () => progress?.clear(),
       );
+      edgeStep(STAGE_FAILED, "The check could not keep the result of the type check.", () =>
+        writeFileSync(file("exit"), JSON.stringify(status)),
+      );
+    }
     const stopped = context.stopped();
     const name = stopped === undefined ? "finish" : `stopped-${stopped}`;
     return { status: await context.here(name), handedBack };
   } finally {
     if (compiler.probes !== undefined) rmSync(compiler.probes, { recursive: true, force: true });
   }
+}
+
+/**
+ * Shows that the check goes on while the compiler runs and no CLI is loaded to say so.
+ * @param args - Literal CLI arguments.
+ * @returns The started line, or undefined where the output is not for a person.
+ */
+async function compilerProgress(args: readonly string[]): Promise<ProgressLine | undefined> {
+  if (process.stderr.isTTY !== true || process.env.CI || args.includes("--json")) {
+    return undefined;
+  }
+
+  const { createProgressLine } = await import("create-relkit/progress-line");
+  const progress = createProgressLine();
+  progress.start("relkit check");
+
+  return progress;
 }

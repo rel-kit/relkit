@@ -119,9 +119,7 @@ const installedInfoEffect = Effect.fn("Cli.service.installed")(function* (
   name: string,
   context: CliCommandContext,
 ) {
-  const maybeInstalled = yield* installedContractsEffect(root, name).pipe(
-    Effect.mapError((error) => fail(SERVICE_UNKNOWN, error.message)),
-  );
+  const maybeInstalled = yield* installedContractsEffect(root, name);
   if (Option.isNone(maybeInstalled))
     return yield* Effect.fail(
       fail(

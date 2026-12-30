@@ -11,7 +11,14 @@ export const serviceRegistryCodes = [
     title: "The package registry could not be reached",
     happened:
       "`relkit service diff` or `relkit service info` asked the project's registry for a package, and the request failed or the registry answered with an error. The registry comes from `npm_config_registry`, the project's `.npmrc`, the user's `.npmrc`, or `https://registry.npmjs.org/`. The message carries the registry's answer.",
-    fix: "Check the network and the `registry=` line of `.npmrc`. A private registry also needs an `_authToken` for its host in `.npmrc`.",
+    fix: "Check the network and the `registry=` line of `.npmrc`, then run the command again.",
+  },
+  {
+    code: "RELKIT_SERVICE_REGISTRY_DENIED",
+    title: "The package registry refused the login",
+    happened:
+      "The project's registry answered 401 or 403: it asks for a token, or the token it got may not read the package.",
+    fix: "Add a line such as `//registry.example.com/:_authToken=${NPM_TOKEN}` for the registry's host to `.npmrc`, or renew the token, and check that it may read the package.",
   },
   {
     code: "RELKIT_SERVICE_REGISTRY_NOT_FOUND",
@@ -26,6 +33,20 @@ export const serviceRegistryCodes = [
     happened:
       "The tarball of the version has no `dist/contract.json`, or it is not valid JSON. `relkit build` writes that file for a package with an exported service, so the version was not built with it or exports no service.",
     fix: "Pick a version built with `relkit build`, or ask the package's author to publish one.",
+  },
+  {
+    code: "RELKIT_SERVICE_CONTRACT_INVALID",
+    title: "A service contract cannot be read",
+    happened:
+      "`relkit build` writes the contract of an exported service to `dist/contract.json` of the package. The installed package has no such file, or it is not valid JSON.",
+    fix: "Install the package again. In the package's own project, run `relkit build` again.",
+  },
+  {
+    code: "RELKIT_SERVICE_PROVENANCE_UNKNOWN",
+    title: "Where a package was built is not known",
+    happened:
+      "RelKit looks up the provenance of an imported package in the registry. The version has no attestation, or the registry did not answer. This is a warning: the import is complete.",
+    fix: "Check the package and its author yourself. Provenance says where a package was built, not that its code is safe.",
   },
   {
     code: "RELKIT_SERVICE_UNKNOWN",

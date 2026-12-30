@@ -1,15 +1,16 @@
+import { isFlagOn } from "relkit/diagnostics/failure-printer";
+import { VERBOSE_FLAG } from "./cli-root-flags.js";
+import { createFailure } from "relkit/diagnostics/failure";
 import { Effect } from "effect";
 import { observeCli } from "./cli-runtime.js";
 import { executeCommandEffect } from "./command-dispatch.js";
 import { loadCommand } from "./command-load.js";
+import type { CliStatus } from "./cli-interaction.types.js";
 import { createCliStatusEffect } from "./cli-status.js";
 import { createCliLoggerEffect } from "./cli-logger.js";
-import {
-  cliErrorMessage,
-  parseEffectCliEffect,
-  unknownCommandMessage,
-  type CliInvocation,
-} from "./cli-effect-runtime.js";
+import { invocationForm, reporterOf } from "./cli-reporter.js";
+import { parseEffectCliEffect, type CliInvocation } from "./cli-effect-runtime.js";
+import { usageFailure } from "./cli-usage-errors.js";
 import {
   CLI_EXIT_CODES,
   CLI_VERSION,
@@ -58,7 +59,13 @@ export const runCliProgram = Effect.fn("Cli.invocation")(
         )
       : argv;
     if (hasAction(input, "help", "h") && hasAction(input, "version", "v")) {
-      reporter.error("RELKIT_CLI_USAGE", "--help and --version are exclusive");
+      reporter.failure(
+        createFailure({
+          code: "RELKIT_CLI_USAGE",
+          message: "--help and --version are exclusive.",
+          fix: { text: "Pass one of them." },
+        }),
+      );
       return CLI_EXIT_CODES.usage;
     }
     const version = runtime.version ?? CLI_VERSION;
@@ -68,11 +75,7 @@ export const runCliProgram = Effect.fn("Cli.invocation")(
         reporter.output(helpPayload(version, parsed.helpPath), parsed.stdout);
         return CLI_EXIT_CODES.success;
       }
-      const unknown = unknownCommandMessage(parsed.error);
-      reporter.error(
-        unknown === undefined ? "RELKIT_CLI_USAGE" : "RELKIT_UNKNOWN_COMMAND",
-        unknown ?? cliErrorMessage(parsed.error),
-      );
+      reporter.failure(usageFailure(parsed.error));
       return CLI_EXIT_CODES.usage;
     }
     if (hasAction(parsed.argv, "version", "v")) {
@@ -91,7 +94,22 @@ export const runCliProgram = Effect.fn("Cli.invocation")(
       reporter.output(helpPayload(version, parsed.helpPath), parsed.stdout);
       return CLI_EXIT_CODES.success;
     }
-    return yield* executeInvocationEffect(parsed.invocation, json, runtime, reporter, io, signal);
+    const { command, args } = parsed.invocation;
+    const verbose = isFlagOn(parsed.argv, VERBOSE_FLAG);
+    // The root owns the flag; `dev` also raises its log level with it.
+    const invocation =
+      verbose && command === "dev"
+        ? { command, args: [...args, `--${VERBOSE_FLAG}`] }
+        : parsed.invocation;
+
+    return yield* executeInvocationEffect(
+      invocation,
+      { json, verbose, form: invocationForm(parsed.argv, runtime, process.stdout) },
+      runtime,
+      reporter,
+      io,
+      signal,
+    );
   },
   (effect) => observeCli("invocation.program", effect),
 );
@@ -99,7 +117,7 @@ export const runCliProgram = Effect.fn("Cli.invocation")(
 /**
  * Owns command presentation and composes exactly one selected domain.
  * @param invocation - Parsed command selection.
- * @param json - Machine-readable presentation.
+ * @param presentation - Machine-readable and verbose presentation.
  * @param runtime - Existing optional native injections.
  * @param reporter - Result and error presentation.
  * @param io - Native sinks.
@@ -109,7 +127,7 @@ export const runCliProgram = Effect.fn("Cli.invocation")(
 const executeInvocationEffect = Effect.fn("Cli.command")(
   function* (
     invocation: CliInvocation,
-    json: boolean,
+    { json, verbose, form }: Required<Pick<CliCommandContext, "json" | "verbose" | "form">>,
     runtime: CliRuntime,
     reporter: CliReporter,
     io: CliIo,
@@ -118,16 +136,19 @@ const executeInvocationEffect = Effect.fn("Cli.command")(
     const log = yield* createCliLoggerEffect(json, io);
     const status = yield* createCliStatusEffect(runtime, json, invocation.command, invocation.args);
     status.start();
+    const shown = endedBeforeResult(reporter, status);
     const context: CliCommandContext = {
       command: invocation.command,
       args: invocation.args,
       json,
+      verbose,
+      form,
       signal,
       tty: runtime.tty ?? process.stdin.isTTY,
       ci: runtime.ci ?? Boolean(process.env.CI),
       ...(runtime.cwd ? { cwd: runtime.cwd } : {}),
       ...(runtime.promptDriver ? { promptDriver: runtime.promptDriver } : {}),
-      reporter,
+      reporter: shown,
       log,
       io,
       ...(json
@@ -146,11 +167,30 @@ const executeInvocationEffect = Effect.fn("Cli.command")(
           )
         : undefined;
     const result = scaffold ?? (yield* executeCommandEffect(invocation, context));
-    status.finish(result === CLI_EXIT_CODES.success);
+    // A check stage that hands over prints nothing, and the next one shows its own line.
+    status.clear();
     return result;
   },
   (effect) => observeCli("invocation.command", effect),
 );
+
+/** Ends the progress line before the command writes its result or its failure. */
+function endedBeforeResult(reporter: CliReporter, status: CliStatus): CliReporter {
+  return reporterOf({
+    output: (value, human) => {
+      status.finish(!(isRecord(value) && value["ok"] === false));
+      reporter.output(value, human);
+    },
+    failure: (failure) => {
+      status.finish(false);
+      reporter.failure(failure);
+    },
+  });
+}
+
+function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
+  return typeof value === "object" && value !== null;
+}
 
 /**
  * Detects an action in the existing normalized argument layout.

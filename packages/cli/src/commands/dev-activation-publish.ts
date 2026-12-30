@@ -8,6 +8,11 @@ import { createSupervisorDrain, type StartedCandidate } from "../supervisor/inde
 import type { RuntimeActivationFingerprint } from "relkit/contracts";
 import { cliPromise, cliTry } from "../cli-errors.js";
 import { cleanupEffect } from "../services/cleanup.service.js";
+import { createFailure, type Failure } from "relkit/diagnostics/failure";
+import { APP_EXITED, APP_START_FAILED } from "../supervisor/application-failure-codes.js";
+import { candidateFailure } from "../supervisor/candidate-failure.js";
+import { settledOutput } from "./dev-activation-exit.js";
+import { stopForFailure } from "./dev-self-stop.js";
 import { tokenKey } from "./dev-generation-key.js";
 import type { DevActivationAttempt } from "./dev-activation.types.js";
 
@@ -72,16 +77,32 @@ export function observeActivatedChild(attempt: DevActivationAttempt, candidate: 
   const session = attempt.session;
   return Effect.forkIn(
     cliPromise("dev.candidate.exit", () => candidate.exited).pipe(
+      Effect.tap(() => settledOutput(candidate)),
       Effect.flatMap((code) =>
         Effect.sync(() => {
           if (candidate === session.active && !session.isStopping)
-            session.nativeEngine.requestStop(
-              new Error(`Backend generation exited with code ${code}.`),
-            );
+            stopForFailure(session, exitFailure(candidate, code));
         }),
       ),
       Effect.catchCause((cause) => cleanupEffect("dev.candidate.exit", Effect.failCause(cause))),
     ),
     session.nativeEngine.scope,
   );
+}
+
+/** The error that ended a serving application, or its exit code when it reported none. */
+function exitFailure(candidate: StartedCandidate, exitCode: number): Failure {
+  const reported = candidateFailure(candidate.process)?.failure;
+
+  if (reported === undefined) {
+    return createFailure({
+      code: APP_EXITED,
+      message: `The application exited with code ${exitCode} while it was serving.`,
+    });
+  }
+
+  // The child cannot tell whether it was ready, so it names every error as one of the start.
+  return reported.code === APP_START_FAILED
+    ? createFailure({ ...reported, code: APP_EXITED })
+    : reported;
 }

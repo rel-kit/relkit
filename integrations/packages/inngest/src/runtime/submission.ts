@@ -58,7 +58,7 @@ export async function submitInngestEvent(
     } as never);
   } catch (cause) {
     if (definiteRejection(cause)) throw cause;
-    return unknownSubmission(request);
+    return unknownSubmission(request, cause);
   }
   const nativeEventId = eventIdFrom(response, eventId);
   const metadata: InngestRunMetadata = {
@@ -111,16 +111,25 @@ export function providerEventId(request: NativeSubmission, context: OperationCon
   return `relkit-${createHash("sha256").update(eventIdentity).digest("hex")}`;
 }
 
-function unknownSubmission(request: NativeSubmission): JobUnknownOutcome {
+/** Keeps what the write threw, which RelKit gives to the error of the submission. */
+function unknownSubmission(
+  request: NativeSubmission,
+  cause: unknown,
+): JobUnknownOutcome & { readonly cause: unknown } {
   return Object.freeze({
     code: "RELKIT_JOB_SUBMISSION_UNKNOWN" as const,
     outcome: "unknown" as const,
     operationId: request.operationId,
     ...(request.idempotencyKey === undefined ? {} : { idempotencyKey: request.idempotencyKey }),
     recovery: { action: "retry-with-same-key" as const },
+    cause,
   });
 }
 
+/**
+ * Only an answer refuses for certain. The client sends again by itself and throws the last error, so
+ * a refused connection at the end does not say that no earlier try arrived.
+ */
 function definiteRejection(cause: unknown): boolean {
   const message = cause instanceof Error ? cause.message : String(cause);
   const match = message.match(/(?:Inngest API Error|native API request failed)[^\d]*(\d{3})/iu);

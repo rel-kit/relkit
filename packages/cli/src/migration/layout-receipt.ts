@@ -8,6 +8,7 @@ import { CliFileSystem } from "../services/filesystem.service.js";
 import { LayoutReceipt } from "./layout.schemas.js";
 import type { MigrationPlan, MigrationReceipt } from "./layout.types.js";
 import { validateLayoutReceipt } from "./layout-receipt-policy.js";
+import { missingReceipt } from "./receipt-failure.js";
 import { assertReceiptParents } from "./layout-receipt-parents.js";
 import { missingLayoutDirectories } from "./layout-directories.js";
 
@@ -96,7 +97,7 @@ export const readLayoutReceipt = Effect.fn("Migration.receipt.read")(function* (
           "The migration record has the wrong permissions or owner.",
         );
     }
-  });
+  }).pipe(Effect.mapError(missingReceipt("RELKIT_LAYOUT_RECEIPT_INVALID", path)));
   const text = yield* fs.readText(location);
   const receipt = yield* Schema.decodeUnknownEffect(Schema.fromJsonString(LayoutReceipt))(
     text,

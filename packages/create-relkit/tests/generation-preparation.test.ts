@@ -32,7 +32,8 @@ test("the finite check is the only compiler command and creation publishes after
     },
   });
   expect(executed.map((command) => command[1])).toEqual(["install", "doctor", "dev"]);
-  expect(executed[2]?.slice(1, 4)).toEqual(["dev", "--prepare", "--project-root"]);
+  expect(executed[1]).toContain("--json");
+  expect(executed[2]?.slice(1, 5)).toEqual(["dev", "--prepare", "--json", "--project-root"]);
   expect(result.installed).toBe(true);
   expect((await readdir(root)).filter((name) => name.startsWith(".prepared-relkit-"))).toEqual([]);
 });

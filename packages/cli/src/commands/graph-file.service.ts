@@ -9,7 +9,9 @@ import {
   validateGraphShapeEffect,
   type ApplicationGraph,
 } from "relkit/graph";
-import { cliAdapterError, cliOriginalError, cliTry } from "../cli-errors.js";
+import type { Failure } from "relkit/diagnostics/failure";
+import { recordOf } from "../cli-failure.js";
+import { cliAdapterError, cliTry, isMissingFile } from "../cli-errors.js";
 import { observeCli } from "../cli-runtime.js";
 import { CliFileSystem, fileSystemLayer } from "../services/filesystem.service.js";
 import { lastCheckFailure } from "./graph-check-failure.js";
@@ -44,24 +46,23 @@ export const graphFilesLive = Layer.effect(
           root,
           options.graphPath ?? join(".relkit", "generated", "application.graph.json"),
         );
-        const value: unknown = yield* files.readText(path).pipe(
-          Effect.flatMap((source) => cliTry("graph.json", () => JSON.parse(source))),
+        const source = yield* files.readText(path).pipe(
           Effect.catch((error) =>
-            Effect.gen(function* () {
-              const cause = cliOriginalError(error);
-              const missing = cause instanceof Error && "code" in cause && cause.code === "ENOENT";
-              // Check writes the graph only when it passes; its diagnostics say why it did not.
-              const failed = missing ? yield* lastCheckFailure(files, dirname(path)) : "";
-              return yield* Effect.fail(
-                cliAdapterError(
-                  "graph.read",
-                  new GraphCommandError(
-                    missing ? "RELKIT_GRAPH_NOT_FOUND" : "RELKIT_GRAPH_INVALID",
-                    `Graph file ${missing ? "was not found" : "is not valid JSON"}: ${path}${failed === "" ? "" : `.${failed}`}`,
+            isMissingFile(error)
+              ? // Check writes the graph only when it passes; its diagnostics say why it did not.
+                lastCheckFailure(files, dirname(path)).pipe(
+                  Effect.flatMap((causes) =>
+                    refused("RELKIT_GRAPH_NOT_FOUND", `Graph file was not found: ${path}`, causes),
                   ),
-                ),
-              );
-            }),
+                )
+              : Effect.fail(error),
+          ),
+        );
+        const value: unknown = yield* cliTry("graph.json", () => JSON.parse(source)).pipe(
+          Effect.catch((error) =>
+            refused("RELKIT_GRAPH_INVALID", `Graph file is not valid JSON: ${path}`, [
+              recordOf(error, "RELKIT_GRAPH_INVALID"),
+            ]),
           ),
         );
         if (!Schema.is(graphObjectSchema)(value))
@@ -117,20 +118,24 @@ export const graphFilesLive = Layer.effect(
       ),
       check: Effect.fn("GraphFiles.check")(
         function* (options) {
-          const loaded = yield* read(options);
-          if (options.expectedHash !== undefined) {
-            yield* cliTry("graph.hash", () => assertHash(options.expectedHash!));
-            if (options.expectedHash !== loaded.hash)
-              return yield* Effect.fail(
-                cliAdapterError(
-                  "graph.hash",
-                  new GraphCommandError(
-                    "RELKIT_GRAPH_HASH_MISMATCH",
-                    `Expected graph hash ${JSON.stringify(options.expectedHash)} but calculated ${JSON.stringify(loaded.hash)}.`,
-                  ),
-                ),
-              );
+          const { expectedHash } = options;
+          if (expectedHash !== undefined) {
+            yield* cliTry("graph.hash", () => assertHash(expectedHash));
           }
+
+          const loaded = yield* read(options);
+          if (expectedHash !== undefined && expectedHash !== loaded.hash) {
+            return yield* Effect.fail(
+              cliAdapterError(
+                "graph.hash",
+                new GraphCommandError(
+                  "RELKIT_GRAPH_HASH_MISMATCH",
+                  `Expected graph hash ${JSON.stringify(expectedHash)} but calculated ${JSON.stringify(loaded.hash)}.`,
+                ),
+              ),
+            );
+          }
+
           return Object.freeze({
             ok: true as const,
             command: "check" as const,
@@ -185,10 +190,9 @@ function assertHash(value: string): void {
  * @returns A lazy failure retaining the public exception.
  */
 function invalid(path: string, detail: string) {
-  return Effect.fail(
-    cliAdapterError(
-      "graph.validate",
-      new GraphCommandError("RELKIT_GRAPH_INVALID", `Invalid graph ${path}: ${detail}`),
-    ),
-  );
+  return refused("RELKIT_GRAPH_INVALID", `Invalid graph ${path}: ${detail}`);
+}
+
+function refused(code: string, message: string, causes?: readonly Failure[]) {
+  return Effect.fail(cliAdapterError("graph.read", new GraphCommandError(code, message, causes)));
 }

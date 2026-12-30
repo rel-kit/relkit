@@ -7,6 +7,7 @@ import type {
 import type { RunSnapshot } from "relkit/contracts/jobs";
 import type { TriggerNativeClient } from "./native.js";
 import { record, triggerSnapshot } from "./sdk-mapping.js";
+import { TriggerRuntimeError } from "./runtime-error.js";
 
 /** @experimental */
 export async function* observeTriggerRun(
@@ -112,7 +113,10 @@ function rawVersion(value: unknown): number | undefined {
 
 function ensureScope(run: NativeRun, context: OperationContext): void {
   if (run.scope !== undefined && run.scope !== context.scope)
-    throw new Error("RELKIT_TRIGGER_SCOPE_MISMATCH");
+    throw new TriggerRuntimeError(
+      "RELKIT_TRIGGER_SCOPE_MISMATCH",
+      "The run belongs to another scope than the one it was read with.",
+    );
 }
 
 function terminal(run: NativeRun): boolean {

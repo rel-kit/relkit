@@ -1,5 +1,6 @@
 import { expect, it } from "@effect/vitest";
 import { Deferred, Effect, Exit, Fiber } from "effect";
+import { reporterOf } from "../../src/cli-reporter.js";
 import { CliGenerator, generatorLayer } from "../../src/services/generator.service.js";
 import type { CliCommandContext } from "../../src/main-support-types.js";
 
@@ -16,7 +17,7 @@ it.effect("interruption waits for physical generator rollback before closing the
       args: [],
       json: true,
       signal: new AbortController().signal,
-      reporter: { output: () => undefined, error: () => undefined },
+      reporter: reporterOf({ output: () => undefined, failure: () => undefined }),
       log: () => undefined,
     };
     const operation = Effect.gen(function* () {
@@ -62,7 +63,7 @@ it.effect("the original generator failure remains the adapter cause", () =>
       args: [],
       json: true,
       signal: new AbortController().signal,
-      reporter: { output: () => undefined, error: () => undefined },
+      reporter: reporterOf({ output: () => undefined, failure: () => undefined }),
       log: () => undefined,
     };
     const exit = yield* Effect.exit(

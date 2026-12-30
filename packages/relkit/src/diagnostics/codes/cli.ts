@@ -25,8 +25,9 @@ export const cliCodes = [
   {
     code: "RELKIT_ADD_INSTALLATION_FAILED",
     title: "Dependency installation failed after relkit add",
-    happened: "`relkit add` updated your project, but installing the new dependencies failed.",
-    fix: "Install the project's dependencies again with your package manager to see the full error, fix it (often network or registry access), then run `relkit add` again.",
+    happened:
+      "Installing the packages the added code needs failed, so the changes to your project were not kept.",
+    fix: "Read the package manager's output, fix the cause (often network or registry access), then run `relkit add` again. `--no-install` skips this step.",
   },
   {
     code: "RELKIT_ADD_INVALID_PROJECT",
@@ -53,8 +54,8 @@ export const cliCodes = [
     code: "RELKIT_ADD_VALIDATION_FAILED",
     title: "Project check failed after relkit add",
     happened:
-      "`relkit add` made its changes, but the follow-up run of the project's `check` script reported errors, so the changes were not kept.",
-    fix: "Run `relkit check` to see the errors in your project, fix them, then run `relkit add` again.",
+      "`relkit add` made its changes and ran the project check, which found errors, so the changes were not kept. When every error is in a file the command wrote, it is likely a bug in RelKit, and the message says where to report it.",
+    fix: "Fix the errors the message lists in your project, then run `relkit add` again.",
   },
   {
     code: "RELKIT_ARTIFACT_WRITE_FAILED",
@@ -98,10 +99,10 @@ export const cliCodes = [
   },
   {
     code: "RELKIT_CANDIDATE_ENVIRONMENT_NOT_READY",
-    title: "Reloaded app environment is not ready",
+    title: "The application's environment is not valid",
     happened:
-      "During `relkit dev`, the reloaded app started but reported that its environment variables are not valid yet.",
-    fix: "Run `relkit env check` to see which variables are missing or invalid, fix them, then save a file to reload.",
+      "The application started under `relkit dev`, but an environment variable it needs is missing or not valid.",
+    fix: "Run `relkit env check` to see which variables are missing or invalid, fix them, then start `relkit dev` again, or save a file when it still runs.",
   },
   {
     code: "RELKIT_CANDIDATE_GENERATION_MISMATCH",
@@ -133,10 +134,10 @@ export const cliCodes = [
   },
   {
     code: "RELKIT_CANDIDATE_HEALTH_TIMEOUT",
-    title: "Reloaded app did not become healthy in time",
+    title: "The application did not become ready in time",
     happened:
-      "During `relkit dev`, the reloaded app did not answer its health checks before the time limit, so RelKit kept the previous version running.",
-    fix: "Check the logs above for slow or failing startup code, such as a database connection, fix it and save a file to reload.",
+      "The application did not pass its health checks before the time limit of `relkit dev`. A version that was already serving keeps serving.",
+    fix: "Look for startup code that waits, such as a connection or an `await` outside of a function, then start `relkit dev` again, or save a file when it still runs.",
   },
   {
     code: "RELKIT_CANDIDATE_MANIFEST_VERSION_UNSUPPORTED",
@@ -147,10 +148,10 @@ export const cliCodes = [
   },
   {
     code: "RELKIT_CANDIDATE_PROVIDER_NOT_READY",
-    title: "Reloaded app services are not ready",
+    title: "A provider of the application did not start",
     happened:
-      "During `relkit dev`, the reloaded app started but reported that a provider it depends on, such as a database, is not ready.",
-    fix: "Check the logs above for the provider that failed, make sure its service is running (`docker compose ps` lists the ones in `compose.yaml`), then save a file to reload.",
+      "The application started under `relkit dev`, but a provider it depends on, such as a database, is not ready.",
+    fix: "Make sure the service of the provider is running (`docker compose ps` lists the ones in `compose.yaml`), then start `relkit dev` again, or save a file when it still runs.",
   },
   {
     code: "RELKIT_CANDIDATE_RESPONSE_INVALID",
@@ -163,7 +164,7 @@ export const cliCodes = [
     code: "RELKIT_CHECK_FAILED",
     title: "Project check failed",
     happened: "`relkit check` stopped because of an error while analyzing your project.",
-    fix: "Read the message above, fix the file it names, then run `relkit check` again.",
+    fix: "Read the message above, fix the file it names, then run the command again.",
   },
   {
     code: "RELKIT_CHECK_USAGE",
@@ -209,12 +210,13 @@ export const cliCodes = [
   {
     code: "RELKIT_CLIENT_PULL_FAILED",
     title: "Client contract download failed",
-    happened: "The server answered the client contract request with an HTTP error status.",
+    happened:
+      "The server did not answer the client contract request, or answered with an HTTP error status.",
     fix: "Make sure the server is running at `<baseUrl>` and reachable, and set `RELKIT_CLIENT_PULL_TOKEN` if it requires one, then try again.",
   },
   {
     code: "RELKIT_CLIENT_URL_INVALID",
-    title: "Client base URL is not HTTP or HTTPS",
+    title: "Client base URL is not an HTTP URL",
     happened: "`relkit client pull` needs an `http://` or `https://` base URL for the server.",
     fix: "Pass a full URL such as `http://localhost:3000`, then run the command again.",
   },
@@ -267,10 +269,10 @@ export const cliCodes = [
   },
   {
     code: "RELKIT_CREATE_CLI_UNAVAILABLE",
-    title: "RelKit CLI missing in the new project",
+    title: "RelKit CLI missing in the project",
     happened:
-      "The project was generated, but `node_modules/.bin/relkit` was not found, so RelKit could not run its first project check.",
-    fix: "Install the new project's dependencies, then run its `check` script (`npm run check`, `pnpm run check` or `bun run check`).",
+      "`node_modules/.bin/relkit` was not found in the project, so RelKit could not check it.",
+    fix: "Install the project's dependencies. For a new project, run its `check` script then; for `relkit add`, run the command again.",
   },
   {
     code: "RELKIT_CREATE_DESTINATION_EXISTS",
@@ -349,22 +351,30 @@ export const cliCodes = [
     code: "RELKIT_DB_DEPENDENCY",
     title: "A database package is not installed",
     happened:
-      "`relkit db migrate` needs a package the application does not have: the driver package of its database entry, such as `@relkit/postgres`.",
-    fix: "Add the package the message names to the application's dependencies, then migrate again.",
+      "RelKit needs a package the application does not have: the driver package of its database entry, such as `@relkit/postgres`.",
+    fix: "Add the package the message names to the application's dependencies, then run the command again.",
+    commands: ["db", "auth"],
+  },
+  {
+    code: "RELKIT_DB_DEPENDENCY_VERSION",
+    title: "An installed package does not fit this version of RelKit",
+    happened:
+      "The package is installed, but the version in `node_modules` lacks a part RelKit loads. RelKit's own packages work together when they have the same version.",
+    fix: "Update the package the message names, and give every `@relkit/*` package the version of `relkit`. Then run the command again.",
   },
   {
     code: "RELKIT_DB_HISTORY",
     title: "Migration history is missing or unreadable",
     happened:
       "`relkit db migrate` found a migration file that does not load or exports no migration class, or a snapshot that is not JSON.",
-    fix: "Restore the file from version control, or run the `db:generate` script to write the migration again; never edit a migration that has been applied.",
+    fix: "Restore the file from version control, or delete a migration that was never applied and write it again with `relkit db migrate create`. Never edit a migration that has been applied.",
   },
   {
     code: "RELKIT_DB_MIGRATE_FAILED",
     title: "Database migration failed",
     happened:
-      "A migration statement failed. RelKit did not retry it, and a rollback is not guaranteed.",
-    fix: "Check your database connection settings and the failing SQL in the output, fix them, then run `relkit db migrate` again.",
+      "A migration, or the connection to the database, failed. RelKit did not retry it. The message says what was applied, and the cause is the error of the database.",
+    fix: "Check your database connection settings and the failing migration, fix them, then run the command again.",
   },
   {
     code: "RELKIT_DEV_COMPILE_FAILED",
@@ -408,9 +418,9 @@ export const cliCodes = [
   },
   {
     code: "RELKIT_ENVIRONMENT_INVALID",
-    title: "Environment variables are invalid at startup",
+    title: "Environment variables are not valid",
     happened:
-      "Your built server could not start because one or more environment variables are missing or do not match your environment definition.",
+      "One or more environment variables are missing or do not match your environment definition. A built server does not start without them.",
     fix: "Run `relkit env check` to see which variables are wrong, set them, then start the server again.",
   },
   {
@@ -429,7 +439,7 @@ export const cliCodes = [
   {
     code: "RELKIT_ENV_NOT_FOUND",
     title: "Environment file not found",
-    happened: "RelKit could not find or load your environment file at `src/platform/env.ts`.",
+    happened: "RelKit could not find your environment file at `src/platform/env.ts`.",
     fix: "Create `src/platform/env.ts`, or run the command from your project root.",
   },
   {
@@ -493,10 +503,37 @@ export const cliCodes = [
     fix: "Put all `@relkit/*` packages on the same version, then run `relkit check` or `relkit build` to regenerate it.",
   },
   {
+    code: "RELKIT_INSPECTOR_CLEANUP_FAILED",
+    title: "Inspector could not clean up",
+    happened:
+      "The Inspector stopped a part of itself, such as its interface or its history file, and that part did not close cleanly. Your data is not changed.",
+    fix: "No change is needed when it happens once. If an Inspector process stays behind, stop it before you start another.",
+  },
+  {
+    code: "RELKIT_INSPECTOR_CONTAINER",
+    title: "Inspector container is not set up correctly",
+    happened:
+      "The Inspector container needs a user that is not root, a read-only mount for the connection folder and a writable mount for the history. The message names the one that is missing.",
+    fix: "Correct the mount, the user or the option in the message, then start the container again.",
+  },
+  {
+    code: "RELKIT_INSPECTOR_FAILED",
+    title: "Inspector stopped",
+    happened: "The Inspector stopped because of an error. The message names the step that failed.",
+    fix: "Check the options of the command, and that your user can read `.relkit/connections` and write `.relkit/observability`. Then start the Inspector again.",
+  },
+  {
+    code: "RELKIT_INSPECTOR_HISTORY_UNAVAILABLE",
+    title: "Inspector runs without history",
+    happened:
+      "The Inspector could not open or use the history of the project, often because another Inspector holds it. Live data still shows, and existing history is kept.",
+    fix: "Stop the other Inspector, or pass `--history-directory` with a folder of its own.",
+  },
+  {
     code: "RELKIT_INSPECTOR_INVALID",
     title: "Inspector package is broken",
     happened:
-      "`@relkit/inspector` is installed, but its `package.json` does not declare the `relkit-inspector` command.",
+      "`@relkit/inspector` is installed, but its `package.json` does not declare the `relkit-inspector` command, or the files of its interface are missing.",
     fix: "Reinstall `@relkit/inspector` as a development dependency of the project, then run `relkit inspector` again.",
   },
   {
@@ -507,9 +544,31 @@ export const cliCodes = [
     fix: "Run `relkit add inspector` to install and enable it, then run `relkit inspector` again.",
   },
   {
+    code: "RELKIT_INSPECTOR_NODE_REQUIRED",
+    title: "Inspector needs Node.js",
+    happened:
+      "The interface of the Inspector runs on Node.js, and no supported version was found on the `PATH`. Under `bun --bun`, `node` is an alias of Bun.",
+    fix: "Install a supported Node.js, or run the Inspector without `--bun`, then start it again.",
+  },
+  {
+    code: "RELKIT_INSPECTOR_NOT_CONNECTED",
+    title: "Inspector has no session to show",
+    happened:
+      "The `relkit dev` session the Inspector showed stopped answering, or several sessions run and it cannot choose one.",
+    fix: "Start `relkit dev` again, or pass `--connection-file` to choose a session.",
+  },
+  {
+    code: "RELKIT_INSPECTOR_UI_FAILED",
+    title: "Inspector interface stopped",
+    happened:
+      "The process that serves the interface of the Inspector did not start, did not answer or ended by itself.",
+    fix: "Read what it printed before the message, then start the Inspector again. Reinstall `@relkit/inspector` if it fails every time.",
+  },
+  {
     code: "RELKIT_INSPECTOR_USAGE",
     title: "Invalid relkit inspector arguments",
-    happened: "`relkit inspector` received an option without its value.",
+    happened:
+      "`relkit inspector` received an option it does not have, an option twice or without its value, or a value that is not valid.",
     fix: "Run `relkit inspector --help` to see the accepted options, then run the command again.",
   },
   {
@@ -522,7 +581,7 @@ export const cliCodes = [
     code: "RELKIT_INTERRUPTED",
     title: "Command was interrupted",
     happened:
-      "The command stopped because it received a signal. Ctrl-C and SIGTERM print `Stopped.` in the terminal and report this code only with `--json`; SIGHUP always reports it.",
+      "The command stopped because it received a signal. A terminal shows `Stopped.`, and `--json` reports this code.",
     fix: "Run the command again when you are ready. If you did not stop it, check what sent the signal.",
   },
   {
@@ -530,6 +589,13 @@ export const cliCodes = [
     title: "relkit jobs could not finish",
     happened: "`relkit jobs` stopped because of an unexpected error.",
     fix: "Read the message above, fix the cause, then run the `relkit jobs` command again.",
+  },
+  {
+    code: "RELKIT_JOBS_INPUT_INVALID",
+    title: "Job input file is not JSON",
+    happened:
+      "The file given to `--input-file` or `--definition-file` could be read, but it does not hold valid JSON. Nothing was sent to the server.",
+    fix: "Correct the JSON at the place in the message, then run the `relkit jobs` command again.",
   },
   {
     code: "RELKIT_JOBS_REQUEST_FAILED",

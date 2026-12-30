@@ -102,7 +102,7 @@ export const verifyGenerationStage = Effect.fn("ProjectGeneration.prepareStage")
     context.onProgress?.("Checking prerequisites...");
     yield* runProjectStepEffect(
       context,
-      [relkit, "doctor", "--project-root", stage, "--no-ports"],
+      [relkit, "doctor", "--json", "--project-root", stage, "--no-ports"],
       stage,
       "doctor",
       "doctor",
@@ -111,7 +111,7 @@ export const verifyGenerationStage = Effect.fn("ProjectGeneration.prepareStage")
     // Keeps the existing check failure-injection contract; `dev --prepare` is the check.
     yield* runProjectStepEffect(
       context,
-      [relkit, "dev", "--prepare", "--project-root", stage],
+      [relkit, "dev", "--prepare", "--json", "--project-root", stage],
       stage,
       "prepare",
       "check",

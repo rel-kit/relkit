@@ -1,5 +1,6 @@
 /** The CLI's side of a staged check: reads which stage it runs and exchanges the prepared check. */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { failWith, recordOf } from "../cli-failure.js";
 import { join } from "node:path";
 import {
   CHECK_STAGE_FILES,
@@ -45,15 +46,37 @@ export function currentCheckStage(
   if (name !== "finish") return undefined;
   return {
     kind: "finish",
-    read: (): { readonly check: PendingCheck; readonly run: CompilerRun } => ({
+    read: () => readStage(file),
+  };
+}
+
+/**
+ * Reads what the earlier stages of a check left.
+ * @param file - Path of a stage file.
+ * @returns The prepared check and the compiler's result; a missing or damaged file fails.
+ */
+function readStage(file: (name: keyof typeof CHECK_STAGE_FILES) => string): {
+  readonly check: PendingCheck;
+  readonly run: CompilerRun;
+} {
+  try {
+    return {
       check: JSON.parse(readFileSync(file("pending"), "utf8")) as PendingCheck,
       run: compilerRun(
         readFileSync(file("stdout"), "utf8"),
         readFileSync(file("stderr"), "utf8"),
         JSON.parse(readFileSync(file("exit"), "utf8")) as number,
       ),
-    }),
-  };
+    };
+  } catch (error) {
+    const code = "RELKIT_CHECK_STAGE_FAILED";
+
+    throw failWith({
+      code,
+      message: "The check could not read the result of an earlier step.",
+      causes: [recordOf(error, code)],
+    });
+  }
 }
 
 /**

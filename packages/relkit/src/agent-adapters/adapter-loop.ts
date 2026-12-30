@@ -77,8 +77,8 @@ function execution(
       const failure =
         cause instanceof AgentAdapterError
           ? cause
-          : new AgentAdapterError("RELKIT_AGENT_RUN_FAILED", "Agent execution failed.");
-      yield { kind: "run-error", code: failure.code, message: failure.message };
+          : new AgentAdapterError("RELKIT_AGENT_RUN_FAILED", "Agent execution failed.", { cause });
+      yield { kind: "run-error", code: failure.code, message: failure.message, cause };
       throw failure;
     } finally {
       active.delete(runId);

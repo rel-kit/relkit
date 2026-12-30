@@ -18,9 +18,11 @@ Import from `@relkit/cli`. The [subpath index](/docs/api/cli-api) lists the othe
 export interface CliReporter {
   /** Emits an untrusted domain result with optional human presentation. */
   readonly output: (value: unknown, human?: string) => void;
-  /** Emits the established public failure code and message. */
+  /** Emits a failure. */
+  readonly failure: (failure: Failure) => void;
+  /** Emits a failure that is only a code and a message. */
   readonly error: (code: string, message: string) => void;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/main-support-types.ts#L21)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/main-support-types.ts#L23)

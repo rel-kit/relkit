@@ -2,13 +2,16 @@
  * Better Auth only logs a mismatch at startup and then rejects every authentication request; RelKit
  * stops activation instead, naming each table and column and the change that resolves it.
  */
-import { diagnosticDocsUrl } from "relkit/diagnostics/codes";
+import { codedFailure, type Failure } from "relkit/diagnostics/failure";
 import { Data, Effect } from "effect";
 import { AuthFailure } from "./auth.errors.js";
 import { nativeCall } from "./native-call.js";
 
 /** Code RelKit reports when the project's schema cannot hold what Better Auth writes. */
 export const AUTH_SCHEMA_MISMATCH = "RELKIT_AUTH_SCHEMA_MISMATCH" as const;
+
+const MISMATCH_FIX =
+  "Run `relkit auth generate` if the Better Auth config changed, then `relkit db migrate up`.";
 
 /** One problem Better Auth's schema check found, as its `SchemaMismatchError.findings` holds it. */
 export interface AuthSchemaFinding {
@@ -24,11 +27,16 @@ export interface AuthSchemaFinding {
 export class AuthSchemaMismatchError extends Data.TaggedError("AuthSchemaMismatchError")<{
   /** Always {@link AUTH_SCHEMA_MISMATCH}. */
   readonly code: typeof AUTH_SCHEMA_MISMATCH;
-  /** Each table and column, the change that resolves it, the next step and the docs link. */
+  /** What does not match: each table and column with the change that resolves it. */
   readonly message: string;
   /** Better Auth's findings, without row data. */
   readonly findings: readonly AuthSchemaFinding[];
-}> {}
+}> {
+  /** The record the printer reads. */
+  get failure(): Failure {
+    return codedFailure({ code: this.code, message: this.message, fix: { text: MISMATCH_FIX } });
+  }
+}
 
 /**
  * Awaits the schema check Better Auth registered for its adapter, when it has one.
@@ -63,13 +71,9 @@ function mismatchFindings(cause: unknown): readonly AuthSchemaFinding[] | undefi
 /** Builds the coded failure, one line per finding. */
 function schemaMismatch(findings: readonly AuthSchemaFinding[]): AuthSchemaMismatchError {
   const lines = findings.map(describe);
-  const next =
-    "Run `relkit auth generate` if the Better Auth config changed, then `relkit db migrate up`.";
   const message = [
-    `${AUTH_SCHEMA_MISMATCH}: The database schema does not match the installed Better Auth release, so every sign-up and sign-in would fail.`,
+    "The database schema does not match the installed Better Auth release, so every sign-up and sign-in would fail.",
     ...lines.map((line) => `  ${line}`),
-    `  next: ${next}`,
-    `  docs: ${diagnosticDocsUrl(AUTH_SCHEMA_MISMATCH)}`,
   ].join("\n");
   return new AuthSchemaMismatchError({ code: AUTH_SCHEMA_MISMATCH, message, findings });
 }

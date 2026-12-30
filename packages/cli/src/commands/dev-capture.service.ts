@@ -18,7 +18,7 @@ import type {
   InspectionNativeOperations,
 } from "relkit/inspector-api/connection";
 import type { TelemetryConfiguration } from "relkit/observability";
-import { runExecutionSyncWith } from "relkit/contracts/operation";
+import { logCodedWarning, runExecutionSyncWith } from "relkit/contracts/operation";
 import { cliAdapterError } from "../cli-errors.js";
 import type { DevCapture, DevCaptureOperations } from "./dev-capture.types.js";
 
@@ -109,8 +109,12 @@ const acquireCapture = Effect.fn("Dev.capture")(function* (
         capture
           .append(record, { key: `${source}:${++sequence}`, origin })
           .pipe(
-            Effect.catchTag("InspectionConnectionError", () =>
-              Effect.logWarning("Inspection record admission failed"),
+            Effect.catchTag("InspectionConnectionError", (error) =>
+              logCodedWarning(
+                "RELKIT_INSPECTION_INCOMPLETE",
+                "Inspection record admission failed",
+                error,
+              ),
             ),
           ),
       );
@@ -144,11 +148,13 @@ const optionalIngress = Effect.fn("Dev.optionalCaptureIngress")(function* (
   capture: import("relkit/inspector-api/connection").InspectionCaptureOperations,
 ) {
   return yield* acquireIngress(native, capture.producer).pipe(
-    Effect.catchTag("CliAdapterError", () =>
+    Effect.catchTag("CliAdapterError", (error) =>
       capture.markIncomplete.pipe(
         Effect.andThen(
-          Effect.logWarning(
+          logCodedWarning(
+            "RELKIT_INSPECTION_INCOMPLETE",
             "Inspection capture ingress unavailable; backend logging remains active",
+            error,
           ),
         ),
         Effect.as(undefined),

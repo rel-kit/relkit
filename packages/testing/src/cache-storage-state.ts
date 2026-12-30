@@ -38,8 +38,8 @@ export function cacheStorageOperations(
   function keyOf(key: unknown): string {
     try {
       return canonicalJson({ cacheId, key, schemaVersion });
-    } catch {
-      throw new TypeError("Cache key must be canonical JSON data");
+    } catch (cause) {
+      throw new TypeError("Cache key must be canonical JSON data", { cause });
     }
   }
 

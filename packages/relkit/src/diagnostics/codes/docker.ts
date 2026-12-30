@@ -3,6 +3,13 @@ import type { DiagnosticCodeEntry } from "./codes.types.js";
 
 export const dockerCodes = [
   {
+    code: "RELKIT_DOCKER_CONFIG_UNREADABLE",
+    title: "relkit docker could not read the application's stores",
+    happened:
+      "`relkit docker` reads `relkit.config.ts` as source, without running it, to find the stores that `compose.yaml` starts. It found no `defineApp` call it can read, so it wrote no `compose.yaml`.",
+    fix: "Export `defineApp({ ... })` with an object literal from `relkit.config.ts`, then run `relkit docker` again.",
+  },
+  {
     code: "RELKIT_DOCKER_FILE_CONFLICT",
     title: "relkit docker would overwrite a different file",
     happened:

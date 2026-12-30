@@ -138,7 +138,7 @@ for (const dialect of [...DIALECTS, ...MYSQL]) {
         ["crowd", ["ada", ""], "a user without an ID"],
       ] as const) {
         const { refused } = await app.add(group, users);
-        expect(refused).toContain("RELKIT_NOTIFICATION_GROUP");
+        expect(refused).toStartWith("Nothing was stored");
         expect(refused).toContain(problem);
         expect(refused).not.toContain("cairo");
       }

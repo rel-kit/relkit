@@ -4,29 +4,23 @@ import { Context, Effect, Layer } from "effect";
 
 import { observeExecution } from "relkit/contracts/operation";
 
-import {
-  ADD_FAILURE_CODES,
-  AddScaffoldError,
-  type AddResult,
-  type ScaffoldPlan,
-} from "create-relkit/add-types";
+import { AddScaffoldError, type AddResult, type ScaffoldPlan } from "create-relkit/add-types";
 
 import { GeneratorFileSystem } from "create-relkit/generator-filesystem";
 
 import { GeneratorProcess, generatorProcessLayer } from "create-relkit/generator-process";
 
-import {
-  domainError,
-  errorMessage,
-  publicFailure,
-  scaffoldErrors,
-} from "create-relkit/generator-errors";
+import { domainError, publicFailure, scaffoldErrors } from "create-relkit/generator-errors";
 
 import { runGeneratorPromise } from "create-relkit/generator-runtime";
 
 import type { ApplyScaffoldContext, ScaffoldTransactionService } from "./add-transaction.types.js";
 
 import { transferCleanupFailures } from "create-relkit/generator-cleanup";
+
+import { CliFailureError } from "../cli-errors.js";
+
+import { failWith, recordOf } from "../cli-failure.js";
 
 export type { AddCommandResult, ApplyScaffoldContext } from "./add-transaction.types.js";
 
@@ -54,17 +48,7 @@ export const scaffoldTransactionLive = Layer.effect(
             scaffoldErrors,
             Effect.provideService(GeneratorFileSystem, fs),
             Effect.provideService(GeneratorProcess, process),
-            Effect.mapError((error) => {
-              const original = publicFailure(error);
-              return original instanceof AddScaffoldError
-                ? domainError(original)
-                : domainError(
-                    transferCleanupFailures(
-                      original,
-                      new AddScaffoldError(ADD_FAILURE_CODES.validation, errorMessage(original)),
-                    ),
-                  );
-            }),
+            Effect.mapError((error) => domainError(codedError(publicFailure(error)))),
           ),
           () => ({
             files: plan.operations.length,
@@ -110,12 +94,15 @@ export async function applyScaffoldPlan(
   } catch (error) {
     if (context.signal?.aborted)
       throw transferCleanupFailures(context.signal, transferCleanupFailures(error, cancelled()));
-    if (error instanceof AddScaffoldError) throw error;
-    throw transferCleanupFailures(
-      error,
-      new AddScaffoldError(ADD_FAILURE_CODES.validation, errorMessage(error)),
-    );
+    throw codedError(error);
   }
+}
+
+/** Keeps an error that has a code; any other, such as a full disk, takes the code of what it is. */
+function codedError(error: unknown): Error {
+  return error instanceof AddScaffoldError || error instanceof CliFailureError
+    ? error
+    : transferCleanupFailures(publicFailure(error), failWith(recordOf(error)));
 }
 
 import { transactionEffect } from "./add-transaction-workflow.js";

@@ -42,14 +42,14 @@ afterAll(() => open.close());
 test("the store filter hides another store's rows and fails closed without params", async () => {
   expect(await open.context.withFilters(north).orders.count()).toBe(4);
   expect(await open.context.withFilters(south).customers.count()).toBe(1);
-  expect(open.context.orders.findMany()).rejects.toThrow(/RELKIT_DB_FILTER_PARAMS/);
+  expect(open.context.orders.findMany()).rejects.toMatchObject({ code: "RELKIT_DB_FILTER_PARAMS" });
 });
 
 test("the hook keeps an order in its store and its failed update writes nothing", async () => {
   const scoped = open.context.withFilters(north);
   const { id } = await scoped.orders.findOneOrFail({ where: { totalCents: 2_500 } });
-  expect(scoped.orders.update({ where: { id }, data: { storeId: "south" } })).rejects.toThrow(
-    /RELKIT_DB_HOOK_FAILED/,
+  expect(scoped.orders.update({ where: { id }, data: { storeId: "south" } })).rejects.toMatchObject(
+    { code: "RELKIT_DB_HOOK_FAILED" },
   );
   await scoped.orders.update({ where: { id }, data: { status: "cancelled" } });
   expect((await scoped.orders.findOneOrFail({ where: { id } })).storeId).toBe("north");

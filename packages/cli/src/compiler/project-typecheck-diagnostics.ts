@@ -4,6 +4,7 @@
  * checks use, whose input journal must observe every file that decides the result.
  */
 import { createDiagnostic, type Diagnostic, type DiagnosticSeverity } from "relkit/diagnostics";
+import { createFailure, redactText } from "relkit/diagnostics/failure";
 import { isAbsolute, relative, resolve, sep } from "node:path";
 import ts from "../typescript-parser.js";
 import type { CompilerRun } from "./typescript-compiler.js";
@@ -22,14 +23,7 @@ export function compilerDiagnostics(
   physicalRoot: string,
 ): readonly Diagnostic[] {
   if (run.kind === "unavailable") return [];
-  if (run.kind === "failed")
-    return [
-      createDiagnostic({
-        code: "RELKIT_TYPESCRIPT_COMPILER_FAILED",
-        severity: "error",
-        message: `The TypeScript compiler exited with code ${run.exitCode} without reporting diagnostics.${run.output === "" ? "" : `\n${run.output}`}`,
-      }),
-    ];
+  if (run.kind === "failed") return [compilerFailure(run)];
   return run.diagnostics.map(({ code, severity, message, location }) =>
     located(
       { code, severity, message },
@@ -40,6 +34,26 @@ export function compilerDiagnostics(
       physicalRoot,
     ),
   );
+}
+
+/** What the compiler printed is the only trace of why it could not run. */
+function compilerFailure({
+  exitCode,
+  output,
+}: Extract<CompilerRun, { readonly kind: "failed" }>): Diagnostic {
+  const failure = {
+    code: "RELKIT_TYPESCRIPT_COMPILER_FAILED",
+    severity: "error" as const,
+    message: `The TypeScript compiler exited with code ${exitCode} without reporting diagnostics.`,
+  };
+  const text = redactText(output);
+
+  return createDiagnostic({
+    ...failure,
+    ...(text === ""
+      ? {}
+      : { causes: [createFailure({ ...failure, output: { source: "TypeScript", text } })] }),
+  });
 }
 
 /**

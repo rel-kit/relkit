@@ -21,6 +21,7 @@ import {
 } from "./response-mapping.js";
 import { payloadTooLargeResponse, withDefaultHeaders } from "./response-mapping-utils.js";
 import { exceededBodyLimit, getEntry, routeAccessFailure, routeInput } from "./route-input.js";
+import { requestOwner, routeOwner, type RequestOwner } from "./request-owner.js";
 import { routeSuccessResponse } from "./route-response.js";
 export { getEntry, isRecord, routeInput } from "./route-input.js";
 
@@ -83,7 +84,8 @@ const handleRoute = Effect.fn("HttpRoutes.handle")(function* (
   const state = getRequestState(context);
   const request = requestFromContext(context, trigger.config.path);
   const builder = announceRoute(context, trigger);
-  const responseOptions = responseOptionsFor(options, state);
+  const owner = requestOwner(context) ?? routeOwner(trigger, options.plan);
+  const responseOptions = responseOptionsFor(options, state, owner);
   const target =
     options.resolveTarget === undefined
       ? getEntry(options.manifest.targets ?? {}, trigger.targetFunctionId)
@@ -194,14 +196,17 @@ function stripHead(trigger: HttpTriggerRegistration, response: Response): Respon
 /** Combines route response validation options with the request's signal, trace and request IDs.
  * @param options - Application dependencies and configuration for this domain.
  * @param state - Request state supplying the cancellation signal and the IDs.
+ * @param owner - The function of the route, which the log of a failure names.
  * @returns Configured response options with manifest schemas, the signal and both IDs, which
  *   Problem Details bodies carry.
  */
 function responseOptionsFor(
   options: RouteMaterializationOptions,
   state: HttpRequestState | undefined,
+  owner: RequestOwner,
 ): ResponseMappingOptions {
   return {
+    owner,
     ...(options.responseMapping ?? {}),
     ...(options.manifest.responseSchemas === undefined
       ? {}

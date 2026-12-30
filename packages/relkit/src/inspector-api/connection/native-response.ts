@@ -1,5 +1,6 @@
 /** Owns native response readers until EOF/cancellation or listener shutdown. */
 import { Effect, Exit, Scope } from "effect";
+import { logCodedWarning } from "relkit/contracts/operation";
 import { connectionAttempt } from "./connection-error.js";
 
 /** Graceful listener retirement closes downstream before canceling its exact upstream reader. */
@@ -15,8 +16,12 @@ export const ownInspectionResponse = Effect.fn("Inspection.response")(function* 
   yield* Scope.addFinalizer(
     owned,
     connectionAttempt("response.close", close).pipe(
-      Effect.catchTag("InspectionConnectionError", () =>
-        Effect.logWarning("Inspection response cleanup incomplete"),
+      Effect.catchTag("InspectionConnectionError", (error) =>
+        logCodedWarning(
+          "RELKIT_INSPECTOR_CLEANUP_FAILED",
+          "Inspection response cleanup incomplete",
+          error,
+        ),
       ),
     ),
   );

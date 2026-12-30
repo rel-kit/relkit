@@ -1,6 +1,10 @@
 import { deepFreezeEffect } from "../contracts/index.js";
 import { Effect } from "effect";
-import { validateEventTargetsEffect, GraphEventTargetsError } from "./event-validation.js";
+import {
+  eventTargetTypeError,
+  validateEventTargetsEffect,
+  GraphEventTargetsError,
+} from "./event-validation.js";
 import { observeGraph, runGraph } from "./graph-observability.js";
 import { canonicalizeGraphEffect, hashGraphEffect } from "./hash.js";
 import { GraphCanonicalizationError } from "./hash-errors.js";
@@ -81,8 +85,8 @@ export function createRegistrationPlan(
   try {
     return runGraph(createRegistrationPlanEffect(graph, options));
   } catch (error) {
-    if (error instanceof GraphEventTargetsError || error instanceof GraphCanonicalizationError)
-      throw new TypeError(error.message);
+    if (error instanceof GraphEventTargetsError) throw eventTargetTypeError(error);
+    if (error instanceof GraphCanonicalizationError) throw new TypeError(error.message);
     throw error;
   }
 }

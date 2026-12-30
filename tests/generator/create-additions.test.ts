@@ -39,7 +39,7 @@ test("asks only final consent and validates the completed project once", async (
   expect(result.additions).toEqual([]);
   expect(result.files).not.toContain("src/billing/functions/example.function.ts");
   expect(commands.map((command) => command[1])).toEqual(["install", "doctor", "dev"]);
-  expect(commands[2]?.slice(1, 4)).toEqual(["dev", "--prepare", "--project-root"]);
+  expect(commands[2]?.slice(1, 5)).toEqual(["dev", "--prepare", "--json", "--project-root"]);
   expect(result.nextSteps.commands.install).toBeUndefined();
 });
 

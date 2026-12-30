@@ -1,6 +1,6 @@
 /** Verifies canonical built artifacts and preserves version, completeness and activation cohort guards. */
 import { afterEach, expect, test } from "bun:test";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { join, relative } from "node:path";
 import {
   CONTRACT_VERSION,
@@ -78,22 +78,75 @@ test("accepts only the current complete built artifact cohort", async () => {
     join(root, "server", RUNTIME_INTEGRATION_PLAN_FILE),
     `${canonicalJson({ version: 0, graphHash, integrations: [] })}\n`,
   );
-  await expect(readBuilt(root)).rejects.toThrow(
-    "Built runtime-integration plan version 0 is unsupported; expected 1. Rebuild with `relkit build`.",
-  );
+  await expect(readBuilt(root)).rejects.toMatchObject({
+    code: "RELKIT_START_BUILD_MISMATCH",
+    failure: { found: "version 0", expected: "version 1", fix: { command: "relkit build" } },
+  });
 
   await rm(join(root, "server", RUNTIME_INTEGRATION_PLAN_FILE));
-  await expect(readBuilt(root)).rejects.toThrow(
-    "Built runtime-integration plan is missing; rebuild with `relkit build`.",
-  );
+  await expect(readBuilt(root)).rejects.toMatchObject({
+    code: "RELKIT_START_BUILD_MISSING",
+    message: expect.stringContaining(`server/${RUNTIME_INTEGRATION_PLAN_FILE} is missing`),
+  });
 
   await writeFile(
     join(root, "manifest.json"),
     `${canonicalJson({ ...manifest, graphVersion: GRAPH_VERSION - 1 })}\n`,
   );
-  await expect(readBuilt(root)).rejects.toThrow(
-    `Built graph manifest version ${GRAPH_VERSION - 1} is unsupported; expected ${GRAPH_VERSION}. Rebuild with \`relkit build\`.`,
-  );
+  await expect(readBuilt(root)).rejects.toMatchObject({
+    code: "RELKIT_START_BUILD_MISMATCH",
+    failure: { found: `version ${GRAPH_VERSION - 1}`, expected: `version ${GRAPH_VERSION}` },
+  });
+});
+
+test("a build whose files are broken or from two builds names the file", async () => {
+  const root = await mkdtemp(join(process.cwd(), ".relkit-built-broken-"));
+  roots.push(root);
+  const { manifest, graphHash } = await writeBuiltCohort(root);
+  const activation = `server/${RUNTIME_ACTIVATION_FILE}`;
+  const plan = `server/${RUNTIME_INTEGRATION_PLAN_FILE}`;
+  const other = `sha256:${"0".repeat(64)}`;
+  const cases = [
+    ["application.graph.json", '{"nodes":', "INVALID", "application.graph.json is not valid JSON"],
+    ["manifest.json", "{", "INVALID", "manifest.json is not valid JSON"],
+    [
+      "manifest.json",
+      canonicalJson({ ...manifest, entrypoint: 1 }),
+      "INVALID",
+      "manifest.json lacks a field",
+    ],
+    [
+      "application.graph.json",
+      canonicalJson({ contractVersion: GRAPH_VERSION, nodes: "none" }),
+      "INVALID",
+      "application.graph.json does not describe an application",
+    ],
+    [
+      "manifest.json",
+      canonicalJson({ ...manifest, graphHash: other }),
+      "MISMATCH",
+      "manifest.json does not belong to application.graph.json",
+    ],
+    [activation, "[]", "INVALID", `${activation} does not hold the hashes of a build`],
+    [
+      plan,
+      canonicalJson({ version: RUNTIME_INTEGRATION_PLAN_VERSION, graphHash: other }),
+      "MISMATCH",
+      `${plan} does not belong to application.graph.json`,
+    ],
+    ["server/runtime.manifest.ts", "// edited", "MISMATCH", "server/runtime.manifest.ts is not"],
+  ] as const;
+  for (const [file, text, kind, message] of cases) {
+    const before = await readFile(join(root, file), "utf8");
+    await writeFile(join(root, file), text);
+    await expect(readBuilt(root)).rejects.toMatchObject({
+      code: `RELKIT_START_BUILD_${kind}`,
+      message: expect.stringContaining(message),
+      failure: { fix: { command: "relkit build" } },
+    });
+    await writeFile(join(root, file), before);
+  }
+  await expect(readBuilt(root)).resolves.toMatchObject({ graphHash });
 });
 
 test("a missing build fails with the build-missing code and the relative path", async () => {

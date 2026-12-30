@@ -1,11 +1,11 @@
-/** Shared retention policy across exactly two native output readers. */
-export interface CandidateOutputBudget {
-  remaining: number;
-  truncated: boolean;
-}
+/** One of the two streams of a process. */
+export type OutputChannel = "stdout" | "stderr";
 
-/** One native stream's retained diagnostics and truthful truncation evidence. */
-export interface RetainedCandidateOutput {
-  readonly text: string;
-  readonly truncated: boolean;
+/** The last bytes of both streams, in the order they arrived, under one limit. */
+export interface RetainedOutput {
+  readonly limit: number;
+  size: number;
+  /** Set once older bytes were dropped, or a stream could not be read to its end. */
+  truncated: boolean;
+  readonly parts: { readonly channel: OutputChannel; readonly bytes: Uint8Array }[];
 }

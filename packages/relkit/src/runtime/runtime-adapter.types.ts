@@ -33,6 +33,11 @@ export interface RuntimeServeOptions {
   readonly fetch: RuntimeFetch;
   /** Largest request body the listener accepts before the handler reads it. */
   readonly maxRequestBodySize?: number;
+  /**
+   * Told of an error `fetch` let through, before the client gets a bare 500. Without it the
+   * listener writes one line with a code to standard error.
+   */
+  readonly onError?: (error: unknown) => void;
 }
 
 /** A listening server. */

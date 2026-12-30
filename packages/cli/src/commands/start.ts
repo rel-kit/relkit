@@ -1,7 +1,12 @@
 import { Cause, Effect, Exit, Layer, ManagedRuntime, Scope } from "effect";
 import { runExecutionPromise } from "relkit/contracts/operation";
 import { createLoggerLayer } from "relkit/runtime-effect";
-import { cliOriginalError, cliPromise, type CliAdapterError } from "../cli-errors.js";
+import {
+  cliAdapterError,
+  cliOriginalError,
+  cliPromise,
+  type CliAdapterError,
+} from "../cli-errors.js";
 import { observeCli, runCliEffect } from "../cli-runtime.js";
 import { CliCleanup, cleanupLayer } from "../services/cleanup.service.js";
 import {
@@ -9,6 +14,7 @@ import {
   cliCleanupSnapshotUnsafe,
   retainCliCleanupFailures,
 } from "../cli-cleanup-evidence.js";
+import { exitedAfterReady } from "./start-failure.js";
 import { CliStart, startLiveLayer } from "./start.service.js";
 import type { ScopedStartedProject, StartedProject, StartOptions } from "./start.types.js";
 export type { StartedProject, StartOptions } from "./start.types.js";
@@ -28,7 +34,8 @@ export const startProjectEffect = Effect.fn("Start.project")(
  * Runs production until native exit with one scope owning the complete lifetime.
  * @param options - Build, port, health and cancellation settings.
  * @param onReady - Called once the server passes its health checks, before waiting for exit.
- * @returns The child's native exit status after process/reader cleanup.
+ * @returns Zero once the server stopped as it was asked to; any other exit status is a failure that
+ *   carries it.
  * @example
  * ```ts
  * import { Effect } from "effect";
@@ -41,7 +48,17 @@ export const runStartEffect = Effect.fn("Start.command")(
       Effect.gen(function* () {
         const server = yield* startProjectEffect(options);
         onReady?.(server);
-        return yield* cliPromise("start.wait", () => server.exited);
+        const exitCode = yield* cliPromise("start.wait", () => server.exited);
+        if (exitCode !== 0) {
+          return yield* Effect.fail(
+            cliAdapterError(
+              "start.exited",
+              exitedAfterReady(exitCode, yield* server.settledOutput),
+            ),
+          );
+        }
+
+        return exitCode;
       }),
     ),
   (effect, _options: StartOptions = {}, _onReady?: (server: ScopedStartedProject) => void) =>
@@ -51,7 +68,8 @@ export const runStartEffect = Effect.fn("Start.command")(
 /**
  * Preserves the production exit Promise while owning finite scope disposal.
  * @param options - Existing production settings.
- * @returns Native exit status; interruption stops and reaps the child before rejection.
+ * @returns Zero after a clean stop. An interruption stops and reaps the child before rejection, and
+ *   a server that ends by itself with another status rejects with that status.
  */
 export function runStart(options: StartOptions = {}): Promise<number> {
   return runCliEffect(runStartEffect(options), startLiveLayer(options), options.signal);

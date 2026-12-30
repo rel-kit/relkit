@@ -6,6 +6,7 @@
  */
 import type { JsonValue } from "relkit/contracts";
 import type { JobErrorEnvelope } from "relkit/contracts/jobs";
+import { isFailure, redactFailure } from "relkit/diagnostics/failure";
 import { durationToMillis } from "relkit/jobs";
 
 type JsonRecord = { readonly [key: string]: JsonValue };
@@ -21,6 +22,7 @@ export function failureOf(value: Error | JsonValue | object | undefined): JobErr
     message?: JsonValue;
     retry?: JsonValue;
     afterMs?: JsonValue;
+    failure?: JsonValue;
   };
   if (value !== null && typeof value === "object" && typeof record.code === "string")
     return {
@@ -28,6 +30,7 @@ export function failureOf(value: Error | JsonValue | object | undefined): JobErr
       message: typeof record.message === "string" ? record.message : record.code,
       ...(record.retry === "never" || record.retry === "later" ? { retry: record.retry } : {}),
       ...(typeof record.afterMs === "number" ? { afterMs: record.afterMs } : {}),
+      ...(isFailure(record.failure) ? { failure: redactFailure(record.failure) } : {}),
     };
   return {
     code: value instanceof Error ? value.name : "RELKIT_TASK_FAILED",

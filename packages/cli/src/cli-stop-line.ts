@@ -7,16 +7,23 @@ export const STOPPED_LINE = "Stopped.";
 /** Text of the closing line `relkit dev` prints through its logger when its shutdown is complete. */
 const OWN_CLOSING_LINES = ["Development server stopped"];
 
+/** A question answered with Ctrl+C or Escape, and a plan the person declined. */
+const CANCELLED: ReadonlySet<string> = new Set([
+  "RELKIT_ADD_CANCELLED",
+  "RELKIT_CLI_CANCELLED",
+  "RELKIT_CREATE_CANCELLED",
+]);
+
 /**
- * Tells a stop the user asked for from a hangup or a failure no signal explains.
+ * Tells a stop from a failure no signal explains. A closed terminal window (SIGHUP) is a stop too,
+ * and so is a cancelled question.
  * @param failure - Terminal failure after the command released its resources.
- * @returns Whether the failure came from SIGINT or SIGTERM.
+ * @returns Whether the failure came from a stop signal.
  */
 export function isStopSignal(failure: CliFailure): boolean {
-  return (
-    failure.code === "RELKIT_INTERRUPTED" &&
-    (failure.signal === "SIGINT" || failure.signal === "SIGTERM")
-  );
+  const { code, signal } = failure;
+
+  return CANCELLED.has(code) || (code === "RELKIT_INTERRUPTED" && signal !== undefined);
 }
 
 /** Output sinks that remember whether the command closed itself. */

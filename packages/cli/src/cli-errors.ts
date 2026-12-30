@@ -1,4 +1,5 @@
 import { Effect, Schema } from "effect";
+import { failureSchema } from "./failure.schemas.js";
 
 /** A native adapter failure retaining the original cause and public error message. */
 export class CliAdapterError extends Schema.TaggedError<CliAdapterError>()("CliAdapterError", {
@@ -13,6 +14,8 @@ export class CliFailureError extends Schema.TaggedError<CliFailureError>()("CliF
   message: Schema.String,
   exitCode: Schema.Number,
   signal: Schema.optionalKey(Schema.Literals(["SIGINT", "SIGTERM", "SIGHUP"])),
+  /** What the printer shows, when the failure knows more than its code and message. */
+  failure: Schema.optionalKey(failureSchema),
 }) {}
 
 /**
@@ -76,4 +79,15 @@ export function cliValidation<A>(run: () => A): Effect.Effect<A, CliFailureError
       cause instanceof CliFailureError ? Effect.fail(cause) : Effect.die(cause),
     ),
   );
+}
+
+/**
+ * Tells an absent file or folder from one that is there and cannot be read.
+ * @param error - A failed file operation.
+ * @returns Whether the operating system reported that the path does not exist.
+ */
+export function isMissingFile(error: CliAdapterError): boolean {
+  const original = cliOriginalError(error);
+
+  return original instanceof Error && "code" in original && original.code === "ENOENT";
 }

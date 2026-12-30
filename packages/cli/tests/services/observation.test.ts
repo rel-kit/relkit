@@ -1,5 +1,6 @@
 import { expect, it } from "@effect/vitest";
 import { Cause, Effect, Exit, Layer, Logger, Metric, References } from "effect";
+import { reporterOf } from "../../src/cli-reporter.js";
 import { CliFileSystem, fileSystemLayer } from "../../src/services/filesystem.service.js";
 import { CliModules, makeSessionModuleLayer } from "../../src/services/modules.service.js";
 import { CliCleanup, cleanupLayer } from "../../src/services/cleanup.service.js";
@@ -25,7 +26,7 @@ it.effect(
         args: [],
         json: true,
         signal: new AbortController().signal,
-        reporter: { output: () => undefined, error: () => undefined },
+        reporter: reporterOf({ output: () => undefined, failure: () => undefined }),
         log: () => undefined,
       };
       let loads = 0;

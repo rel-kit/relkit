@@ -18,7 +18,8 @@ import { runHandler } from "./invoke-runtime.js";
 import { invocationScopeParent, startInvocation } from "./invoke-start.js";
 import type { InvocationContext, InvocationOutcome, InvokeOptions } from "./invoke-types.js";
 import { InvocationValidationError as ValidationError } from "./invoke-types.js";
-import { linkSignals, validateDeclaredError, validated } from "./invoke-utils.js";
+import { linkSignals } from "./invoke-utils.js";
+import { checkedError, checkedInput, checkedOutput } from "./invoke-validation.js";
 
 /** Run admitted execution and retain cleanup ownership until completion or stream settlement.
  * @typeParam Input - Validated handler input type.
@@ -91,7 +92,7 @@ export async function invokeNow<
                     }
                     const input = options.skipInputValidation
                       ? options.input
-                      : yield* enginePromise(() => validated(target.input, options.input, "input"));
+                      : yield* checkedInput(target, options.input);
                     if (deadlineMs !== undefined && deadlineMs <= now) {
                       return yield* Effect.fail(
                         normalizeFailure(new Error("Invocation deadline expired"), {
@@ -156,9 +157,7 @@ export async function invokeNow<
                       ),
                     )) as Output;
                     if (options.skipOutputValidation !== true)
-                      value = (yield* enginePromise(() =>
-                        validated(target.output, value, "output"),
-                      )) as Output;
+                      value = (yield* checkedOutput(target, value)) as Output;
                     if (streamLifecycle && isStreamOutput(target.output)) {
                       value = createInvocationStream({
                         source: value as AsyncIterable<unknown>,
@@ -203,10 +202,7 @@ export async function invokeNow<
                       : cause instanceof ValidationError
                         ? normalizeFailure(cause)
                         : normalizeFailure(cause, { signal: controller.signal });
-                  const normalized = error;
-                  const validatedError = yield* Effect.exit(
-                    enginePromise(() => validateDeclaredError(target.errors, normalized)),
-                  );
+                  const validatedError = yield* Effect.exit(checkedError(target, error));
                   if (Exit.isFailure(validatedError))
                     validationFailure = { cause: Cause.squash(validatedError.cause) };
                   else {

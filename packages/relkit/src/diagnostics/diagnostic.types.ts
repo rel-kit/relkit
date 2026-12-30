@@ -1,4 +1,5 @@
 import type { SourceLocation } from "../contracts/index.js";
+import type { Failure, FailureOwner } from "./failure/index.js";
 
 /** Severity used to rank and display diagnostics.
  * @example const severity: DiagnosticSeverity = "warning";
@@ -29,6 +30,14 @@ export interface Diagnostic {
   readonly related?: readonly DiagnosticLocation[];
   readonly suggestion?: string;
   readonly documentationPath?: string;
+  /** The value the failed rule found, when it compares two values. The message says it too. */
+  readonly found?: string;
+  /** The value the failed rule expected, when it compares two values. */
+  readonly expected?: string;
+  /** Whose file this is, set by a command that knows which files it wrote. */
+  readonly owner?: FailureOwner;
+  /** The failures this one wraps, with secrets masked. */
+  readonly causes?: readonly Failure[];
 }
 
 /** Location accepted before normalization.
@@ -54,6 +63,14 @@ export interface DiagnosticInput {
   readonly suggestion?: string;
   readonly documentationPath?: string;
   readonly docs?: string;
+  /** The value the failed rule found, when it compares two values. The message says it too. */
+  readonly found?: string;
+  /** The value the failed rule expected, when it compares two values. */
+  readonly expected?: string;
+  /** Whose file this is, set by a command that knows which files it wrote. */
+  readonly owner?: FailureOwner;
+  /** The failures this one wraps, with secrets masked. */
+  readonly causes?: readonly Failure[];
 }
 
 /** Controls portable path normalization.

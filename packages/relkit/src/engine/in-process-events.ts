@@ -42,6 +42,7 @@ export function createInProcessEventProvider(): InProcessEventProvider {
       });
       for (const trigger of triggers.values())
         if (trigger.eventId === envelope.eventId && trigger.eventVersion === envelope.version)
+          // The server records a failed delivery where it runs; this one is not tried again.
           void trigger.invoke(envelope).catch(() => undefined);
       return { accepted: true as const, ...envelope };
     },

@@ -4,8 +4,13 @@
  * (`npm_config_user_agent` starts with `bun/`), and otherwise on the Node running the launcher.
  */
 
-import { spawn } from "node:child_process";
+import { spawn, type ChildProcess } from "node:child_process";
 import { constants } from "node:os";
+import { causeOf, systemFailure } from "../diagnostics/failure/index.js";
+import { LauncherError } from "./launcher-error.js";
+
+/** A closed terminal sends SIGHUP; without it the child would keep running. */
+const STOP_SIGNALS = ["SIGINT", "SIGTERM", "SIGHUP"] as const;
 
 /** A package runner subcommand: fetch and run a published package. */
 export interface PackageRunner {
@@ -50,30 +55,48 @@ export function launchBun(
   const command = launchCommand(entry);
   return new Promise((resolve, reject) => {
     const child = spawn(command.executable, [...command.args, ...args], { cwd, stdio: "inherit" });
-    const interrupt = () => child.kill("SIGINT");
-    const terminate = () => child.kill("SIGTERM");
-    const cleanup = () => {
-      process.off("SIGINT", interrupt);
-      process.off("SIGTERM", terminate);
-    };
-    process.on("SIGINT", interrupt);
-    process.on("SIGTERM", terminate);
+    const release = forwardStopSignals(child);
     child.once("error", (cause) => {
-      cleanup();
-      reject(
-        "code" in cause && cause.code === "ENOENT"
-          ? new Error(
-              command.bun
-                ? "RELKIT_BUN_REQUIRED: Install Bun >=1.4.1 and make bun available on PATH."
-                : `${command.executable} is not available on PATH.`,
-              { cause },
-            )
-          : cause,
-      );
+      release();
+      reject(notStarted(command, cause));
     });
     child.once("close", (status, signal) => {
-      cleanup();
+      release();
       resolve(status ?? (signal ? 128 + constants.signals[signal] : 1));
     });
   });
+}
+
+/**
+ * Passes stop signals on to a child, which then decides how this process ends.
+ * @param child - The running child.
+ * @returns A function that stops passing them on.
+ */
+function forwardStopSignals(child: ChildProcess): () => void {
+  const handlers = STOP_SIGNALS.map((signal) => {
+    const handler = () => void child.kill(signal);
+    process.on(signal, handler);
+
+    return () => process.off(signal, handler);
+  });
+
+  return () => handlers.forEach((remove) => remove());
+}
+
+/** Names the program that did not start: Bun itself, or the package runner of the invoking tool. */
+function notStarted(command: ReturnType<typeof launchCommand>, cause: Error): LauncherError {
+  const { executable, bun } = command;
+  const missing = "code" in cause && cause.code === "ENOENT";
+  const code = bun ? "RELKIT_BUN_REQUIRED" : "RELKIT_PACKAGE_RUNNER_FAILED";
+
+  return new LauncherError(
+    {
+      code,
+      message: missing
+        ? `${executable} was not found on PATH.`
+        : `${executable} could not be started.`,
+      ...(missing ? {} : { causes: [systemFailure(cause) ?? causeOf(cause, code)] }),
+    },
+    { cause },
+  );
 }

@@ -11,11 +11,11 @@ import { Effect } from "effect";
 import type { EnvDefinition, EnvShape } from "relkit/config";
 import { bindImportSiblings, importedMembersOf, withImportedEnv } from "relkit/services";
 import { cliAdapterError, cliOriginalError } from "../cli-errors.js";
+import { failWith, recordOf } from "../cli-failure.js";
 import { SERVICE_FILES, serviceImportsOf } from "../compiler/discovery/service-imports.js";
 import { namesMountingCall } from "../compiler/mounting-calls.js";
 import type { FileSystemCapabilities } from "../services/filesystem.types.js";
 import type { ModuleCapabilities } from "../services/modules.types.js";
-import { EnvCommandError } from "./env-format.js";
 
 /**
  * Adds the variables of every import in a project to its environment contract.
@@ -70,10 +70,11 @@ export const withImportVariablesEffect = Effect.fn("EnvironmentProject.imports")
 });
 
 /** An import that could not be read, naming where, with its code when it has one. */
-function importFailure(where: string, cause: unknown) {
-  const own = (cause as { readonly code?: unknown } | null)?.code;
-  const code = typeof own === "string" && own.startsWith("RELKIT_") ? own : "RELKIT_ENV_FAILED";
-  // A coded import error's message already starts with its code, which the report prints too.
-  const message = (cause instanceof Error ? cause.message : String(cause)).replace(`${code}: `, "");
-  return cliAdapterError("env.imports", new EnvCommandError(code, `${where}: ${message}`));
+function importFailure<Thrown>(where: string, thrown: Thrown) {
+  const cause = recordOf(thrown, "RELKIT_ENV_FAILED");
+
+  return cliAdapterError(
+    "env.imports",
+    failWith({ ...cause, message: `${where}: ${cause.message}` }),
+  );
 }

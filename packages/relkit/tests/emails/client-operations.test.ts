@@ -74,7 +74,7 @@ describe("sendBatch", () => {
     const client = createEmailClient(receipt, entryBinding(provider));
     const error = await client.sendBatch([item]).catch((caught: unknown) => caught);
     expect(error).toBeInstanceOf(EmailOperationUnsupportedError);
-    expect((error as Error).message).toMatch(/^RELKIT_EMAIL_OPERATION_UNSUPPORTED:/);
+    expect((error as Error).message).not.toContain("RELKIT_");
   });
 });
 

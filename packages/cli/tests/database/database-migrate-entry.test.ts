@@ -78,3 +78,24 @@ test("the start entry applies nothing on a Postgres entry", async () => {
   const step = await sqliteStep(root, env);
   expect(step).toMatchObject({ code: 0, json: { ok: true, databases: [] } });
 }, 240_000);
+
+test("a failed migration entry keeps the result's shape and says why", async () => {
+  const root = await databaseApp();
+  // A file stands where the folder of the database must be, and then where SQLite data must be.
+  await write(root, "occupied", "not a folder");
+  const folder = await sqliteStep(root, { DATABASE_PATH: join(root, "occupied/data/main.sqlite") });
+  expect(folder).toMatchObject({
+    code: 2,
+    json: { ok: false, code: "RELKIT_DB_CONFIG", causes: [{ code: "RELKIT_FILE_KIND" }] },
+  });
+
+  const env = { DATABASE_PATH: join(root, "data/main.sqlite") };
+  expect((await run(root, ["db", "migrate", "create"], env)).code).toBe(0);
+  await write(root, "data/main.sqlite", "this is not a database, and it is long enough to be read");
+  const failed = await sqliteStep(root, env);
+  expect(failed).toMatchObject({
+    code: 1,
+    json: { ok: false, code: "RELKIT_DB_MIGRATE_FAILED", exitCode: 1 },
+  });
+  expect(JSON.stringify(failed.json.causes)).toMatch(/not a database/iu);
+}, 240_000);

@@ -1,5 +1,6 @@
 import type { LogRecord } from "relkit/runtime-effect";
 import { devLogDetails } from "./dev-log-details.js";
+import { carriedLines } from "./dev-log-records.js";
 import { reloadLogLine } from "./dev-log-reload-format.js";
 import type { DevLogFormatOptions } from "./dev-log-format.types.js";
 export type { DevLogFormatOptions } from "./dev-log-format.types.js";
@@ -19,6 +20,7 @@ export function formatDevLog(record: LogRecord, options: DevLogFormatOptions = {
   let details: string[] = [];
   const milliseconds = Number(f.durationMs);
   const duration = Number.isFinite(milliseconds) ? ` in ${Math.round(milliseconds)}ms` : "";
+  const carried = carriedLines(f, options);
   const reload = scope === "cli.dev" ? reloadLogLine(event, f, duration) : undefined;
   if (reload !== undefined) ({ scope, message, details } = reload);
   else if (scope === "cli.dev") {
@@ -40,21 +42,8 @@ export function formatDevLog(record: LogRecord, options: DevLogFormatOptions = {
       message = f.previousActive
         ? "Reload failed; previous version is still serving"
         : "Application failed to start";
-      const diagnosticLines = String(f.message ?? "")
-        .split("\n")
-        .filter((line) => /\b(?:error|warning) (?:RELKIT_[A-Z_]+|TS\d+):/.test(line));
-      details =
-        diagnosticLines.length > 0 && !options.verbose
-          ? diagnosticLines
-          : [
-              options.verbose
-                ? String(f.message ?? "Unknown error")
-                : String(f.message ?? "Unknown error").split("\n")[0]!,
-            ];
-      // What the failed process wrote, such as the parse error and its location.
-      if (typeof f.cause === "string") details.push(...f.cause.split("\n"));
-      if (!options.verbose && (f.error || String(f.message).includes("\n")))
-        details.push("Use --verbose for diagnostic details.");
+      // A record without the failure, from an older or outside sender, still says why.
+      if (carried === undefined && typeof f.message === "string") details = f.message.split("\n");
     } else if (event === "dev.ready") {
       scope = "server";
       message = "Ready";
@@ -69,6 +58,8 @@ export function formatDevLog(record: LogRecord, options: DevLogFormatOptions = {
     } else if (event === "dev.shutdown.started") message = "Stopping development server";
     else if (event === "dev.stopped") message = "Development server stopped";
     else if (event === "dev.inspector.stopped") message = "Inspector bridge stopped";
+    else if (event === "dev.inspector.failed") message = "Inspector unavailable";
+    else if (event === "dev.failed") message = "Development server failed";
     else if (event === "dev.storage.failed") {
       message = "Telemetry storage unavailable; restart dev to recover";
       details = [String(f.message)];
@@ -85,9 +76,12 @@ export function formatDevLog(record: LogRecord, options: DevLogFormatOptions = {
   const fields = typeof f["exception.type"] === "string" ? exceptionFields(f, options) : f;
   if (fields !== f && options.verbose && typeof f["exception.stacktrace"] === "string")
     details.push(...stackFrames(f["exception.stacktrace"]));
-  details.push(...devLogDetails({ ...record, fields }, options.verbose === true));
+  // The printer shows the failure or the findings, so the line says only what they are about.
+  if (carried === undefined)
+    details.push(...devLogDetails({ ...record, fields }, options.verbose === true));
   if (
     options.verbose &&
+    carried === undefined &&
     message === event &&
     record.component !== "inspector" &&
     typeof f.message !== "string"
@@ -110,13 +104,11 @@ export function formatDevLog(record: LogRecord, options: DevLogFormatOptions = {
     if (event === "dev.ready" || options.verbose || (requestLine && index === 0)) return [line];
     return wrap(line, contentWidth);
   });
-  return (
-    `${prefix}${lines[0] ?? ""}` +
-    lines
-      .slice(1)
-      .map((line) => `\n${indent}${line}`)
-      .join("")
-  );
+  return [
+    `${prefix}${lines[0] ?? ""}`,
+    ...lines.slice(1).map((line) => `${indent}${line}`),
+    ...(carried ?? []),
+  ].join("\n");
 }
 
 /** Wraps terminal diagnostics to the available width without discarding words.

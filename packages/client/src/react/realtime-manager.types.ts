@@ -19,8 +19,10 @@ export type RealtimeFrame =
 export interface SharedSubscription {
   readonly controller: AbortController;
   readonly listeners: Set<(frame: RealtimeFrame) => void>;
-  readonly statusListeners: Set<(status: RealtimeStatus) => void>;
+  readonly statusListeners: Set<(status: RealtimeStatus, error?: unknown) => void>;
   status: RealtimeStatus;
+  /** Why the last connection failed, while the status is "error". */
+  error?: unknown;
   checkpoint?: ChannelCheckpoint;
 }
 
@@ -42,7 +44,7 @@ export interface RealtimeSessionService {
     channel: string,
     params: unknown,
     listener: (frame: RealtimeFrame) => void,
-    statusListener?: (status: RealtimeStatus) => void,
+    statusListener?: (status: RealtimeStatus, error?: unknown) => void,
   ) => () => void;
   /** Aborts every shared connection and resets idle state, synchronously.
    * @returns Nothing; {@link RealtimeSessionService.close} waits for the workers. */

@@ -1,44 +1,92 @@
+/** Describes resources a command could not release, for the end of its output. */
+import { Cause } from "effect";
+import { causeOf, createFailure, type Failure } from "relkit/diagnostics/failure";
 import { canonicalJson } from "relkit/contracts";
-import type { CleanupIssue } from "./services/cleanup.types.js";
-import type { CliCleanupPresentation } from "./cli-runtime.types.js";
+import { failureJson, plainLines, type FailureJson } from "relkit/diagnostics/failure-printer";
 import type { LogRecord } from "relkit/runtime-effect";
+import { cliOriginalError } from "./cli-errors.js";
+import type { CleanupIssue } from "./services/cleanup.types.js";
+
+const CODE = "RELKIT_CLI_CLEANUP_FAILED";
+
+/** A command that keeps failing to release a resource would fill the terminal. */
+const MOST_ISSUES = 128;
+
+/** Work that ended with an error `relkit dev` printed when it happened. */
+const PRINTED = new Set([
+  "dev.activation.worker",
+  "dev.inspector.support",
+  "dev.watch.native",
+  "dev.watch.worker",
+]);
 
 /**
- * Reports bounded cleanup evidence at an explicitly selected terminal boundary.
+ * Leaves out what the command said already, so one failure is not printed again as a cleanup.
  * @param evidence - Settled cleanup ledger, including runtime disposal.
- * @param presentation - Existing terminal policy, absent for library-only edges.
- * @returns No value; sink failure cannot replace the primary outcome.
- * @remarks Only declaration labels and cause kinds are emitted. Native messages,
- * paths, secrets and stack traces remain in object-owned inspection receipts.
+ * @returns What is still to say.
  */
-export function presentCliCleanup(
+export function unprintedIssues(evidence: readonly CleanupIssue[]): readonly CleanupIssue[] {
+  return evidence.filter(({ operation }) => !PRINTED.has(operation));
+}
+
+/**
+ * Builds the record of a cleanup that failed. It never replaces the outcome of the command.
+ * @param evidence - Settled cleanup ledger, including runtime disposal.
+ * @returns A warning with one cause per resource, secrets masked.
+ */
+export function cleanupFailure(evidence: readonly CleanupIssue[]): Failure {
+  const issues = bounded(evidence);
+
+  return createFailure({
+    code: CODE,
+    severity: "warning",
+    message: `Cleanup failed after the command: ${issues.map(operationOf).join(", ")}.`,
+    causes: issues.map((issue) => causeOf(cliOriginalError(Cause.squash(issue.cause)), CODE)),
+  });
+}
+
+/**
+ * Builds the log record `--json` writes to stderr, with the failure beside its older fields.
+ * @param evidence - Settled cleanup ledger, including runtime disposal.
+ * @returns A JSON-safe record.
+ */
+export function cleanupRecord(
   evidence: readonly CleanupIssue[],
-  presentation?: CliCleanupPresentation,
-): void {
-  if (!presentation || !evidence.length) return;
-  const bounded = evidence.length <= 128 ? evidence : [evidence[0]!, ...evidence.slice(-127)];
-  const issues = bounded.map((issue) => ({
-    operation: /^[a-z][a-z0-9.-]{0,127}$/i.test(issue.operation)
-      ? issue.operation
-      : "cleanup.release",
+): LogRecord & { readonly error: FailureJson } {
+  const issues = bounded(evidence).map((issue) => ({
+    operation: operationOf(issue),
     causes: [...new Set(issue.cause.reasons.map((reason) => reason._tag))],
   }));
-  const record: LogRecord = {
+
+  return {
     version: 2,
     signal: "log",
     component: "cli",
     timestamp: new Date().toISOString(),
     message: "CLI cleanup failed",
     level: "warn",
-    fields: { code: "RELKIT_CLI_CLEANUP_FAILED", count: evidence.length, issues },
+    fields: { code: CODE, count: evidence.length, issues },
+    error: failureJson(cleanupFailure(evidence)),
   };
-  try {
-    presentation.io.stderr(
-      presentation.json
-        ? canonicalJson(record)
-        : `Cleanup failed after command completion: ${issues.map((issue) => issue.operation).join(", ")}`,
-    );
-  } catch {
-    // Terminal sink ownership is foreign to the completed command outcome.
-  }
+}
+
+/**
+ * Lays a cleanup failure out for a caller without an invocation of its own.
+ * @param evidence - Settled cleanup ledger, including runtime disposal.
+ * @param json - Whether the output is machine-readable.
+ * @returns The lines, all for stderr.
+ */
+export function cleanupLines(evidence: readonly CleanupIssue[], json: boolean): readonly string[] {
+  return json ? [canonicalJson(cleanupRecord(evidence))] : plainLines(cleanupFailure(evidence));
+}
+
+function bounded(evidence: readonly CleanupIssue[]): readonly CleanupIssue[] {
+  return evidence.length <= MOST_ISSUES
+    ? evidence
+    : [evidence[0]!, ...evidence.slice(1 - MOST_ISSUES)];
+}
+
+/** Only labels RelKit declares are printed. */
+function operationOf({ operation }: CleanupIssue): string {
+  return /^[a-z][a-z0-9.-]{0,127}$/i.test(operation) ? operation : "cleanup.release";
 }

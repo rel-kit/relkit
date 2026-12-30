@@ -177,7 +177,8 @@ test("the guides are one flat list, and the upgrade guides run newest first", ()
   expect(guides.items?.every((item) => typeof item === "string")).toBe(true);
   const upgrading = docsGroup("Upgrading");
   expect(upgrading.root).toBe("/guides/upgrade");
-  expect(labels(upgrading.items).slice(0, 10)).toEqual([
+  expect(labels(upgrading.items).slice(0, 11)).toEqual([
+    "1.11",
     "Better Auth 1.7.32",
     "Bun 1.4.1",
     "1.3",

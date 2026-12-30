@@ -78,9 +78,9 @@ test("reports incompatible state without rewriting the segment", async () => {
   await mkdir(day, { recursive: true });
   await writeFile(segment, '{"version":1,"signal":"request"}\n');
 
-  await expect(createObservabilitySegmentStore({ root })).rejects.toThrow(
-    "RELKIT_OBSERVABILITY_STATE_INCOMPATIBLE",
-  );
+  await expect(createObservabilitySegmentStore({ root })).rejects.toMatchObject({
+    code: "RELKIT_OBSERVABILITY_STATE_INCOMPATIBLE",
+  });
   expect(await readFile(segment, "utf8")).toBe('{"version":1,"signal":"request"}\n');
 });
 

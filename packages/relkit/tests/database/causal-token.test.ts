@@ -176,7 +176,7 @@ test("production refuses an entry with replicas when no causal secret is set", a
   await expect(start).rejects.toMatchObject({
     code: "RELKIT_DB_CAUSAL_SECRET",
     message:
-      "RELKIT_DB_CAUSAL_SECRET: database.main has read replicas and RELKIT_CAUSAL_SECRET is not set; set it to the same random value on every server",
+      "database.main has read replicas and RELKIT_CAUSAL_SECRET is not set; set it to the same random value on every server",
   });
   // With a secret, or without replicas, the same options reach the driver.
   await expect(activateDatabaseService(database, { connection })).rejects.not.toMatchObject({

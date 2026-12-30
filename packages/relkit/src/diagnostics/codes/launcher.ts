@@ -3,6 +3,26 @@ import type { DiagnosticCodeEntry } from "./codes.types.js";
 
 export const launcherCodes = [
   {
+    code: "RELKIT_BUN_REQUIRED",
+    title: "Bun is needed to run this command",
+    happened: "The command runs on Bun, and Bun is not installed or could not be started.",
+    fix: "Install Bun 1.4.1 or later from https://bun.sh and open a new terminal, then run the command again.",
+  },
+  {
+    code: "RELKIT_PACKAGE_RUNNER_FAILED",
+    title: "The package runner could not be started",
+    happened:
+      "`relkit create` fetches `create-relkit` with the package manager that ran it, and that program is not installed or could not be started.",
+    fix: "Install the program the message names and open a new terminal, then run the command again.",
+  },
+  {
+    code: "RELKIT_PROJECT_MANIFEST_INVALID",
+    title: "A package.json is not valid JSON",
+    happened:
+      "The `relkit` command read a `package.json`, of the project or of a package it needs, and could not use it.",
+    fix: "Correct the JSON of the file in the message, then run the command again.",
+  },
+  {
     code: "RELKIT_PROJECT_CLI_INVALID",
     title: "The installed CLI package is damaged",
     happened:

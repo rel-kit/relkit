@@ -112,7 +112,7 @@ describe("function registry", () => {
       } as unknown as RuntimeManifestInput),
     ).toThrow(
       expect.objectContaining({
-        message: expect.stringContaining("RELKIT_MANIFEST_VERSION_UNSUPPORTED"),
+        code: "RELKIT_MANIFEST_VERSION_UNSUPPORTED",
       }),
     );
     const unboundGraph = {
@@ -122,40 +122,50 @@ describe("function registry", () => {
         graph().nodes[1]!,
       ],
     } as ApplicationGraph;
-    expect(() => createFunctionRegistry(unboundGraph, manifest())).toThrow("RELKIT_GRAPH_INVALID");
+    expect(() => createFunctionRegistry(unboundGraph, manifest())).toThrow(
+      expect.objectContaining({ code: "RELKIT_GRAPH_INVALID" }),
+    );
     expect(() =>
       createFunctionRegistry(graph(), { ...manifest(), graphHash: "sha256:wrong" }),
-    ).toThrow("RELKIT_GRAPH_MANIFEST_MISMATCH");
+    ).toThrow(
+      expect.objectContaining({
+        issues: expect.arrayContaining([
+          expect.objectContaining({ code: "RELKIT_GRAPH_MANIFEST_MISMATCH" }),
+        ]),
+      }),
+    );
     expect(() =>
       createFunctionRegistry(graph(), {
         ...manifest(),
         generatorVersion: 99,
       } as unknown as RuntimeManifestInput),
-    ).toThrow("RELKIT_MANIFEST_GENERATOR_UNSUPPORTED");
+    ).toThrow(expect.objectContaining({ code: "RELKIT_MANIFEST_GENERATOR_UNSUPPORTED" }));
     expect(() =>
       createFunctionRegistry(graph(), {
         ...manifest(),
         runtimeIntegrationsPlan: { ...manifest().runtimeIntegrationsPlan, graphHash: "sha256:old" },
       }),
-    ).toThrow("RELKIT_RUNTIME_INTEGRATION_PLAN_REFERENCE_INVALID");
+    ).toThrow(
+      expect.objectContaining({ code: "RELKIT_RUNTIME_INTEGRATION_PLAN_REFERENCE_INVALID" }),
+    );
     expect(() =>
       createFunctionRegistry(graph(), {
         ...manifest(),
         activationFingerprint: { ...manifest().activationFingerprint, graphHash: "sha256:old" },
       }),
-    ).toThrow("RELKIT_RUNTIME_ACTIVATION_FINGERPRINT_INVALID");
+    ).toThrow(expect.objectContaining({ code: "RELKIT_RUNTIME_ACTIVATION_FINGERPRINT_INVALID" }));
   });
 
   test("rejects missing, extra, duplicate, and invalid handlers", () => {
     expect(() =>
       createFunctionRegistry(graph(), { ...manifest(), functions: { "orders.get": get } }),
-    ).toThrow("RELKIT_MANIFEST_HANDLER_MISSING");
+    ).toThrow(expect.objectContaining({ code: "RELKIT_MANIFEST_HANDLER_MISSING" }));
     expect(() =>
       createFunctionRegistry(graph(), {
         ...manifest(),
         functions: { "orders.create": create, "orders.get": get, "orders.other": get },
       }),
-    ).toThrow("RELKIT_MANIFEST_HANDLER_EXTRA");
+    ).toThrow(expect.objectContaining({ code: "RELKIT_MANIFEST_HANDLER_EXTRA" }));
     expect(() =>
       createFunctionRegistry(graph(), {
         ...manifest(),
@@ -165,12 +175,12 @@ describe("function registry", () => {
           ["orders.get", get],
         ],
       }),
-    ).toThrow("RELKIT_MANIFEST_HANDLER_DUPLICATE");
+    ).toThrow(expect.objectContaining({ code: "RELKIT_MANIFEST_HANDLER_DUPLICATE" }));
     expect(() =>
       createFunctionRegistry(graph(), {
         ...manifest(),
         functions: { "orders.create": "not-a-handler" } as never,
       }),
-    ).toThrow("RELKIT_MANIFEST_HANDLER_INVALID");
+    ).toThrow(expect.objectContaining({ code: "RELKIT_MANIFEST_HANDLER_INVALID" }));
   });
 });

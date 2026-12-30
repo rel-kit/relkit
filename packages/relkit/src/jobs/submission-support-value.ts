@@ -30,6 +30,7 @@ export function normalizeSubmissionError(cause: unknown, metadata: TaskSubmissio
       cause.operationId || metadata.operationId,
       cause.idempotencyKey ?? metadata.idempotencyKey,
       cause.recovery,
+      { cause: cause.cause },
     );
   }
   return cause instanceof Error ? cause : new JobSubmissionError(String(cause), cause);
@@ -52,6 +53,7 @@ export function normalizeReceipt(
       value.operationId || metadata.operationId,
       value.idempotencyKey ?? metadata.idempotencyKey,
       value.recovery,
+      { cause: value.cause },
     );
   }
   if (!isRecord(value) || value.accepted !== true) {

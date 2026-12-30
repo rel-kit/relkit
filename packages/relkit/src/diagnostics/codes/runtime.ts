@@ -41,7 +41,7 @@ export const runtimeCodes = [
     title: "Event is not declared on this function",
     happened:
       "A function published an event that is not listed in its declared event dependencies.",
-    fix: "Add the event to the function's declared events, then run `relkit build` again.",
+    fix: "Add the event to the function's declared events, then build or start the app again.",
   },
   {
     code: "RELKIT_EVENT_PAYLOAD_VALIDATION",
@@ -311,7 +311,7 @@ export const runtimeCodes = [
     code: "RELKIT_TOOL_UNKNOWN",
     title: "Tool is not registered",
     happened: "A tool was called by an ID that is not registered in the app.",
-    fix: "Check the tool ID for typos and make sure the tool is defined and included in the app, then run `relkit build` again.",
+    fix: "Check the tool ID for typos and make sure the tool is defined and included in the app, then build or start the app again.",
   },
   {
     code: "RELKIT_UNEXPECTED_DEFECT",

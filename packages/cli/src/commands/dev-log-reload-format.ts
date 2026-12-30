@@ -34,21 +34,19 @@ export function reloadLogLine(
       message: "Type-checking unavailable: no tsconfig.json or TypeScript",
       details: [],
     };
+  if (event === "dev.typecheck.stopped")
+    return {
+      scope: "types",
+      message: "Type errors are no longer reported; reloads continue",
+      details: [],
+    };
+  if (event === "dev.check.stopped")
+    return { scope: "build", message: "The check process failed; checking again", details: [] };
   if (event !== "dev.typecheck.failed") return undefined;
-  const diagnostics = Array.isArray(fields.diagnostics) ? fields.diagnostics : [];
   const errors = Number(fields.errors);
   return {
     scope: "types",
     message: `${errors} type ${errors === 1 ? "error" : "errors"}; reloads continue`,
-    details: diagnostics.map((entry) => {
-      const value = entry as {
-        file?: string;
-        line?: number;
-        column?: number;
-        code?: string;
-        message?: string;
-      };
-      return `${value.file}:${value.line}:${value.column} error ${value.code}: ${value.message}`;
-    }),
+    details: [],
   };
 }

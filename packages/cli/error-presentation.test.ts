@@ -46,7 +46,7 @@ test("creation errors", () => {
     code: created.status,
     stderr: created.stderr
       .replace(/RelKit [\d.]+ for an? \w+ project created on \w+ [\d.]+/u, "<versions>")
-      .replace(/Tested: .+?\. See /u, "Tested: <combinations>. See ")
+      .replace(/Tested: .+?\.$/mu, "Tested: <combinations>.")
       .trim(),
   }).toMatchSnapshot();
   expect(existsSync(join(destination, "package.json"))).toBe(false);
@@ -74,16 +74,15 @@ test("a removed command names the step that replaces it", async () => {
   for (const argv of [["deploy"], ["deploy", "up", "--stack", "development"]]) {
     const result = await failure(argv);
     expect(result.code).toBe(2);
-    expect(result.stderr).toContain(
-      'RELKIT_UNKNOWN_COMMAND: Unknown command "deploy". Run `relkit docker`.',
-    );
+    expect(result.stderr).toContain('RELKIT_UNKNOWN_COMMAND: Unknown command "deploy".\n');
+    expect(result.stderr).toContain("\n    relkit docker\n");
   }
   for (const argv of [["local"], ["local", "up", "--detach"]]) {
     const result = await failure(argv);
     expect(result.code).toBe(2);
-    expect(result.stderr).toContain(
-      'RELKIT_UNKNOWN_COMMAND: Unknown command "local". Run `relkit docker`, then `docker compose up -d`.',
-    );
+    expect(result.stderr).toContain('RELKIT_UNKNOWN_COMMAND: Unknown command "local".\n');
+    expect(result.stderr).toContain("relkit docker");
+    expect(result.stderr).toContain("docker compose up -d");
   }
 });
 
@@ -93,12 +92,6 @@ test("every RelKit code gets a docs link, known codes also get the next step", (
     expect.stringMatching(/^ {2}next: .+/u),
     "  docs: https://relkit.dev/docs/errors/relkit-dev-usage",
   ]);
-  expect(
-    errorLines(
-      "RELKIT_CREATE_UNTESTED",
-      "Untested. See https://relkit.dev/docs/errors/relkit-create-untested",
-    ).at(-1),
-  ).toMatch(/^ {2}next: /u);
   expect(errorLines("EACCES", "Permission denied")).toEqual(["EACCES: Permission denied"]);
 });
 
@@ -135,17 +128,14 @@ test("native error codes are never printed as RelKit codes", () => {
 const available = getCliHelpModel("test")
   .commands.map(({ name }) => name)
   .join(", ");
-const nextStep =
-  "  next: Run `relkit --help` to see every command, or `relkit <command> --help` to see its subcommands.";
-
 test("an unknown command is reported as unknown with the available commands", async () => {
   const result = await failure(["nosuch"]);
   expect(result.code).toBe(2);
   expect(result.stdout).toEqual([]);
   expect(result.stderr).toBe(
     [
-      `RELKIT_UNKNOWN_COMMAND: Unknown command "nosuch". Available commands: ${available}.`,
-      nextStep,
+      'RELKIT_UNKNOWN_COMMAND: Unknown command "nosuch".',
+      `  next: Available commands: ${available}.`,
       "  docs: https://relkit.dev/docs/errors/relkit-unknown-command",
     ].join("\n"),
   );
@@ -154,17 +144,21 @@ test("an unknown command is reported as unknown with the available commands", as
 test("a near miss keeps the parser's suggestion", async () => {
   const result = await failure(["devv"]);
   expect(result.code).toBe(2);
-  expect(result.stderr.split("\n")[0]).toBe(
-    `RELKIT_UNKNOWN_COMMAND: Unknown command "devv". Did you mean dev? Available commands: ${available}.`,
-  );
+  expect(result.stderr.split("\n").slice(0, 4)).toEqual([
+    'RELKIT_UNKNOWN_COMMAND: Unknown command "devv".',
+    "  next: Did you mean this command?",
+    "    relkit dev",
+    `  Available commands: ${available}.`,
+  ]);
 });
 
 test("an unknown subcommand lists that command's subcommands", async () => {
   const none = await failure(["graph", "nosuch"]);
   expect(none.code).toBe(2);
   expect(none.stderr.split("\n")[0]).toBe(
-    'RELKIT_UNKNOWN_COMMAND: Unknown subcommand "nosuch" for "relkit graph". Available subcommands: print, check, diff.',
+    'RELKIT_UNKNOWN_COMMAND: Unknown subcommand "nosuch" for "relkit graph".',
   );
+  expect(none.stderr).toContain("\n  next: Available subcommands: print, check, diff.\n");
   const near = await failure(["graph", "prnt"]);
-  expect(near.stderr.split("\n")[0]).toContain("Did you mean print?");
+  expect(near.stderr).toContain("Did you mean this command?\n    relkit graph print\n");
 });

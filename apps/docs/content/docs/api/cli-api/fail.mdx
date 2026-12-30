@@ -19,8 +19,12 @@ declare const fail: (
   code: string,
   message: string,
   exitCode?: number,
-  signal?: "SIGINT" | "SIGTERM" | "SIGHUP",
+  signal?: StopSignal,
 ) => CliFailureError;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/main-support.ts#L135)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/cli-failure.ts#L19)
+
+## Example
+
+[A maintained usage in the repository](https://github.com/rel-kit/relkit/blob/main/packages/cli/tests/migration/recovery-failure.test.ts) shows this in context.

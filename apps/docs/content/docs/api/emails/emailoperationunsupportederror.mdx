@@ -21,7 +21,7 @@ declare class EmailOperationUnsupportedError {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/emails/runtime-errors.ts#L30)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/emails/runtime-errors.ts#L27)
 
 ## Example
 
@@ -37,15 +37,7 @@ new EmailOperationUnsupportedError("cancel", "email", "ses");
 readonly name: "EmailOperationUnsupportedError"
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/emails/runtime-errors.ts#L31)
-
-### code
-
-```ts
-readonly code: "RELKIT_EMAIL_OPERATION_UNSUPPORTED"
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/emails/runtime-errors.ts#L32)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/emails/runtime-errors.ts#L28)
 
 ### operation
 
@@ -55,7 +47,7 @@ The operation or option, such as `cancel` or `scheduledAt`.
 readonly operation: string
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/emails/runtime-errors.ts#L34)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/emails/runtime-errors.ts#L30)
 
 ### entry
 
@@ -65,7 +57,7 @@ The key of the `providers` entry.
 readonly entry: string | undefined
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/emails/runtime-errors.ts#L36)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/emails/runtime-errors.ts#L32)
 
 ### adapter
 
@@ -75,4 +67,4 @@ The adapter id.
 readonly adapter: string
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/emails/runtime-errors.ts#L38)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/emails/runtime-errors.ts#L34)

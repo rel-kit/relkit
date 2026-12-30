@@ -9,6 +9,7 @@ import { Effect, Schema } from "effect";
 import { cliPromise, cliValidation } from "../cli-errors.js";
 import { fail } from "../main-support.js";
 import { CliFileSystem } from "../services/filesystem.service.js";
+import { missingReceipt } from "./receipt-failure.js";
 import { assertReceiptParents } from "./layout-receipt-parents.js";
 import { missingLayoutDirectories } from "./layout-directories.js";
 import { fileHash } from "./layout-paths.js";
@@ -111,7 +112,7 @@ export const readCodeReceipt = Effect.fn("Migration.code.receipt.read")(function
       if (metadata.isSymbolicLink() || (metadata.mode & 0o077) !== 0)
         throw invalid("The migration record has the wrong permissions or owner.");
     }
-  });
+  }).pipe(Effect.mapError(missingReceipt("RELKIT_MIGRATE_RECEIPT_INVALID", path)));
   const text = yield* fs.readText(location);
   const receipt = yield* Schema.decodeUnknownEffect(Schema.fromJsonString(CodeReceipt))(text).pipe(
     Effect.mapError(() =>

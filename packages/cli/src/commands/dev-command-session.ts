@@ -10,6 +10,7 @@ import { acquireDevCommandSupport } from "./dev-command-support.js";
 import { acquireTypecheckWatch } from "../dev-reload/typecheck-watch.js";
 import { typecheckGate, type TypecheckGate } from "../dev-reload/typecheck-gate.js";
 import type { DevSession } from "./dev-session.js";
+import { sessionExitCode } from "./dev-self-stop.js";
 import { settleSessionEffect } from "./dev-session-settle.js";
 import { presentTimingsEffect, writeStandardError } from "../timings/timings-present.js";
 import type { DevCommandSessionState, DevCommandSupport } from "./dev-command-session.types.js";
@@ -24,7 +25,7 @@ export const DEV_SESSION_OPTIONS = {
 /**
  * Runs support and session work within the command's session lifetime.
  * @param state - Accepted initial compiler result and native command policy.
- * @returns Shutdown completion after support, compiler and session cleanup joins.
+ * @returns The exit status, after support, compiler and session cleanup joins.
  */
 export const runDevCommandSession = Effect.fn("Dev.runCommandSession")(
   (state: DevCommandSessionState) =>
@@ -59,6 +60,8 @@ export const runDevCommandSession = Effect.fn("Dev.runCommandSession")(
         else onFirstPass();
         yield* session.nativeEngine.watch;
         yield* session.nativeEngine.wait;
+
+        return sessionExitCode(session, state.context);
       }),
     ),
 );

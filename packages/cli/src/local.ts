@@ -23,7 +23,8 @@ import { CliProcess } from "./services/process.service.js";
 import { cliOriginalError } from "./cli-errors.js";
 import { contributorCallback } from "./contributor-callback.js";
 import { observeCli, runCliEffect } from "./cli-runtime.js";
-import { isJsonMode } from "./cli-effect-runtime.js";
+import { isFlagOn } from "relkit/diagnostics/failure-printer";
+import { cleanupLines } from "./cli-cleanup-presentation.js";
 
 const root = resolve(import.meta.dir, "../../..");
 const cli = fileURLToPath(import.meta.url);
@@ -123,13 +124,10 @@ export function main(argv: readonly string[] = process.argv.slice(2)): Promise<n
     }).pipe((effect) => observeCli("contributor.main", effect)),
     contributorWorkspaceLayer(root),
     undefined,
-    {
-      json: isJsonMode(argv),
-      io: {
-        stdout: (line) => process.stdout.write(`${line}\n`),
-        stderr: (line) => process.stderr.write(`${line}\n`),
-      },
-    },
+    (evidence) =>
+      cleanupLines(evidence, isFlagOn(argv, "json")).forEach((line) =>
+        process.stderr.write(`${line}\n`),
+      ),
   );
 }
 

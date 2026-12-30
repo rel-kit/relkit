@@ -1,6 +1,6 @@
 ---
 title: RELKIT_CANDIDATE_HEALTH_TIMEOUT
-description: "Reloaded app did not become healthy in time."
+description: "The application did not become ready in time."
 type: reference
 pagination: false
 search:
@@ -13,11 +13,11 @@ sidebar:
 
 ## What happened
 
-During `relkit dev`, the reloaded app did not answer its health checks before the time limit, so RelKit kept the previous version running.
+The application did not pass its health checks before the time limit of `relkit dev`. A version that was already serving keeps serving.
 
 ## What to do
 
-Check the logs above for slow or failing startup code, such as a database connection, fix it and save a file to reload.
+Look for startup code that waits, such as a connection or an `await` outside of a function, then start `relkit dev` again, or save a file when it still runs.
 
 Reported by `@relkit/cli`, `relkit/diagnostics`.
 

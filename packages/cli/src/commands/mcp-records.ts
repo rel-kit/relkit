@@ -44,7 +44,7 @@ export function mcpRecordCollector(session: McpSession, limit = 4096): McpRecord
     });
     if (!response.ok) {
       await response.body?.cancel();
-      return false;
+      throw new Error(`The records of the session answered with status ${response.status}.`);
     }
     const body = (await response.json()) as {
       records?: readonly { sequence: number; record: McpRecord }[];

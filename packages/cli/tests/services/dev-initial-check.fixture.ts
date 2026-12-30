@@ -1,4 +1,5 @@
 /** Builds isolated initial-validation command Layers; all session resources are forbidden before the barrier completes. */
+import { reporterOf } from "../../src/cli-reporter.js";
 import { loadConfig } from "../../src/compiler/index.js";
 import { Effect, Layer } from "effect";
 import { CliDevCapture } from "../../src/commands/dev-capture.service.js";
@@ -21,7 +22,7 @@ export const context: CliCommandContext = {
   args,
   json: false,
   signal: new AbortController().signal,
-  reporter: { output: () => undefined, error: () => undefined },
+  reporter: reporterOf({ output: () => undefined, failure: () => undefined }),
   log: () => undefined,
 };
 

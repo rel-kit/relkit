@@ -4,6 +4,7 @@
  * initialization failures remain with the executable module owner.
  */
 import { Data } from "effect";
+import { causeOf, codedFailure, type Failure } from "../diagnostics/failure/index.js";
 import type { DependencyDiagnostic } from "./dependency-preflight.types.js";
 
 /** Read-only resolution failed for an installed package or invalid native input. */
@@ -22,12 +23,26 @@ export class SelectedDependencyFailure extends Data.TaggedError("SelectedDepende
   readonly diagnostics: readonly DependencyDiagnostic[];
 }> {
   override get message(): string {
-    return this.diagnostics
-      .map(
-        (entry) =>
-          `${entry.code}: ${entry.package}@${entry.supportedRange} (${entry.capabilities.join(", ")}); installed: ${entry.installedVersion ?? "absent"}. Install: ${entry.install}`,
-      )
-      .join("\n");
+    return this.diagnostics.map((entry) => requirement(entry)).join("; ");
+  }
+  /** The code of the first requirement that is not met. */
+  readonly code: DependencyDiagnostic["code"] =
+    this.diagnostics[0]?.code ?? "RELKIT_DEPENDENCY_MISSING";
+  /** The record the printer reads, with one install command for each package. */
+  get failure(): Failure {
+    const failures = this.diagnostics.map((entry) =>
+      codedFailure({
+        code: entry.code,
+        message: requirement(entry),
+        found: entry.installedVersion ?? "absent",
+        expected: entry.supportedRange,
+        fix: { text: "Install the package.", command: entry.install },
+      }),
+    );
+
+    return failures.length === 1 && failures[0] !== undefined
+      ? failures[0]
+      : codedFailure({ code: this.code, message: this.message, causes: failures });
   }
 }
 
@@ -40,6 +55,18 @@ export class SelectedDependencyInitializationFailure extends Data.TaggedError(
 }> {
   readonly code = "RELKIT_DEPENDENCY_INITIALIZATION_FAILED";
   override get message(): string {
-    return `${this.code}: ${this.package}: ${this.cause.message}`;
+    return `${this.package} failed to load: ${this.cause.message}`;
   }
+  /** The record the printer reads. */
+  get failure(): Failure {
+    const causes = [causeOf(this.cause, this.code)];
+
+    return codedFailure({ code: this.code, message: `${this.package} failed to load.`, causes });
+  }
+}
+
+function requirement(entry: DependencyDiagnostic): string {
+  const capabilities = entry.capabilities.join(", ");
+
+  return `${entry.package}@${entry.supportedRange} (${capabilities}) is required, and the installed version is ${entry.installedVersion ?? "absent"}.`;
 }

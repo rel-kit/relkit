@@ -10,6 +10,7 @@ import { fork } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { Effect, Layer, Schema, Semaphore } from "effect";
 import { cliPromise, cliTry } from "../cli-errors.js";
+import { failWith } from "../cli-failure.js";
 import { observeCli, runCliEffect } from "../cli-runtime.js";
 import { devCheckResponseSchema } from "./dev-check.schemas.js";
 import type { CheckResult } from "./check-result.js";
@@ -73,7 +74,7 @@ export function createDevChecker(): DevChecker {
     const result = yield* cliTry("dev.compiler.result", (): CheckResult => {
       if (!Schema.is(devCheckResponseSchema)(response))
         throw new TypeError("Development compiler returned an invalid response.");
-      if ("error" in response) throw new Error(response.error);
+      if ("error" in response) throw failWith(response.error);
       if (!warmUp) reimported = response.reimported ?? [];
       spans = response.timings ?? [];
       return response.result;
@@ -175,10 +176,16 @@ function startWorker(root: string): DevCheckerWorker {
     waiting.delete(message.id ?? -1);
     entry?.resolve(message);
   });
-  child.once("exit", (code) => {
+  child.once("exit", (code, signal) => {
     state.exited = true;
     for (const entry of waiting.values())
-      entry.reject(new Error(`Development compiler exited (${code}): ${stderr}`));
+      entry.reject(
+        failWith({
+          code: "RELKIT_DEV_CHECK_STOPPED",
+          message: `The process that checks the project ${signal === null ? `exited with code ${code}` : `was stopped by ${signal}`}.`,
+          ...(stderr === "" ? {} : { output: { source: "the check process", text: stderr } }),
+        }),
+      );
     waiting.clear();
   });
   return state;

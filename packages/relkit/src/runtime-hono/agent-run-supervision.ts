@@ -1,6 +1,7 @@
 import type { AgentRunSupervisionOptions } from "./agent-run-supervision.types.js";
 export type { AgentRunSupervisionOptions } from "./agent-run-supervision.types.js";
 import { Context, Effect, Layer, ManagedRuntime, Schedule } from "effect";
+import { logCodedWarning } from "relkit/contracts/operation";
 import { httpBoundary, observeHttp } from "./http-effect.js";
 import { currentHttpContextLayer } from "./http-logging.js";
 import { withNativeEffectContext } from "../runtime-effect/index.js";
@@ -27,9 +28,11 @@ export function agentRunSupervisionLayer(options: AgentRunSupervisionOptions) {
       const renew = Effect.fn("AgentRunSupervision.renew")(() =>
         observeHttp("agent.claim.renew", httpBoundary("agent.claim.renew", options.renew)).pipe(
           Effect.catch((error) =>
-            Effect.logWarning("Agent claim renewal failed; stopping its run").pipe(
-              Effect.andThen(Effect.sync(() => options.abort(error.cause))),
-            ),
+            logCodedWarning(
+              "RELKIT_AGENT_SUPERVISION_FAILED",
+              "Agent claim renewal failed; stopping its run",
+              error,
+            ).pipe(Effect.andThen(Effect.sync(() => options.abort(error.cause)))),
           ),
         ),
       );
@@ -58,8 +61,12 @@ export function agentRunSupervisionLayer(options: AgentRunSupervisionOptions) {
           }),
       );
       yield* controls.pipe(
-        Effect.catch(() =>
-          Effect.logWarning("Agent control observation ended after a provider failure"),
+        Effect.catch((error) =>
+          logCodedWarning(
+            "RELKIT_AGENT_SUPERVISION_FAILED",
+            "Agent control observation ended after a provider failure",
+            error,
+          ),
         ),
         Effect.forkScoped,
       );

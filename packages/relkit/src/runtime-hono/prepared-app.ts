@@ -15,6 +15,8 @@ import type {
   PreparedAppInitializer,
 } from "./prepared-transports.types.js";
 export { createHttpAuthRuntime } from "./auth.js";
+export { recordEscapedRequest } from "./escaped-request.js";
+export { recordEventFailures, recordTaskFailures } from "./background-failure.js";
 export { createHttpSpanRuntime, instrumentHttpRequest } from "./http-span.js";
 export { HTTP_TRANSPORT_REQUIREMENTS, selectedHttpCapabilities } from "./selected-transports.js";
 

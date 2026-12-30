@@ -50,7 +50,7 @@ test("a first import asks for the cache and the storage entry, writes service.ts
   );
   expect(result.output).toContain("Next: Set MOYASAR_SECRET_KEY in .env.");
   // The provenance warning never blocks: the registry here cannot be reached.
-  expect(result.output).toContain("Warning: @acme/moyasar@1.2.0: could not check its provenance.");
+  expect(result.output).toContain("The provenance of @acme/moyasar@1.2.0 could not be checked");
 });
 
 test("a required hook gets a typed stub whose handler throws until it is written", async () => {
@@ -163,7 +163,7 @@ test("a package that is not installed writes nothing and gives the install comma
   const result = await run(root, FROM);
   expect(result.code).toBe(1);
   expect(result.output).toContain(
-    "RELKIT_SERVICE_IMPORT_NOT_INSTALLED: @acme/moyasar is not installed, so nothing was written. Install it with pnpm add @acme/moyasar",
+    "RELKIT_SERVICE_IMPORT_NOT_INSTALLED: @acme/moyasar is not installed, so nothing was written.\n  next: Install it, then run the import again:\n    pnpm add @acme/moyasar",
   );
   expect(existsSync(join(root, "src/services/payments"))).toBe(false);
 });

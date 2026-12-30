@@ -7,7 +7,7 @@
  */
 import type { DatabaseService } from "relkit/database";
 import { activateDatabaseService, type DatabaseActivation } from "relkit/database/server";
-import { TestDatabaseUnavailableError } from "./test-database-errors.js";
+import { driverUnavailable, TestDatabaseUnavailableError } from "./test-database-errors.js";
 
 /** How long a test waits for the server before it reports it unreachable, in milliseconds. */
 const SELECTION_TIMEOUT_MS = 5_000;
@@ -30,8 +30,8 @@ export async function openMongoTestDatabase<S extends DatabaseService<any, any>>
   const mongoDriver = async () => {
     try {
       return (await import("@relkit/mongodb/database")) as { driver: object };
-    } catch {
-      throw fail("@relkit/mongodb is not installed");
+    } catch (cause) {
+      throw driverUnavailable("@relkit/mongodb", cause);
     }
   };
   const url = new URL(serverUrl);

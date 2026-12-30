@@ -44,7 +44,7 @@ test("check reports one error for one file that fails to load", async () => {
       message: expect.stringContaining("missing-database-driver"),
     }),
   ]);
-  // Without a graph, `relkit graph` refers to that failed check instead of only asking for one.
+  // Without a graph, `relkit graph` shows the error of that check instead of only asking for one.
   const stderr: string[] = [];
   const code = await runCli(["graph", "print", "--project-root", root], {
     cwd: root,
@@ -54,7 +54,5 @@ test("check reports one error for one file that fails to load", async () => {
   expect(code).not.toBe(0);
   const output = stderr.join("\n");
   expect(output).toContain("RELKIT_GRAPH_NOT_FOUND");
-  expect(output).toContain(
-    "The last relkit check failed with 1 error; the first is src/hello/service.ts:1:1 RELKIT_EVALUATOR_IMPORT_FAILED:",
-  );
+  expect(output).toContain("src/hello/service.ts:1:1 - error RELKIT_EVALUATOR_IMPORT_FAILED:");
 }, 60_000);

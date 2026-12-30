@@ -48,14 +48,15 @@ const providerStartup = runtimeOwner.resource("provider", (signal) => environmen
   providerReadiness = value.readiness ?? [];
   if ((plan.channels ?? []).length > 0) setActiveRealtimeDispatcher(createHoldingDispatcher(createProviderRealtimeDispatcher({ applicationId: graph.appId, environment, generationId, publicFingerprint, provider: (profile) => provider(value, "realtime", profile) }), heldSendsInvocation));
   // An embedded handle starts no event consumers or job workers.
-  if (relkitMode.embedded !== true) await materializeEvents({ plan, providerRegistry: value, engine: { invoke: invokeHttp } });
+  if (relkitMode.embedded !== true) await materializeEvents({ plan, providerRegistry: value, engine: recordEventFailures({ invoke: invokeHttp }, backgroundFailureOptions) });
   nativeJobsRuntimes = await createNativeJobsRuntimes(value);
   if (relkitMode.embedded !== true) await startNativeJobWorker(nativeJobsRuntimes);
   if (relkitMode.embedded !== true) await startNotificationsWorker(value);
   if (relkitMode.embedded !== true) reportUnsupportedTaskOptions();
   await runtimeOwner.providerDelay();
   runtimeOwner.setReady("provider", true);
-}, "application", false).catch((error) => {
+}, "application", false).catch(() => {
+  // The runtime owner logged why; the server answers its health checks as not ready.
   return undefined;
 });
 void databaseStartup?.catch(() => {});

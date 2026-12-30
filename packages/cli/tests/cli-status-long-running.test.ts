@@ -1,8 +1,14 @@
 /** Verifies long-running commands never start a spinner that captures Ctrl+C. */
 import { beforeEach, expect, test, vi } from "vitest";
 
-const spinner = vi.fn(() => ({ start: vi.fn(), message: vi.fn(), stop: vi.fn(), error: vi.fn() }));
-vi.mock("@clack/prompts", () => ({ spinner }));
+const spinner = vi.fn(() => ({
+  start: vi.fn(),
+  message: vi.fn(),
+  stop: vi.fn(),
+  error: vi.fn(),
+  clear: vi.fn(),
+}));
+vi.mock("create-relkit/progress-line", () => ({ createProgressLine: spinner }));
 
 const { createCliStatus } = await import("../src/cli-status.js");
 const interactive = { tty: true, ci: false };

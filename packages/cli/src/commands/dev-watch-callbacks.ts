@@ -1,5 +1,8 @@
 /** Native callbacks only enqueue bounded events or request shutdown; no nested runtime runs. */
 import { MutableRef, Queue, Ref } from "effect";
+import { createFailure } from "relkit/diagnostics/failure";
+import { recordOf } from "../cli-failure.js";
+import { stopForFailure } from "./dev-self-stop.js";
 import type { DevSession } from "./dev-session.js";
 import type { DevWatchCallbacks, DevWatchState } from "./dev-watch-owner.types.js";
 
@@ -47,7 +50,14 @@ export function devWatchCallbacks(session: DevSession, state: DevWatchState): De
       if (!Ref.getUnsafe(state.open) || Ref.getUnsafe(state.nativeFailures).length) return;
       const error = devWatchError(reason);
       MutableRef.set(state.nativeFailures.ref, [error]);
-      session.nativeEngine.requestStop(error);
+      stopForFailure(
+        session,
+        createFailure({
+          code: "RELKIT_DEV_WATCH_FAILED",
+          message: "The watcher of the project's files stopped.",
+          causes: [recordOf(error, "RELKIT_DEV_WATCH_FAILED")],
+        }),
+      );
     },
     close: () => {
       if (!Ref.getUnsafe(state.open)) return;

@@ -89,13 +89,14 @@ it.effect("identity validation preserves original public constructor and error c
   }),
 );
 
-it.effect("optional manifest failures fall back while filesystem defects remain visible", () =>
+it.effect("only an absent manifest is none, and one that cannot be used says why", () =>
   Effect.gen(function* () {
     const http = testHttp(unexpected);
     const malformed = yield* CliJobs.use((jobs) => jobs.manifest("/fixture")).pipe(
       Effect.provide(testLayer(http, sdk, "[")),
+      Effect.flip,
     );
-    expect(malformed).toBeUndefined();
+    expect(cliOriginalError(malformed)).toMatchObject({ code: "RELKIT_JOBS_MANIFEST_INVALID" });
     const defect = new Error("unexpected filesystem defect");
     const exit = yield* Effect.exit(
       CliJobs.use((jobs) => jobs.manifest("/fixture")).pipe(

@@ -2,6 +2,7 @@ import type { TestNativeRun } from "./test-jobs-adapter-support.types.js";
 export type { TestNativeRun } from "./test-jobs-adapter-support.types.js";
 import { canonicalJson } from "relkit/contracts";
 import type { JobErrorEnvelope, RunSnapshot } from "relkit/contracts/jobs";
+import { isFailure, redactFailure } from "relkit/diagnostics/failure";
 import type { NativeSubmission } from "relkit/jobs/adapter";
 import type { TestClock } from "./runtime.js";
 import type { NativeJobsState } from "./native-jobs.types.js";
@@ -106,6 +107,7 @@ export function failureOf(value: unknown): JobErrorEnvelope {
         : value instanceof Error
           ? value.message
           : String(value),
+    ...(isFailure(candidate?.failure) ? { failure: redactFailure(candidate.failure) } : {}),
   };
 }
 

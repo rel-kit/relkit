@@ -105,68 +105,6 @@ export function parseEffectCli(input: readonly string[], version: string): Promi
   return runCliEffect(parseEffectCliEffect(input, version), Layer.empty);
 }
 
-/** Selects the final JSON flag value using the established CLI precedence.
- * @param argv - Original CLI arguments.
- * @returns The last explicit JSON-mode setting, preserving false overrides.
- */
-export function isJsonMode(argv: readonly string[]): boolean {
-  let enabled = false;
-  for (const argument of argv) {
-    if (argument === "--json" || argument === "--json=true") enabled = true;
-    else if (argument === "--json=false") enabled = false;
-  }
-  return enabled;
-}
-
-/** Projects parser failures into the established public error wording.
- * @param error - Validated Effect CLI parser failure.
- * @returns Existing public wording, including the required-name compatibility message.
- */
-export function cliErrorMessage(error: CliError.CliError): string {
-  if (
-    error._tag === "ShowHelp" &&
-    error.commandPath.join(" ") === "relkit create" &&
-    error.errors.some((entry) => entry._tag === "MissingArgument" && entry.argument === "name")
-  )
-    return "name is required";
-  return error._tag === "ShowHelp"
-    ? error.errors.map((entry) => entry.message).join("\n") || error.message
-    : error.message;
-}
-
-/** Removed commands, with the step that replaces each; they stay unknown to the parser. */
-const REMOVED_COMMANDS: Readonly<Record<string, string>> = {
-  deploy: "Run `relkit docker`.",
-  local: "Run `relkit docker`, then `docker compose up -d`.",
-};
-
-/** Recognizes unknown-command parser failures for public presentation.
- * @param error - Validated parser failure.
- * @returns The unknown name with the step that replaces a removed command, or the parser's suggestion
- * and the commands to choose from; absent for unrelated failures.
- */
-export function unknownCommandMessage(error: CliError.CliError): string | undefined {
-  if (error._tag !== "ShowHelp") return undefined;
-  const unknown = error.errors.find((entry) => entry._tag === "UnknownSubcommand");
-  if (!unknown || unknown._tag !== "UnknownSubcommand") return undefined;
-  const path = unknown.parent ?? error.commandPath;
-  const parent = path.slice(1);
-  const names = findCliHelp(parent)?.commands.map(({ name }) => name) ?? [];
-  if (parent.length === 0 && Object.hasOwn(REMOVED_COMMANDS, unknown.subcommand))
-    return `Unknown command "${unknown.subcommand}". ${REMOVED_COMMANDS[unknown.subcommand]}`;
-  const subject =
-    parent.length === 0
-      ? `Unknown command "${unknown.subcommand}".`
-      : `Unknown subcommand "${unknown.subcommand}" for "${path.join(" ")}".`;
-  const suggestion =
-    unknown.suggestions.length === 0 ? "" : ` Did you mean ${unknown.suggestions.join(" or ")}?`;
-  const choices =
-    names.length === 0
-      ? ""
-      : ` Available ${parent.length === 0 ? "commands" : "subcommands"}: ${names.join(", ")}.`;
-  return `${subject}${suggestion}${choices}`;
-}
-
 /** Normalizes help and version action aliases before parsing.
  * @param argv - Original invocation tokens.
  * @returns The existing help/version action aliases expressed as parser flags.

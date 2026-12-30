@@ -14,6 +14,7 @@ import {
   nativeScheduleLayer,
   ScheduleReconciliationFailure,
 } from "./schedule-reconciliation-service.js";
+import { ScheduleSyncError } from "./schedule-sync-error.js";
 import type {
   NativeOwnedScheduleRecord,
   ScheduleReconciliationOptions,
@@ -81,7 +82,9 @@ export const reconcileNativeSchedulesEffect = Effect.fn("Jobs.reconcileNativeSch
           if (current !== undefined && current.metadata?.owner !== owner)
             return yield* failure(
               "ownership",
-              new Error(`RELKIT_SCHEDULE_OWNERSHIP_CONFLICT:${schedule.id}`),
+              new ScheduleSyncError(
+                `The schedule ${schedule.id} already exists in the jobs service and belongs to another application or environment.`,
+              ),
             );
           const definition = yield* Effect.try({
             try: () => nativeDefinition(schedule, options, owner),
@@ -92,6 +95,7 @@ export const reconcileNativeSchedulesEffect = Effect.fn("Jobs.reconcileNativeSch
           );
           yield* Effect.mapError(
             writeWithRecoveryEffect(
+              schedule.id,
               () =>
                 native.upsert(
                   definition as unknown as import("../contracts/index.js").JsonValue,
@@ -107,6 +111,7 @@ export const reconcileNativeSchedulesEffect = Effect.fn("Jobs.reconcileNativeSch
             );
             yield* Effect.mapError(
               writeWithRecoveryEffect(
+                schedule.id,
                 () => native.pause(schedule.id, writeContext(options.context, pauseId)),
                 options.context,
               ),
@@ -126,6 +131,7 @@ export const reconcileNativeSchedulesEffect = Effect.fn("Jobs.reconcileNativeSch
           );
           yield* Effect.mapError(
             writeWithRecoveryEffect(
+              record.id,
               () => native.delete(record.id, writeContext(options.context, id)),
               options.context,
             ),

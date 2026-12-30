@@ -57,6 +57,13 @@ const commerceStores = () => ({
   cache: { requests: redis(), timeline: redis(), default: redis(), agents: redis() },
 });
 
+const misplaced = (message: string, text: string) =>
+  expect.objectContaining({
+    code: "RELKIT_PROVIDER_CATEGORY",
+    message,
+    failure: expect.objectContaining({ fix: { text } }),
+  });
+
 describe("providers grouped by category", () => {
   test("three categories: each entry is known by its key within its category", () => {
     const application = app({
@@ -122,33 +129,33 @@ describe("providers grouped by category", () => {
 
   test("a push adapter elsewhere, and push beside providers, name the category", () => {
     expect(() => app({ providers: { email: { main: beacon() } } })).toThrow(
-      /^RELKIT_PROVIDER_CATEGORY: providers\.email\.main serves push; it goes in providers\.push\./,
+      misplaced("providers.email.main serves push.", "Move the entry to providers.push."),
     );
     expect(() => app({ push: { default: beacon() } })).toThrow(/^"push" is not a defineApp key\./);
   });
 
   test("an adapter in the wrong category fails and names its category", () => {
     expect(() => app({ providers: { email: { main: inngest() } } })).toThrow(
-      /^RELKIT_PROVIDER_CATEGORY: providers\.email\.main serves job; it goes in providers\.jobs\./,
+      misplaced("providers.email.main serves job.", "Move the entry to providers.jobs."),
     );
   });
 
   test("a key that is not a category fails", () => {
     expect(() => app({ providers: { mail: { main: resend() } } })).toThrow(
-      /^RELKIT_PROVIDER_CATEGORY: providers\.mail is not a category/,
+      /^providers\.mail is not a category/,
     );
   });
 
   test("the two forms in one object fail and name both keys", () => {
     expect(() => app({ providers: { default: inngest(), email: { main: resend() } } })).toThrow(
-      /^RELKIT_PROVIDER_CATEGORY: providers mixes two forms: default is an entry and email is a category/,
+      /^providers mixes two forms: default is an entry and email is a category/,
     );
   });
 
   test("a job service in jobs still may not share a key with a Postgres entry", () => {
     expect(() =>
       app({ database: { default: postgres() }, providers: { jobs: { default: inngest() } } }),
-    ).toThrow(/RELKIT_APP_ENTRY_NAME_CONFLICT: database\.default and providers\.default/);
+    ).toThrow(/database\.default and providers\.default/);
   });
 });
 

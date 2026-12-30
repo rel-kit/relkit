@@ -1,13 +1,14 @@
 /** Runs creation installation and verification commands through the selected process service, retaining local executable resolution and cleanup boundaries. */
 
 import { observeExecution } from "relkit/contracts/operation";
+import { causeOf, createFailure, failureOf, systemFailure } from "relkit/diagnostics/failure";
 import { Effect } from "effect";
 
 import { GeneratorProcess, generatorProcessLayer } from "./generator-process.js";
 import { domainError, domainTry, publicFailure } from "./generator-errors.js";
 import { runGeneratorPromise } from "./generator-runtime.js";
+import { stepFailure } from "./step-failure.js";
 
-import { CreateValidationError } from "./validate.js";
 import {
   GenerateProjectError,
   type GenerateFailurePoint,
@@ -26,35 +27,53 @@ export function generationError(
   fallback: string,
   cleanup?: StageCleanupResult,
 ): GenerateProjectError {
-  error = publicFailure(error);
-  let failure: GenerateProjectError;
-  if (error instanceof GenerateProjectError) failure = error;
-  else if (error instanceof CreateValidationError)
-    failure = new GenerateProjectError(error.code, error.message);
-  else if (error instanceof Error && "code" in error && typeof error.code === "string")
-    failure = new GenerateProjectError(error.code, error.message, undefined, errorExitCode(error));
-  else
-    failure = new GenerateProjectError(
-      fallback,
-      error instanceof Error ? error.message : String(error),
-    );
-  if (cleanup?.temporaryPath === undefined) return failure;
-  const state = cleanup.removed ? "cleaned" : "retained";
+  const thrown = publicFailure(error);
+  const failure = thrown instanceof GenerateProjectError ? thrown : codedError(thrown, fallback);
+  const { temporaryPath, removed } = cleanup ?? {};
+  if (temporaryPath === undefined) {
+    return failure;
+  }
+
+  const { code, exitCode } = failure;
+  // A folder that is gone needs no mention; one that is left does, since it stays on the disk.
+  const message =
+    removed === true
+      ? failure.message
+      : `${failure.message} The temporary folder ${temporaryPath} was left behind.`;
+  const record = failure.failure;
+
   return new GenerateProjectError(
-    failure.code,
-    `${failure.message} Temporary directory ${state}: ${cleanup.temporaryPath}.`,
-    cleanup.temporaryPath,
-    failure.exitCode,
+    code,
+    message,
+    temporaryPath,
+    exitCode,
+    record === undefined ? undefined : { ...record, message },
   );
+}
+
+/** Only RelKit codes are published; a native one, such as `EACCES`, is what was found. */
+function codedError(thrown: unknown, fallback: string): GenerateProjectError {
+  const known = failureOf(thrown);
+  const cause = known === undefined ? systemFailure(thrown) : undefined;
+  const record =
+    known ??
+    (cause === undefined
+      ? causeOf(thrown, fallback)
+      : createFailure({ code: fallback, message: cause.message, causes: [cause] }));
+  const exitCode = thrown instanceof Error ? errorExitCode(thrown) : undefined;
+
+  return new GenerateProjectError(record.code, record.message, undefined, exitCode, record);
 }
 /**
  * Reads a supported exit code from an existing public failure.
  * @param error - Existing error whose exitCode field may be present.
  * @returns A supported explicit exit code, or undefined when absent or unsupported.
  */
-function errorExitCode(error: Error): 1 | 2 | 130 | 143 | undefined {
+function errorExitCode(error: Error): 1 | 2 | 129 | 130 | 143 | undefined {
   const value = "exitCode" in error ? error.exitCode : undefined;
-  return value === 1 || value === 2 || value === 130 || value === 143 ? value : undefined;
+  return value === 1 || value === 2 || value === 129 || value === 130 || value === 143
+    ? value
+    : undefined;
 }
 /**
  * Runs deterministic failure injection for generation regression tests.
@@ -100,15 +119,7 @@ export const runProjectStepEffect = Effect.fn("ProjectGeneration.step")(
     const result = yield* (yield* GeneratorProcess).run(command, cwd);
     yield* domainTry(() => throwIfAborted(context.signal));
     if (result.exitCode !== 0) {
-      const output = result.stderr?.trim() || result.stdout?.trim();
-      return yield* Effect.fail(
-        domainError(
-          new GenerateProjectError(
-            `RELKIT_CREATE_${step.toUpperCase()}_FAILED`,
-            `${step} failed with exit code ${result.exitCode}.${output ? `\n${output}` : ""}`,
-          ),
-        ),
-      );
+      return yield* Effect.fail(domainError(stepFailure({ command, step, result })));
     }
   },
   (effect) => observeExecution("generator", "generation.step", effect),

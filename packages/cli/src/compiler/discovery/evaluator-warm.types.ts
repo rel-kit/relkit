@@ -34,7 +34,12 @@ export type WarmEvaluatorReply =
       /** Milliseconds from the child's start to its first request; on the first reply only. */
       readonly loadMs?: number;
     }
-  | { readonly id: number; readonly error: string };
+  | {
+      readonly id: number;
+      readonly error: string;
+      /** Set when the child ended instead of answering. */
+      readonly exitCode?: number;
+    };
 
 /** Successful warm evaluation with the candidates it imported again. */
 export interface WarmEvaluation {

@@ -64,8 +64,8 @@ function publicKey(encoded: string): string {
   try {
     const value = JSON.parse(encoded) as { readonly key?: unknown };
     return JSON.stringify(value.key);
-  } catch {
-    throw new LocalCacheKeyError();
+  } catch (cause) {
+    throw new LocalCacheKeyError({ cause });
   }
 }
 

@@ -1,12 +1,13 @@
 /** Composes guarded publication and recovery; the migration service captures native dependencies. */
 import { resolve } from "node:path";
-import { Effect, Exit } from "effect";
+import { Effect } from "effect";
 import { observeCli } from "../cli-runtime.js";
 import { planLayoutMigration } from "./layout-plan.js";
 import { layoutMigrationResult, rollbackMigrationResult } from "./layout-result.js";
 import { assertLayoutEpoch, assertLayoutWritePolicy } from "./layout-guards.js";
 import { createLayoutReceipt, readLayoutReceipt } from "./layout-receipt.js";
 import { publishLayoutEdits, restoreLayoutEdits } from "./layout-publication.js";
+import { publishGuarded } from "./recovery.js";
 import { validateLayoutCandidate } from "./layout-validation.js";
 
 /**
@@ -23,18 +24,14 @@ export const writeLayoutMigration = Effect.fn("Migration.write")(
     yield* Effect.scoped(validateLayoutCandidate(plan));
     yield* assertLayoutEpoch(plan);
     yield* assertLayoutWritePolicy(plan);
-    return yield* Effect.acquireUseRelease(
-      createLayoutReceipt(plan),
-      ({ path, receipt }) =>
+    return yield* publishGuarded(createLayoutReceipt(plan), {
+      publish: ({ path, receipt }) =>
         publishLayoutEdits(path, receipt).pipe(
           Effect.as(layoutMigrationResult(plan, "committed", path)),
         ),
-      ({ path, receipt }, exit) => {
-        if (Exit.isFailure(exit))
-          return restoreLayoutEdits(path, receipt, true).pipe(Effect.asVoid, Effect.orDie);
-        return Effect.void;
-      },
-    );
+      restore: ({ path, receipt }) => restoreLayoutEdits(path, receipt, true),
+      rollback: "relkit migrate layout --rollback",
+    });
   },
   (effect) => observeCli("migration.write", effect),
 );

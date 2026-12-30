@@ -8,6 +8,8 @@
  * starter records it as a stage for the last one.
  */
 import { Effect } from "effect";
+import { plainLines } from "relkit/diagnostics/failure-printer";
+import { recordOf } from "../cli-failure.js";
 import type { CheckStageVariable } from "../check-stage-variable.js";
 import { makeTimingsRecorder } from "./timings-recorder.js";
 import { formatTimingsJson, formatTimingsTable, timingsReport } from "./timings-report.js";
@@ -74,9 +76,16 @@ export function presentTimingsAtExit(presentation: TimingsPresentation): void {
   try {
     presentTimings(presentation);
   } catch (error) {
-    presentation.write(
-      `timings: not printed (${error instanceof Error ? error.message : String(error)})`,
-    );
+    const code = "RELKIT_TIMINGS_FAILED";
+    plainLines(
+      {
+        code,
+        message: "The timings could not be printed.",
+        severity: "warning",
+        causes: [recordOf(error, code)],
+      },
+      { severity: true },
+    ).forEach((line) => presentation.write(line));
   }
 }
 

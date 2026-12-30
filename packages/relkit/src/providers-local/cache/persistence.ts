@@ -73,9 +73,9 @@ export async function writeCacheState(
   try {
     await writeFile(temporary, value, { encoding: "utf8", flag: "wx", mode: 0o600 });
     await rename(temporary, path);
-  } catch {
+  } catch (cause) {
     await rm(temporary, { force: true }).catch(() => undefined);
-    throw new LocalCacheStateError("Cache snapshot could not be committed");
+    throw new LocalCacheStateError("Cache snapshot could not be committed", { cause });
   }
 }
 

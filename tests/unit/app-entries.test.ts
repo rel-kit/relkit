@@ -74,7 +74,7 @@ describe("variable names come from the entry key", () => {
 
   test("two keys that give one prefix are a conflict", () => {
     expect(() => app({ cache: { "live-feed": redis(), live_feed: redis() } })).toThrow(
-      "RELKIT_APP_ENTRY_NAME_CONFLICT: cache.live-feed and cache.live_feed both read LIVE_FEED_*",
+      "cache.live-feed and cache.live_feed both read LIVE_FEED_*",
     );
   });
 
@@ -113,7 +113,7 @@ describe("variable names come from the entry key", () => {
 
   test("two providers keys that give one prefix are still a conflict", () => {
     expect(() => app({ providers: { "live-jobs": inngest(), live_jobs: inngest() } })).toThrow(
-      "RELKIT_APP_ENTRY_NAME_CONFLICT: providers.live_jobs and providers.live-jobs both read LIVE_JOBS_* variables",
+      "providers.live_jobs and providers.live-jobs both read LIVE_JOBS_* variables",
     );
     expect(() =>
       app({ providers: { "live-jobs": inngest(), live_jobs: trigger() } }),
@@ -184,7 +184,13 @@ describe("the selection rule", () => {
     expect(() =>
       app({ database: { default: postgres() }, providers: { default: inngest() } }),
     ).toThrow(
-      'RELKIT_APP_ENTRY_NAME_CONFLICT: database.default and providers.default both run jobs. Rename providers.default, for example to "inngest".',
+      expect.objectContaining({
+        code: "RELKIT_APP_ENTRY_NAME_CONFLICT",
+        message: "database.default and providers.default both run jobs.",
+        failure: expect.objectContaining({
+          fix: { text: 'Rename providers.default, for example to "inngest".' },
+        }),
+      }),
     );
     expect(() =>
       app({

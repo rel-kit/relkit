@@ -4,6 +4,7 @@
  * activation and scoped workers preserve their original typed failure contracts.
  */
 import type { RuntimeActivationFingerprint } from "relkit/contracts";
+import type { Failure } from "relkit/diagnostics/failure";
 import type { StartedCandidate, SupervisorGenerationDrain } from "../supervisor/index.js";
 import type { Deferred, Effect, Fiber, Queue, Scope } from "effect";
 import type { CliAdapterError } from "../cli-errors.js";
@@ -33,6 +34,8 @@ export interface DevSessionState {
   readonly drains: Map<string, SupervisorGenerationDrain>;
   readonly controllers: Set<AbortController>;
   readonly pending: readonly DevActivationRequest[];
+  /** Why the session stops by itself; absent while it runs and when the user stopped it. */
+  readonly stopFailure?: Failure;
 }
 /** Captured native session operations, without hidden environment requirements. */
 export interface DevSessionEngine {

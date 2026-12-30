@@ -6,6 +6,7 @@
 import { resolve } from "node:path";
 import { Effect } from "effect";
 import { cliValidation } from "../cli-errors.js";
+import { failWith, recordOf } from "../cli-failure.js";
 import { observeCli } from "../cli-runtime.js";
 import { CLI_EXIT_CODES, fail, type CliCommandContext } from "../main-support.js";
 import { CliCache } from "../cache/cache.service.js";
@@ -23,7 +24,16 @@ export const runCacheEffect = Effect.fn("Cli.cache")(
       clearInvocation(args, context.cwd ?? process.cwd()),
     );
     const cache = yield* CliCache;
-    yield* cache.clear(projectRoot);
+    yield* cache.clear(projectRoot).pipe(
+      Effect.mapError((error) => {
+        const record = recordOf(error);
+
+        return failWith({
+          ...record,
+          message: `${record.message} Part of ${CACHE_DIRECTORY} may be gone. That is safe: RelKit writes again what it needs.`,
+        });
+      }),
+    );
     context.reporter.output({ ok: true, removed: CACHE_DIRECTORY }, `Removed ${CACHE_DIRECTORY}`);
     return CLI_EXIT_CODES.success;
   },

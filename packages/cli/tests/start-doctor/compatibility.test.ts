@@ -27,11 +27,14 @@ it.effect("retains the production rebuild diagnostic before graph validation or 
     );
     expect(Exit.isFailure(result)).toBe(true);
     if (Exit.isFailure(result)) {
-      expect(cliOriginalError(Cause.squash(result.cause))).toEqual(
-        new Error(
-          `Built graph contract version ${GRAPH_VERSION - 1} is unsupported; expected ${GRAPH_VERSION}. Rebuild with \`relkit build\`.`,
-        ),
-      );
+      expect(cliOriginalError(Cause.squash(result.cause))).toMatchObject({
+        code: "RELKIT_START_BUILD_MISMATCH",
+        failure: {
+          found: `version ${GRAPH_VERSION - 1}`,
+          expected: `version ${GRAPH_VERSION}`,
+          fix: { command: "relkit build" },
+        },
+      });
     }
     expect(reads).toEqual(["/build/application.graph.json"]);
   }),

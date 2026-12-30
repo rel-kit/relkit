@@ -2,11 +2,18 @@
  * The names and literals `auth.entities.ts` is built from: a model key or field name must be a
  * TypeScript identifier, and every string pasted into the generated source is escaped JSON.
  */
+import { CodedError } from "relkit/diagnostics/failure";
 
 /** A field type the mapping rules do not cover. */
-export class AuthFieldUnsupportedError extends Error {
-  /** Always `RELKIT_AUTH_FIELD_UNSUPPORTED`. */
-  readonly code = "RELKIT_AUTH_FIELD_UNSUPPORTED" as const;
+export class AuthFieldUnsupportedError extends CodedError<"RELKIT_AUTH_FIELD_UNSUPPORTED"> {
+  /**
+   * @param message - The field and what no rule covers, in one sentence.
+   * @param found - The value from the config.
+   */
+  constructor(message: string, found: string) {
+    super({ code: "RELKIT_AUTH_FIELD_UNSUPPORTED", message, found });
+    this.name = "AuthFieldUnsupportedError";
+  }
 }
 
 /** A name the generated code uses as a property or binding. */
@@ -35,6 +42,7 @@ export function literal(value: unknown): string {
 export function identifier(where: string, value: string): string {
   if (IDENTIFIER.test(value)) return value;
   throw new AuthFieldUnsupportedError(
-    `RELKIT_AUTH_FIELD_UNSUPPORTED: ${where} has the name ${JSON.stringify(value)}, which is not a TypeScript identifier; nothing was written.`,
+    `${where} has the name ${JSON.stringify(value)}, which is not a TypeScript identifier.`,
+    value,
   );
 }

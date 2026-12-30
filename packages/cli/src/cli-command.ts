@@ -13,7 +13,7 @@ import { cacheCommand } from "./cli-command-cache.js";
 import { serviceCommand } from "./cli-command-service.js";
 import { groupCommands } from "./cli-command-groups.js";
 import { booleanFlag, document, type SelectInvocation } from "./cli-command-shared.js";
-import { JSON_FLAG } from "./cli-root-flags.js";
+import { JSON_FLAG, VERBOSE_FLAG } from "./cli-root-flags.js";
 
 /** Builds the pure parser tree from the metadata exported to documentation.
  * @param select - Synchronous callback recording the parsed invocation.
@@ -25,7 +25,10 @@ export function createCliCommand(select: SelectInvocation) {
   const add = addCommand(select);
   return document(
     Command.make("relkit").pipe(
-      Command.withSharedFlags({ json: booleanFlag([], JSON_FLAG) }),
+      Command.withSharedFlags({
+        json: booleanFlag([], JSON_FLAG),
+        verbose: booleanFlag([], VERBOSE_FLAG),
+      }),
       Command.withSubcommands([
         create,
         add,

@@ -2,6 +2,7 @@ import { canonicalJson } from "relkit/contracts";
 import { admitObservabilityRecord } from "relkit/observability";
 import { isLogLevelEnabled } from "relkit/runtime-effect";
 import type { DevLog, DevOptions } from "./dev.js";
+import { projectSource } from "./diagnostic-source.js";
 import { devLogRecord } from "./dev-log-record.js";
 import { formatDevLog } from "./dev-log-format.js";
 
@@ -27,7 +28,6 @@ export function devLogSinks(
  * @returns A callback that isolates sink failures from the scoped session lifecycle.
  */
 export function createDevLogger(options: DevOptions): DevLog {
-  let startupFailed = false;
   let stopping = false;
   return (event) => {
     try {
@@ -46,7 +46,6 @@ export function createDevLogger(options: DevOptions): DevLog {
       });
       const minimum =
         options.logger?.minimumLevel ?? (options.terminal?.verbose ? "debug" : "info");
-      if (safe.message === "dev.build.started") startupFailed = false;
       if (safe.message === "dev.shutdown.started") stopping = true;
       if (!isLogLevelEnabled(safe.level, minimum)) return;
       if (options.logger?.json) options.logger.json.write(safe);
@@ -62,28 +61,9 @@ export function createDevLogger(options: DevOptions): DevLog {
         /^Execution operation (?:completed|failed|interrupted)$/.test(safe.message)
       )
         return;
-      if (
-        /^runtime\.(provider|database|auth)$/.test(safe.component) &&
-        safe.level === "error" &&
-        safe.message.includes("startup failed")
-      )
-        startupFailed = true;
-      const human =
-        !options.terminal?.verbose &&
-        startupFailed &&
-        safe.message === "dev.generation.failed" &&
-        /RELKIT_CANDIDATE_(PROVIDER|ENVIRONMENT)_NOT_READY/.test(String(safe.fields.message))
-          ? {
-              ...safe,
-              fields: {
-                previousActive: safe.fields.previousActive === true,
-                message: safe.fields.previousActive
-                  ? "Resolve the startup error above, then save .env or a source file to retry."
-                  : "Resolve the startup error above, then run relkit dev again.",
-              },
-            }
-          : safe;
-      const line = formatDevLog(human, {
+      const line = formatDevLog(safe, {
+        // A new reader each time: the files change between two records.
+        source: projectSource(options.projectRoot ?? process.cwd()),
         ...options.terminal,
         color:
           options.terminal?.color ??

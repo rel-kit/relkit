@@ -2,16 +2,21 @@
 import type { Ref } from "effect";
 import type { SupervisorCandidateToken } from "../supervisor/index.js";
 import type { DevSession } from "./dev-session.js";
+import type { Failure } from "relkit/diagnostics/failure";
 import type { DevLogEvent } from "./dev.types.js";
 
-/** Candidate output held while a reload is unverified. */
+/** Candidate output held while a generation is unverified. */
 export interface HeldCandidateOutput {
   /** Held events; undefined once released, after which output is logged as it arrives. */
   events: DevLogEvent[] | undefined;
-  /** Set when the process exited and its output went into the failure: later output is dropped. */
+  /** Bytes in the held events. */
+  bytes: number;
+  /** The end of everything the process wrote, held or not. */
+  tail: string;
+  /** Set once the output went into the failure: what still arrives is dropped. */
   dropped: boolean;
   /** The last coded failure the process logged, which names the cause should it then exit. */
-  diagnostic?: { readonly code: string; readonly detail: string };
+  diagnostic?: Failure | undefined;
 }
 
 /**

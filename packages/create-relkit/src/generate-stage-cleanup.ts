@@ -23,7 +23,7 @@ export function recordStageCleanup(
     );
     if (typeof owner === "object" && owner !== null) stages.set(owner, cleanup);
     for (const failure of generatorCleanupFailures(cleanup))
-      yield* recordCleanupFailure(exit, "stage", failure.cause, ownerOverride);
+      yield* recordCleanupFailure(exit, "stage", failure.cause, { owner: ownerOverride });
   });
 }
 

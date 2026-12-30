@@ -4,9 +4,13 @@
  * send: it publishes some events at a time under one time limit, and what is left then is
  * interrupted. The rows are stored, so a user who misses an event finds them on the next read.
  */
-import { Data, Effect, Ref } from "effect";
+import { Data, Effect, Option, Ref } from "effect";
 import type { HeldSend } from "../database/held-sends.types.js";
 import { canonicalJson } from "../contracts/index.js";
+import { namedCause } from "../contracts/operation.js";
+import { createFailure, type Failure } from "../diagnostics/failure/index.js";
+
+const CODE = "RELKIT_DB_HELD_SEND_FAILED";
 
 /** How many users' events are on their way at once. */
 const CONCURRENCY = 32;
@@ -23,17 +27,27 @@ export interface HeldEvent {
 }
 
 /**
- * Events that were not published: refused, or left when the time was up. It holds counts alone, for
- * what a provider throws may quote the event.
+ * Events that were not published: refused, or left when the time was up. Its reason is
+ * named without the words of the error, for what a provider throws may quote the event.
  */
 class HeldEventsError extends Data.TaggedError("Realtime.HeldEventsError")<{
   /** How many were not. */
   readonly unsent: number;
   /** How many there were. */
   readonly total: number;
+  /** Why the first one was not, unless the time ran out. */
+  readonly reason?: string;
 }> {
   override get message(): string {
-    return `${this.unsent} of ${this.total} events were not sent`;
+    const { unsent, total, reason } = this;
+    const what = `${unsent} of ${total} events were not sent`;
+
+    return reason === undefined ? `${what}.` : `${what}. ${reason}`;
+  }
+
+  /** Lets a log keep the sentence, which quotes no event. */
+  get failure(): Failure {
+    return createFailure({ code: CODE, message: this.message });
   }
 }
 
@@ -69,11 +83,14 @@ const publishEvents = Effect.fn("Realtime.publishHeldEvents")(function* (
   events: readonly HeldEvent[],
 ) {
   const sent = yield* Ref.make(0);
+  const maybeRefusal = yield* Ref.make(Option.none<unknown>());
   const publish = (event: HeldEvent) =>
     Effect.tryPromise((signal) => event.publish(signal)).pipe(
       Effect.andThen(Ref.update(sent, (count) => count + 1)),
       // Counted below: one that fails stops no other.
-      Effect.ignore,
+      Effect.catch(({ cause }) =>
+        Ref.update(maybeRefusal, (first) => (Option.isSome(first) ? first : Option.some(cause))),
+      ),
     );
   yield* Effect.forEach(
     byUser(events),
@@ -82,7 +99,17 @@ const publishEvents = Effect.fn("Realtime.publishHeldEvents")(function* (
   ).pipe(Effect.timeoutOption(EVENTS_TIME_LIMIT_MS));
 
   const unsent = events.length - (yield* Ref.get(sent));
-  if (unsent > 0) return yield* new HeldEventsError({ unsent, total: events.length });
+  if (unsent > 0) {
+    const maybeRefused = yield* Ref.get(maybeRefusal);
+
+    return yield* new HeldEventsError({
+      unsent,
+      total: events.length,
+      ...(Option.isNone(maybeRefused)
+        ? {}
+        : { reason: namedCause(maybeRefused.value, CODE).message }),
+    });
+  }
 });
 
 /** The events in groups with the same params, which are published one after the other. */

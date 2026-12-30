@@ -40,9 +40,10 @@ test("start serves core HTTP without rich inspection and rejects an invalid buil
   ).rejects.toThrow();
   for (const entrypoint of ["server/index.ts", "../server/index.js", "/server/index.js"]) {
     await writeFile(manifestPath, JSON.stringify({ ...manifest, entrypoint }));
-    await expect(startProject({ projectRoot: root, port: 0 })).rejects.toThrow(
-      "Built manifest paths are invalid.",
-    );
+    await expect(startProject({ projectRoot: root, port: 0 })).rejects.toMatchObject({
+      code: "RELKIT_START_BUILD_INVALID",
+      failure: { found: entrypoint, expected: "server/index.js" },
+    });
   }
 });
 

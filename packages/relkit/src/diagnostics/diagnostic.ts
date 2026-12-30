@@ -1,5 +1,10 @@
+import { SourceLocationError } from "../contracts/source-location.js";
 import { Effect } from "effect";
-import { compareDiagnostics, createDiagnosticCore } from "./diagnostic-core.js";
+import {
+  compareDiagnostics,
+  createDiagnosticCore,
+  InvalidDiagnosticField,
+} from "./diagnostic-core.js";
 import { DiagnosticValidationError } from "./diagnostic-error.js";
 import { observeDiagnostic, runDiagnostic } from "./diagnostic-observability.js";
 import type {
@@ -94,12 +99,14 @@ export function sortDiagnostics(
 
 function validationError(error: unknown): DiagnosticValidationError {
   if (!(error instanceof TypeError)) throw error;
-  const field =
-    /^Diagnostic (code|message|documentationPath) must/.exec(error.message)?.[1] ??
-    (error.message.includes("severity")
-      ? "severity"
-      : error.message.includes("location")
-        ? "location"
-        : "input");
-  return new DiagnosticValidationError({ field, message: error.message });
+
+  return new DiagnosticValidationError({ field: fieldOf(error), message: error.message });
+}
+
+function fieldOf(error: TypeError): string {
+  if (error instanceof InvalidDiagnosticField) {
+    return error.field;
+  } else {
+    return error instanceof SourceLocationError ? "location" : "input";
+  }
 }

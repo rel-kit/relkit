@@ -5,15 +5,20 @@
  */
 import { canonicalJson, RELKIT_DESCRIPTOR } from "relkit/contracts";
 import { createDiagnostic, type Diagnostic } from "relkit/diagnostics";
+import { failureOf, systemFailure, type Failure } from "relkit/diagnostics/failure";
 import { ConfigValidationError, type GeneratedOutputs } from "../compiler/index.js";
 import { Effect } from "effect";
 import { relative } from "node:path";
+import { cliPromise } from "../cli-errors.js";
 import { observeCli, runCliEffect } from "../cli-runtime.js";
 import { CliFileSystem, fileSystemLayer } from "../services/filesystem.service.js";
 import { bunRuntimeFailures } from "./check-runtime-imports.js";
 import { buildErrorDiagnostic, rootCauseKey } from "./check-build-errors.js";
 import { missingDatabaseDriver } from "../compiler/discovery/removed-packages.js";
-import { codedFailure, failureDiagnostic } from "./check-failure-code.js";
+import { recordOf } from "../cli-failure.js";
+import { failureDiagnostic, failurePlace, loadFailure } from "./check-failure-code.js";
+import { portableRecord, safeMessage } from "./check-redaction.js";
+import { outputCause } from "./check-output-cause.js";
 
 /** Projects evaluator evidence into compiler diagnostics with source locations.
  * @param failures - Complete evaluator evidence.
@@ -24,8 +29,12 @@ export function evaluatorDiagnostics(
   failures: readonly {
     readonly code: string;
     readonly message: string;
+    readonly failure?: Failure;
     readonly module?: string;
     readonly stack?: string;
+    readonly exitCode?: number;
+    readonly stdout?: string;
+    readonly stderr?: string;
     readonly buildErrors?: readonly {
       readonly file: string;
       readonly line: number;
@@ -44,8 +53,8 @@ export function evaluatorDiagnostics(
       runtimeFailure ??
         buildErrorDiagnostic(failure) ??
         createDiagnostic({
-          ...codedFailure(failure.code, safeMessage(failure.message)),
-          severity: "error",
+          ...loadFailure(failure),
+          ...outputCause(failure),
           ...(failure.module === undefined ? {} : { file: failure.module, line: 1, column: 1 }),
         }),
     ];
@@ -130,17 +139,6 @@ export function isInside(root: string, target: string): boolean {
   return target === root || target.startsWith(root.endsWith("/") ? root : `${root}/`);
 }
 
-/** Redacts project paths from an expected failure's diagnostic text.
- * @typeParam Failure - Original failure retained until safe message projection.
- * @param error - Expected native/configuration failure.
- * @param projectRoot - Optional authored path to redact.
- * @returns Existing portable public diagnostic text.
- */
-export function safeMessage<Failure>(error: Failure, projectRoot?: string): string {
-  const message = error instanceof Error ? error.message : String(error);
-  return projectRoot === undefined ? message : message.replaceAll(projectRoot, "<project>");
-}
-
 /** Constructs the complete empty artifact cohort for an unsuccessful check.
  * @param diagnostics - Accepted unsuccessful check evidence.
  * @returns The complete empty artifact cohort with canonical diagnostic bytes.
@@ -180,25 +178,38 @@ export const checkFailureDiagnosticsEffect = Effect.fn("Project.failureDiagnosti
           createDiagnostic({
             code: "RELKIT_DB_DEPENDENCY",
             severity: "error",
-            message: `relkit.config.ts declares a database entry of ${driver}, which is not installed. Add ${driver} to the application's dependencies.`,
+            message: `relkit.config.ts declares a database entry of ${driver}, which is not installed.`,
+            suggestion: `Add ${driver} to the application's dependencies.`,
+            causes: [portableRecord(recordOf(error, "RELKIT_CHECK_FAILED"), projectRoot)],
           }),
         ];
-      return [failureDiagnostic(message)];
+      const own = failureOf(error);
+      const system = systemFailure(error);
+      return [
+        failureDiagnostic(
+          message,
+          own && portableRecord(own, projectRoot),
+          system && portableRecord(system, projectRoot),
+          failurePlace(error, projectRoot),
+        ),
+      ];
     }
     const files = yield* CliFileSystem;
+    const { configLocation } = yield* cliPromise(
+      "project.locateConfig",
+      () => import("./config-location.js"),
+    ).pipe(Effect.orDie);
     const source = yield* files
       .readText(configPath)
       .pipe(Effect.catchTag("CliAdapterError", () => Effect.succeed("")));
     const file = relative(projectRoot, configPath).replaceAll("\\", "/");
     return error.issues.map((issue) => {
-      const key = issue.path.split(/[.[]/, 1)[0] ?? issue.path;
-      const location = locateKey(source, key);
       return createDiagnostic({
         code: issue.code,
         severity: "error",
-        message: `${issue.message} Example: export default defineApp({ env: defineEnv({}), server: { port: 3000 } }); Enable inspection explicitly with inspector: { enabled: true }.`,
+        message: issue.message,
         file,
-        ...location,
+        ...configLocation(source, issue.path),
       });
     });
   },
@@ -223,19 +234,4 @@ export function checkFailureDiagnostics<Failure>(
     checkFailureDiagnosticsEffect(error, projectRoot, configPath),
     fileSystemLayer,
   );
-}
-
-/** Locates an invalid configuration key for best-effort authored source diagnostics.
- * @param source - Authored configuration bytes.
- * @param key - Declared invalid field.
- * @returns Existing one-based best-effort source location.
- */
-function locateKey(
-  source: string,
-  key: string,
-): { readonly line: number; readonly column: number } {
-  const lines = source.split(/\r?\n/);
-  const index = lines.findIndex((line) => line.includes(key));
-  if (index < 0) return { line: 1, column: 1 };
-  return { line: index + 1, column: Math.max(1, lines[index]!.indexOf(key) + 1) };
 }

@@ -10,7 +10,9 @@ import { Effect } from "effect";
 import { cliOriginalError } from "../cli-errors.js";
 import { observeCli, runCliEffect } from "../cli-runtime.js";
 import { CliCompiler, compilerLayer } from "../services/compiler.service.js";
-import { emptyCheckOutputs, safeMessage } from "./check-support.js";
+import { recordOf } from "../cli-failure.js";
+import { emptyCheckOutputs } from "./check-support.js";
+import { portableDiagnostics, portableRecord, safeMessage } from "./check-redaction.js";
 import type { CheckResult } from "./check-result.types.js";
 export type { CheckResult } from "./check-result.types.js";
 
@@ -34,9 +36,10 @@ export const emitCheckResultEffect = Effect.fn("Project.emitCheckResult")(
     config?: LoadedToolingConfig,
   ): Effect.fn.Return<CheckResult, never, CliCompiler> {
     const compiler = yield* CliCompiler;
-    let stable = sortDiagnostics(diagnostics);
+    const portable = portableDiagnostics(diagnostics, projectRoot);
+    let stable = sortDiagnostics(portable);
     let nextOutputs =
-      outputs.diagnostics === ""
+      outputs.diagnostics === "" || portable !== diagnostics
         ? { ...outputs, diagnostics: `${canonicalJson(stable)}\n` }
         : outputs;
     const hasCompilationErrors = stable.some((diagnostic) => diagnostic.severity === "error");
@@ -56,6 +59,7 @@ export const emitCheckResultEffect = Effect.fn("Project.emitCheckResult")(
           code: "RELKIT_ARTIFACT_WRITE_FAILED",
           severity: "error",
           message: safeMessage(cliOriginalError(written.failure), projectRoot),
+          causes: [portableRecord(recordOf(written.failure), projectRoot)],
         }),
       ]);
       nextOutputs = { ...nextOutputs, diagnostics: `${canonicalJson(stable)}\n` };

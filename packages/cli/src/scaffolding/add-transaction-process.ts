@@ -3,6 +3,7 @@
 import { join } from "node:path";
 import { Effect } from "effect";
 import { observeExecution } from "relkit/contracts/operation";
+import { createFailure } from "relkit/diagnostics/failure";
 import { resolveRelkitExecutableEffect } from "create-relkit/generate-process";
 
 import {
@@ -14,11 +15,12 @@ import {
 
 import { GeneratorFileSystem } from "create-relkit/generator-filesystem";
 import { GeneratorProcess } from "create-relkit/generator-process";
-import type { GeneratorCommandResult } from "create-relkit/generator-process.types";
 import { domainError } from "create-relkit/generator-errors";
+import { nestedResult, printedText, type NestedFinding } from "create-relkit/nested-result";
 import { packageManagerCommands, projectPackageManager } from "create-relkit/package-manager";
 
 import type { ApplyScaffoldContext } from "./add-transaction.types.js";
+import { checkFailure } from "./add-check-failure.js";
 
 /** The next step of a plan that brings tables; the command runs after the files are written. */
 export const CREATE_MIGRATION = "relkit db migrate create";
@@ -52,37 +54,49 @@ export const checkEffect = Effect.fn("ScaffoldTransaction.check")(
     context.onProgress?.("Checking project...");
     const executable = yield* resolveRelkitExecutableEffect(context, plan.projectRoot);
     const command = packageManagerCommands(projectPackageManager(plan.projectRoot)).run("check");
-    const args = [executable, "check", "--project-root", plan.projectRoot];
+    const args = [executable, "check", "--json", "--project-root", plan.projectRoot];
     const result = yield* outputEffect(context, args, plan.projectRoot);
-    const reason = pendingReason(result, plan.nextSteps);
-    if (reason !== undefined)
-      return { status: "skipped", reason, command } satisfies ScaffoldVerification;
-    yield* requireSuccess(result, ADD_FAILURE_CODES.validation, args);
-    return { status: "passed", command } satisfies ScaffoldVerification;
+    if (result.exitCode === 0) {
+      return { status: "passed", command } satisfies ScaffoldVerification;
+    }
+
+    const check = nestedResult(result);
+    const reason = pendingReason(check.findings, plan.nextSteps);
+
+    return reason === undefined
+      ? yield* Effect.fail(domainError(checkFailure(check, plan, result.exitCode)))
+      : ({ status: "skipped", reason, command } satisfies ScaffoldVerification);
   },
   (effect) => observeExecution("generator", "ScaffoldTransaction.check", effect),
 );
 
 /**
- * Runs one install or check command with the transaction's scoped process authority.
+ * Installs the project's packages with the transaction's scoped process authority.
  * @param context - Caller-owned settings and cancellation.
  * @param command - Literal executable and argument vector.
- * @param code - Stable category code included in the resulting diagnostic.
  * @param cwd - Working directory for the operation.
- * @param label - Text that names the command in a failure message, such as `pnpm install failed: `.
- * @returns Completion after the command exits successfully; cancellation/nonzero exit retain public failure codes.
+ * @param name - The command as the user would type it, such as `pnpm install`.
+ * @returns Completion after the command succeeds; a failure carries what the command printed.
  */
-export const runEffect = Effect.fn("ScaffoldTransaction.run")(
-  function* (
-    context: ApplyScaffoldContext,
-    command: readonly string[],
-    code: typeof ADD_FAILURE_CODES.installation | typeof ADD_FAILURE_CODES.validation,
-    cwd: string,
-    label = "",
-  ) {
-    yield* requireSuccess(yield* outputEffect(context, command, cwd), code, command, label);
+export const installEffect = Effect.fn("ScaffoldTransaction.install")(
+  function* (context: ApplyScaffoldContext, command: readonly string[], cwd: string, name: string) {
+    const result = yield* outputEffect(context, command, cwd);
+    if (result.exitCode === 0) {
+      return;
+    }
+
+    const code = ADD_FAILURE_CODES.installation;
+    const message = `\`${name}\` failed with exit code ${result.exitCode}.`;
+    const text = printedText(result);
+    const failure = createFailure({
+      code,
+      message,
+      ...(text === "" ? {} : { output: { source: name, text } }),
+    });
+
+    return yield* Effect.fail(domainError(new AddScaffoldError(code, message, failure)));
   },
-  (effect) => observeExecution("generator", "ScaffoldTransaction.run", effect),
+  (effect) => observeExecution("generator", "ScaffoldTransaction.install", effect),
 );
 
 /** Runs a command and returns its exit status and output, unless the caller cancelled. */
@@ -96,36 +110,19 @@ const outputEffect = Effect.fn("ScaffoldTransaction.output")(function* (
   return result;
 });
 
-/** Fails with the command's own output when it did not succeed. */
-function requireSuccess(
-  result: GeneratorCommandResult,
-  code: typeof ADD_FAILURE_CODES.installation | typeof ADD_FAILURE_CODES.validation,
-  command: readonly string[],
-  label = "",
-) {
-  if (result.exitCode === 0) return Effect.void;
-  const output = result.stderr?.trim() || result.stdout?.trim() || `${command[0]} failed.`;
-  return Effect.fail(domainError(new AddScaffoldError(code, label + output)));
-}
-
-/** Says what is still to make when the next steps answer every error a failed check printed. */
+/** Says what is still to make when the next steps answer every error the check found. */
 function pendingReason(
-  { exitCode, stderr, stdout }: GeneratorCommandResult,
+  findings: readonly NestedFinding[],
   nextSteps: readonly string[],
 ): string | undefined {
-  if (exitCode === 0) return undefined;
-  const output = stderr?.trim() || stdout?.trim() || "";
-  // The auth gate prints its bare code; every other finding of the check has a severity before it.
-  const printed = output.matchAll(
-    /^(?:(?:\S.* - )?error ([A-Z][A-Z0-9_]*)|(RELKIT_[A-Z0-9_]+)): /gmu,
-  );
-  const codes = new Set([...printed].map(([, finding, bare]) => finding ?? bare));
+  const codes = new Set(findings.map(({ failure }) => failure.code));
   const pending = PENDING_STEPS.filter(
     ({ step, code }) => nextSteps.includes(step) && codes.has(code),
   );
 
-  if (codes.size === 0 || pending.length !== codes.size) return undefined;
-  return pending.map(({ reason }) => reason).join(" ");
+  return codes.size === 0 || pending.length !== codes.size
+    ? undefined
+    : pending.map(({ reason }) => reason).join(" ");
 }
 
 /**

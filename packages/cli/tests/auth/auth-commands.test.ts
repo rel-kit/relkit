@@ -119,9 +119,10 @@ test("check and dev fail with RELKIT_AUTH_ENTITIES_STALE when the config enables
       json: { error: { code: "RELKIT_AUTH_ENTITIES_STALE" } },
     });
     const message: string = stale.json.error.message;
-    expect(message).toContain("Missing: AuthOrganization, AuthMember, AuthInvitation");
+    expect(message).toContain("the file has no AuthOrganization, AuthMember, AuthInvitation");
     expect(message).toContain("AuthSession.activeOrganizationId");
-    expect(message).toContain("Run: relkit auth generate");
+    expect(message).not.toContain("relkit auth generate");
+    expect(stale.json.error.fix).toContain("`relkit auth generate`");
   }
 }, 120_000);
 
@@ -139,4 +140,25 @@ test("auth generate on tables made before RelKit's migrations asks to adopt them
   expect(generated.json.error.message).toContain("(items)");
   expect(generated.json.error.message).toContain("relkit db migrate create --initial");
   expect(await migrations(root).catch(() => [])).toEqual([]);
+}, 60_000);
+
+test("a database failure keeps its code and names the files written before it", async () => {
+  const { root } = await authApp();
+  await mkdir(join(root, "data/app.sqlite"), { recursive: true });
+  const failed = await run(root, ["auth", "generate"], {
+    DATABASE_PATH: join(root, "data/app.sqlite"),
+  });
+  expect(failed).toMatchObject({ code: 1, json: { error: { code: "RELKIT_DB_MIGRATE_FAILED" } } });
+  expect(failed.json.error.message).toContain(
+    "The command failed after it wrote src/services/store/entities/auth.entities.ts, src/services/store/service.ts.",
+  );
+  expect(failed.json.error.causes).toHaveLength(1);
+}, 60_000);
+
+test("a Better Auth config that does not load names its own error", async () => {
+  const { root, env } = await authApp();
+  await write(root, "src/services/auth/better-auth.ts", 'throw new Error("no luck");\n');
+  const failed = await run(root, ["auth", "generate"], env);
+  expect(failed).toMatchObject({ code: 2, json: { error: { code: "RELKIT_AUTH_CONFIG" } } });
+  expect(JSON.stringify(failed.json.error.causes)).toContain("no luck");
 }, 60_000);

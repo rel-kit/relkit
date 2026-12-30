@@ -65,7 +65,9 @@ export const streamCompiledGraphEffect = Effect.fn("Agents.graph.streamCompiled"
           ? Effect.sync(() => {
               try {
                 run.abort(signalFailure(signal));
-              } catch {}
+              } catch {
+                // The run has ended already, and its own failure is the one to keep.
+              }
             })
           : Effect.void,
       ),

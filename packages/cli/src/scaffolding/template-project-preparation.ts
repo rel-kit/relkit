@@ -8,6 +8,7 @@
 import { join } from "node:path";
 import { Effect } from "effect";
 import { observeExecution } from "relkit/contracts/operation";
+import { createFailure } from "relkit/diagnostics/failure";
 import { ADD_FAILURE_CODES, AddScaffoldError } from "create-relkit/add-types";
 import { GeneratorFileSystem } from "create-relkit/generator-filesystem";
 import { domainError, domainTry, scaffoldErrors } from "create-relkit/generator-errors";
@@ -49,11 +50,12 @@ const assertTemplatesFolderFreeEffect = Effect.fn("Scaffold.templatesFolderFree"
   const fs = yield* GeneratorFileSystem;
   const service = join(builder.discovery.projectRoot, "src", "templates", "service.ts");
   if ((yield* fs.metadata(service)) === undefined) return;
+  const code = ADD_FAILURE_CODES.templatesFolderTaken;
+  const message = "The service at src/templates uses the folder email and PDF templates need.";
+  const where = { file: "src/templates/service.ts", owner: "project" } as const;
+
   return yield* domainError(
-    new AddScaffoldError(
-      ADD_FAILURE_CODES.templatesFolderTaken,
-      "The service at src/templates uses the folder email and PDF templates need, so nothing was written. Rename that service's folder, or move to the grouped layout with `relkit migrate layout --write`, which moves services under src/services.",
-    ),
+    new AddScaffoldError(code, message, createFailure({ code, message, where })),
   );
 });
 

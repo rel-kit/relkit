@@ -6,6 +6,7 @@
 import { Data, Effect } from "effect";
 import { resolve } from "node:path";
 import ts from "../typescript-parser.js";
+import { createFailure, type Failure } from "relkit/diagnostics/failure";
 import { observeCompiler } from "./observability.js";
 
 /** Module resolution cannot safely proceed with unreadable/invalid project options. */
@@ -16,7 +17,23 @@ export class SourceResolutionError extends Data.TaggedError("Compiler.SourceReso
   readonly reason: string;
   /** Normalized native/config failure retained for debugging at the owning boundary. */
   readonly cause: Error;
-}> {}
+}> {
+  /** The code of the diagnostic `relkit check` reports for the same problem. */
+  readonly code = "RELKIT_SOURCE_RESOLUTION";
+
+  override get message(): string {
+    return this.reason;
+  }
+
+  /** The record a command other than `check` prints. */
+  get failure(): Failure {
+    return createFailure({
+      code: this.code,
+      message: this.reason,
+      where: { file: "tsconfig.json" },
+    });
+  }
+}
 
 /**
  * Loads inherited options while leaving input-file validation to project typecheck.

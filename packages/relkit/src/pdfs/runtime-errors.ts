@@ -5,15 +5,12 @@
  * project. A render that fails with one of them produces no bytes.
  */
 
-const docs = (code: string) =>
-  `https://relkit.dev/docs/errors/${code.toLowerCase().replaceAll("_", "-")}`;
+import { CodedError } from "../diagnostics/failure/index.js";
 
-/** A coded error with the message, the next step and the docs link of `WRITING.md`. */
-abstract class PdfCodedError extends Error {
-  abstract readonly code: string;
-
-  protected constructor(code: string, happened: string, next: string) {
-    super(`${code}: ${happened}\n  next: ${next}\n  docs: ${docs(code)}`);
+/** A coded error with what happened and the next step. */
+abstract class PdfCodedError<Code extends string> extends CodedError<Code> {
+  protected constructor(code: Code, message: string, fix: string) {
+    super({ code, message, fix: { text: fix } });
   }
 }
 
@@ -23,9 +20,8 @@ abstract class PdfCodedError extends Error {
  * @example new PdfEngineMissingError("0.22.2", "0.21.0");
  * @experimental PDFs are Labs and can change in any release.
  */
-export class PdfEngineMissingError extends PdfCodedError {
+export class PdfEngineMissingError extends PdfCodedError<"RELKIT_PDF_ENGINE_MISSING"> {
   override readonly name = "PdfEngineMissingError";
-  readonly code = "RELKIT_PDF_ENGINE_MISSING" as const;
 
   constructor(
     readonly supported: string,
@@ -46,9 +42,8 @@ export class PdfEngineMissingError extends PdfCodedError {
  * @example new PdfEngineNotLoadedError("PageNumber");
  * @experimental PDFs are Labs and can change in any release.
  */
-export class PdfEngineNotLoadedError extends PdfCodedError {
+export class PdfEngineNotLoadedError extends PdfCodedError<"RELKIT_PDF_ENGINE_NOT_LOADED"> {
   override readonly name = "PdfEngineNotLoadedError";
-  readonly code = "RELKIT_PDF_ENGINE_NOT_LOADED" as const;
 
   constructor(component: string) {
     super(
@@ -65,9 +60,8 @@ export class PdfEngineNotLoadedError extends PdfCodedError {
  * @example new PdfFontMissingError("orders.invoice", "Roboto", ["Inter"]);
  * @experimental PDFs are Labs and can change in any release.
  */
-export class PdfFontMissingError extends PdfCodedError {
+export class PdfFontMissingError extends PdfCodedError<"RELKIT_PDF_FONT_MISSING"> {
   override readonly name = "PdfFontMissingError";
-  readonly code = "RELKIT_PDF_FONT_MISSING" as const;
 
   constructor(
     readonly pdf: string,
@@ -87,9 +81,8 @@ export class PdfFontMissingError extends PdfCodedError {
  * @example new PdfCharacterUncoveredError("orders.invoice", "日 (U+65E5)");
  * @experimental PDFs are Labs and can change in any release.
  */
-export class PdfCharacterUncoveredError extends PdfCodedError {
+export class PdfCharacterUncoveredError extends PdfCodedError<"RELKIT_PDF_CHARACTER_UNCOVERED"> {
   override readonly name = "PdfCharacterUncoveredError";
-  readonly code = "RELKIT_PDF_CHARACTER_UNCOVERED" as const;
 
   constructor(
     readonly pdf: string,
@@ -109,9 +102,8 @@ export class PdfCharacterUncoveredError extends PdfCodedError {
  * @example new PdfImageUnavailableError("orders.invoice", "https://example.com/logo.png", "remote");
  * @experimental PDFs are Labs and can change in any release.
  */
-export class PdfImageUnavailableError extends PdfCodedError {
+export class PdfImageUnavailableError extends PdfCodedError<"RELKIT_PDF_IMAGE_UNAVAILABLE"> {
   override readonly name = "PdfImageUnavailableError";
-  readonly code = "RELKIT_PDF_IMAGE_UNAVAILABLE" as const;
 
   constructor(
     readonly pdf: string,

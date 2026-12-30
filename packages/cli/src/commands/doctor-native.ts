@@ -10,6 +10,7 @@ import { CliProcess } from "../services/process.service.js";
 import { CliCleanup, cleanupEffect } from "../services/cleanup.service.js";
 import type { DoctorCommandRunner } from "./doctor.types.js";
 import { runtime } from "../runtime/index.js";
+import { portFailure } from "./port-availability.service.js";
 
 /**
  * Executes a native check command or an injected runner under physical completion ownership.
@@ -77,8 +78,8 @@ export function doctorPromise<A>(
  * Probes a finite native listener with acquisition before cleanup ownership.
  * @param port - Port to probe, including the dynamic zero value.
  * @param hostname - Selected listener bind host, loopback unless explicitly configured.
- * @returns Availability only after the acquired listener has physically stopped, or `unchecked` on
- * a Bun that is too old to serve, which says nothing about the port.
+ * @returns True after the acquired listener has physically stopped, the reason the port cannot be
+ * used, or `unchecked` on a Bun that is too old to serve, which says nothing about the port.
  */
 export const availablePortEffect = Effect.fn("Doctor.port")(
   function* (port: number, hostname = "127.0.0.1") {
@@ -104,7 +105,7 @@ export const availablePortEffect = Effect.fn("Doctor.port")(
               "code" in error &&
               error.code === "RELKIT_BUN_VERSION_UNSUPPORTED"
               ? ("unchecked" as const)
-              : false,
+              : portFailure(error, { hostname, port }),
           ),
         ),
       ),

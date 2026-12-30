@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { failureSchema } from "../failure.schemas.js";
 
 /** JSON object root for prerequisite metadata; opaque configuration stays owner validated. */
 export const doctorJsonObject = Schema.Record(Schema.String, Schema.Unknown);
@@ -12,6 +13,8 @@ export const doctorCheckSchema = Schema.Struct({
   ok: Schema.Boolean,
   message: Schema.String,
   details: Schema.optionalKey(doctorJsonObject),
+  /** Why the check failed, when another error says it; `--json` prints it as `error`. */
+  failure: Schema.optionalKey(failureSchema),
 });
 
 /** Public finite doctor report, retaining the existing command identity. */

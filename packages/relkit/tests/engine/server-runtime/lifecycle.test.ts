@@ -116,6 +116,28 @@ it.effect("interrupts retry backoff without another readiness attempt", () =>
   }).pipe(Effect.provide(layer)),
 );
 
+it.effect("a retried step reports each reason once, as soon as it fails with it", () =>
+  Effect.gen(function* () {
+    const runtime = yield* ServerRuntime;
+    const environment = yield* RuntimeEnvironmentTest;
+    const calls = yield* Ref.make(0);
+    const action = Effect.gen(function* () {
+      const call = yield* Ref.getAndUpdate(calls, (value) => value + 1);
+      return yield* Effect.fail(issue(call < 2 ? "refused" : "denied"));
+    });
+    const retry = yield* runtime.retry("ready", action).pipe(Effect.forkChild);
+    yield* TestClock.adjust(60_000);
+
+    expect(yield* Ref.get(calls)).toBeGreaterThan(3);
+    expect((yield* environment.reports()).map(({ cause }) => String(cause))).toEqual([
+      "Error: refused",
+      "Error: denied",
+    ]);
+    yield* runtime.shutdown(Effect.void);
+    yield* Fiber.await(retry);
+  }).pipe(Effect.provide(layer)),
+);
+
 it.effect("supervises defects without retrying a broken worker", () =>
   Effect.gen(function* () {
     const runtime = yield* ServerRuntime;

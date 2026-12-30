@@ -9,6 +9,7 @@ export * from "./direct-export.js";
 export type * from "./direct-export.types.js";
 export * from "./storage/segments.js";
 export * from "./storage/index.js";
+export * from "./storage/state-error.js";
 export * from "./query.js";
 export * from "./execution-assembly.js";
 export * from "./stream.js";

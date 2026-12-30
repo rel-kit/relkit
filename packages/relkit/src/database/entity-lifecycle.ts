@@ -90,7 +90,7 @@ async function runHook(binding: RepositoryBinding, name: string, args: object): 
     frameworkTrace.setAttributes({ "relkit.database.hook": `${entity}.${name}` });
     throw new DatabaseError({
       code: "RELKIT_DB_HOOK_FAILED",
-      message: `RELKIT_DB_HOOK_FAILED: the ${name} hook of ${entity} failed; the write was undone`,
+      message: `The ${name} hook of ${entity} failed; the write was undone`,
       entity,
       cause: cause instanceof Error ? cause : new Error(String(cause)),
     });

@@ -290,9 +290,8 @@ describe("a change of a group", () => {
           yield* (yield* workerOf(tables, connection)).drain;
         }
         const log = lines.join("\n");
-        expect(
-          log.match(/RELKIT_NOTIFICATION_SYNC_FAILED: A leave of the group depot/gu),
-        ).toHaveLength(2);
+        expect(log.match(/A leave of the group depot/gu)).toHaveLength(2);
+        expect(log).toContain("RELKIT_NOTIFICATION_SYNC_FAILED");
         expect(log).toContain("No permission for [removed] of [removed]");
         expect(log).toContain("/users/[removed]");
         expect(log).not.toContain(PRIVATE.token);

@@ -8,6 +8,7 @@
  */
 import { join } from "node:path";
 import { Effect } from "effect";
+import type { Failure } from "relkit/diagnostics/failure";
 import { cliPromise } from "../cli-errors.js";
 import type { CliCommandContext } from "../main-support.js";
 import { discoverProject } from "../scaffolding/project-discovery.js";
@@ -21,6 +22,7 @@ import type { ImportAsker } from "./import-prompts.js";
 import { choosePropsEffect } from "./import-props.js";
 import type { ImportRequest } from "./import-request.js";
 import { finishImportEffect } from "./import-result.js";
+import { importWarning } from "./import-warnings.js";
 import { addToImport, noAdditions } from "./import-source-edit.js";
 import { readImportSource } from "./import-source.js";
 import { installedPackageEffect } from "./import-targets.js";
@@ -99,12 +101,15 @@ export const importUpdateEffect = Effect.fn("Imports.update")(function* (
       .filter(([word, hook]) => hook.required && !facts.hooks.has(word))
       .map(([word, hook]) => ({ word, description: hook.description })),
   };
-  const lines: string[] = [];
+  const warnings: Failure[] = [];
   for (const fit of requirementFits(contract, discovery.profiles)) {
     const written = facts.values[fit.key];
     if (written !== undefined && !fit.entries.includes(written))
-      lines.push(
-        `${folder} uses the ${fit.kind} entry ${written}, which no longer fits. Entries that fit: ${fit.entries.join(", ") || "none"}.`,
+      warnings.push(
+        importWarning(
+          IMPORT_COMMAND_CODES.requirement,
+          `${folder} uses the ${fit.kind} entry ${written}, which no longer fits. Entries that fit: ${fit.entries.join(", ") || "none"}.`,
+        ),
       );
   }
   const envFile = join(root, ".env.example");
@@ -126,7 +131,8 @@ export const importUpdateEffect = Effect.fn("Imports.update")(function* (
   if (noAdditions(additions) && env.length === 0 && mounts.files.length === 0) {
     const current = `${folder} is up to date with ${installed.name} ${installed.version}.`;
     return yield* finishImportEffect(context, root, installed, {
-      lines: [current, ...lines],
+      lines: [current],
+      warnings,
       next: [],
       skipped: mounts.skipped,
       created: [],
@@ -151,7 +157,8 @@ export const importUpdateEffect = Effect.fn("Imports.update")(function* (
     context.signal,
   );
   return yield* finishImportEffect(context, root, installed, {
-    lines: [`Updated ${folder} to ${installed.name} ${installed.version}.`, ...lines],
+    lines: [`Updated ${folder} to ${installed.name} ${installed.version}.`],
+    warnings,
     next: [
       ...additions.hooks.map((hook) => `Write the ${hook.word} hook in ${path}.`),
       ...env.map((line) => `Set ${line.name} in .env.`),

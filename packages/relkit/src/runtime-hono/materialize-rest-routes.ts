@@ -21,7 +21,9 @@ import { assertHttpManifest } from "./materialize-routes-validation.js";
 import type { RouteMaterializationOptions } from "./materialize-routes.types.js";
 import { withRateLimit } from "./rate-limit.js";
 import { withClientIdentity } from "./route-identity.js";
+import { routeOwner, setRequestOwner } from "./request-owner.js";
 import { registerRouteMiddleware } from "./route-middleware.js";
+import { thrownError } from "./thrown-failure.js";
 
 /** Registers declared routes after validating the entire manifest.
  * @param app - Shell with framework policy already installed.
@@ -42,11 +44,17 @@ export function materializeRestRoutes(app: Hono, options: RouteMaterializationOp
       registerRawRoute(app, trigger, options);
       continue;
     }
-    const handler = withRateLimit(
+    const owner = routeOwner(trigger, options.plan);
+    const guarded = withRateLimit(
       trigger,
       options,
       withClientIdentity(trigger, options, createRouteHandler(trigger, options)),
     );
+    const handler = (context: Context) => {
+      setRequestOwner(context, owner);
+
+      return guarded(context);
+    };
     for (const path of trigger.config.runtimePaths ?? [trigger.config.path]) {
       if (trigger.config.method === "HEAD") {
         app.on("GET", path, (context, next) =>
@@ -80,14 +88,25 @@ function registerRawRoute(
    * @param context - Request supplied by Hono.
    * @returns The native response; incompatible output throws at this boundary.
    */
+  const owner = routeOwner(trigger, options.plan);
   const run = async (context: Context): Promise<Response> => {
+    setRequestOwner(context, owner);
     announceRoute(context, trigger);
-    const response = await (dependencies === undefined
-      ? handler(context.req.raw)
-      : handler(
-          context.req.raw,
-          declaredClients(trigger.id, dependencies as Readonly<Record<string, readonly string[]>>),
-        ));
+    const clients =
+      dependencies === undefined
+        ? []
+        : [
+            declaredClients(
+              trigger.id,
+              dependencies as Readonly<Record<string, readonly string[]>>,
+            ),
+          ];
+    let response: unknown;
+    try {
+      response = await handler(context.req.raw, ...clients);
+    } catch (cause) {
+      throw thrownError(cause);
+    }
     if (!(response instanceof Response))
       throw new TypeError("Raw HTTP handler must return a Response.");
     return response;

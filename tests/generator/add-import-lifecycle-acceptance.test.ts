@@ -7,7 +7,7 @@
  */
 import { expect, test } from "bun:test";
 import { existsSync } from "node:fs";
-import { readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { contract, importApp, run, upgrade } from "./add-import-fixture.ts";
 
@@ -263,4 +263,50 @@ test("relkit remove service refuses a service that is not an import and changes 
     "RELKIT_SERVICE_REMOVE_NOT_IMPORT: relkit remove service removes imported services only.",
   );
   expect(existsSync(join(root, "src/services/shop/service.ts"))).toBe(true);
+});
+
+/** An application that imported `payments`, before its removal. */
+async function imported() {
+  const root = await importApp({ moyasar: contract() }, ENTRIES);
+  const added = await run(root, [
+    "add",
+    "service",
+    "payments",
+    "--from",
+    "@acme/moyasar",
+    ...FLAGS,
+  ]);
+  expect(added.code, added.output).toBe(0);
+
+  return root;
+}
+
+test("a removal that stops half-way names what it removed", async () => {
+  const root = await imported();
+  await rm(join(root, ".env.example"), { force: true });
+  await mkdir(join(root, ".env.example"));
+  const result = await run(root, ["remove", "service", "payments"]);
+  expect(result.code).toBe(1);
+  expect(result.output).toContain("RELKIT_FILE_KIND: The import payments was not removed.");
+  expect(result.output).toContain("Done before the failure:");
+  expect(existsSync(join(root, "src/services/payments/service.ts"))).toBe(true);
+});
+
+test("a removal without a readable contract warns that the variables stay", async () => {
+  const root = await imported();
+  await writeFile(join(root, "node_modules/@acme/moyasar/dist/contract.json"), "{");
+  const result = await run(root, ["remove", "service", "payments"]);
+  expect(result.code, result.output).toBe(0);
+  expect(result.output).toContain("Its variables stay in .env.example.");
+  expect(result.output).toContain("RELKIT_SERVICE_CONTRACT_INVALID");
+  expect(result.output).not.toContain("is not installed");
+});
+
+test("an unknown middleware names the contracts that could not be read", async () => {
+  const root = await imported();
+  await writeFile(join(root, "node_modules/@acme/moyasar/dist/contract.json"), "{");
+  const result = await run(root, ["add", "middleware", "payments.verifySignature"]);
+  expect(result.code).toBe(1);
+  expect(result.output).toContain("RELKIT_MIDDLEWARE_UNKNOWN");
+  expect(result.output).toContain("contract.json is not valid JSON");
 });

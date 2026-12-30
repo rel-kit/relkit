@@ -7,7 +7,9 @@ import type { HttpTriggerRegistration } from "../graph/index.js";
 import { applyRouteResponse } from "../routes/index.js";
 import type { RuntimeManifest } from "./materialize-routes.types.js";
 import { mapSuccessResponse, type ResponseMappingOptions } from "./response-mapping.js";
-import { internalErrorResponse } from "./response-mapping-utils.js";
+import { runHttp } from "./http-effect.js";
+import { thrownFailure } from "./thrown-failure.js";
+import { failedResponse } from "./response-mapping-provider.js";
 
 /**
  * Maps a successful value to its response, then applies the route's `response` option.
@@ -35,8 +37,8 @@ export async function routeSuccessResponse(
     return response;
   try {
     return applyRouteResponse(response, (route.response as (output: unknown) => unknown)(value));
-  } catch {
-    return internalErrorResponse(options);
+  } catch (cause) {
+    return runHttp(failedResponse(thrownFailure(cause), options));
   }
 }
 
