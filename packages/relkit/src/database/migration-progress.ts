@@ -1,4 +1,4 @@
-/** Tells the caller of a run which migration starts and which one finished. */
+/** Tells the caller of a run which migration starts and which one finished. `@relkit/mongodb` has the same file. */
 import type { MigrationRunOptions } from "./migrations.types.js";
 
 /** The events of MikroORM's migrator, for SQL databases and MongoDB alike. */

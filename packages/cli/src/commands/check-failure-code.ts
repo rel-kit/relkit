@@ -4,12 +4,11 @@
  * diagnostics catalog has it; any other is `RELKIT_CHECK_FAILED`, with the removed-package hint
  * when one applies. A code is read from the error, never from its words.
  */
-import { resolve } from "node:path";
 import { createDiagnostic, type Diagnostic, type DiagnosticInput } from "relkit/diagnostics";
 import { diagnosticCode } from "relkit/diagnostics/codes";
 import type { Failure, FailureLocation } from "relkit/diagnostics/failure";
 import { applicationFailure } from "../supervisor/application-failure.js";
-import { frameOwners } from "../supervisor/stack-frames.js";
+import { inProject } from "../supervisor/project-error.js";
 import { withRemovedPackageHint } from "../compiler/discovery/removed-packages.js";
 
 /**
@@ -51,8 +50,7 @@ export function failurePlace<Thrown>(
   const { where } = applicationFailure(thrown, projectRoot);
 
   // A diagnostic needs a whole position; the start of the file stands for an unknown one.
-  return where === undefined ||
-    frameOwners(projectRoot)(resolve(projectRoot, where.file)) !== "project"
+  return where === undefined || !inProject(where, projectRoot)
     ? {}
     : { file: where.file, line: where.line ?? 1, column: where.column ?? 1 };
 }

@@ -1,8 +1,8 @@
 /** Takes secrets and machine paths out of findings before they are written to `diagnostics.json`. */
-import { realpathSync } from "node:fs";
 import { sep } from "node:path";
 import type { Diagnostic } from "relkit/diagnostics";
 import { redactText, type Failure } from "relkit/diagnostics/failure";
+import { realPath } from "../supervisor/stack-frames.js";
 
 /** The parts of a finding that may quote a value of the application. */
 const TEXTS = ["message", "found", "expected"] as const;
@@ -36,7 +36,7 @@ export function portableDiagnostics(
  * @returns The record with paths relative to the project, and `<project>` for the project itself.
  */
 export function portableRecord(failure: Failure, projectRoot: string): Failure {
-  const roots = [realRoot(projectRoot), projectRoot];
+  const roots = [realPath(projectRoot), projectRoot];
   // A record is plain data, so every text in it can be reached this way.
   return JSON.parse(JSON.stringify(failure), (_key, value: unknown) =>
     typeof value === "string"
@@ -74,11 +74,19 @@ function portableDiagnostic(diagnostic: Diagnostic, projectRoot: string): Diagno
   };
 }
 
-/** A process prints the real path of a project that was opened through a link. */
-function realRoot(projectRoot: string): string {
-  try {
-    return realpathSync(projectRoot);
-  } catch {
-    return projectRoot;
-  }
+/** Redacts project paths from an expected failure's diagnostic text.
+ * @typeParam Failure - Original failure retained until safe message projection.
+ * @param error - Expected native/configuration failure.
+ * @param projectRoot - Optional authored path to redact.
+ * @returns Existing portable public diagnostic text.
+ */
+export function safeMessage<Failure>(error: Failure, projectRoot?: string): string {
+  const thrown = error instanceof Error ? error.message : String(error);
+  // The check adds this query to the import of the config, so a changed file is read again.
+  const message = thrown.replaceAll(/\?relkit_check=[\w%-]+/gu, "");
+  if (projectRoot === undefined) return message;
+  // A runtime names the real path, also when the project was reached through a link.
+  return message
+    .replaceAll(realPath(projectRoot), "<project>")
+    .replaceAll(projectRoot, "<project>");
 }

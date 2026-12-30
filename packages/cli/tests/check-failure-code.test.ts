@@ -3,7 +3,7 @@
  * that is only in the words of an error stays there, under `RELKIT_CHECK_FAILED`.
  */
 import { expect, test } from "bun:test";
-import { mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { codedFailure } from "relkit/diagnostics/failure";
@@ -12,7 +12,7 @@ import {
   failurePlace,
   loadFailure,
 } from "../src/commands/check-failure-code.js";
-import { safeMessage } from "../src/commands/check-support.js";
+import { safeMessage } from "../src/commands/check-redaction.js";
 
 test("a code is read from the error, not from the start of its message", () => {
   const message = "providers.email has a job adapter.";
@@ -81,7 +81,19 @@ test("a missing module names the importing line, without the query RelKit adds",
       referrer: `${config}?relkit_check=1`,
     });
 
-    expect(failurePlace(missing, root)).toEqual({ file: "relkit.config.ts", line: 2, column: 1 });
+    const place = { file: "relkit.config.ts", line: 2, column: 1 };
+    expect(failurePlace(missing, root)).toEqual(place);
+
+    const link = `${root}-link`;
+    await symlink(root, link);
+    try {
+      expect(failurePlace(missing, link)).toEqual(place);
+      expect(safeMessage(new Error(`from ${config}`), link)).toBe(
+        "from <project>/relkit.config.ts",
+      );
+    } finally {
+      await rm(link);
+    }
   } finally {
     await rm(root, { recursive: true, force: true });
   }

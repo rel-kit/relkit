@@ -11,8 +11,8 @@ import { cliOriginalError } from "../cli-errors.js";
 import { observeCli, runCliEffect } from "../cli-runtime.js";
 import { CliCompiler, compilerLayer } from "../services/compiler.service.js";
 import { recordOf } from "../cli-failure.js";
-import { emptyCheckOutputs, safeMessage } from "./check-support.js";
-import { portableDiagnostics, portableRecord } from "./check-redaction.js";
+import { emptyCheckOutputs } from "./check-support.js";
+import { portableDiagnostics, portableRecord, safeMessage } from "./check-redaction.js";
 import type { CheckResult } from "./check-result.types.js";
 export type { CheckResult } from "./check-result.types.js";
 

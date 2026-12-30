@@ -17,7 +17,7 @@ import { buildErrorDiagnostic, rootCauseKey } from "./check-build-errors.js";
 import { missingDatabaseDriver } from "../compiler/discovery/removed-packages.js";
 import { recordOf } from "../cli-failure.js";
 import { failureDiagnostic, failurePlace, loadFailure } from "./check-failure-code.js";
-import { portableRecord } from "./check-redaction.js";
+import { portableRecord, safeMessage } from "./check-redaction.js";
 import { outputCause } from "./check-output-cause.js";
 
 /** Projects evaluator evidence into compiler diagnostics with source locations.
@@ -137,19 +137,6 @@ export function throwIfAborted(signal: AbortSignal | undefined): void {
  */
 export function isInside(root: string, target: string): boolean {
   return target === root || target.startsWith(root.endsWith("/") ? root : `${root}/`);
-}
-
-/** Redacts project paths from an expected failure's diagnostic text.
- * @typeParam Failure - Original failure retained until safe message projection.
- * @param error - Expected native/configuration failure.
- * @param projectRoot - Optional authored path to redact.
- * @returns Existing portable public diagnostic text.
- */
-export function safeMessage<Failure>(error: Failure, projectRoot?: string): string {
-  const thrown = error instanceof Error ? error.message : String(error);
-  // The check adds this query to the import of the config, so a changed file is read again.
-  const message = thrown.replaceAll(/\?relkit_check=[\w%-]+/gu, "");
-  return projectRoot === undefined ? message : message.replaceAll(projectRoot, "<project>");
 }
 
 /** Constructs the complete empty artifact cohort for an unsuccessful check.

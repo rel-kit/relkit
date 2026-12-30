@@ -284,6 +284,15 @@ describe("an error nothing caught in a file of the project", () => {
     expect(projectError(error, folder)).toBeUndefined();
   });
 
+  test("is the project's when one of its files imports a missing module", () => {
+    const missing = Object.assign(new Error("Cannot find package 'gone-pkg'"), {
+      specifier: "gone-pkg",
+      referrer: join(folder, "relkit.config.ts"),
+    });
+    missing.stack = "";
+    expect(projectError(missing, folder)?.where).toMatchObject({ file: "relkit.config.ts" });
+  });
+
   test("is the project's when it is no error at all", () => {
     expect(projectError("plain words", folder)).toMatchObject({
       code: "RELKIT_EVALUATOR_UNCAUGHT",

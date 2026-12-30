@@ -129,7 +129,7 @@
 - Every record is masked where it prints, not where it is made: a worker or a driver chose some of its words.
 - After a result went out under `--json`, a later failure prints on standard error, so standard output keeps one document. `jobs runs watch` writes one document per event and keeps its failure there.
 - An error nothing caught in a process that imports the project's files is the project's, so it has its own code and prints its stack.
-- The CLI process imports `relkit.config.ts` too, so an uncaught error with a file of the project on its stack is the project's there as well, and names the file and line.
+- The CLI process imports `relkit.config.ts` too, so an uncaught error there can be the project's as well. It then names the file and line.
 - An error after a command ended prints on standard error without an outcome line: the result is already out and stays true. In the first step of a check, which has printed nothing yet, it is the result, and the check fails.
 - The built executable is a bundle with its own copy of the CLI's classes, so an uncaught error is recognized by its name, not with `instanceof`.
 - `relkit db migrate up` and `down` name the migrations the run itself finished and the database still records, through the `onMigration` option of the run. A read of the log before the run would need a second connection on MySQL, and could count what another run applied.
