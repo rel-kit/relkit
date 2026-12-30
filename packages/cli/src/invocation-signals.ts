@@ -57,7 +57,8 @@ export class UncaughtError extends Error {
  * @returns Whether its `cause` is that error.
  */
 export function isUncaught(value: unknown): value is UncaughtError {
-  return value instanceof UncaughtError;
+  // The built executable is a bundle with a class of its own, so the name decides.
+  return value instanceof Error && value.name === "UncaughtError";
 }
 
 /** How long the cleanup after an uncaught error may take before the process ends anyway. */

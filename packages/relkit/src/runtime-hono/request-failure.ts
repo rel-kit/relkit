@@ -199,7 +199,7 @@ function isDatabaseError(thrown: unknown): boolean {
     typeof thrown === "object" &&
     thrown !== null &&
     "code" in thrown &&
-    String(thrown.code).startsWith("RELKIT_DB_")
+    /^RELKIT_DB_/u.test(String(thrown.code))
   );
 }
 

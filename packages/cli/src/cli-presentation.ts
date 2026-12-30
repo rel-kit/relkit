@@ -13,6 +13,8 @@ import { halfDone, outcomeOf } from "./cli-outcome.js";
 import { createReporter, failureLines } from "./cli-reporter.js";
 import { isStopSignal, STOPPED_LINE, type ClosingLineTracker } from "./cli-stop-line.js";
 import { isUncaught } from "./invocation-signals.js";
+import { projectRootOf } from "./project-root-option.js";
+import { projectError } from "./supervisor/project-error.js";
 import type { CliFailure, CliReporter } from "./main-support-types.js";
 import type { CleanupIssue } from "./services/cleanup.types.js";
 
@@ -99,9 +101,9 @@ export function invocationPresentation(options: PresentationOptions): Invocation
 
     return failure.exitCode;
   };
-  const fail = (thrown: unknown, failure: CliFailure) => {
+  const fail = (thrown: unknown, failure: CliFailure, known?: Failure) => {
     const { exitCode } = failure;
-    const last = recordOf(failure);
+    const last = known ?? recordOf(failure);
     // The command had reported its failure when something else ended it, such as its cleanup.
     const record =
       held === undefined
@@ -134,7 +136,11 @@ export function invocationPresentation(options: PresentationOptions): Invocation
       // What the command finished stays true, however it ended.
       result?.();
       if (ended !== undefined && isUncaught(ended)) {
-        return fail(ended.cause, ended);
+        return fail(
+          ended.cause,
+          ended,
+          projectError(ended.cause, projectRootOf(args, process.cwd())),
+        );
       } else if (ended !== undefined && failed && isStopSignal(ended)) {
         return stop(ended);
       } else if (settled.exitCode === undefined) {

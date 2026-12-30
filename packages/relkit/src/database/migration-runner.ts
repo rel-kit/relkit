@@ -22,6 +22,7 @@ import { type AdoptionPlan, planAdoption } from "./migration-adopt-plan.js";
 import type {
   CreatedMigration,
   Migrations,
+  MigrationRunOptions,
   MigrationsOptions,
   MigrationStatus,
 } from "./migrations.types.js";
@@ -191,16 +192,18 @@ export async function migrationsOf(
         ...adopted,
       };
     },
-    up: (up: { to?: string } = {}) =>
+    up: (up: MigrationRunOptions = {}) =>
       withMigrationLock(orm, active.dialect, async (transaction) => {
+        up.started?.((await status()).executed);
         const ran = await migrator.up({
           ...(up.to === undefined ? {} : { to: up.to }),
           ...(transaction === undefined ? {} : { transaction: transaction as never }),
         });
         return ran.map((item) => item.name);
       }),
-    down: (down: { to?: string } = {}) =>
+    down: (down: MigrationRunOptions = {}) =>
       withMigrationLock(orm, active.dialect, async (transaction) => {
+        down.started?.((await status()).executed);
         const ran = await migrator.down({
           ...(down.to === undefined ? {} : { to: down.to }),
           ...(transaction === undefined ? {} : { transaction: transaction as never }),

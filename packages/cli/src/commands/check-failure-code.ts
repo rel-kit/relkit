@@ -4,9 +4,11 @@
  * diagnostics catalog has it; any other is `RELKIT_CHECK_FAILED`, with the removed-package hint
  * when one applies. A code is read from the error, never from its words.
  */
+import { isAbsolute } from "node:path";
 import { createDiagnostic, type Diagnostic, type DiagnosticInput } from "relkit/diagnostics";
 import { diagnosticCode } from "relkit/diagnostics/codes";
-import type { Failure } from "relkit/diagnostics/failure";
+import type { Failure, FailureLocation } from "relkit/diagnostics/failure";
+import { applicationFailure } from "../supervisor/application-failure.js";
 import { withRemovedPackageHint } from "../compiler/discovery/removed-packages.js";
 
 /**
@@ -14,17 +16,43 @@ import { withRemovedPackageHint } from "../compiler/discovery/removed-packages.j
  * @param message - Portable failure message.
  * @param failure - The record of the error, when it carries one.
  * @param cause - What a native error without a RelKit code says, kept under `RELKIT_CHECK_FAILED`.
+ * @param place - The file and line that raised it, when a file of the project did.
  * @returns The coded diagnostic, or `RELKIT_CHECK_FAILED`.
  */
-export function failureDiagnostic(message: string, failure?: Failure, cause?: Failure): Diagnostic {
-  return createDiagnostic(
-    coded(failure) ?? {
+export function failureDiagnostic(
+  message: string,
+  failure?: Failure,
+  cause?: Failure,
+  place: Partial<FailureLocation> = {},
+): Diagnostic {
+  return createDiagnostic({
+    ...(coded(failure) ?? {
       code: "RELKIT_CHECK_FAILED",
-      severity: "error",
+      severity: "error" as const,
       message: withRemovedPackageHint(message),
       ...(cause === undefined ? {} : { causes: [cause] }),
-    },
-  );
+    }),
+    ...place,
+  });
+}
+
+/**
+ * Finds the file of the project that raised an error while it loaded.
+ * @typeParam Thrown - The caught value.
+ * @param thrown - The caught value.
+ * @param projectRoot - Root of the application.
+ * @returns The place, or nothing when no file of the project is on the stack.
+ */
+export function failurePlace<Thrown>(
+  thrown: Thrown,
+  projectRoot: string,
+): Partial<FailureLocation> {
+  const { where } = applicationFailure(thrown, projectRoot);
+
+  // A diagnostic needs a whole position; the start of the file stands for an unknown one.
+  return where === undefined || isAbsolute(where.file)
+    ? {}
+    : { file: where.file, line: where.line ?? 1, column: where.column ?? 1 };
 }
 
 /**

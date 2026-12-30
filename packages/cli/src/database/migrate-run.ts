@@ -15,8 +15,8 @@ import {
   usage,
   type DatabaseTarget,
 } from "./migrate-application.js";
-import { stoppedRun } from "./migrate-failure.js";
-import { migrationNames, preflightHistory } from "./migrate-history.js";
+import { notStarted, stoppedRun } from "./migrate-failure.js";
+import { leavesTransaction, migrationNames, preflightHistory } from "./migrate-history.js";
 import { bindMigrationImports } from "./migrate-imports.js";
 import type { MigrateAction, MigrateSuccess } from "./migrate.schemas.js";
 
@@ -78,13 +78,23 @@ export async function runMigrations(
     list,
   });
   try {
-    const { executed } = await migrations.status();
-    const done = await runAction(args, target, migrations, server).catch(async (error: unknown) => {
+    // Read once the run holds the lock, so it never counts what another run applied.
+    let before: readonly string[] | undefined;
+    const started = (executed: readonly string[]) => {
+      before = executed;
+    };
+    const work = { args, target, migrations, server, started };
+    const done = await runAction(work).catch(async (error: unknown) => {
       if (error instanceof CliFailureError) {
         throw error;
       }
 
       const { action } = args;
+      if (before === undefined && (action === "up" || action === "down")) {
+        throw notStarted(action, error);
+      }
+
+      const executed = before ?? [];
       const known = list.map(({ name }) => name);
       const taken = list.filter(({ name }) => executed.includes(name) === (action === "down"));
       const run = {
@@ -157,17 +167,21 @@ function resolved(read: () => EntryConnection | undefined): EntryConnection | un
 /** What a subcommand adds to the result. */
 type Done = Omit<MigrateSuccess, "ok" | "command" | "database" | "dialect" | "migrationPath">;
 
-function runAction(
-  args: MigrateArgs,
-  target: DatabaseTarget,
-  migrations: any,
-  server: Record<string, any>,
-): Promise<Done> {
+interface MigrateWork {
+  readonly args: MigrateArgs;
+  readonly target: DatabaseTarget;
+  readonly migrations: any;
+  readonly server: Record<string, any>;
+  /** Told the applied migrations before the first one of the run. */
+  readonly started: (executed: readonly string[]) => void;
+}
+
+function runAction({ args, target, migrations, server, started }: MigrateWork): Promise<Done> {
   const to = textFlag(args, "to");
   const actions: Readonly<Record<MigrateAction, () => Promise<Done>>> = {
     create: () => createMigration(args, target, migrations, server),
-    up: async () => ({ applied: [...(await migrations.up({ to }))] }),
-    down: async () => ({ reverted: [...(await migrations.down({ to }))] }),
+    up: async () => ({ applied: [...(await migrations.up({ to, started }))] }),
+    down: async () => ({ reverted: [...(await migrations.down({ to, started }))] }),
     status: () => readStatus(args, target, migrations),
   };
 
@@ -228,11 +242,4 @@ async function readStatus(
   }
 
   return { ...status, drift: false };
-}
-
-/** Whether a migration asks to run outside a transaction, where a failure undoes nothing. */
-function leavesTransaction(migration: new (...args: never[]) => object): boolean {
-  const { isTransactional }: { isTransactional?: () => boolean } = migration.prototype;
-
-  return isTransactional?.call(migration.prototype) === false;
 }

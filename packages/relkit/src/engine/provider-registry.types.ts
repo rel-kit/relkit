@@ -60,12 +60,6 @@ export interface ProviderReadinessDuration {
   readonly durationMs: number;
 }
 
-/** Acquired generation retained for ordered compatibility cleanup. */
-export interface AcquiredProvider {
-  readonly binding: ProviderBindingNode;
-  readonly generation: RuntimeProviderGeneration;
-}
-
 /** Stable public provider startup, lookup and release diagnostics. */
 export type ProviderRegistryErrorCode =
   | "RELKIT_PROVIDER_METADATA_INVALID"

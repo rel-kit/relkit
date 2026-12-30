@@ -82,7 +82,8 @@ export function createInngestRunApi(options: {
       redirect: "error",
       ...(signal === undefined ? {} : { signal }),
     });
-    const text = await response.text();
+    // The status decides, also when the text of a refusal breaks off.
+    const text = response.ok ? await response.text() : await response.text().catch(() => "");
     if (!response.ok)
       throw new InngestApiRequestError(
         response.status,

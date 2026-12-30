@@ -133,7 +133,7 @@ it.effect("Ctrl+C still reports files that could not be put back", () =>
     yield* Deferred.await(started);
     yield* Fiber.interrupt(fiber);
     expect(results).toMatchObject([{ error: { code: "RELKIT_MIGRATE_RECOVERY_FAILED" } }]);
-    expect(halfDone("rename")).toContain(".relkit/migrations");
+    expect(halfDone("rename", ["rename", "a", "b", "--write"])).toContain(".relkit/migrations");
   }),
 );
 

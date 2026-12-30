@@ -269,10 +269,10 @@ export const cliCodes = [
   },
   {
     code: "RELKIT_CREATE_CLI_UNAVAILABLE",
-    title: "RelKit CLI missing in the new project",
+    title: "RelKit CLI missing in the project",
     happened:
-      "The project was generated, but `node_modules/.bin/relkit` was not found, so RelKit could not run its first project check.",
-    fix: "Install the new project's dependencies, then run its `check` script (`npm run check`, `pnpm run check` or `bun run check`).",
+      "`node_modules/.bin/relkit` was not found in the project, so RelKit could not check it.",
+    fix: "Install the project's dependencies. For a new project, run its `check` script then; for `relkit add`, run the command again.",
   },
   {
     code: "RELKIT_CREATE_DESTINATION_EXISTS",

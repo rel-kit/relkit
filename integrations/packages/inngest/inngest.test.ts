@@ -379,6 +379,15 @@ test("a refused request to the native API keeps the answer as its cause", async 
     message: "Inngest native API request failed (401).",
     cause: { message: "signing key revoked" },
   });
+  const broken = createInngestRunApi({
+    baseUrl: "http://inngest.test",
+    signingKey: "signkey-test-abcdef",
+    fetch: async () =>
+      new Response(new ReadableStream({ start: (body) => body.error(new Error("broke")) }), {
+        status: 409,
+      }),
+  });
+  await expect(broken.cancel("run-1", undefined)).rejects.toMatchObject({ status: 409 });
   await expect(api("<html>", 200).run("run-1")).rejects.toThrow("something other than JSON");
 });
 

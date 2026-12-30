@@ -125,6 +125,7 @@ function heartbeatLoop(
       yield* Effect.sleep(interval);
       const outcome = yield* reported(heartbeatRun(database.tables, runId, owner, leaseMs)).pipe(
         Effect.orElseSucceed(() => "held" as const),
+        Effect.annotateLogs({ runId }),
       );
       if (outcome === "cancel-requested") controller.abort(new Error("Run cancellation requested"));
       if (outcome === "lost") {

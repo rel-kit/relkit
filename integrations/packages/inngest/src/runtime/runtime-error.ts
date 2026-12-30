@@ -2,7 +2,7 @@
 import { CodedError } from "relkit/diagnostics/failure";
 
 /**
- * A Inngest run, task or schedule cannot be used as RelKit needs it.
+ * An Inngest run, task or schedule cannot be used as RelKit needs it.
  * @example throw new InngestRuntimeError(code, "The event holds no RelKit data.");
  */
 export class InngestRuntimeError extends CodedError {

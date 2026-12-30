@@ -5,6 +5,15 @@
 import type { FailureInput } from "relkit/diagnostics/failure";
 import { commandWord } from "./cli-command-word.js";
 import { outcomeOf } from "./cli-outcome.js";
+import { projectRootOf } from "./project-root-option.js";
+
+/** Whether the command of this process has ended and printed what it had to say. */
+let ended = false;
+
+/** Marks the command as ended: a later error neither undoes its result nor adds a second one. */
+export function markCommandEnded(): void {
+  ended = true;
+}
 
 /** A failure this process can name, although its own command never ran. */
 export class EdgeError extends Error {
@@ -63,11 +72,12 @@ export async function printEdge(input: FailureInput, args: readonly string[]): P
   const warning = input.severity === "warning";
   const outcome = outcomeOf({ command, exitCode: 1, reported: false });
   const { stream, lines } = printFailure(
-    createFailure(warning ? input : { outcome, ...input }),
+    createFailure(warning || ended ? input : { outcome, ...input }),
     warning ? { ...form, json: false } : form,
     command,
   );
-  process[stream].write(`${lines.join("\n")}\n`);
+  // Standard output keeps its one result document.
+  process[ended ? "stderr" : stream].write(`${lines.join("\n")}\n`);
 }
 
 /**
@@ -85,6 +95,12 @@ async function edgeRecord(error: unknown, args: readonly string[]): Promise<Fail
   const stack = verbose && error instanceof Error ? error.stack : undefined;
   const output = stack === undefined ? {} : { output: { source: "RelKit", text: stack } };
   if (!(error instanceof EdgeError)) {
+    const { projectError } = await import("./supervisor/project-error.js");
+    const ofProject = projectError(error, projectRootOf(args, process.cwd()));
+    if (ofProject !== undefined) {
+      return { ...ofProject, ...output };
+    }
+
     return { ...read(error, "RELKIT_INTERNAL_ERROR"), ...output };
   }
 

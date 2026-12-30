@@ -56,5 +56,6 @@ export type {
   ListedMigration,
   Migrations,
   MigrationsOptions,
+  MigrationRunOptions,
   MigrationStatus,
 } from "./migrations.types.js";

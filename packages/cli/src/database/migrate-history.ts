@@ -95,3 +95,14 @@ function brokenHistory(
     2,
   );
 }
+
+/**
+ * Tells whether a migration asks to run outside a transaction, where a failure undoes nothing.
+ * @param migration - The class the file exports.
+ * @returns Whether it opts out of the transaction.
+ */
+export function leavesTransaction(migration: new (...args: never[]) => object): boolean {
+  const { isTransactional }: { isTransactional?: () => boolean } = migration.prototype;
+
+  return isTransactional?.call(migration.prototype) === false;
+}

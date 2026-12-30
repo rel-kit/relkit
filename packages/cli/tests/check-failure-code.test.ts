@@ -4,7 +4,11 @@
  */
 import { expect, test } from "bun:test";
 import { codedFailure } from "relkit/diagnostics/failure";
-import { failureDiagnostic, loadFailure } from "../src/commands/check-failure-code.js";
+import {
+  failureDiagnostic,
+  failurePlace,
+  loadFailure,
+} from "../src/commands/check-failure-code.js";
 
 test("a code is read from the error, not from the start of its message", () => {
   const message = "providers.email has a job adapter.";
@@ -51,4 +55,24 @@ test("a module that failed without a RelKit code keeps the evaluator's", () => {
     severity: "error",
     message: "x is undefined",
   });
+});
+
+test("an error thrown while a project file loads names the file and the line", () => {
+  const thrown = new Error("config broke");
+  thrown.stack = "Error: config broke\n    at /app/relkit.config.ts:18:11";
+
+  expect(
+    failureDiagnostic(thrown.message, undefined, undefined, failurePlace(thrown, "/app")),
+  ).toMatchObject({ code: "RELKIT_CHECK_FAILED", file: "relkit.config.ts", line: 18, column: 11 });
+  expect(failurePlace(thrown, "/elsewhere")).toEqual({});
+});
+
+test("a missing module that only the folder of the project imports has no place", () => {
+  const missing = Object.assign(new Error("Cannot find module 'gone' from '/app'"), {
+    specifier: "gone",
+    referrer: "/app",
+  });
+  missing.stack = "";
+
+  expect(failurePlace(missing, "/app")).toEqual({});
 });

@@ -4,7 +4,6 @@ import type {
   ProviderRegistryIssue,
 } from "./provider-registry.types.js";
 export type {
-  AcquiredProvider,
   ProviderCapability,
   ProviderHandle,
   ProviderReadinessDuration,

@@ -6,6 +6,34 @@ const KEPT = 16_384;
 /** How long the last output may take to arrive after the child is gone. */
 const GRACE_MS = 200;
 
+/** The end of a text that arrives in pieces. */
+export interface TextTail {
+  /** @param text - The next piece. */
+  readonly add: (text: string) => void;
+  /** Forgets the text, which is no longer needed. */
+  readonly clear: () => void;
+  /** @returns The end of the text. */
+  readonly read: () => string;
+}
+
+/**
+ * Keeps the end of a text.
+ * @returns The tail.
+ */
+export function textTail(): TextTail {
+  let text = "";
+
+  return {
+    add: (piece) => {
+      text = `${text}${piece}`.slice(-KEPT);
+    },
+    clear: () => {
+      text = "";
+    },
+    read: () => text,
+  };
+}
+
 /** The kept end of one child's output. */
 export interface OutputTail {
   /** Waits for output still in the pipes, shortly: a grandchild may hold them open. */
@@ -22,11 +50,11 @@ export interface OutputTail {
  * @returns The end of both, in the order it arrived.
  */
 export function outputTail(streams: readonly ReadableStream<Uint8Array>[]): OutputTail {
-  let kept = "";
+  const tail = textTail();
   const reads = streams.map(async (stream) => {
     const decoder = new TextDecoder();
     for await (const chunk of stream) {
-      kept = `${kept}${decoder.decode(chunk, { stream: true })}`.slice(-KEPT);
+      tail.add(decoder.decode(chunk, { stream: true }));
     }
   });
   // A pipe that breaks with its child has given all it had.
@@ -41,9 +69,7 @@ export function outputTail(streams: readonly ReadableStream<Uint8Array>[]): Outp
           resolve();
         });
       }),
-    clear: () => {
-      kept = "";
-    },
-    text: () => kept,
+    clear: tail.clear,
+    text: tail.read,
   };
 }

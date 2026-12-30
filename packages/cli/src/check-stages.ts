@@ -129,6 +129,11 @@ async function runStages(staged: {
     () => JSON.parse(readFileSync(file("compiler"), "utf8")) as CheckStageCompiler,
   );
   try {
+    // The step failed after it handed the check on, such as in a timer of the project.
+    if (prepared !== 0 && context.stopped() === undefined) {
+      return { status: prepared, handedBack };
+    }
+
     if (context.stopped() === undefined) {
       const progress = await compilerProgress(context.args);
       const status = await timed("check.stage.compiler", () => context.compile(compiler)).finally(

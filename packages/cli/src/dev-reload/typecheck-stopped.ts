@@ -2,38 +2,8 @@
 import { createFailure } from "relkit/diagnostics/failure";
 import { failureField } from "../commands/dev-generation-failed.js";
 import type { DevLog } from "../commands/dev.types.js";
+import type { TextTail } from "../compiler/discovery/evaluator-output-tail.js";
 import type { WatchProcess } from "./watch-process.js";
-
-/** Characters kept from the end of what the checker wrote. */
-const MAX_TAIL = 8_192;
-
-/** The end of a text that arrives in pieces. */
-export interface OutputTail {
-  /** @param text - The next piece. */
-  readonly add: (text: string) => void;
-  /** Forgets the text, which a finished pass has reported. */
-  readonly clear: () => void;
-  /** @returns The end of the text. */
-  readonly read: () => string;
-}
-
-/**
- * Keeps the end of a text.
- * @returns The tail.
- */
-export function outputTail(): OutputTail {
-  let text = "";
-
-  return {
-    add: (piece) => {
-      text = `${text}${piece}`.slice(-MAX_TAIL);
-    },
-    clear: () => {
-      text = "";
-    },
-    read: () => text.trim(),
-  };
-}
 
 /**
  * Reads the error output of a checker, so its pipe never fills.
@@ -43,7 +13,7 @@ export function outputTail(): OutputTail {
  */
 export async function readErrors(
   stream: WatchProcess["child"]["stderr"],
-  tail: OutputTail,
+  tail: TextTail,
 ): Promise<void> {
   const reader = stream?.getReader();
   const decoder = new TextDecoder();
@@ -67,8 +37,8 @@ export async function readErrors(
  * @param exitCode - Exit status of the checker.
  * @param tail - What it wrote last.
  */
-export function reportStopped(log: DevLog, exitCode: number, tail: OutputTail): void {
-  const text = tail.read();
+export function reportStopped(log: DevLog, exitCode: number, tail: TextTail): void {
+  const text = tail.read().trim();
   const failure = createFailure({
     code: "RELKIT_DEV_TYPECHECK_STOPPED",
     message: `The TypeScript compiler exited with code ${exitCode}.`,

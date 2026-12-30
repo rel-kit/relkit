@@ -24,7 +24,8 @@ import { Effect } from "effect";
 import { cleanupEffect } from "../services/cleanup.service.js";
 import { cliTry } from "../cli-errors.js";
 import { reportPass } from "./typecheck-pass.js";
-import { outputTail, readErrors, reportStopped } from "./typecheck-stopped.js";
+import { textTail } from "../compiler/discovery/evaluator-output-tail.js";
+import { readErrors, reportStopped } from "./typecheck-stopped.js";
 import { parseTypecheckLine } from "./typecheck-output.js";
 import type { DevLog } from "../commands/dev.types.js";
 import type { TypecheckDiagnostic } from "./typecheck-output.types.js";
@@ -134,7 +135,7 @@ function startWatch(
       if (running(watch)) pauseWatchProcess(watch, paused);
     });
     void watch.child.exited.then(detach, detach).finally(settle);
-    const tail = outputTail();
+    const tail = textTail();
     const errors = readErrors(watch.child.stderr, tail);
     let replaced = false;
     let first = true;

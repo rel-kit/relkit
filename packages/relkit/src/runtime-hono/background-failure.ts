@@ -6,7 +6,7 @@ import { isInvocationFailure } from "../invocation/index.js";
 import type { TaskExecutor } from "../jobs/index.js";
 import type { EscapedRequestOptions } from "./escaped-request.js";
 import { httpLoggerLayer } from "./http-logging.js";
-import { recordRequestFailure, type FailedWork } from "./request-failure.js";
+import { orElse, recordRequestFailure, type FailedWork } from "./request-failure.js";
 import type { RequestOwner } from "./request-owner.js";
 import { thrownFailure } from "./thrown-failure.js";
 
@@ -39,13 +39,16 @@ export function recordBackgroundFailure(
     return;
   }
 
-  Effect.runSync(
-    recordRequestFailure(thrownFailure(error), {
-      ...responseMapping,
-      work,
-      ...(owner === undefined ? {} : { owner }),
-    }).pipe(Effect.provide(httpLoggerLayer(logging, work.component))),
-  );
+  const record = () =>
+    Effect.runSync(
+      recordRequestFailure(thrownFailure(error), {
+        ...responseMapping,
+        work,
+        ...(owner === undefined ? {} : { owner }),
+      }).pipe(Effect.provide(httpLoggerLayer(logging, work.component))),
+    );
+  // The caller still has the error to pass on, so a record that fails must not take its place.
+  orElse(record, undefined);
 }
 
 /**

@@ -16,7 +16,7 @@ import { bunRuntimeFailures } from "./check-runtime-imports.js";
 import { buildErrorDiagnostic, rootCauseKey } from "./check-build-errors.js";
 import { missingDatabaseDriver } from "../compiler/discovery/removed-packages.js";
 import { recordOf } from "../cli-failure.js";
-import { failureDiagnostic, loadFailure } from "./check-failure-code.js";
+import { failureDiagnostic, failurePlace, loadFailure } from "./check-failure-code.js";
 import { portableRecord } from "./check-redaction.js";
 import { outputCause } from "./check-output-cause.js";
 
@@ -201,6 +201,7 @@ export const checkFailureDiagnosticsEffect = Effect.fn("Project.failureDiagnosti
           message,
           own && portableRecord(own, projectRoot),
           system && portableRecord(system, projectRoot),
+          failurePlace(error, projectRoot),
         ),
       ];
     }

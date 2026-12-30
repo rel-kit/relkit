@@ -10,7 +10,7 @@ const MASK = "***";
  * the length is bounded: a long line without a secret must not take quadratic time.
  */
 const SECRET_NAME =
-  "(?:password|passwd|pwd|secret|token|credential|api[_-]?key|access[_-]?key|private[_-]?key)[a-z0-9_-]{0,64}";
+  "(?:password|passwd|passphrase|pwd|secret|token|credential|api[_-]?key|access[_-]?key|account[_-]?key|private[_-]?key)[a-z0-9_-]{0,64}";
 
 const HEADER_NAME = "(?:authorization|cookie)";
 

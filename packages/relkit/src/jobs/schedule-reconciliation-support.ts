@@ -20,6 +20,7 @@ export const writeWithRecoveryEffect = Effect.fn("Jobs.writeScheduleWithRecovery
     observeJobs(
       "schedule.writeRecovery",
       Effect.gen(function* () {
+        let last: unknown;
         for (let attempt = 0; attempt < 2; attempt += 1) {
           const result = yield* Effect.result(
             Effect.tryPromise({
@@ -33,6 +34,7 @@ export const writeWithRecoveryEffect = Effect.fn("Jobs.writeScheduleWithRecovery
                 operation: "write",
                 cause: result.failure,
               });
+            last = result.failure;
             continue;
           }
           if (isUnsupported(result.success))
@@ -42,13 +44,17 @@ export const writeWithRecoveryEffect = Effect.fn("Jobs.writeScheduleWithRecovery
                 `The jobs service does not support the kind of schedule ${scheduleId} is.`,
               ),
             });
-          if (isUnknown(result.success)) continue;
+          if (isUnknown(result.success)) {
+            last = isRecord(result.success) ? result.success.cause : undefined;
+            continue;
+          }
           return result.success;
         }
         return yield* new ScheduleReconciliationFailure({
           operation: "write",
           cause: new ScheduleSyncError(
             `The jobs service did not confirm the schedule ${scheduleId}, also after it was sent again.`,
+            last,
           ),
         });
       }),

@@ -1,5 +1,5 @@
 /** Failures outside `runCli` print like every other failure, in text and with `--json`. */
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
@@ -9,6 +9,8 @@ import { CHECK_STAGE_VARIABLE } from "../../src/check-stages.types.js";
 import { currentCheckStage } from "../../src/commands/check-stage.js";
 import { loadCommand } from "../../src/command-load.js";
 import { recordOf } from "../../src/cli-failure.js";
+import { isUncaught } from "../../src/invocation-signals.js";
+import { projectError } from "../../src/supervisor/project-error.js";
 import { runCliEffect } from "../../src/cli-runtime.js";
 import { handOffToBun } from "../../src/runtime/bun-handoff.js";
 import { presentTimingsAtExit } from "../../src/timings/timings-present.js";
@@ -17,7 +19,7 @@ import { runBinary } from "./run-binary.js";
 
 let folder = "";
 beforeAll(async () => {
-  folder = await mkdtemp(join(tmpdir(), "relkit-edge-"));
+  folder = await realpath(await mkdtemp(join(tmpdir(), "relkit-edge-")));
 });
 afterAll(() => rm(folder, { recursive: true, force: true }));
 
@@ -87,10 +89,11 @@ describe.each([
 });
 
 test("a raw error prints without its stack, and with it under --verbose", async () => {
-  const short = await reported(new Error("boom"), ["check"]);
+  const elsewhere = ["--project-root", folder];
+  const short = await reported(new Error("boom"), ["check", ...elsewhere]);
   expect(short.stderr).toContain("RELKIT_INTERNAL_ERROR: boom");
   expect(short.stderr).not.toContain("edge.test.ts");
-  const full = await reported(new Error("boom"), ["check", "--verbose"]);
+  const full = await reported(new Error("boom"), ["check", "--verbose", ...elsewhere]);
   expect(full.stderr).toContain("edge.test.ts");
 });
 
@@ -242,4 +245,88 @@ process.exit(await run(${JSON.stringify(args)}));`,
     const { stdout } = await crash(["create", "--json"]);
     expect(JSON.parse(stdout)).toMatchObject({ error: { message: "lost in a timer" } });
   });
+});
+
+describe("an error nothing caught in a file of the project", () => {
+  /** Makes an error whose stack names a file of the temporary project. */
+  function thrownBy(file: string, error = new Error("no answer")) {
+    error.stack = `Error: ${error.message}\n    at ${join(folder, file)}:4:9`;
+
+    return error;
+  }
+
+  test("names the file and is not a fault of RelKit", () => {
+    expect(projectError(thrownBy("relkit.config.ts"), folder)).toMatchObject({
+      code: "RELKIT_EVALUATOR_UNCAUGHT",
+      message: "no answer",
+      where: { file: "relkit.config.ts", line: 4, column: 9 },
+    });
+  });
+
+  test("keeps a code of its own", () => {
+    const refused = Object.assign(new Error("connect ECONNREFUSED 127.0.0.1:5432"), {
+      code: "ECONNREFUSED",
+      syscall: "connect",
+    });
+    const record = projectError(thrownBy("relkit.config.ts", refused), folder);
+    expect(record?.code).not.toBe("RELKIT_EVALUATOR_UNCAUGHT");
+    expect(record?.where).toMatchObject({ file: "relkit.config.ts", line: 4 });
+  });
+
+  test("is left alone when no file of the project raised it", () => {
+    expect(projectError(new Error("boom"), folder)).toBeUndefined();
+    expect(projectError("boom", folder)).toBeUndefined();
+  });
+
+  test("is known when another copy of the CLI's code wrapped it", () => {
+    class UncaughtError extends Error {
+      override readonly name = "UncaughtError";
+    }
+    expect(isUncaught(new UncaughtError("boom"))).toBe(true);
+    expect(isUncaught(new Error("boom"))).toBe(false);
+  });
+});
+
+describe("an error after the command ended", () => {
+  /** Runs a script that ends a command and then reports an error. */
+  async function late(args: readonly string[]) {
+    const script = join(folder, "late.ts");
+    const module = JSON.stringify(join(import.meta.dirname, "../../src/edge-failure.ts"));
+    await writeFile(
+      script,
+      `import { markCommandEnded, reportEdgeFailure } from ${module};
+markCommandEnded();
+await reportEdgeFailure(new Error("late"), ${JSON.stringify(args)});`,
+    );
+    const { spawnSync } = await import("node:child_process");
+
+    return spawnSync("bun", [script], { encoding: "utf8", timeout: 20_000 });
+  }
+
+  test("does not say that nothing was built", async () => {
+    const { stdout, stderr } = await late(["build"]);
+    expect(stdout).toBe("");
+    expect(stderr).toContain("late");
+    expect(stderr).not.toContain("Nothing was built.");
+  });
+
+  test("leaves standard output its one document with --json", async () => {
+    const { stdout, stderr } = await late(["build", "--json"]);
+    expect(stdout).toBe("");
+    expect(JSON.parse(stderr)).toMatchObject({ ok: false, error: { message: "late" } });
+  });
+});
+
+test("a check whose first step failed after it handed over does not pass", async () => {
+  const entry = join(folder, "prepare-late.mjs");
+  await writeFile(
+    entry,
+    `import { writeFileSync } from "node:fs";
+const directory = process.env.${CHECK_STAGE_VARIABLE}.replace("prepare:", "");
+writeFileSync(directory + "/compiler.json", JSON.stringify({ args: [], cwd: directory }));
+process.exitCode = 1;`,
+  );
+  const here = vi.fn(async () => 0);
+  expect(await runCheck({ entry, args: ["check", "--no-cache"], here })).toBe(1);
+  expect(here).not.toHaveBeenCalled();
 });

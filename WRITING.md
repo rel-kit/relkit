@@ -94,7 +94,7 @@ RELKIT_SCHEMA_UNAVAILABLE: input of orders.create cannot produce a JSON Schema.
   not refuse.
 - Say "a bug in RelKit" only for a file RelKit generated or an error nothing expected.
 - Never print a value that validation refused, a header, or a whole URL with its password.
-- Leave out the next step when the message already gives it.
+- Set no `fix` when the catalog's step already says it.
 
 Each code has an entry in the catalog under `packages/relkit/src/diagnostics/codes/`. The entry holds the
 code's title, what happened, the next step and, rarely, a hand-written docs page. The docs site

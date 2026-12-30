@@ -141,3 +141,15 @@ test("a database error keeps back what the driver said, which quotes stored valu
 
   expect(JSON.stringify(collector.read())).not.toContain("ada@example.com");
 });
+
+test("a password in a URL is masked in the message and the stack", () => {
+  const collector = createObservabilityCollector();
+  const thrown = new Error("no answer from postgres://app:hunter2@db/shop");
+  recordEscapedRequest(new Request("http://localhost/"), thrown, {
+    observability: collector,
+    responseMapping: { mode: "development" },
+  });
+
+  expect(JSON.stringify(collector.read())).toContain("@db/shop");
+  expect(JSON.stringify(collector.read())).not.toContain("hunter2");
+});

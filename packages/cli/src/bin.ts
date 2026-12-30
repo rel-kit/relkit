@@ -7,7 +7,13 @@
 import { realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { checkStageVariable } from "./check-stage-variable.js";
-import { EdgeError, installEdgeHandlers, reportEdgeFailure } from "./edge-failure.js";
+import {
+  EdgeError,
+  installEdgeHandlers,
+  markCommandEnded,
+  reportEdgeFailure,
+} from "./edge-failure.js";
+import { stageHandsOn } from "./timings/timings-stage-files.js";
 import {
   abortInvocation,
   installInvocationSignals,
@@ -118,7 +124,13 @@ if (main) {
   const args = process.argv.slice(2);
   // Covers what runs outside a command: the stages of a check, and what is left after the end.
   guardEdge(args);
+  const stage = checkStageVariable();
   const status = await execute(args).catch((error: unknown) => reportEdgeFailure(error, args));
+  // A first step that hands a check on has printed nothing: its late error is the result.
+  if (stage?.name !== "prepare" || !stageHandsOn(stage.directory)) {
+    markCommandEnded();
+  }
+
   process.exitCode = status;
   if (crashed) {
     await new Promise<void>((done) => process.stdout.write("", () => done()));

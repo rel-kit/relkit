@@ -88,8 +88,10 @@ function locationOf<Thrown>(
   ownerOf: (file: string) => FrameOwner,
 ): FailureLocation | undefined {
   const module = moduleLocation(thrown);
-  if (module !== undefined) {
-    return { ...module, file: shownPath(root, module.file) };
+  const importer = module === undefined ? "" : shownPath(root, module.file);
+  // Bun can name the folder of the project as the importer, which is no place to look.
+  if (module !== undefined && importer !== "") {
+    return { ...module, file: importer };
   }
 
   const frames = stackFrames(stackOf(thrown)).map((frame) => ({

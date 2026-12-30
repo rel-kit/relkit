@@ -9,7 +9,8 @@ sidebar:
 ---
 
 1.11 prints every error in one form and names the real cause. Some failures got a more exact code or
-exit status. No code changes, so no `relkit migrate` rule.
+exit status. An app that starts needs no code changes, so there is no `relkit migrate`
+rule.
 
 ## Who must act [#who-must-act]
 
@@ -23,33 +24,36 @@ exit status. No code changes, so no `relkit migrate` rule.
 
 ## Exit statuses [#exit-statuses]
 
-| Command                                                     | Was   | Now                    |
-| ----------------------------------------------------------- | ----- | ---------------------- |
-| `relkit db` and `relkit migrate`, stopped by `SIGTERM`      | `130` | `143`                  |
-| `relkit db` and `relkit migrate`, stopped by `SIGHUP`       | `130` | `129`                  |
-| `relkit docker`, when it cannot read `relkit.config.ts`     | `0`   | `1`                    |
-| `relkit graph check --hash` with a value that is not a hash | `1`   | `2`                    |
-| `relkit inspector` with a wrong option                      | `1`   | `2`                    |
-| `relkit auth`, when the database fails                      | `2`   | `1`, with its own code |
+| Command                                                     | Was   | Now   |
+| ----------------------------------------------------------- | ----- | ----- |
+| `relkit db` and `relkit migrate`, stopped by `SIGTERM`      | `130` | `143` |
+| `relkit db` and `relkit migrate`, stopped by `SIGHUP`       | `130` | `129` |
+| `relkit docker`, when it cannot read `relkit.config.ts`     | `0`   | `1`   |
+| `relkit graph check --hash` with a value that is not a hash | `1`   | `2`   |
+| `relkit inspector` with a wrong option                      | `1`   | `2`   |
+| `relkit auth`, when the database fails                      | `2`   | `1`   |
+| `relkit auth`, when it cannot read or write a file          | `2`   | `1`   |
 
 `relkit docker --json` has no `note` field any more. What it said is now the error, and the files it
 wrote before stay in place.
 
 ## Error codes [#error-codes]
 
-| When                                                             | Was                                   | Now                                                                                        |
-| ---------------------------------------------------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `relkit auth` cannot use the database                            | `RELKIT_AUTH_CONFIG`                  | The database's code, such as `RELKIT_DB_CONNECTION_FAILED`                                 |
-| `relkit jobs trigger` is refused, or reaches no server           | `RELKIT_JOB_SUBMISSION_UNKNOWN`       | `RELKIT_JOBS_REQUEST_FAILED`                                                               |
-| A package registry answers 401 or 403                            | `RELKIT_SERVICE_REGISTRY_UNREACHABLE` | `RELKIT_SERVICE_REGISTRY_DENIED`                                                           |
-| An installed service has a broken contract                       | `RELKIT_SERVICE_UNKNOWN`              | `RELKIT_SERVICE_CONTRACT_INVALID`                                                          |
-| `relkit rename` or `relkit migrate` fails outside a layout move  | `RELKIT_LAYOUT_FAILED`                | `RELKIT_RENAME_FAILED`, `RELKIT_MIGRATE_FAILED`, `RELKIT_SOURCE_RESOLUTION` or a file code |
-| `relkit migrate --write` cannot run git                          | `RELKIT_MIGRATE_DIRTY`                | `RELKIT_MIGRATE_GIT_UNAVAILABLE`                                                           |
-| `relkit mcp` finds a session it cannot use                       | `RELKIT_MCP_NO_SESSION`               | `RELKIT_MCP_SESSION_UNUSABLE`                                                              |
-| `relkit mcp`: `@relkit/inspector` is installed and fails to load | `RELKIT_MCP_SERVER_MISSING`           | The error it failed with                                                                   |
-| `relkit graph` cannot read the graph file                        | `RELKIT_GRAPH_INVALID`                | A file code                                                                                |
-| `relkit env` finds a contract it cannot load                     | `RELKIT_ENV_NOT_FOUND`                | `RELKIT_ENV_FAILED`                                                                        |
-| `relkit client` finds a broken local contract                    | `RELKIT_CLIENT_CONTRACT_MISSING`      | `RELKIT_CLIENT_CONTRACT_INVALID`                                                           |
+| When                                                                        | Was                                   | Now                                                                                        |
+| --------------------------------------------------------------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `relkit auth` cannot use the database                                       | `RELKIT_AUTH_CONFIG`                  | `RELKIT_DB_MIGRATE_FAILED`, with the database's error in `causes`                          |
+| `relkit auth` cannot read or write a file                                   | `RELKIT_AUTH_CONFIG`                  | A file code                                                                                |
+| An installed package lacks a module RelKit loads                            | `RELKIT_DB_DEPENDENCY`                | `RELKIT_DB_DEPENDENCY_VERSION`                                                             |
+| `relkit jobs trigger` cannot connect to the server                          | `RELKIT_JOB_SUBMISSION_UNKNOWN`       | `RELKIT_JOBS_REQUEST_FAILED`                                                               |
+| A package registry answers 401 or 403                                       | `RELKIT_SERVICE_REGISTRY_UNREACHABLE` | `RELKIT_SERVICE_REGISTRY_DENIED`                                                           |
+| An installed service has a broken contract                                  | `RELKIT_SERVICE_UNKNOWN`              | `RELKIT_SERVICE_CONTRACT_INVALID`                                                          |
+| `relkit rename` or `relkit migrate` fails outside a layout move             | `RELKIT_LAYOUT_FAILED`                | `RELKIT_RENAME_FAILED`, `RELKIT_MIGRATE_FAILED`, `RELKIT_SOURCE_RESOLUTION` or a file code |
+| `relkit migrate --write` cannot run git                                     | `RELKIT_MIGRATE_DIRTY`                | `RELKIT_MIGRATE_GIT_UNAVAILABLE`                                                           |
+| `relkit mcp` finds a session it cannot use                                  | `RELKIT_MCP_NO_SESSION`               | `RELKIT_MCP_SESSION_UNUSABLE`                                                              |
+| `relkit mcp`: `@modelcontextprotocol/server` is installed and fails to load | `RELKIT_MCP_SERVER_MISSING`           | The error it failed with                                                                   |
+| `relkit graph` cannot read the graph file                                   | `RELKIT_GRAPH_INVALID`                | A file code                                                                                |
+| `relkit env` finds a contract it cannot load                                | `RELKIT_ENV_NOT_FOUND`                | `RELKIT_ENV_FAILED`                                                                        |
+| `relkit client` finds a broken local contract                               | `RELKIT_CLIENT_CONTRACT_MISSING`      | `RELKIT_CLIENT_CONTRACT_INVALID`                                                           |
 
 A file code is one of `RELKIT_FILE_MISSING`, `RELKIT_FILE_ACCESS`, `RELKIT_FILE_KIND`,
 `RELKIT_FILES_LIMIT` and `RELKIT_DISK_FULL`.
@@ -62,12 +66,13 @@ A script should read `--json` and compare `code`. The message says what happened
 and its words can change in any release.
 
 ```sh title="Terminal"
-bunx relkit --json check
+bunx relkit --json graph check --hash wrong
 ```
 
 A failure prints `{ "ok": false, "error": { "code", "message", … } }` on standard output. New fields
 beside those two, each only when known: `fix`, `suggestion`, `docs`, `where`, `found`, `expected`,
-`owner`, `causes` and `output`.
+`owner`, `causes` and `output`. `check` and `build` list their findings in `diagnostics`, each with its
+`code`.
 
 Redirected output keeps the form `CODE: message`, then `next:` and `docs:`. A terminal shows
 labelled parts: [Read an error](/docs/operate/cli#read-an-error).

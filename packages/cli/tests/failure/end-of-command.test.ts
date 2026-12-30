@@ -123,6 +123,9 @@ test("a cancelled question is a stop", () => {
 
 test("a stopped `db migrate status` has applied nothing", () => {
   expect(halfDone("db", ["db", "migrate", "status"])).toBeUndefined();
+  expect(halfDone("migrate", ["migrate"])).toBeUndefined();
+  expect(halfDone("migrate", ["migrate", "--write"])).toContain("may already be changed");
+  expect(halfDone("migrate", ["migrate", "--rollback=a"])).toContain("may already be changed");
   expect(halfDone("db", ["db", "migrate", "up"])).toContain("may already be applied");
 });
 

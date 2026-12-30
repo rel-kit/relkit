@@ -46,6 +46,10 @@ export function outcomeOf({ command, exitCode, reported }: CommandEnd): string {
 /** Subcommands of these commands that only read, or only write a new file. */
 const HARMLESS: ReadonlySet<string> = new Set(["status", "create", "--help"]);
 
+/** These commands only show what they would do, unless an argument asks for more. */
+const PREVIEWS: ReadonlySet<string> = new Set(["migrate", "rename"]);
+const WRITES = /^--(?:write|rollback)(?:=|$)/u;
+
 /**
  * Says what a stopped command may already have done.
  * @param command - The command that was stopped.
@@ -56,7 +60,11 @@ export function halfDone(
   command: string | undefined,
   args: readonly string[] = [],
 ): string | undefined {
-  const harmless = args.some((argument) => HARMLESS.has(argument));
+  const harmless =
+    args.some((argument) => HARMLESS.has(argument)) ||
+    (command !== undefined &&
+      PREVIEWS.has(command) &&
+      !args.some((argument) => WRITES.test(argument)));
 
   return command === undefined || harmless ? undefined : HALF_DONE[command];
 }

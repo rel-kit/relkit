@@ -206,6 +206,17 @@ test("native write recovery retries ambiguous outcomes and stops on a terminal e
   if (Result.isFailure(failed)) expect(failed.failure.operation).toBe("write");
   expect(calls).toBe(3);
 });
+test("a schedule that was never confirmed keeps the reason of the last try", async () => {
+  const lost = Object.assign(new Error("read ECONNRESET"), { code: "ECONNRESET", syscall: "read" });
+
+  await expect(
+    writeWithRecovery("hourly", async () => Promise.reject(lost), context),
+  ).rejects.toMatchObject({
+    code: "RELKIT_JOB_SCHEDULE_SYNC_FAILED",
+    message: expect.stringContaining("hourly"),
+    failure: { causes: [{ code: "RELKIT_CONNECTION_FAILED" }] },
+  });
+});
 test("unsupported native writes fail without retrying", async () => {
   let calls = 0;
   await expect(

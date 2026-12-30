@@ -110,11 +110,7 @@ export function forkWorkerLoop(
   return database.fork(
     Effect.gen(function* () {
       const reported = yield* reportingNewReasons(repeatedReason, (cause: Error) =>
-        logCodedWarning(
-          "RELKIT_JOBS_WORKER_STEP_FAILED",
-          "Postgres worker step failed",
-          cause,
-        ).pipe(Effect.annotateLogs({ cause: cause.message })),
+        logCodedWarning("RELKIT_JOBS_WORKER_STEP_FAILED", "Postgres worker step failed", cause),
       );
       return yield* Effect.forever(
         reported(once).pipe(

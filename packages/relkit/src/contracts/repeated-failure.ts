@@ -2,6 +2,9 @@
 import { Effect, Ref } from "effect";
 import { errorSummary } from "./coded-log.js";
 
+/** A reason with a changing part, such as an ID, is a new one on every try. */
+const MOST_REASONS = 20;
+
 /**
  * Makes a reporter for work that repeats: a reason is reported when it first appears, and again
  * once the work succeeded in between, so an outage is one line and not one line a second.
@@ -23,10 +26,14 @@ export const reportingNewReasons = Effect.fnUntraced(function* <E>(
       Effect.tapError((failure) =>
         Effect.gen(function* () {
           const reason = reasonOf(failure);
-          const reported = yield* Ref.getAndUpdate(reasons, (known) => new Set([...known, reason]));
-          if (!reported.has(reason)) {
-            yield* report(failure);
+          const reported = yield* Ref.get(reasons);
+          if (reported.has(reason) || reported.size >= MOST_REASONS) {
+            return;
           }
+
+          yield* Ref.set(reasons, new Set([...reported, reason]));
+          // A log that throws must not end the work, or the retries around it.
+          yield* report(failure).pipe(Effect.catchCause(() => Effect.void));
         }),
       ),
     );

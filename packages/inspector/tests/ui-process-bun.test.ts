@@ -43,7 +43,7 @@ test("a native UI exit fails acquisition immediately with its actual exit code",
       ),
     ).rejects.toMatchObject({
       operation: "ui.exited",
-      cause: { message: "Inspector UI exited (17)" },
+      cause: { message: expect.stringMatching(/^The interface stopped .+, with exit code 17\.$/u) },
     });
   } finally {
     await f.close();
@@ -143,7 +143,7 @@ test("an occupied UI port fails before spawning instead of trusting the other se
       ),
     ).rejects.toMatchObject({
       operation: "ui.port-in-use",
-      cause: { message: `127.0.0.1:${f.options.port} is already in use` },
+      cause: { message: `Port ${f.options.port} on 127.0.0.1 is already in use.` },
     });
     expect(await Bun.file(f.marker).exists()).toBe(false);
   } finally {
