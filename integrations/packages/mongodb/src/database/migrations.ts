@@ -15,6 +15,7 @@ import {
 } from "relkit/database/server";
 import type { MigrationRunOptions, Migrations, MigrationStatus } from "relkit/database/server";
 import { withMongoLock } from "./migration-lock.js";
+import { withMigrationProgress } from "./migration-progress.js";
 import { RelkitMongoGenerator } from "./migration-generator.js";
 
 /** What `migrations` needs from a service: its activation and the folder or the build's list. */
@@ -111,15 +112,17 @@ export async function migrations(
     },
     up: (up: MigrationRunOptions = {}) =>
       withMongoLock(orm, async () => {
-        up.started?.((await status()).executed);
         await orm.schema.ensureIndexes();
-        const ran = await migrator.up(up.to === undefined ? {} : { to: up.to });
+        const ran = await withMigrationProgress(migrator, up, () =>
+          migrator.up(up.to === undefined ? {} : { to: up.to }),
+        );
         return ran.map((item) => strip(item.name));
       }),
     down: (down: MigrationRunOptions = {}) =>
       withMongoLock(orm, async () => {
-        down.started?.((await status()).executed);
-        const ran = await migrator.down(down.to === undefined ? {} : { to: down.to });
+        const ran = await withMigrationProgress(migrator, down, () =>
+          migrator.down(down.to === undefined ? {} : { to: down.to }),
+        );
         return ran.map((item) => strip(item.name));
       }),
     status,

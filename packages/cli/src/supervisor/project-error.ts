@@ -5,7 +5,7 @@
 import { applicationFailure } from "./application-failure.js";
 import { APP_START_FAILED } from "./application-failure-codes.js";
 import { frameOwners, stackFrames } from "./stack-frames.js";
-import { createFailure, type Failure } from "relkit/diagnostics/failure";
+import { causeOf, createFailure, type Failure } from "relkit/diagnostics/failure";
 
 /** The code of an error a file of the project raised and nothing caught. */
 const UNCAUGHT = "RELKIT_EVALUATOR_UNCAUGHT";
@@ -16,15 +16,20 @@ const FIX = "Handle the error in that file, or move the work into a handler.";
  * @typeParam Thrown - The uncaught value, narrowed here.
  * @param thrown - The uncaught value.
  * @param projectRoot - Root of the application.
- * @returns The record with the file and line, or undefined when no file of the project raised it.
+ * @returns The record with the file and line, or undefined when RelKit raised it or the
+ *   stack names neither.
  */
 export function projectError<Thrown>(thrown: Thrown, projectRoot: string): Failure | undefined {
+  // RelKit throws nothing but errors, so any other value comes from the project.
   if (!(thrown instanceof Error)) {
-    return undefined;
+    return createFailure(causeOf(thrown, UNCAUGHT));
   }
 
   const ownerOf = frameOwners(projectRoot);
-  if (!stackFrames(thrown.stack ?? "").some(({ file }) => ownerOf(file) === "project")) {
+  const owner = stackFrames(thrown.stack ?? "")
+    .map(({ file }) => ownerOf(file))
+    .find((name) => name === "project" || name === "relkit");
+  if (owner !== "project") {
     return undefined;
   }
 

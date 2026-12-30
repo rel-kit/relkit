@@ -66,6 +66,15 @@ export function frameOwners(projectRoot: string): (file: string) => FrameOwner {
 }
 
 /**
+ * Drops the query of an import: RelKit adds one, so a changed file is read again.
+ * @param path - The path or URL an error names.
+ * @returns The path of the file.
+ */
+export function withoutQuery(path: string): string {
+  return path.replace(/\?.*$/u, "");
+}
+
+/**
  * Resolves the links of a path, since a stack names the real file.
  * @param path - A path that may not exist.
  * @returns The real path, or the path itself.
@@ -83,7 +92,7 @@ function filePath(path: string): string | undefined {
     return fileURLToPath(path);
   }
 
-  return /^(?:\/|[A-Za-z]:[\\/])/u.test(path) ? path : undefined;
+  return /^(?:\/|[A-Za-z]:[\\/])/u.test(path) ? withoutQuery(path) : undefined;
 }
 
 function nameIn(folder: string): string | undefined {

@@ -275,7 +275,20 @@ describe("an error nothing caught in a file of the project", () => {
 
   test("is left alone when no file of the project raised it", () => {
     expect(projectError(new Error("boom"), folder)).toBeUndefined();
-    expect(projectError("boom", folder)).toBeUndefined();
+  });
+
+  test("is not the project's when RelKit raised it", () => {
+    const error = thrownBy("relkit.config.ts");
+    const own = join(import.meta.dirname, "../../src/main.ts");
+    error.stack = `Error: no answer\n    at ${own}:1:1\n    at ${join(folder, "relkit.config.ts")}:4:9`;
+    expect(projectError(error, folder)).toBeUndefined();
+  });
+
+  test("is the project's when it is no error at all", () => {
+    expect(projectError("plain words", folder)).toMatchObject({
+      code: "RELKIT_EVALUATOR_UNCAUGHT",
+      message: "plain words",
+    });
   });
 
   test("is known when another copy of the CLI's code wrapped it", () => {

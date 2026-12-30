@@ -32,10 +32,10 @@ export interface MigrationState {
 export interface StoppedRun {
   readonly action: MigrateAction;
   readonly dialect: string;
-  /** The applied migrations before the run. */
-  readonly before: readonly string[];
+  /** The migrations the run finished before it stopped. The failure may have undone them. */
+  readonly finished: readonly string[];
   readonly migrations: MigrationState;
-  /** Whether a migration of this run asked for no transaction. */
+  /** Whether the migration that failed asked for no transaction. */
   readonly outsideTransaction: boolean;
   /** The migration files the run wrote. */
   readonly written: () => Promise<readonly string[]>;
@@ -59,7 +59,7 @@ export function notStarted<Thrown>(action: MigrateAction, thrown: Thrown): CliFa
 /**
  * Builds the failure of a run that stopped at a migration.
  * @typeParam Thrown - The caught value, narrowed when its record is read.
- * @param run - The run, and the applied migrations before it.
+ * @param run - The run, and the migrations it finished.
  * @param thrown - Why it stopped.
  * @returns The failure, which says what the database records as done.
  */
@@ -91,8 +91,8 @@ async function wrote({ action, written }: StoppedRun): Promise<string> {
     : `The command failed after it wrote the migration ${files.join(", ")}.`;
 }
 
-/** Compares the applied migrations with those before the run. */
-async function recordedChange({ action, before, migrations }: StoppedRun): Promise<string> {
+/** Keeps the finished migrations the database still records. */
+async function recordedChange({ action, finished, migrations }: StoppedRun): Promise<string> {
   // The database that failed may not answer; the failure is reported without its state then.
   const after = await migrations.status().then(
     ({ executed }) => executed,
@@ -102,11 +102,10 @@ async function recordedChange({ action, before, migrations }: StoppedRun): Promi
     return "The migration failed, and the database did not say what was applied. Run `relkit db migrate status` to see it.";
   }
 
-  const [from, to, done] =
-    action === "down" ? [before, after, "reverted"] : [after, before, "applied"];
-  const changed = from.filter((name) => !to.includes(name));
+  const reverts = action === "down";
+  const changed = finished.filter((name) => after.includes(name) !== reverts);
 
   return changed.length === 0
     ? NOTHING_DONE[action]
-    : `The run failed after these migrations were ${done}: ${changed.join(", ")}.`;
+    : `The run failed after these migrations were ${reverts ? "reverted" : "applied"}: ${changed.join(", ")}.`;
 }

@@ -132,7 +132,9 @@
 - The CLI process imports `relkit.config.ts` too, so an uncaught error with a file of the project on its stack is the project's there as well, and names the file and line.
 - An error after a command ended prints on standard error without an outcome line: the result is already out and stays true. In the first step of a check, which has printed nothing yet, it is the result, and the check fails.
 - The built executable is a bundle with its own copy of the CLI's classes, so an uncaught error is recognized by its name, not with `instanceof`.
-- `relkit db migrate up` and `down` read the applied migrations once they hold the migration lock, through the `started` option of the run, so a failed run never names what another run applied.
+- `relkit db migrate up` and `down` name the migrations the run itself finished and the database still records, through the `onMigration` option of the run. A read of the log before the run would need a second connection on MySQL, and could count what another run applied.
+- An uncaught error is the project's when the innermost frame that is not a dependency is a file of the project, or when the value is no `Error`: RelKit throws nothing else.
+- `migrate-run.ts` keeps its `any` for the modules it loads from the application: their types belong to the version installed there.
 - The path inside the graph is not printed anywhere, `--json` included: the kind, the ID and the file name the definition, and the path only helped someone reading RelKit's own data.
 - A bundler error with a place in a source file keeps the code `RELKIT_BUILD_FAILED`, one finding for each. Redirected output prints no source frames and one line for each finding.
 - The file-kind failure is `RELKIT_FILE_KIND`: `RELKIT_PATH_INVALID` already names a route path that is not valid.

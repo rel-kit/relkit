@@ -387,7 +387,10 @@ test("a refused request to the native API keeps the answer as its cause", async 
         status: 409,
       }),
   });
-  await expect(broken.cancel("run-1", undefined)).rejects.toMatchObject({ status: 409 });
+  await expect(broken.cancel("run-1", undefined)).rejects.toMatchObject({
+    status: 409,
+    cause: { message: "The answer broke off: broke." },
+  });
   await expect(api("<html>", 200).run("run-1")).rejects.toThrow("something other than JSON");
 });
 

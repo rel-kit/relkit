@@ -146,7 +146,9 @@ export function isInside(root: string, target: string): boolean {
  * @returns Existing portable public diagnostic text.
  */
 export function safeMessage<Failure>(error: Failure, projectRoot?: string): string {
-  const message = error instanceof Error ? error.message : String(error);
+  const thrown = error instanceof Error ? error.message : String(error);
+  // The check adds this query to the import of the config, so a changed file is read again.
+  const message = thrown.replaceAll(/\?relkit_check=[\w%-]+/gu, "");
   return projectRoot === undefined ? message : message.replaceAll(projectRoot, "<project>");
 }
 

@@ -44,14 +44,15 @@ test("create, up, status and down on SQLite", async () => {
     expect(await first.create()).toEqual({ statements: 0 });
     const name = created.file!.replace(/\.ts$/, "");
     expect(await first.status()).toEqual({ executed: [], pending: [name], unknown: [] });
-    const before: (readonly string[])[] = [];
-    const started = (executed: readonly string[]) => before.push(executed);
-    expect(await first.up({ started })).toEqual([name]);
-    expect(await first.up({ started })).toEqual([]);
-    expect(before).toEqual([[], [name]]);
+    const told: string[] = [];
+    const onMigration = (migration: string, stage: string) => told.push(`${stage} ${migration}`);
+    expect(await first.up({ onMigration })).toEqual([name]);
+    expect(await first.up({ onMigration })).toEqual([]);
+    expect(told).toEqual([`started ${name}`, `finished ${name}`]);
     expect(await first.status()).toEqual({ executed: [name], pending: [], unknown: [] });
     expect(await first.drift()).toBe(false);
-    await first.down();
+    await first.down({ onMigration });
+    expect(told.slice(2)).toEqual([`started ${name}`, `finished ${name}`]);
     expect((await first.status()).pending).toEqual([name]);
     await first.up();
   } finally {

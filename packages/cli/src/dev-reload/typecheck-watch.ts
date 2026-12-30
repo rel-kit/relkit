@@ -24,7 +24,7 @@ import { Effect } from "effect";
 import { cleanupEffect } from "../services/cleanup.service.js";
 import { cliTry } from "../cli-errors.js";
 import { reportPass } from "./typecheck-pass.js";
-import { textTail } from "../compiler/discovery/evaluator-output-tail.js";
+import { textTail } from "../text-tail.js";
 import { readErrors, reportStopped } from "./typecheck-stopped.js";
 import { parseTypecheckLine } from "./typecheck-output.js";
 import type { DevLog } from "../commands/dev.types.js";

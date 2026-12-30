@@ -2,7 +2,7 @@
 import { createFailure } from "relkit/diagnostics/failure";
 import { failureField } from "../commands/dev-generation-failed.js";
 import type { DevLog } from "../commands/dev.types.js";
-import type { TextTail } from "../compiler/discovery/evaluator-output-tail.js";
+import type { TextTail } from "../text-tail.js";
 import type { WatchProcess } from "./watch-process.js";
 
 /**

@@ -2,7 +2,7 @@
 import { Effect, Ref } from "effect";
 import { errorSummary } from "./coded-log.js";
 
-/** A reason with a changing part, such as an ID, is a new one on every try. */
+/** The newest reasons kept: one with a changing part, such as an ID, is new on every try. */
 const MOST_REASONS = 20;
 
 /**
@@ -26,12 +26,14 @@ export const reportingNewReasons = Effect.fnUntraced(function* <E>(
       Effect.tapError((failure) =>
         Effect.gen(function* () {
           const reason = reasonOf(failure);
-          const reported = yield* Ref.get(reasons);
-          if (reported.has(reason) || reported.size >= MOST_REASONS) {
+          const reported = yield* Ref.getAndUpdate(
+            reasons,
+            (known) => new Set([...known, reason].slice(-MOST_REASONS)),
+          );
+          if (reported.has(reason)) {
             return;
           }
 
-          yield* Ref.set(reasons, new Set([...reported, reason]));
           // A log that throws must not end the work, or the retries around it.
           yield* report(failure).pipe(Effect.catchCause(() => Effect.void));
         }),

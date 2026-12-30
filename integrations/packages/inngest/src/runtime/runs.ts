@@ -83,7 +83,7 @@ export function createInngestRunApi(options: {
       ...(signal === undefined ? {} : { signal }),
     });
     // The status decides, also when the text of a refusal breaks off.
-    const text = response.ok ? await response.text() : await response.text().catch(() => "");
+    const text = response.ok ? await response.text() : await response.text().catch(unreadable);
     if (!response.ok)
       throw new InngestApiRequestError(
         response.status,
@@ -120,6 +120,11 @@ export function createInngestRunApi(options: {
     retry: async (runId: string, signal?: AbortSignal) =>
       request(`/v1/runs/${encodeURIComponent(runId)}/retry`, { method: "POST" }, signal),
   });
+}
+
+/** Says why the text of a refusal is missing. */
+function unreadable(error: unknown): string {
+  return `The answer broke off: ${error instanceof Error ? error.message : String(error)}.`;
 }
 
 /** An answer that is no JSON, such as the page of a proxy, is not the API's. */

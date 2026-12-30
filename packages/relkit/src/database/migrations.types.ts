@@ -48,8 +48,11 @@ export interface MigrationStatus {
 export interface MigrationRunOptions {
   /** The last migration of the run. */
   readonly to?: string;
-  /** Told the applied migrations once the run holds the lock, before it changes one. */
-  readonly started?: (executed: readonly string[]) => void;
+  /**
+   * Told each migration as it starts and once it finished. The failure of a later migration can
+   * still undo a finished one, on a database that runs them all in one transaction.
+   */
+  readonly onMigration?: (name: string, stage: "started" | "finished") => void;
 }
 
 /** The migrations of one open database service. */

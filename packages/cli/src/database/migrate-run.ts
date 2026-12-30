@@ -78,31 +78,28 @@ export async function runMigrations(
     list,
   });
   try {
-    // Read once the run holds the lock, so it never counts what another run applied.
-    let before: readonly string[] | undefined;
-    const started = (executed: readonly string[]) => {
-      before = executed;
-    };
-    const work = { args, target, migrations, server, started };
+    const progress: Record<"started" | "finished", string[]> = { started: [], finished: [] };
+    const onMigration: MigrateWork["onMigration"] = (name, stage) => progress[stage].push(name);
+    const work = { args, target, migrations, server, onMigration };
     const done = await runAction(work).catch(async (error: unknown) => {
       if (error instanceof CliFailureError) {
         throw error;
       }
 
       const { action } = args;
-      if (before === undefined && (action === "up" || action === "down")) {
+      const { started, finished } = progress;
+      if (started.length === 0 && (action === "up" || action === "down")) {
         throw notStarted(action, error);
       }
 
-      const executed = before ?? [];
       const known = list.map(({ name }) => name);
-      const taken = list.filter(({ name }) => executed.includes(name) === (action === "down"));
+      const failed = list.find(({ name }) => started.includes(name) && !finished.includes(name));
       const run = {
         action,
         dialect: connection.adapterId,
-        before: executed,
+        finished,
         migrations,
-        outsideTransaction: taken.some(({ class: migration }) => leavesTransaction(migration)),
+        outsideTransaction: failed !== undefined && leavesTransaction(failed.class),
         written: async () =>
           (await migrationNames(target.folder)).filter((name) => !known.includes(name)),
       };
@@ -172,16 +169,16 @@ interface MigrateWork {
   readonly target: DatabaseTarget;
   readonly migrations: any;
   readonly server: Record<string, any>;
-  /** Told the applied migrations before the first one of the run. */
-  readonly started: (executed: readonly string[]) => void;
+  /** Told each migration of the run as it starts and once it finished. */
+  readonly onMigration: (name: string, stage: "started" | "finished") => void;
 }
 
-function runAction({ args, target, migrations, server, started }: MigrateWork): Promise<Done> {
+function runAction({ args, target, migrations, server, onMigration }: MigrateWork): Promise<Done> {
   const to = textFlag(args, "to");
   const actions: Readonly<Record<MigrateAction, () => Promise<Done>>> = {
     create: () => createMigration(args, target, migrations, server),
-    up: async () => ({ applied: [...(await migrations.up({ to, started }))] }),
-    down: async () => ({ reverted: [...(await migrations.down({ to, started }))] }),
+    up: async () => ({ applied: [...(await migrations.up({ to, onMigration }))] }),
+    down: async () => ({ reverted: [...(await migrations.down({ to, onMigration }))] }),
     status: () => readStatus(args, target, migrations),
   };
 

@@ -1,6 +1,7 @@
 # error-presentation Specification
 
 ## Purpose
+
 Defines the one shape in which RelKit reports a failure to a developer, in a terminal, in redirected
 output and as JSON, so every command and the runtime say what was found, what failed, whose file it
 is and what to do, in the same way.

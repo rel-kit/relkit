@@ -35,15 +35,23 @@ test("a report that throws leaves the failure of the work, which can be tried ag
   expect(tries).toBe(3);
 });
 
-test("a reason that is new on every try stops being reported", async () => {
-  let reports = 0;
+test("only the newest reasons are remembered, so a new one is always reported", async () => {
+  const reports: string[] = [];
   const program = Effect.gen(function* () {
-    const reported = yield* reportingNewReasons(String, () => Effect.sync(() => (reports += 1)));
-    for (let id = 0; id < 100; id += 1) {
+    const reported = yield* reportingNewReasons(String, (reason: string) =>
+      Effect.sync(() => {
+        reports.push(reason);
+      }),
+    );
+    for (let id = 0; id < 30; id += 1) {
       yield* Effect.ignore(reported(Effect.fail(`run ${id}`)));
     }
+
+    yield* Effect.ignore(reported(Effect.fail("run 29")));
+    yield* Effect.ignore(reported(Effect.fail("run 0")));
   });
   await Effect.runPromise(program);
 
-  expect(reports).toBe(20);
+  expect(reports).toHaveLength(31);
+  expect(reports.at(-1)).toBe("run 0");
 });

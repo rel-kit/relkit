@@ -171,7 +171,7 @@ test("a migration folder that cannot be read does not count as empty", async () 
 test("each subcommand says what the database records after a failure", async () => {
   const run = {
     dialect: "postgres",
-    before: ["a"],
+    finished: ["b"],
     outsideTransaction: false,
     written: async () => ["Migration1_x"],
   };
@@ -185,9 +185,11 @@ test("each subcommand says what the database records after a failure", async () 
     ).message;
 
   expect(await words({})).toBe("The run failed after these migrations were applied: b.");
-  expect(await words({ action: "down", migrations: executed([]) })).toBe(
-    "The run failed after these migrations were reverted: a.",
+  expect(await words({ action: "down", migrations: executed(["a"]) })).toBe(
+    "The run failed after these migrations were reverted: b.",
   );
+  // The transaction of the run took them back, or another run applied others meanwhile.
+  expect(await words({ migrations: executed(["a", "c"]) })).toBe("No migration was applied.");
   expect(await words({ dialect: "mysql" })).toContain("may stay applied");
   expect(await words({ outsideTransaction: true })).toContain("outside a transaction");
   expect(await words({ action: "create" })).toContain("after it wrote the migration Migration1_x");

@@ -14,7 +14,13 @@ import {
   type FailureLocation,
 } from "relkit/diagnostics/failure";
 import { APP_START_FAILED } from "./application-failure-codes.js";
-import { frameOwners, realPath, stackFrames, type FrameOwner } from "./stack-frames.js";
+import {
+  frameOwners,
+  realPath,
+  stackFrames,
+  withoutQuery,
+  type FrameOwner,
+} from "./stack-frames.js";
 
 /** A chain longer than this is a cycle or repeats itself. */
 const DEEPEST_CAUSE = 8;
@@ -114,7 +120,14 @@ function shownPath(root: string, file: string): string {
   return path.startsWith("..") ? file : path;
 }
 
+/** The place a module error names, without the query of the import. */
 function moduleLocation<Thrown>(thrown: Thrown): FailureLocation | undefined {
+  const named = namedLocation(thrown);
+
+  return named === undefined ? undefined : { ...named, file: withoutQuery(named.file) };
+}
+
+function namedLocation<Thrown>(thrown: Thrown): FailureLocation | undefined {
   if (typeof thrown !== "object" || thrown === null) {
     return undefined;
   }
@@ -154,7 +167,8 @@ function moduleLocation<Thrown>(thrown: Thrown): FailureLocation | undefined {
 }
 
 /** Finds the line that imports a module; Node names a relative one by its whole path. */
-function importLocation(file: string, specifier: string): FailureLocation {
+function importLocation(importer: string, specifier: string): FailureLocation {
+  const file = withoutQuery(importer);
   const name = specifier.slice(specifier.lastIndexOf("/") + 1).replace(/\.[cm]?[jt]sx?$/u, "");
   const lines = readLines(file);
   const line = lines.findIndex(

@@ -45,7 +45,7 @@ export const writeWithRecoveryEffect = Effect.fn("Jobs.writeScheduleWithRecovery
               ),
             });
           if (isUnknown(result.success)) {
-            last = isRecord(result.success) ? result.success.cause : undefined;
+            last = (isRecord(result.success) ? result.success.cause : undefined) ?? last;
             continue;
           }
           return result.success;

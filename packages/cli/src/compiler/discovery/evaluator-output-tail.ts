@@ -1,38 +1,9 @@
 /** Keeps the end of what a long-lived child prints, for the day it dies without an answer. */
 
-/** Enough for a stack and the lines before it. */
-const KEPT = 16_384;
+import { textTail } from "../../text-tail.js";
 
 /** How long the last output may take to arrive after the child is gone. */
 const GRACE_MS = 200;
-
-/** The end of a text that arrives in pieces. */
-export interface TextTail {
-  /** @param text - The next piece. */
-  readonly add: (text: string) => void;
-  /** Forgets the text, which is no longer needed. */
-  readonly clear: () => void;
-  /** @returns The end of the text. */
-  readonly read: () => string;
-}
-
-/**
- * Keeps the end of a text.
- * @returns The tail.
- */
-export function textTail(): TextTail {
-  let text = "";
-
-  return {
-    add: (piece) => {
-      text = `${text}${piece}`.slice(-KEPT);
-    },
-    clear: () => {
-      text = "";
-    },
-    read: () => text,
-  };
-}
 
 /** The kept end of one child's output. */
 export interface OutputTail {

@@ -17,6 +17,7 @@ import type { DatabaseActivation } from "./activate-database.types.js";
 import type { DatabaseService } from "./define-database.types.js";
 import { relkitMigrationGenerator } from "./migration-generator.js";
 import { withMigrationLock } from "./migration-lock.js";
+import { withMigrationProgress } from "./migration-progress.js";
 import { adoptExisting, adoptionRefused, entityTables } from "./migration-adopt.js";
 import { type AdoptionPlan, planAdoption } from "./migration-adopt-plan.js";
 import type {
@@ -194,20 +195,22 @@ export async function migrationsOf(
     },
     up: (up: MigrationRunOptions = {}) =>
       withMigrationLock(orm, active.dialect, async (transaction) => {
-        up.started?.((await status()).executed);
-        const ran = await migrator.up({
-          ...(up.to === undefined ? {} : { to: up.to }),
-          ...(transaction === undefined ? {} : { transaction: transaction as never }),
-        });
+        const ran = await withMigrationProgress(migrator, up, () =>
+          migrator.up({
+            ...(up.to === undefined ? {} : { to: up.to }),
+            ...(transaction === undefined ? {} : { transaction: transaction as never }),
+          }),
+        );
         return ran.map((item) => item.name);
       }),
     down: (down: MigrationRunOptions = {}) =>
       withMigrationLock(orm, active.dialect, async (transaction) => {
-        down.started?.((await status()).executed);
-        const ran = await migrator.down({
-          ...(down.to === undefined ? {} : { to: down.to }),
-          ...(transaction === undefined ? {} : { transaction: transaction as never }),
-        });
+        const ran = await withMigrationProgress(migrator, down, () =>
+          migrator.down({
+            ...(down.to === undefined ? {} : { to: down.to }),
+            ...(transaction === undefined ? {} : { transaction: transaction as never }),
+          }),
+        );
         return ran.map((item) => item.name);
       }),
     status,

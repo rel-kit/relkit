@@ -41,6 +41,6 @@ export const cliInvocationCodes = [
     title: "A project file raised an error nothing caught",
     happened:
       "RelKit imported the project's files, and code that kept running after an import threw an error or rejected a promise.",
-    fix: "Read the stack in the output for the file, then handle the error there or move the work into a handler.",
+    fix: "Find the file and line in the message or in the stack, then handle the error there or move the work into a handler.",
   },
 ] as const satisfies readonly DiagnosticCodeEntry[];

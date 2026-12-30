@@ -3,12 +3,16 @@
  * that is only in the words of an error stays there, under `RELKIT_CHECK_FAILED`.
  */
 import { expect, test } from "bun:test";
+import { mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { codedFailure } from "relkit/diagnostics/failure";
 import {
   failureDiagnostic,
   failurePlace,
   loadFailure,
 } from "../src/commands/check-failure-code.js";
+import { safeMessage } from "../src/commands/check-support.js";
 
 test("a code is read from the error, not from the start of its message", () => {
   const message = "providers.email has a job adapter.";
@@ -67,6 +71,29 @@ test("an error thrown while a project file loads names the file and the line", (
   expect(failurePlace(thrown, "/elsewhere")).toEqual({});
 });
 
+test("a missing module names the importing line, without the query RelKit adds", async () => {
+  const root = await realpath(await mkdtemp(join(tmpdir(), "relkit-place-")));
+  try {
+    const config = join(root, "relkit.config.ts");
+    await writeFile(config, 'import { defineApp } from "relkit/config";\nimport "gone-pkg";\n');
+    const missing = Object.assign(new Error("Cannot find package 'gone-pkg'"), {
+      specifier: "gone-pkg",
+      referrer: `${config}?relkit_check=1`,
+    });
+
+    expect(failurePlace(missing, root)).toEqual({ file: "relkit.config.ts", line: 2, column: 1 });
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("a file of a dependency is no place to look", () => {
+  const thrown = new Error("broke");
+  thrown.stack = "Error: broke\n    at /app/node_modules/effect/dist/core.js:520:3";
+
+  expect(failurePlace(thrown, "/app")).toEqual({});
+});
+
 test("a missing module that only the folder of the project imports has no place", () => {
   const missing = Object.assign(new Error("Cannot find module 'gone' from '/app'"), {
     specifier: "gone",
@@ -75,4 +102,10 @@ test("a missing module that only the folder of the project imports has no place"
   missing.stack = "";
 
   expect(failurePlace(missing, "/app")).toEqual({});
+});
+
+test("the words of an error leave out the query RelKit adds to the import of the config", () => {
+  const thrown = new Error("Cannot find 'gone' from /app/relkit.config.ts?relkit_check=cli-1f-2.");
+
+  expect(safeMessage(thrown, "/app")).toBe("Cannot find 'gone' from <project>/relkit.config.ts.");
 });
