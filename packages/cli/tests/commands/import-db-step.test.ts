@@ -1,4 +1,4 @@
-/** A migration step that fails inside `add service --from --json` is in the document and on screen. */
+/** A migration step that fails inside `add service --from --json` is in the one document the command prints. */
 import { expect, test } from "bun:test";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -7,7 +7,7 @@ import { Effect } from "effect";
 import type { Failure } from "relkit/diagnostics/failure";
 import { dbStepEffect } from "../../src/imports/import-db-step.js";
 
-test("a failed step is reported beside the command's own document", async () => {
+test("a failed step is part of the command's own document", async () => {
   const root = await mkdtemp(join(tmpdir(), "relkit-db-step-"));
   const failures: Failure[] = [];
   const context = {
@@ -28,9 +28,11 @@ test("a failed step is reported beside the command's own document", async () => 
     const { status, json } = await Effect.runPromise(dbStepEffect(args, context, root));
 
     expect(status).not.toBe(0);
-    expect(failures).toHaveLength(1);
-    expect(failures[0]!.message).not.toBe("");
-    expect(json.error).toMatchObject({ code: failures[0]!.code });
+    expect(failures).toEqual([]);
+    expect(json.error).toMatchObject({
+      code: expect.stringMatching(/^RELKIT_DB_/u),
+      message: expect.any(String),
+    });
   } finally {
     await rm(root, { recursive: true, force: true });
   }

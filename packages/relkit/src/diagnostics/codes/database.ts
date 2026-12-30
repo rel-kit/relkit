@@ -142,6 +142,13 @@ export const databaseCodes = [
     fix: 'Set `transaction: "per-call"` on a function that waits on a model, an HTTP call or a stream, so each write commits on its own.',
   },
   {
+    code: "RELKIT_DB_MIGRATION_LOCKED",
+    title: "Another migration run holds the lock",
+    happened:
+      "A MongoDB migration run found the lock of another run, and waits until that run ends or its lock expires, ten minutes after it was taken.",
+    fix: "Wait for the other run. If it crashed, wait until its lock expires; the message goes away on its own.",
+  },
+  {
     code: "RELKIT_DB_MIGRATION_PENDING",
     title: "A migration is pending",
     happened:

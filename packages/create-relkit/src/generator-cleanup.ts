@@ -50,6 +50,7 @@ export function recordCleanupFailure(
       );
     }
     yield* Effect.annotateLogs(Effect.logWarning("Generator resource cleanup failed"), {
+      code: "RELKIT_CLI_CLEANUP_FAILED",
       domain: "generator",
       operation,
       outcome: "cleanup-failed",

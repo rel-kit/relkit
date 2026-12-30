@@ -14,14 +14,25 @@ export const openNodeRedis: OpenRedisNative = (options) => {
       ? {}
       : { connectTimeout: options.connectionTimeoutMs }),
   });
-  // Failures reach callers through rejected commands; an unhandled "error" event would crash Node.
-  client.on("error", () => undefined);
+  // An "error" event holds the reason of a failed connection, and `connect` rejects without it.
+  // An unhandled one would crash Node.
+  let reason: Error | undefined;
+  client.on("error", (error: Error) => {
+    reason = error;
+  });
   client.once("end", () => options.onClose());
   return {
     get connected() {
       return client.status === "ready";
     },
-    connect: () => client.connect(),
+    connect: async () => {
+      reason = undefined;
+      try {
+        await client.connect();
+      } catch (error) {
+        throw reason ?? error;
+      }
+    },
     close: () => client.disconnect(false),
     send: (command, args) => client.call(command, ...args),
   };

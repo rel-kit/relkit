@@ -52,8 +52,8 @@ function duration(value: unknown): number {
   if (typeof value !== "string") throw new TypeError("Inngest retry delay is invalid");
   try {
     return durationToMillis(value as never);
-  } catch {
-    throw new TypeError("Inngest retry delay is invalid");
+  } catch (cause) {
+    throw new TypeError("Inngest retry delay is invalid", { cause });
   }
 }
 
@@ -63,8 +63,8 @@ function seconds(value: unknown): number {
   let milliseconds: number;
   try {
     milliseconds = durationToMillis(value as never);
-  } catch {
-    throw new TypeError("Inngest maxDuration is invalid");
+  } catch (cause) {
+    throw new TypeError("Inngest maxDuration is invalid", { cause });
   }
   if (milliseconds < 1 || milliseconds % 1_000 !== 0)
     throw new Error("Inngest maxDuration must be whole seconds");

@@ -19,6 +19,7 @@ declare class JobSubmissionUnknownError { constructor(
     readonly operationId: string,
     readonly idempotencyKey: string | undefined,
     recovery: JobUnknownOutcome["recovery"] = { action: "inspect-native" },
+    options?: ErrorOptions,
   ) }
 ```
 
@@ -40,7 +41,7 @@ Serializes the bounded recovery contract for callers.
 declare const toJSON: () => JobUnknownOutcome;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/submission-errors.ts#L74)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/submission-errors.ts#L77)
 
 ### code
 

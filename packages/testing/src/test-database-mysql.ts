@@ -6,7 +6,7 @@
  */
 import type { DatabaseService } from "relkit/database";
 import { activateDatabaseService, type DatabaseActivation } from "relkit/database/server";
-import { TestDatabaseUnavailableError } from "./test-database-errors.js";
+import { driverUnavailable, TestDatabaseUnavailableError } from "./test-database-errors.js";
 
 /**
  * Opens a service on a fresh MySQL database and creates its tables.
@@ -25,8 +25,8 @@ export async function openMysqlTestDatabase<S extends DatabaseService<any, any>>
   const mysqlDriver = async () => {
     try {
       return (await import("@relkit/mysql/database")) as { driver: object };
-    } catch {
-      throw new TestDatabaseUnavailableError("@relkit/mysql is not installed");
+    } catch (cause) {
+      throw driverUnavailable("@relkit/mysql", cause);
     }
   };
   // The service opened on the server's own database only creates and drops the test database.

@@ -3,6 +3,7 @@ import type { ScheduleDefinition } from "relkit/jobs";
 import type { TaskExecutionEnvelope } from "relkit/jobs/adapter";
 import type { Context } from "inngest";
 import type { InngestTaskDefinition } from "./task-binding.js";
+import { InngestRuntimeError } from "./runtime-error.js";
 
 export function withoutSchedules(
   definition: InngestTaskDefinition,
@@ -20,7 +21,10 @@ export function scheduleMetadata(
     definition.taskId === undefined ||
     definition.buildId === undefined
   ) {
-    throw new Error("RELKIT_INNGEST_SCHEDULE_DEFINITION_INVALID");
+    throw new InngestRuntimeError(
+      "RELKIT_INNGEST_SCHEDULE_DEFINITION_INVALID",
+      "A scheduled run belongs to a job without a job, task or build ID.",
+    );
   }
   const event = record(context.event);
   const occurrenceIdentity = textOptional(event?.id);

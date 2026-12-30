@@ -6,9 +6,10 @@
  * the same runtime and interrupted before the pool closes.
  */
 import { PgClient } from "@effect/sql-pg";
-import { Data, Effect, Fiber, Layer, ManagedRuntime, Redacted } from "effect";
+import { Context, Data, Effect, Fiber, Layer, Logger, ManagedRuntime, Redacted } from "effect";
 import * as SqlClient from "effect/sql/SqlClient";
 import { SqlError } from "effect/sql/SqlError";
+import { currentNativeEffectContext } from "relkit/runtime-effect";
 import { postgresBackendSql, postgresTables } from "../schema.js";
 import type { PostgresTables } from "../schema.types.js";
 import type {
@@ -17,6 +18,9 @@ import type {
   PostgresDatabaseOptions,
 } from "./database.types.js";
 export type * from "./database.types.js";
+
+/** Where the log lines of a fiber go. */
+type LoggerSet = ReadonlySet<Logger.Logger<unknown, unknown>>;
 
 /** A SQL statement of the Postgres backend failed. */
 export class PostgresBackendError extends Data.TaggedError("PostgresBackendError")<{
@@ -40,7 +44,11 @@ export function backendOperation(operation: string) {
     effect.pipe(
       Effect.mapError((error) =>
         error instanceof SqlError
-          ? new PostgresBackendError({ operation, cause: error, message: `${operation} failed` })
+          ? new PostgresBackendError({
+              operation,
+              cause: error,
+              message: `${operation} failed: ${error.message}`,
+            })
           : (error as Exclude<E, SqlError>),
       ),
       Effect.withSpan(`Postgres.${operation}`),
@@ -85,7 +93,14 @@ export function openPostgresDatabase(options: PostgresDatabaseOptions): Postgres
   const layer = Layer.effectDiscard(ensureSchema(tables, postgresBackendSql(options))).pipe(
     Layer.provideMerge(client),
   );
-  const runtime = ManagedRuntime.make(layer);
+  // The loops outlive the call that opens the pool, so they keep the log of the server that did.
+  const { mapUnsafe } = currentNativeEffectContext() ?? Context.empty();
+  const loggers = mapUnsafe.get(Logger.CurrentLoggers.key) as LoggerSet | undefined;
+  const runtime = ManagedRuntime.make(
+    loggers === undefined
+      ? layer
+      : Layer.merge(layer, Layer.succeed(Logger.CurrentLoggers, loggers)),
+  );
   const fibers = new Set<BackgroundFiber>();
   let closing: Promise<void> | undefined;
   const database: PostgresDatabase = {

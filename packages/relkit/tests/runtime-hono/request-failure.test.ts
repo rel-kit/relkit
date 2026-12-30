@@ -171,7 +171,7 @@ const cases: Readonly<Record<string, readonly [Failing, string, readonly string[
         rateLimit: {
           limit: 1,
           windowMs: 1_000,
-          store: "limits",
+          storeId: "limits",
           key: { kind: "constant", value: "all" },
         },
       },

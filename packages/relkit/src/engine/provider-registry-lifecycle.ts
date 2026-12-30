@@ -1,3 +1,4 @@
+import { namedCause } from "../contracts/operation.js";
 import { assertJobsAdapterRuntime } from "../jobs/adapter.js";
 import {
   ProviderBindingResolutionError,
@@ -6,7 +7,6 @@ import {
 import { resolveProviderBindingConfiguration } from "./provider-binding-resolution.js";
 import {
   ProviderRegistryError,
-  type AcquiredProvider,
   type ProviderRegistryErrorCode,
   type ProviderRegistryOptions,
   type ProviderRequirement,
@@ -87,6 +87,7 @@ export async function create(
       "RELKIT_PROVIDER_CONSTRUCTION_FAILED",
       requirement,
       `Provider construction failed for binding "${requirement.bindingId}".`,
+      cause,
     );
   }
 }
@@ -125,32 +126,33 @@ export async function ready(
   try {
     await generation.ready?.();
     await generation.readiness?.();
-  } catch {
+  } catch (cause) {
     throw issue(
       "RELKIT_PROVIDER_READINESS_FAILED",
       requirement,
       `Provider readiness failed for binding "${requirement.bindingId}".`,
+      cause,
     );
   }
   if (signal?.aborted)
     throw issue("RELKIT_PROVIDER_ABORTED", requirement, "Provider startup was aborted.");
 }
 
-/** Release acquired compatibility providers in reverse acquisition order.
- * @returns A Promise completing after all providers have been released in reverse order.
- * @param acquired - Acquired providers in construction order.
+/** Name a provider that could not be closed, and why.
+ * @returns A ProviderRegistryError for the provider's binding.
+ * @param requirement - Verified logical-resource provider requirement.
+ * @param cause - What its release threw.
  */
-export async function releaseAll(acquired: readonly AcquiredProvider[]): Promise<void> {
-  let failed = false;
-  for (const { generation } of [...acquired].reverse()) {
-    try {
-      if (generation.release) await generation.release();
-      else await generation.dispose?.();
-    } catch {
-      failed = true;
-    }
-  }
-  if (failed) throw issue("RELKIT_PROVIDER_RELEASE_FAILED", undefined, "Provider release failed.");
+export function releaseIssue(
+  requirement: ProviderRequirement,
+  cause: unknown,
+): ProviderRegistryError {
+  return issue(
+    "RELKIT_PROVIDER_RELEASE_FAILED",
+    requirement,
+    `Provider release failed for binding "${requirement.bindingId}".`,
+    cause,
+  );
 }
 
 /** Reject malformed generation or graph configuration before startup.
@@ -169,23 +171,28 @@ export function validateOptions(options: ProviderRegistryOptions): void {
  * @param code - Bounded public provider diagnostic code.
  * @param requirement - Verified logical-resource provider requirement.
  * @param message - Safe compatibility diagnostic.
+ * @param cause - What the provider threw; only its kind is kept, since its words can hold a secret.
  */
 export function issue(
   code: ProviderRegistryErrorCode,
   requirement: ProviderRequirement | undefined,
   message: string,
+  cause?: unknown,
 ): ProviderRegistryError {
-  return new ProviderRegistryError([
-    {
-      code,
-      message,
-      ...(requirement === undefined
-        ? {}
-        : {
-            capability: requirement.capability,
-            profile: requirement.profile,
-            source: requirement.source,
-          }),
-    },
-  ]);
+  return new ProviderRegistryError(
+    [
+      {
+        code,
+        message,
+        ...(requirement === undefined
+          ? {}
+          : {
+              capability: requirement.capability,
+              profile: requirement.profile,
+              source: requirement.source,
+            }),
+      },
+    ],
+    cause === undefined ? undefined : namedCause(cause, code),
+  );
 }

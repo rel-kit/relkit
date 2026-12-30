@@ -60,7 +60,7 @@ test.each([
   ["dev", 1, "The development server is not running."],
   ["start", 1, "The server is not running."],
   ["doctor", 1, "`relkit doctor` did not finish."],
-  ["check", 2, "No command was run."],
+  ["check", 2, "`relkit check` did nothing."],
 ])("%s that ends with %i says: %s", (command, exitCode, outcome) => {
   expect(outcomeOf({ command, exitCode, reported: false })).toBe(outcome);
 });

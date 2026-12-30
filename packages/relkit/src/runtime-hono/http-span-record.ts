@@ -11,5 +11,7 @@ export function collectHttpSpan(event: SpanLifecycle, options: HttpMiddlewareOpt
   const record = spanSnapshot(event) as SpanRecord;
   try {
     options.observability?.collect(record);
-  } catch {}
+  } catch {
+    // A sink cannot change the request it observes.
+  }
 }

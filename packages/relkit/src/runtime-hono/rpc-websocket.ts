@@ -2,6 +2,7 @@ import { RPCHandler, type MinimalWebsocket } from "@orpc/server/websocket";
 import { FRAMEWORK_RPC_PATH, REALTIME_RUNTIME_LIMITS } from "../contracts/index.js";
 import type { Hono } from "hono";
 import type { UpgradeWebSocket } from "hono/ws";
+import { recordBackgroundFailure } from "./background-failure.js";
 import { captureRequestContext } from "./http-logging.js";
 import type { RouteMaterializationOptions } from "./materialize-routes.js";
 import { createRpcRouter, type RpcContext } from "./rpc.js";
@@ -71,7 +72,8 @@ export function installRpcWebSocket(
           const peer = (socket.raw ?? socket) as MinimalWebsocket;
           void inUpgradeContext(() =>
             handler.message(peer, event.data as string | ArrayBuffer, { context }),
-          ).catch(() => {
+          ).catch((error: unknown) => {
+            recordBackgroundFailure(error, { name: "RPC message", details: {} }, options);
             socket.close(1011, "RelKit RPC transport failed.");
           });
         },

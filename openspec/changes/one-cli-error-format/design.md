@@ -283,11 +283,12 @@ production also writes it to stdout is the owner's decision (Open Questions).
 - a `message` argument of an error constructor that begins with a code, or with an expression,
   followed by a colon;
 - a write to the terminal outside an allow-list: `console.*`, `process.stdout.write`,
-  `process.stderr.write`, `io.stdout`, `io.stderr`, clack `log.*` and `cancel`, and every Effect
+  `process.stderr.write`, `io.stdout`, `io.stderr`, `log.*` and `cancel` in a file that imports Clack, and every Effect
   `logWarning` or `logError`, unless its annotations carry a `RELKIT_*` code or the allow-list names
   it;
-- a `catch` with an empty body, and a `catch` that throws or returns a new failure without passing
-  the caught error as its cause.
+- a `catch` with an empty body and no comment that says why, and a `catch` that throws or returns a new failure without passing
+  the caught error as its cause. A `catch` that returns an ordinary value is left to review: whether
+  "no value" is the answer or a lost error needs a reader.
 
 It also reads generated server source inside template strings. It runs from phase 1 in report-only
 mode with the full list of today's sites as its allow-list, and each phase shrinks that list; phase
@@ -321,7 +322,8 @@ No code, exit status or JSON field is removed. A failure that moves from `RELKIT
 native code or no code to its own code ships as Fixed. A failure that moves from one published
 `RELKIT_*` code or exit status to another ships as Breaking in a minor release, with its upgrade
 guide section and changelog line; no `relkit migrate` rule is needed, since no application code
-changes. The changeset lists both groups and every code whose message text changed. A phase that
+changes. The changesets name both groups and link the upgrade guide, whose tables list each move and
+every code whose message text changed. A phase that
 adds a code adds its catalog entry and regenerated page in the same commit; entries that do not fit
 a catalog file near its size limit go in a new one.
 

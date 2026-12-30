@@ -3,7 +3,7 @@
  * process, where the error is still an object, and only when the application failed.
  */
 import { readFileSync } from "node:fs";
-import { relative } from "node:path";
+import { relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   causeOf,
@@ -67,7 +67,7 @@ export function applicationFailure<Thrown>(thrown: Thrown, projectRoot: string):
 
   return createFailure({
     ...record,
-    message: withoutName(record.message).replaceAll(`${root}/`, ""),
+    message: withoutName(record.message).replaceAll(`${root}${sep}`, ""),
     ...(where === undefined ? {} : { where }),
   });
 }

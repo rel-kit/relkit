@@ -3,6 +3,7 @@ import { group, relation } from "./guide-catalog-helpers.js";
 
 export const upgradeGuideGroup = group("guides/upgrade", "Upgrade guides", [
   "index",
+  "relkit-1-11",
   "better-auth-1-7-32",
   "bun-1-4-1",
   "relkit-1-3",
@@ -32,6 +33,7 @@ export const upgradeGuideRelations = [
     ["services", "functions"],
     ["packages/cli/tests/migration/layout.probe.ts"],
   ),
+  relation("guides/upgrade/relkit-1-11", ["cli-api"], []),
   relation("guides/upgrade/relkit-1-3", ["services", "cli-api"], []),
   relation("guides/upgrade/relkit-1-0", ["app"], []),
   relation("guides/upgrade/relkit-0-14", ["app"], []),

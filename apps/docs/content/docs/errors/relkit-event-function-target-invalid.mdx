@@ -13,13 +13,13 @@ sidebar:
 
 ## What happened
 
-Code calls an event-only function directly, or a route, job or tool targets it. Event functions run only when their event is published.
+Code calls an event-only function directly, a route, job or tool targets it, or a service lists it. Event functions run only when their event is published.
 
 ## What to do
 
-Publish the event instead, or target a regular function made with `defineFunction`.
+Publish the event instead, or target a regular function made with `defineFunction`. Remove an event function from its service's list; its event runs it without being listed.
 
-Reported by `@relkit/cli`, `relkit/diagnostics`.
+Reported by `@relkit/cli`, `relkit/diagnostics`, `relkit/graph`.
 
 ## See also
 

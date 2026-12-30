@@ -112,3 +112,32 @@ test("an error that cannot be read is still recorded, as itself", () => {
 
   expect(collector.read()[0]).toMatchObject({ message: expect.stringContaining("Error: no pool") });
 });
+
+test.each([
+  ["development", true],
+  ["production", false],
+] as const)("the error behind a failure is named in %s: %s", (mode, named) => {
+  const collector = createObservabilityCollector();
+  const thrown = new Error("The run failed.", { cause: new TypeError("no model answered") });
+  recordEscapedRequest(new Request("http://localhost/"), thrown, {
+    observability: collector,
+    responseMapping: { mode },
+  });
+  const [log] = collector.read().filter(({ signal }) => signal === "log");
+
+  expect(JSON.stringify(log).includes("caused by TypeError: no model answered")).toBe(named);
+});
+
+test("a database error keeps back what the driver said, which quotes stored values", () => {
+  const collector = createObservabilityCollector();
+  const cause = new Error("Duplicate entry 'ada@example.com'");
+  const thrown = Object.assign(new Error("The insert failed.", { cause }), {
+    code: "RELKIT_DB_STATEMENT_FAILED",
+  });
+  recordEscapedRequest(new Request("http://localhost/"), thrown, {
+    observability: collector,
+    responseMapping: { mode: "development" },
+  });
+
+  expect(JSON.stringify(collector.read())).not.toContain("ada@example.com");
+});

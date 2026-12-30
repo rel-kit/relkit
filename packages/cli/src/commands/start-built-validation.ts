@@ -1,7 +1,7 @@
 /** Names what is wrong with a build before `relkit start` runs it. */
 import { relative } from "node:path";
 import { Effect } from "effect";
-import type { FailureInput } from "relkit/diagnostics/failure";
+import { causeOf, type FailureInput } from "relkit/diagnostics/failure";
 import {
   cliAdapterError,
   isMissingFile,
@@ -89,8 +89,11 @@ export function expectVersion<Actual>(actual: Actual, expected: number, label: s
 export function parseArtifact(source: string, file: string): unknown {
   try {
     return JSON.parse(source) as unknown;
-  } catch {
-    throw brokenBuild({ message: `The build file ${file} is not valid JSON.` });
+  } catch (error) {
+    throw brokenBuild({
+      message: `The build file ${file} is not valid JSON.`,
+      causes: [causeOf(error, "RELKIT_START_BUILD_INVALID")],
+    });
   }
 }
 

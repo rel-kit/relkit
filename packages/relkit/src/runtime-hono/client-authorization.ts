@@ -62,7 +62,9 @@ export async function requireClientAuthorization(
       }).pipe(Effect.provide(ClientAuthorizationLive)),
     );
     return;
-  } catch {}
+  } catch {
+    // Answered as not found, so a refusal does not tell that the resource exists.
+  }
   throw new ORPCError("NOT_FOUND", {
     message: `${resource === "agent" ? "Agent" : "Channel"} resource was not found.`,
   });

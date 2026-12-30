@@ -61,11 +61,15 @@ export function installHttpLogging(app: Hono, options: HttpLoggingOptions): void
 
 /** Builds the logger of an application's requests.
  * @param options - The application's sink and development output.
+ * @param component - What the records are about, `http` unless no request ran.
  * @returns A resource-free layer; without a sink or an output it is quiet.
  */
-export function httpLoggerLayer(options: HttpLoggingOptions): Layer.Layer<never> {
+export function httpLoggerLayer(
+  options: HttpLoggingOptions,
+  component = "http",
+): Layer.Layer<never> {
   return createLoggerLayer({
-    component: "http",
+    component,
     human: false,
     json:
       options.observability === undefined

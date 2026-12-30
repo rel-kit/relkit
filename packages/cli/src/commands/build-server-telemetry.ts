@@ -4,10 +4,20 @@
  * and expected runtime failures to the existing typed server host.
  */
 
-export const SERVER_TELEMETRY_SOURCE = `try {
+export const SERVER_TELEMETRY_SOURCE = `// An exporter can lose each record it receives, and none says when it works again, so each reason is logged once.
+const reportedExporterFailures = new Set();
+function reportExporterFailure({ exporter, code, message: summary, cause }) {
+  const key = exporter + ": " + (cause?.message ?? summary);
+  if (reportedExporterFailures.has(key)) return;
+  reportedExporterFailures.add(key);
+  const message = "The telemetry exporter " + exporter + " failed, so some records did not arrive.";
+  const failure = codedFailure({ code, message, severity: "warning", ...(cause === undefined ? {} : { causes: [cause] }) });
+  writeRuntimeLog({ version: 2, signal: "log", timestamp: new Date().toISOString(), level: "warn", component: "runtime.telemetry", message, fields: { code, exporter, failure }, generationId, graphHash, source: "system" });
+}
+try {
 const telemetryConfiguration = graph.nodes.find((node) => node.kind === "app")?.telemetry;
 assertRuntimeIntegrationModules(runtimeIntegrationsPlan, runtimeIntegrationModules);
-const telemetryExporters = await runtimeOwner.resource("telemetry.exporters", (signal) => createTelemetryExporterFanout({ exporters: telemetryConfiguration?.exporters, modules: runtimeIntegrationModules, values: sourceValues, signal }), (value) => value.close(), undefined, "telemetry");
+const telemetryExporters = await runtimeOwner.resource("telemetry.exporters", (signal) => createTelemetryExporterFanout({ exporters: telemetryConfiguration?.exporters, modules: runtimeIntegrationModules, values: sourceValues, signal, onFailure: reportExporterFailure }), (value) => value.close(), undefined, "telemetry");
 telemetry = await runtimeOwner.resource("telemetry", () => createObservabilityRuntime({ root: process.env.RELKIT_OBSERVABILITY_ROOT ?? ".relkit/observability", configuration: telemetryConfiguration, exporter: telemetryExporters,
   ...(environment !== "production" && process.env.RELKIT_TELEMETRY_URL && process.env.RELKIT_TELEMETRY_TOKEN ? {
     remote: { url: process.env.RELKIT_TELEMETRY_URL, token: process.env.RELKIT_TELEMETRY_TOKEN }

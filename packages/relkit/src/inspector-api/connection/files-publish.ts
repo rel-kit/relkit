@@ -7,6 +7,7 @@ import { link, open, unlink, readdir } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { randomUUID } from "node:crypto";
 import { Effect, Schema } from "effect";
+import { logCodedWarning } from "relkit/contracts/operation";
 import {
   connectionAttempt,
   InspectionConnectionError,
@@ -50,8 +51,12 @@ export const publishInspectionFile = Effect.fn("Inspection.publishDescriptor")(
           (handle) =>
             connectionAttempt("descriptor.close", () => handle.close()).pipe(
               Effect.andThen(removeTemporary(temporary)),
-              Effect.catchTag("InspectionConnectionError", () =>
-                Effect.logWarning("Inspection publication cleanup failed"),
+              Effect.catchTag("InspectionConnectionError", (error) =>
+                logCodedWarning(
+                  "RELKIT_INSPECTOR_CLEANUP_FAILED",
+                  "Inspection publication cleanup failed",
+                  error,
+                ),
               ),
             ),
         );

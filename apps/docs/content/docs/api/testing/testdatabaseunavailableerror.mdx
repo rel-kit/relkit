@@ -16,8 +16,13 @@ Import from `@relkit/testing`. The [subpath index](/docs/api/testing) lists the 
 
 ```ts
 declare class TestDatabaseUnavailableError {
-  constructor(reason: string, variable = "MYSQL_URL", server = "a MySQL server");
+  constructor(
+    reason: string,
+    variable = "MYSQL_URL",
+    server = "a MySQL server",
+    options: TestDatabaseUnavailableOptions = {},
+  );
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/test-database-errors.ts#L6)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/test-database-errors.ts#L13)

@@ -43,3 +43,27 @@ as the "Internal failures stay out of the response" requirement defines it.
 
 - **WHEN** a function calls a second one, whose output schema refuses its return value
 - **THEN** the error record names the second function and its file
+
+### Requirement: Failed background work is recorded
+
+A job attempt and an event delivery that fail SHALL each write exactly one error log record, whichever
+service runs them and also when that service tries again. The record SHALL name the task or function,
+the job and run or the event, and the attempt. In development it SHALL say what was thrown and name the
+file; in production it SHALL carry no message, stack or file name. Work that was cancelled, and a task
+that only waits, SHALL write none. Each worker that keeps failing for the same reason SHALL
+report that reason once until it works again.
+
+#### Scenario: A job attempt fails
+
+- **WHEN** a task throws on its first attempt in development
+- **THEN** one error record names the task, its file, the run and attempt 1, and says what was thrown
+
+#### Scenario: An event handler fails in production
+
+- **WHEN** a function that reacts to an event throws an error that quotes a customer's email address
+- **THEN** one error record names the function and the event, and the address appears nowhere
+
+#### Scenario: The database goes down
+
+- **WHEN** the jobs database refuses connections for a minute while the server runs
+- **THEN** each worker writes one record for that outage, and it names the address that refused

@@ -8,6 +8,7 @@
  */
 import { Effect, Option } from "effect";
 import { packageManagerCommands, projectPackageManager } from "create-relkit/package-manager";
+import { failWith } from "../cli-failure.js";
 import { normalizeArtifactName } from "../scaffolding/add-name.js";
 import { IMPORT_COMMAND_CODES, importFailure } from "./import-codes.js";
 import type { ImportAsker } from "./import-prompts.js";
@@ -45,10 +46,11 @@ export const installedPackageEffect = Effect.fn("Imports.installedPackage")(func
   if (Option.isSome(installed)) return installed.value;
   const { add } = packageManagerCommands(projectPackageManager(projectRoot));
   return yield* Effect.fail(
-    importFailure(
-      IMPORT_COMMAND_CODES.notInstalled,
-      `${packageName} is not installed, so nothing was written. Install it with ${add} ${packageName}, then run the import again.`,
-    ),
+    failWith({
+      code: IMPORT_COMMAND_CODES.notInstalled,
+      message: `${packageName} is not installed, so nothing was written.`,
+      fix: { text: "Install it, then run the import again:", command: `${add} ${packageName}` },
+    }),
   );
 });
 

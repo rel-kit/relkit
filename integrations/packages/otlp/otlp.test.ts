@@ -66,6 +66,22 @@ test("bounds failure details and rejects non-HTTP endpoints", async () => {
   expect(requestUrl).toBe("https://otel.example.test/v1/traces");
 });
 
+test("reports the last error of a batch it gives up on", async () => {
+  const errors: unknown[] = [];
+  const exporter = createOtlpExporter({
+    transport: fakeTransport(async () => {
+      throw new Error("collector unavailable");
+    }),
+    maxRetries: 1,
+    delay: async () => undefined,
+    reportFailure: (error) => errors.push(error),
+  });
+  exporter.exportRecord(log("one"));
+  await exporter.flush();
+
+  expect(errors).toEqual([expect.objectContaining({ message: "collector unavailable" })]);
+});
+
 test("uses one bounded batching queue with retries and complete-unit overflow", async () => {
   const sent: string[] = [];
   let traceAttempts = 0;

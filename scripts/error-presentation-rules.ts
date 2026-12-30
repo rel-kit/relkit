@@ -6,6 +6,7 @@ const PRINTER = "packages/relkit/src/diagnostics/failure-printer/";
 const ADVICE_LINE = /(?:^|\n)\s*(?:next|docs): /u;
 const CODE_PREFIX = /^RELKIT_[A-Z_]+: /u;
 const IO_WRITES: ReadonlySet<string> = new Set(["stdout", "stderr"]);
+const CLACK = /from "@clack\/prompts"/u;
 const CLACK_WRITES: ReadonlySet<string> = new Set([
   "message",
   "info",
@@ -53,7 +54,9 @@ function brokenRules(node: ts.Node, file: string): readonly PresentationRule[] {
     ...(ts.isNewExpression(node) && raisesCodeInMessage(node)
       ? (["code-in-message"] as const)
       : []),
-    ...(ts.isCallExpression(node) && writesToTerminal(node) ? (["terminal-write"] as const) : []),
+    ...(ts.isCallExpression(node) && (writesToTerminal(node) || promptsClack(node))
+      ? (["terminal-write"] as const)
+      : []),
     ...(ts.isCallExpression(node) && logsWithoutCode(node) ? (["uncoded-log"] as const) : []),
     ...(ts.isCatchClause(node) ? catchRules(node) : []),
   ];
@@ -117,9 +120,7 @@ function startsWithCode(expression: ts.Expression): boolean {
 }
 
 function writesToTerminal({ expression }: ts.CallExpression): boolean {
-  if (ts.isIdentifier(expression)) {
-    return expression.text === "cancel";
-  } else if (!ts.isPropertyAccessExpression(expression)) {
+  if (!ts.isPropertyAccessExpression(expression)) {
     return false;
   }
 
@@ -129,9 +130,20 @@ function writesToTerminal({ expression }: ts.CallExpression): boolean {
   return (
     owner === "console" ||
     (name === "write" && /^process\.std(?:out|err)$/u.test(owner)) ||
-    (IO_WRITES.has(name) && /(?:^|\.)io$/u.test(owner)) ||
-    (owner === "log" && CLACK_WRITES.has(name))
+    (IO_WRITES.has(name) && /(?:^|\.)io$/u.test(owner))
   );
+}
+
+/** `cancel` and `log.*` are Clack's only in a file that imports it. */
+function promptsClack(node: ts.CallExpression): boolean {
+  const { expression } = node;
+  if (!CLACK.test(node.getSourceFile().text)) {
+    return false;
+  }
+
+  return ts.isPropertyAccessExpression(expression)
+    ? expression.expression.getText() === "log" && CLACK_WRITES.has(expression.name.text)
+    : ts.isIdentifier(expression) && expression.text === "cancel";
 }
 
 function logsWithoutCode(node: ts.CallExpression): boolean {
@@ -141,7 +153,15 @@ function logsWithoutCode(node: ts.CallExpression): boolean {
     ts.isPropertyAccessExpression(expression) &&
     expression.expression.getText() === "Effect" &&
     /^log(?:Warning|Error)$/u.test(expression.name.text) &&
-    !/\bcode\b/u.test(annotated(node).getText())
+    !namesCode(annotated(node))
+  );
+}
+
+/** Whether a name in it is `code`; the word in a message is not one. */
+function namesCode(node: ts.Node): boolean {
+  return (
+    (ts.isIdentifier(node) && node.text === "code") ||
+    node.getChildren().some((child) => namesCode(child))
   );
 }
 
@@ -158,14 +178,15 @@ function annotated(node: ts.CallExpression): ts.Node {
 
 function catchRules({ block, variableDeclaration }: ts.CatchClause): readonly PresentationRule[] {
   if (block.statements.length === 0) {
-    return ["empty-catch"];
+    return saysWhy(block) ? [] : ["empty-catch"];
   }
 
   const caught = variableDeclaration?.name.getText();
   let raises = false;
   let keeps = false;
   const visit = (node: ts.Node): void => {
-    if (ts.isNewExpression(node) && /(?:Error|Failure)$/u.test(node.expression.getText())) {
+    const makes = ts.isNewExpression(node) && /(?:Error|Failure)$/u.test(node.expression.getText());
+    if (makes || ts.isThrowStatement(node)) {
       raises = true;
     }
     if (ts.isIdentifier(node) && node.text === caught) {
@@ -176,6 +197,11 @@ function catchRules({ block, variableDeclaration }: ts.CatchClause): readonly Pr
   visit(block);
 
   return raises && !keeps ? ["lost-cause"] : [];
+}
+
+/** A catch that goes on without the error says why in a comment, where the next reader looks. */
+function saysWhy(block: ts.Block): boolean {
+  return /\/\/ *\w|\/\*+\s*\w/u.test(block.getText());
 }
 
 /** Text that is itself source: it imports, declares or awaits, over several lines. */

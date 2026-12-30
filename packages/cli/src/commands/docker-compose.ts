@@ -6,6 +6,7 @@
  */
 import { join } from "node:path";
 import { Effect, Option } from "effect";
+import { AddScaffoldError } from "create-relkit/add-types";
 import { causeOf } from "relkit/diagnostics/failure";
 import { readAppDiscovery } from "../scaffolding/project-discovery-app.js";
 import type { CliFailureError } from "../cli-errors.js";
@@ -87,7 +88,8 @@ function unreadableConfig(error: unknown): CliFailureError {
     code: UNREADABLE,
     message: `${CONFIG} has no \`defineApp\` call RelKit can read, so its stores are not known.`,
     where: { file: CONFIG },
-    causes: [causeOf(error, UNREADABLE)],
+    // The reader is shared with `relkit add`: its own words are about an edit nobody asked for.
+    causes: error instanceof AddScaffoldError ? [] : [causeOf(error, UNREADABLE)],
   });
 }
 

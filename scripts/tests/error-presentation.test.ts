@@ -32,13 +32,21 @@ test("a direct write to the terminal", () => {
     "process.stderr.write(text);",
     "io.stdout(text);",
     "context.io.stderr(text);",
-    "log.error(text);",
-    "cancel(text);",
     "context.log.error(text);",
     "file.write(text);",
   ].join("\n");
 
-  expect(rulesOf(source)).toEqual([1, 2, 3, 4, 5, 6].map((line) => `${line} terminal-write`));
+  expect(rulesOf(source)).toEqual([1, 2, 3, 4].map((line) => `${line} terminal-write`));
+});
+
+test("a Clack line, only in a file that imports Clack", () => {
+  const calls = "log.error(text); cancel(text);";
+
+  expect(rulesOf(`import { cancel, log } from "@clack/prompts"; ${calls}`)).toEqual([
+    "1 terminal-write",
+    "1 terminal-write",
+  ]);
+  expect(rulesOf(calls)).toEqual([]);
 });
 
 test("a warning or error log without a code in its annotations", () => {
@@ -48,11 +56,14 @@ test("a warning or error log without a code in its annotations", () => {
   ]);
   expect(rulesOf("Effect.logError(text).pipe(Effect.annotateLogs({ code }));")).toEqual([]);
   expect(rulesOf('Effect.annotateLogs(Effect.logError(text), { code: "RELKIT_A" });')).toEqual([]);
+  expect(rulesOf('Effect.logError("The code is wrong.");')).toEqual(["1 uncoded-log"]);
   expect(rulesOf("Effect.logInfo(text);")).toEqual([]);
 });
 
 test("a catch that is empty or loses what it caught", () => {
   expect(rulesOf("try { run(); } catch {}")).toEqual(["1 empty-catch"]);
+  expect(rulesOf("try { run(); } catch { /* */ }")).toEqual(["1 empty-catch"]);
+  expect(rulesOf("try { run(); } catch {\n  // The stream is closed.\n}")).toEqual([]);
   expect(rulesOf('try { run(); } catch { throw new Error("It failed."); }')).toEqual([
     "1 lost-cause",
   ]);
@@ -60,6 +71,10 @@ test("a catch that is empty or loses what it caught", () => {
     "1 lost-cause",
   ]);
   expect(rulesOf('try { run(); } catch (cause) { throw new Error("x", { cause }); }')).toEqual([]);
+  expect(rulesOf('try { run(); } catch { throw fail("RELKIT_A", "It failed."); }')).toEqual([
+    "1 lost-cause",
+  ]);
+  expect(rulesOf("try { run(); } catch (error) { throw error; }")).toEqual([]);
   expect(rulesOf("try { run(); } catch { return undefined; }")).toEqual([]);
 });
 

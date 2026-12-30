@@ -3,6 +3,7 @@ import type { DiagnosticCodeEntry } from "./codes.types.js";
 import { agentAdapterCodes } from "./agent-adapters.js";
 import { appConfigCodes } from "./app-config.js";
 import { authCodes } from "./auth.js";
+import { backgroundCodes } from "./background.js";
 import { bunCodes } from "./bun.js";
 import { checkRuleCodes } from "./check-rules.js";
 import { cliCodes } from "./cli.js";
@@ -44,6 +45,7 @@ export const DOCS_ORIGIN = "https://relkit.dev" as const;
 /** Every documented code, sorted by code. */
 export const DIAGNOSTIC_CODES: readonly DiagnosticCodeEntry[] = Object.freeze(
   [
+    ...backgroundCodes,
     ...bunCodes,
     ...cliCodes,
     ...cliInvocationCodes,

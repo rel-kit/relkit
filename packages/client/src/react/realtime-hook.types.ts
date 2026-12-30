@@ -71,6 +71,8 @@ export interface UseChannelOptions<Name extends ChannelSelector> {
 /** Current checkpoint, connection status, events and presence projection. */
 export interface ChannelState {
   readonly status: RealtimeStatus;
+  /** Why the last connection failed, while `status` is `"error"`. The hook keeps trying. */
+  readonly error?: unknown;
   readonly checkpoint?: ChannelCheckpoint;
   readonly caughtUp: boolean;
   readonly gap?: string;

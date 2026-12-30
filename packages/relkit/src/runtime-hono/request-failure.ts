@@ -1,6 +1,6 @@
 /**
- * Writes the one log record of a request that ends in a generic 500. In development it names the
- * code that failed, its file, the line of the throw and each refused field; any other mode records
+ * Writes the one log record of a request that ends in a generic 500, or of background work that
+ * failed. In development it names the code that failed, its file, the line of the throw and each refused field; any other mode records
  * only the code and the ID, because messages, stacks and paths can hold what production must not
  * write.
  */
@@ -11,11 +11,24 @@ import { projectFrame } from "./project-frame.js";
 import type { RequestOwner } from "./request-owner.js";
 import type { ResponseMappingOptions } from "./response-mapping.types.js";
 
+/** Work that failed without a request that waits for it. */
+export interface FailedWork {
+  /** The component of its log record, when that is not `http`. */
+  readonly component?: string;
+  /** Starts the sentence of the record, such as "Job attempt". */
+  readonly name: string;
+  /** Its IDs, as fields of the record. */
+  readonly details: Readonly<Record<string, string | number>>;
+}
+
 /** What a log record of a failed request needs from its request. */
-export type RequestFailureOptions = Pick<
+export interface RequestFailureOptions extends Pick<
   ResponseMappingOptions,
   "mode" | "owner" | "projectRoot" | "requestId" | "traceId"
->;
+> {
+  /** Set when no request failed. */
+  readonly work?: FailedWork;
+}
 
 /** Why a request ended in a generic 500. */
 export interface RequestFailure {
@@ -52,7 +65,7 @@ export const recordRequestFailure = Effect.fn("ResponseMapping.recordRequestFail
   failure: RequestFailure,
   options: RequestFailureOptions,
 ) {
-  const { requestId, traceId } = options;
+  const { requestId, traceId, work } = options;
   const owner = blamed(failure, options.owner);
   const exception =
     options.mode === "development"
@@ -61,25 +74,33 @@ export const recordRequestFailure = Effect.fn("ResponseMapping.recordRequestFail
   const lines =
     options.mode === "development" ? details(failure, exception, { ...options, owner }) : [];
   frameworkTrace.event("exception", { ...exception });
-  yield* Effect.logError([headline(failure, exception), ...lines].join("\n")).pipe(
+  yield* Effect.logError([headline(failure, exception, work), ...lines].join("\n")).pipe(
     Effect.annotateLogs({
       ...exception,
       "relkit.error.code": failure.code,
       ...(failure.kind === undefined ? {} : { "relkit.error.kind": failure.kind }),
       ...ownerFields(owner),
+      ...work?.details,
       ...(requestId === undefined ? {} : { requestId }),
       ...(traceId === undefined ? {} : { traceId }),
     }),
   );
 });
 
-function headline(failure: RequestFailure, exception: ExceptionAttributes): string {
+function headline(
+  failure: RequestFailure,
+  exception: ExceptionAttributes,
+  work: FailedWork | undefined,
+): string {
   const { "exception.type": type, "exception.message": message } = exception;
   if (message === undefined) {
-    return `Request failed: ${type} (${failure.code}).`;
+    return `${work?.name ?? "Request"} failed: ${type} (${failure.code}).`;
   }
 
-  return failure.summary === undefined ? `${type}: ${message}` : message;
+  const sentence = failure.summary === undefined ? `${type}: ${message}` : message;
+
+  // A request has a line of its own; this record is the only one of other work.
+  return work === undefined ? sentence : `${work.name} failed: ${sentence}`;
 }
 
 /**
@@ -130,7 +151,11 @@ function details(
   {
     owner,
     projectRoot,
-  }: { readonly owner: RequestOwner | undefined } & Pick<RequestFailureOptions, "projectRoot">,
+    work,
+  }: { readonly owner: RequestOwner | undefined } & Pick<
+    RequestFailureOptions,
+    "projectRoot" | "work"
+  >,
 ): readonly string[] {
   const { "exception.stacktrace": stack } = exception;
   const frame =
@@ -145,8 +170,42 @@ function details(
     ...(frame === undefined || thrownHere
       ? []
       : [`at ${frame.file}:${frame.line}:${frame.column}`]),
+    ...Object.entries(work?.details ?? {}).map(([name, value]) => `${labelOf(name)} ${value}`),
+    ...orElse(() => causeLines(failure.thrown), []),
     ...orElse(() => failure.findings?.() ?? [], []),
   ];
+}
+
+/**
+ * The first cause behind the error, such as the answer of a model behind a failed agent. RelKit's
+ * database errors leave out what the driver said, since it quotes stored values, and so does this.
+ */
+function causeLines(thrown: unknown): readonly string[] {
+  if (isDatabaseError(thrown)) {
+    return [];
+  }
+
+  const detail = redactFailureDetail(thrown, undefined, undefined, true);
+  const { cause } = (detail ?? {}) as { readonly cause?: unknown };
+  const { name, message } = (cause ?? {}) as Readonly<Record<string, unknown>>;
+
+  return typeof name === "string" && typeof message === "string"
+    ? [`caused by ${name}: ${withoutQueryParameters(message)}`]
+    : [];
+}
+
+function isDatabaseError(thrown: unknown): boolean {
+  return (
+    typeof thrown === "object" &&
+    thrown !== null &&
+    "code" in thrown &&
+    String(thrown.code).startsWith("RELKIT_DB_")
+  );
+}
+
+/** "relkit.event.instance.id" is a field for a query; "event instance" is what a person reads. */
+function labelOf(field: string): string {
+  return field.replace(/^relkit\.|\.id$/g, "").replaceAll(".", " ");
 }
 
 /** Reads the redacted words of a failure, without running an accessor of the application. */

@@ -4,6 +4,7 @@
  * forwarding keeps cancellation and never follows redirects with credentials.
  */
 import { Context, Effect, Exit, FiberSet, Layer, Scope } from "effect";
+import { logCodedWarning } from "relkit/contracts/operation";
 import { currentRuntime } from "../../runtime/index.js";
 import { connectionAttempt, InspectionConnectionError } from "./connection-error.js";
 import type { InspectionNativeOperations } from "./bridge.types.js";
@@ -69,12 +70,19 @@ const listenInspection: InspectionNativeOperations["listen"] = (options, handler
               Effect.timeoutOrElse({
                 duration: LISTENER_CLOSE_CONFIRMATION,
                 orElse: () =>
-                  Effect.logWarning("Inspection listener close was not confirmed; continuing"),
+                  logCodedWarning(
+                    "RELKIT_INSPECTOR_CLEANUP_FAILED",
+                    "Inspection listener close was not confirmed; continuing",
+                  ),
               }),
             ),
           ),
-          Effect.catchTag("InspectionConnectionError", () =>
-            Effect.logWarning("Inspection listener cleanup failed"),
+          Effect.catchTag("InspectionConnectionError", (error) =>
+            logCodedWarning(
+              "RELKIT_INSPECTOR_CLEANUP_FAILED",
+              "Inspection listener cleanup failed",
+              error,
+            ),
           ),
         ),
     );

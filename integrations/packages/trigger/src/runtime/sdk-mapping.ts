@@ -64,7 +64,10 @@ export function triggerSnapshot(
       ? {
           error: {
             code: "TRIGGER_RUN_FAILED",
-            message: text(record(run.error)?.message, "Trigger error message"),
+            message:
+              textOptional(record(run.error)?.message) ??
+              textOptional(record(run.error)?.name) ??
+              "The run failed.",
           },
         }
       : {}),

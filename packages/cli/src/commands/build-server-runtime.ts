@@ -150,7 +150,7 @@ function taskDescriptors() {
 
 async function createNativeJobsRuntimes(providerRegistry) {
   const tasks = taskDescriptors();
-  const executor = createTaskExecutor({
+  const executor = recordTaskFailures(createTaskExecutor({
     tasks,
     registry,
     // A task calls no function, so a notification it sends is a call of the application itself.
@@ -160,7 +160,7 @@ async function createNativeJobsRuntimes(providerRegistry) {
     },
     env: values,
     context: (context) => invocationContext(context, undefined),
-  });
+  }), backgroundFailureOptions);
   const runtimes = new Map();
   for (const job of plan.jobs ?? []) {
     if (runtimes.has(job.profile)) continue;
@@ -185,21 +185,28 @@ async function createNativeJobsRuntimes(providerRegistry) {
 
 async function nativeJobStatus(runId) {
   for (const runtime of nativeJobsRuntimes.values()) {
-    try { return await createJobsControls(runtime).get(runId); } catch {}
+    try {
+      return await createJobsControls(runtime).get(runId);
+    } catch {
+      // Another provider may hold the run, and the Inspector shows a run none holds as missing.
+    }
   }
   return undefined;
 }
 
 async function nativeJobControl(instanceId, action, reason) {
+  let refusal;
   for (const runtime of nativeJobsRuntimes.values()) {
     try {
       const controls = createJobsControls(runtime);
       return action === "retry"
         ? await controls.retry(instanceId, { operationId: crypto.randomUUID() })
         : await controls.cancel(instanceId, { operationId: crypto.randomUUID(), ...(reason === undefined ? {} : { reason }) });
-    } catch {}
+    } catch (error) {
+      refusal = error;
+    }
   }
-  throw new Error("Native job run was not found");
+  throw new Error("No job provider has this run, or its provider refused the " + action + ".", { cause: refusal });
 }
 
 async function startNativeJobWorker(runtimes) {

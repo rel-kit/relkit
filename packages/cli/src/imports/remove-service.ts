@@ -43,7 +43,7 @@ export const removeServiceEffect = Effect.fn("Imports.removeService")(function* 
     return yield* Effect.fail(
       importFailure(
         IMPORT_COMMAND_CODES.notImport,
-        `relkit remove service removes imported services only. ${exists ? `${path} does not call importService` : `${path} does not exist`}, so nothing was changed. To remove your own service, delete its folder and the references to it.`,
+        `relkit remove service removes imported services only. ${exists ? `${path} does not call importService` : `${path} does not exist`}, so nothing was changed.`,
       ),
     );
   const installed = yield* Effect.exit(installedContractsEffect(root, facts.packageName));

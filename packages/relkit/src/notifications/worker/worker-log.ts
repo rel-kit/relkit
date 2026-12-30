@@ -47,7 +47,7 @@ export const logSyncFailed = (
 export const logUrlLost = (connection: string) =>
   Effect.logWarning(
     `A push has a path as its url, and providers.push.${connection} has no appUrl to open it under, so it opens no page. Set appUrl to your application's address.`,
-  ).pipe(Effect.annotateLogs({ connection }));
+  ).pipe(Effect.annotateLogs({ code: "RELKIT_NOTIFICATION_APP_URL_MISSING", connection }));
 
 /**
  * Says that the worker waits for the database.

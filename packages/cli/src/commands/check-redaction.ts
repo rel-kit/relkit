@@ -1,5 +1,6 @@
 /** Takes secrets and machine paths out of findings before they are written to `diagnostics.json`. */
 import { realpathSync } from "node:fs";
+import { sep } from "node:path";
 import type { Diagnostic } from "relkit/diagnostics";
 import { redactText, type Failure } from "relkit/diagnostics/failure";
 
@@ -40,7 +41,7 @@ export function portableRecord(failure: Failure, projectRoot: string): Failure {
   return JSON.parse(JSON.stringify(failure), (_key, value: unknown) =>
     typeof value === "string"
       ? roots.reduce(
-          (text, root) => text.replaceAll(`${root}/`, "").replaceAll(root, "<project>"),
+          (text, root) => text.replaceAll(`${root}${sep}`, "").replaceAll(root, "<project>"),
           value,
         )
       : value,

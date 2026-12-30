@@ -2,7 +2,7 @@
  * Finds failures and warnings that go around the one printer: advice typed by hand, a code at the
  * start of a message, a direct write to the terminal, a log without a code, and a `catch` that
  * drops what it caught. Accepted sites are in `error-presentation-allowed.ts`, whose counts may
- * only shrink. It reports and does not fail yet.
+ * only shrink.
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -84,8 +84,11 @@ async function main(): Promise<void> {
     console.log(`${file} ${rule}: ${found} found, ${allowed} allowed (lines ${lines.join(", ")})`);
   }
   console.log(
-    `Error presentation: ${sites.length} accepted or pending sites, ${drift.length} differences from the allow-list.`,
+    `Error presentation: ${sites.length} accepted sites, ${drift.length} differences from the allow-list.`,
   );
+  if (drift.length > 0) {
+    process.exitCode = 1;
+  }
 }
 
 if (import.meta.main) {

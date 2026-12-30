@@ -36,7 +36,8 @@ Render under the [React provider](/guides/frontend/connect-react). `messages` is
 | `onCaughtUp` | Runs when no older event is left, and again about every 15 seconds while quiet. Last refetch point. |
 | `onGap`      | Runs when events were lost. Restore fully before it resolves.                                       |
 
-Returns `status`, `checkpoint`, `caughtUp`, `gap` and `presence`. `caughtUp` = handoff done, not
+Returns `status`, `error`, `checkpoint`, `caughtUp`, `gap` and `presence`. `error` = why `status` is
+`"error"`; the hook keeps trying. `caughtUp` = handoff done, not
 "query loaded". Full list: [`useChannel`](/docs/api/client#usechannel).
 
 Post an announcement, as in [Channels](/docs/build/realtime/channels#verify). It appears without a

@@ -6,6 +6,8 @@
  */
 import type { OperationContext, TaskExecutor } from "relkit/jobs/adapter";
 import { Effect } from "effect";
+import { logCodedWarning, repeatedReason, reportingNewReasons } from "relkit/contracts/operation";
+import type { PostgresBackendError } from "./database.js";
 import type { PostgresDatabase } from "./database.types.js";
 import type { PostgresJobWorker } from "./jobs-worker.js";
 import { tickSchedules } from "./schedules-tick.js";
@@ -72,14 +74,20 @@ export function forkScheduler(
             Effect.annotateLogs({ service, occurrences: claimed.length }),
           ),
     ),
-    Effect.catch((error) =>
-      Effect.logWarning("Postgres scheduler pass failed").pipe(
-        Effect.annotateLogs({ service, operation: error.operation }),
-      ),
-    ),
   );
   return database.fork(
-    Effect.forever(Effect.andThen(pass, Effect.sleep(pollIntervalMs))).pipe(Effect.asVoid),
+    Effect.gen(function* () {
+      const reported = yield* reportingNewReasons(repeatedReason, (error: PostgresBackendError) =>
+        logCodedWarning(
+          "RELKIT_JOBS_WORKER_STEP_FAILED",
+          "Postgres scheduler pass failed",
+          error,
+        ).pipe(Effect.annotateLogs({ service, operation: error.operation })),
+      );
+      return yield* Effect.forever(
+        reported(pass).pipe(Effect.ignore, Effect.andThen(Effect.sleep(pollIntervalMs))),
+      );
+    }),
   );
 }
 
@@ -98,25 +106,22 @@ export function forkWorkerLoop(
   const once = Effect.tryPromise({
     try: (signal) => step(signal),
     catch: (cause) => (cause instanceof Error ? cause : new Error(String(cause))),
-  }).pipe(
-    Effect.catch((cause) =>
-      Effect.logWarning("Postgres worker step failed").pipe(
-        Effect.annotateLogs({ cause: describeFailure(cause) }),
-        Effect.as(false),
-      ),
-    ),
-    Effect.flatMap((ran) => (ran ? Effect.void : Effect.sleep(pollIntervalMs))),
+  });
+  return database.fork(
+    Effect.gen(function* () {
+      const reported = yield* reportingNewReasons(repeatedReason, (cause: Error) =>
+        logCodedWarning(
+          "RELKIT_JOBS_WORKER_STEP_FAILED",
+          "Postgres worker step failed",
+          cause,
+        ).pipe(Effect.annotateLogs({ cause: cause.message })),
+      );
+      return yield* Effect.forever(
+        reported(once).pipe(
+          Effect.orElseSucceed(() => false),
+          Effect.flatMap((ran) => (ran ? Effect.void : Effect.sleep(pollIntervalMs))),
+        ),
+      );
+    }),
   );
-  return database.fork(Effect.forever(once).pipe(Effect.asVoid));
-}
-
-/**
- * Renders a failure and its driver cause for logs without bound values.
- * @param cause - Rejection of a worker step.
- * @returns Message text such as `jobs.lease failed: PgConnection: Failed to connect`.
- */
-function describeFailure(cause: Error | object | string | undefined): string {
-  if (!(cause instanceof Error)) return String(cause);
-  const inner = (cause as Error & { readonly cause?: Error }).cause;
-  return inner instanceof Error ? `${cause.message}: ${inner.message}` : cause.message;
 }

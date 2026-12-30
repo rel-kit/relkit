@@ -33,8 +33,8 @@ export async function jobBindings(
     const value = typeof jobs.bindings === "function" ? await jobs.bindings() : jobs.bindings;
     if (!Array.isArray(value)) throw new TypeError("jobs bindings are invalid");
     return value;
-  } catch {
-    throw new InspectorJobsError("RELKIT_INSPECTOR_JOBS_UNAVAILABLE", 503);
+  } catch (cause) {
+    throw new InspectorJobsError("RELKIT_INSPECTOR_JOBS_UNAVAILABLE", 503, undefined, { cause });
   }
 }
 

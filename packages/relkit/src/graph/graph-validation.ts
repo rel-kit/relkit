@@ -1,6 +1,10 @@
 import { GRAPH_VERSION } from "../contracts/index.js";
 import { Effect } from "effect";
-import { validateEventTargetsEffect, GraphEventTargetsError } from "./event-validation.js";
+import {
+  eventTargetTypeError,
+  validateEventTargetsEffect,
+  GraphEventTargetsError,
+} from "./event-validation.js";
 import {
   attemptValidation,
   failValidation,
@@ -56,8 +60,8 @@ export function validateGraphShape(value: unknown, root?: string): void {
   try {
     return runGraph(validateGraphShapeEffect(value, root));
   } catch (error) {
-    if (error instanceof GraphValidationError || error instanceof GraphEventTargetsError)
-      throw new TypeError(error.message);
+    if (error instanceof GraphEventTargetsError) throw eventTargetTypeError(error);
+    if (error instanceof GraphValidationError) throw new TypeError(error.message);
     throw error;
   }
 }

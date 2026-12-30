@@ -30,9 +30,11 @@ async function withDatabaseSessions(request, run) {
     ...(typeof application?.telemetry?.database?.longTransactionMs === "number" ? { longTransactionMs: application.telemetry.database.longTransactionMs } : {}),
     // A client abort, a timeout or shutdown past its grace period rolls the writes back.
     signal: request.signal === undefined ? shutdownController.signal : AbortSignal.any([request.signal, shutdownController.signal]),
-    // The publish record: whether each held publish or trigger was sent, dropped or failed.
-    settled: (outcome) => writeRuntimeLog({ version: 2, signal: "log", timestamp: new Date().toISOString(), level: outcome.outcome === "failed" ? "warn" : "info", component: "runtime.database", message: "The " + outcome.kind + " " + outcome.id + " to " + outcome.target + " was " + outcome.outcome + ".", fields: { kind: outcome.kind, id: outcome.id, target: outcome.target, outcome: outcome.outcome }, functionId: request.functionId }),
-    report: (report) => writeRuntimeLog({ version: 2, signal: "log", timestamp: new Date().toISOString(), level: "warn", component: "runtime.database", message: report.message, fields: { code: report.code }, functionId: request.functionId }),
+    // The publish record: whether each held publish or trigger was sent or dropped. The report
+    // below is the record of one that failed: it names the same send, and says why.
+    settled: (outcome) => outcome.outcome === "failed" ? undefined : writeRuntimeLog({ version: 2, signal: "log", timestamp: new Date().toISOString(), level: "info", component: "runtime.database", message: "The " + outcome.kind + " " + outcome.id + " to " + outcome.target + " was " + outcome.outcome + ".", fields: { kind: outcome.kind, id: outcome.id, target: outcome.target, outcome: outcome.outcome }, functionId: request.functionId }),
+    // A provider may quote the event it refused, which production does not write.
+    report: ({ code, message, cause }) => recordRuntimeFailure("runtime.database", message, Object.assign(new Error(message, { cause }), { failure: codedFailure({ code, message, causes: [environment === "production" ? namedCause(cause, code) : failureFrom(cause, code)] }) }), "direct", { code, functionId: request.functionId }),
   }, (invocation) => databaseSessionStorage.run({ invocation, activations, children: new Map() }, run));
 }
 
@@ -116,7 +118,7 @@ async function relkitMigrationsReady(active) {
   const services = [...(databaseNode === undefined ? [] : [[databaseNode.id, active]]), ...others].filter(([, value]) => value.bind !== undefined);
   let ready = true;
   for (const [id, value] of services) {
-    const log = (level, code, message, count, failure) => writeRuntimeLog(telemetry.collect({ version: 2, signal: "log", timestamp: new Date().toISOString(), level, component: "runtime.database", message: code + ": " + message, fields: { code, database: id, migrations: count, ...(failure === undefined ? {} : { failure }) }, generationId, graphHash, source: "direct" }));
+    const log = (level, code, message, count, failure) => writeRuntimeLog(telemetry.collect({ version: 2, signal: "log", timestamp: new Date().toISOString(), level, component: "runtime.database", message, fields: { code, database: id, migrations: count, ...(failure === undefined ? {} : { failure }) }, generationId, graphHash, source: "direct" }));
     let check;
     try {
       check = await relkitDatabase.checkMigrations(value, runtimeManifest.databaseMigrations?.[id] ?? []);

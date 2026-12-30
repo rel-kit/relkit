@@ -60,7 +60,8 @@ function finding(root: JsonSchema | undefined, value: unknown, path: readonly Pa
 }
 
 function pathKey(part: NonNullable<StandardIssue["path"]>[number]): PathKey {
-  const key = typeof part === "object" ? part.key : part;
+  // A validator of the application can break its own type.
+  const key = typeof part === "object" && part !== null ? part.key : part;
 
   return typeof key === "number" ? key : String(key);
 }

@@ -158,8 +158,8 @@ export function cacheStorageLayer(options: TestCacheFakeOptions) {
                 let snapshot: SnapshotValue;
                 try {
                   snapshot = Schema.decodeUnknownSync(CacheStorageSnapshot)(input);
-                } catch {
-                  throw new TypeError("Invalid cache snapshot");
+                } catch (cause) {
+                  throw new TypeError("Invalid cache snapshot", { cause });
                 }
                 if (snapshot.cacheId !== cacheId || snapshot.schemaVersion !== schemaVersion)
                   throw new TypeError("Cache snapshot identity mismatch");
@@ -168,8 +168,8 @@ export function cacheStorageLayer(options: TestCacheFakeOptions) {
                   let identity: typeof CacheStorageKey.Type;
                   try {
                     identity = Schema.decodeUnknownSync(CacheStorageKey)(JSON.parse(entry.key));
-                  } catch {
-                    throw new TypeError("Invalid cache snapshot key");
+                  } catch (cause) {
+                    throw new TypeError("Invalid cache snapshot key", { cause });
                   }
                   if (identity.cacheId !== cacheId || identity.schemaVersion !== schemaVersion)
                     throw new TypeError("Cache snapshot key mismatch");

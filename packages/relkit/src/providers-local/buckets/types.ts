@@ -52,8 +52,8 @@ export class LocalBucketPolicyError extends BucketPolicyError {
 export class LocalBucketStateError extends Error {
   readonly code = "RELKIT_BUCKET_STATE_INVALID" as const;
 
-  constructor(message = "Bucket state is invalid") {
-    super(message);
+  constructor(message = "Bucket state is invalid", options?: ErrorOptions) {
+    super(message, options);
     this.name = "LocalBucketStateError";
   }
 }

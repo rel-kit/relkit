@@ -3,9 +3,9 @@ import type { Context } from "hono";
 import type { HttpTriggerRegistration, RegistrationPlan } from "../graph/index.js";
 import type { ResponseMode } from "./response-mapping.types.js";
 
-/** Whose code a failed request ran, and the file that declares it. */
+/** Whose code a failed request or background work ran, and the file that declares it. */
 export interface RequestOwner {
-  readonly kind: "function" | "route" | "middleware";
+  readonly kind: "function" | "route" | "middleware" | "task";
   readonly id: string;
   /** Project-relative path of the declaration. */
   readonly file?: string;

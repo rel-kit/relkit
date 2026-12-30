@@ -96,11 +96,11 @@
 
 ## 9. Guard, sweep and docs
 
-- [ ] 9.1 Read what the inventory lists under "Not read", add what is found and fix it. Verify one test per added line.
-- [ ] 9.2 Make `scripts/error-presentation.ts` fail in `bun run prepush` and the pull request workflow, with its allow-list at its final size and a row in the rules table of `CONTRIBUTING.md` (D13). Verify the script passes on the tree and fails on each rule's fixture.
-- [ ] 9.3 Rewrite "Messages" in `WRITING.md`, the error page generator's format line and the CLI pages that quote output, split over two sessions; add the changeset and upgrade guide sections that D16 calls for. Verify `bun scripts/user-text.ts`, `bun scripts/breaking-migrations.ts`, `bun run test:docs` and the docs review checklist.
-- [ ] 9.4 Run every case and rule of rel-kit/relkit#301 and one failure per inventory section against a generated project, in a terminal and redirected. Verify each against its scenario and keep the outputs in the ignored `.relkit/one-cli-error-format/` for the pull request.
-- [ ] 9.5 Have the `effect-reviewer` agent review the phase diff, and fix what it finds. Verify the phase's tests again.
+- [x] 9.1 Read what the inventory lists under "Not read", add what is found and fix it. Verify one test per added line.
+- [x] 9.2 Make `scripts/error-presentation.ts` fail in `bun run prepush` and the pull request workflow, with its allow-list at its final size and a row in the rules table of `CONTRIBUTING.md` (D13). Verify the script passes on the tree and fails on each rule's fixture.
+- [x] 9.3 Rewrite "Messages" in `WRITING.md`, the error page generator's format line and the CLI pages that quote output, split over two sessions; add the changeset and upgrade guide sections that D16 calls for. Verify `bun scripts/user-text.ts`, `bun scripts/breaking-migrations.ts`, `bun run test:docs` and the docs review checklist.
+- [x] 9.4 Run every case and rule of rel-kit/relkit#301 and one failure per inventory section against a generated project, in a terminal and redirected. Verify each against its scenario and keep the outputs in the ignored `.relkit/one-cli-error-format/` for the pull request.
+- [x] 9.5 Have the `effect-reviewer` agent review the phase diff, and fix what it finds. Verify the phase's tests again.
 
 ## Decided
 
@@ -177,6 +177,15 @@
 - A validator of the application that throws keeps its own words in the development log, like any error of the application.
 - The errors of a control-plane request print at once in development: it has no request line to wait for.
 - The traits server had no credits left from the review fixes of phase 8 on, so the reviewer agent read the traits instead of `check_traits`.
+- Production prints a record for a failed job attempt and event delivery, unlike for a request: no response and no request line shows them. It holds the code and the IDs, and none of the error's words. A failed socket message is part of a request, so production keeps its record in the observability store, like that of a 500.
+- A loop or a retry that fails again and again writes a reason once, and again after it worked in between. A database that is down is one line for each loop that needs it, not one a second. A telemetry exporter does not say when it works again, so each of its reasons is written once per process.
+- What a provider, an exporter or a held send threw is named by its kind, native code and status, since its words can hold a credential or the event it refused. A server that could not be reached is named with its address.
+- Three wrappers of the database client are looked through for a refused connection. An application's own error that wraps one keeps its words.
+- A request to a job service that reached no server fails for certain only where RelKit sends it once (the Inngest run API). The Inngest client and the Trigger.dev SDK send again by themselves and throw the last error, so a job they could not send keeps its unknown outcome, now with the error as its cause: an earlier try may have arrived, and a caller who submits again would run the job twice.
+- `useChannel` keeps trying after a refusal and gives the reason in `error`: stopping would strand a feed that a login is about to open.
+- A migration behind another run's MongoDB lock says so through `process.emitWarning`: the driver has no log of its own, and the wait can last ten minutes.
+- The guard accepts an empty `catch` whose comment says why the error does not matter, and leaves a `catch` that returns an ordinary value to review, and reads Clack's `cancel` and `log.*` only in files that import Clack: other objects have a `log` too.
+- The cause line of a failed request or job leaves out what a driver said behind one of RelKit's database errors: it quotes stored values, and the privacy tests of notifications hold that back in development too.
 
 ## Workflow follow-up
 

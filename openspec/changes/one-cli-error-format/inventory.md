@@ -191,9 +191,29 @@ Paths: `cli/` is `packages/cli/src/`, `cmd/` is `packages/cli/src/commands/`, `r
 
 - `rk/diagnostics/diagnostic-core.ts:33-44`, `cmd/dev-check.schemas.ts:62-73`, `rk/inspector-api/diagnostics.ts:30`, `cmd/check-template-checks.ts:74-87`, `cmd/graph-check-failure.ts:10-46`, `cli/editor-deprecations.ts:59-76`, `rk/observability/model-traces.types.ts:108-121`, `rk/diagnostics/reporter-ci.ts`.
 
-## Not read
+## Q. Background work, integrations and the client
 
-Neither review read these in full; phase 9 reads them and adds what it finds: failure logs of job,
-event, schedule and realtime handlers; most of `integrations/packages`; `packages/client`;
-`cmd/start-native.service.ts`, `cmd/docker.ts` and the helpers under `cli/imports/` beyond the lines
-above; Windows paths.
+Read in phase 9. `int/` is `integrations/packages/`, `client/` is `packages/client/src/`.
+
+- `rk/jobs/` task execution, `rk/engine/materialize-events.ts`: a failed job attempt or event delivery wrote no log record. Both now write one, whichever service runs them.
+- `rk/engine/in-process-events.ts:45`, `int/postgres/src/runtime/events-provider.ts:76`, `rk/providers-local/events/router-admin.ts:88`: a dropped rejection of an ephemeral delivery. It stays, with a comment: the record above is written before it.
+- `rk/engine/server-runtime/runtime-workers.ts`: a retried registration said nothing until it gave up, and a failing worker loop wrote the same line every second.
+- `cmd/build-server-database.ts`, `rk/realtime/held-events.ts`: two records for one failed held send, without its reason.
+- `int/postgres/src/runtime/database.ts:88`: the pool's loops wrote to the console instead of the server's log.
+- `rk/runtime-hono/rpc-websocket.ts`: a socket closed with 1011 without a record.
+- `rk/engine/provider-registry-lifecycle.ts`, `rk/engine/provider-registry.service.ts`: construction, readiness and release failures without a cause.
+- `rk/agent-adapters/adapter-loop.ts:75`, `int/ai-sdk/src/runtime-invoke.ts:59`: a failed agent run lost what the model or tool threw.
+- `int/inngest/src/runtime/submission.ts`, `int/inngest/src/runtime/runs.ts`, `int/trigger/src/runtime/sdk-native.ts`: an unknown outcome had no cause, and a request of the Inngest run API that reached no server had an "unknown" outcome.
+- `int/inngest/src/runtime/runs.ts`: the text of a refused answer was dropped, and an answer that is not JSON counted as empty.
+- `rk/observability/telemetry-exporter-lane-core.ts`, `int/otlp/src/runtime/exporter.ts`: a failed exporter was only a counter.
+- `int/redis/src/runtime/redis-native.node.ts`, `int/redis/src/runtime/redis-native.http.ts`: a refused connection and a timeout without their reason.
+- `int/mongodb/src/database/migration-lock.ts`: ten silent minutes behind another run's lock.
+- `int/trigger/src/runtime/task-binding.ts`, `sdk-native.ts`, `subscription.ts`, `int/inngest/src/runtime/task-binding-support.ts`, `task-binding-function.ts`, `rk/jobs/schedule-reconciliation.ts`, `schedule-reconciliation-support.ts`: a bare code as the message.
+- `int/inngest/src/runtime/runs.ts`, `int/trigger/src/runtime/sdk-mapping.ts:67`: a stored run error that is an object became "native error".
+- `client/rest-sse.ts`: a stream that ended early looked complete.
+- `client/react/realtime-session.service.ts`: the status `error` without the error.
+- `cmd/dev-log-details.ts:30`, `cli/supervisor/application-failure.ts:70`, `cmd/check-redaction.ts:43`: paths compared with `/` alone, which misses Windows.
+- `rk/graph/event-validation.ts`: an event function in a service's list passed `relkit check` and stopped `relkit dev` with `RELKIT_INTERNAL_ERROR`.
+
+Not a defect: `int/redis` blocks on a read whose connection was lost, and the next read raises the error.
+Out of scope: a record of its own for an event that ran out of deliveries. The record of its last attempt carries the attempt number.

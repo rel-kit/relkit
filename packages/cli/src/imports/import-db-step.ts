@@ -39,11 +39,7 @@ export const dbStepEffect = Effect.fn("Imports.dbStep")(function* (
   const reporter: CliCommandContext["reporter"] = context.json
     ? {
         output: (value) => void (json.migration = value),
-        failure: (failure) => {
-          json.error = failureJson(failure, { command: "db" });
-          // The document on stdout is for a program; whoever watches the command reads this one.
-          context.reporter.failure(failure);
-        },
+        failure: (failure) => void (json.error = failureJson(failure, { command: "db" })),
       }
     : context.reporter;
   const status = yield* runDbEffect(args, { ...context, cwd: root, reporter }).pipe(

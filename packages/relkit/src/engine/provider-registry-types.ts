@@ -1,4 +1,4 @@
-import { issuesFailure, type Failure } from "../diagnostics/failure/index.js";
+import { createFailure, issuesFailure, type Failure } from "../diagnostics/failure/index.js";
 import type {
   ProviderRegistryErrorCode,
   ProviderRegistryIssue,
@@ -25,14 +25,16 @@ export class ProviderRegistryError extends Error {
 
   /** Retain the stable public diagnostic fields for this compatibility error.
    * @param issues - Mutable safe diagnostics collected during verification.
+   * @param cause - Why a provider refused, without the words of its own error.
    * @returns undefined
    */
-  constructor(issues: readonly ProviderRegistryIssue[]) {
+  constructor(issues: readonly ProviderRegistryIssue[], cause?: Failure) {
     const stable = Object.freeze(issues.map((issue) => Object.freeze({ ...issue })));
     super(stable.map((issue) => issue.message).join("; "));
     this.name = "ProviderRegistryError";
     this.code = stable[0]?.code ?? "RELKIT_PROVIDER_METADATA_INVALID";
     this.issues = stable;
-    this.failure = issuesFailure(this.code, stable);
+    const failure = issuesFailure(this.code, stable);
+    this.failure = cause === undefined ? failure : createFailure({ ...failure, causes: [cause] });
   }
 }

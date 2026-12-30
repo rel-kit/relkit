@@ -27,7 +27,7 @@ export function devLogDetails(record: LogRecord, verbose: boolean): string[] {
     ) {
       const frames = error.stack.split("\n").filter((line) => /^\s*at /.test(line));
       const visible = frames.filter(
-        (line) => !/node_modules|node:|bun:|\.relkit\/(build|generated)/.test(line),
+        (line) => !/node_modules|node:|bun:|\.relkit[\\/](build|generated)/.test(line),
       );
       lines.push(...(verbose ? frames : visible.slice(0, 3)).map((line) => line.trim()));
       if (!verbose && frames.length > Math.min(visible.length, 3))

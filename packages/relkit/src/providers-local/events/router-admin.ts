@@ -79,6 +79,7 @@ async function replayTo(
       ...(await durable.accept(event, makeReplayDeliveryId(event.instanceId, binding.id, token))),
     });
   // An ephemeral reaction is not awaited at publication either; its failure is its own record.
+  // The server records a failed delivery where it runs; the replay itself was accepted.
   void binding
     .invoke(event, {
       attempt: 1,

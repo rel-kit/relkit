@@ -299,8 +299,9 @@ SHALL carry the code of what failed, not of a different known case.
 No RelKit code SHALL write an error or warning to the terminal except through the shared printer,
 and none SHALL build or parse a `code: message`, `next:` and `docs:` text by hand. A check in the
 pre-push and CI checks SHALL fail when either happens, when a warning or error is logged without a
-code, and when a `catch` drops the error it caught, in the packages that print to a terminal, and
-SHALL name the file and line. Output inherited from a child process and text in generated server
+code, when a `catch` is empty without a comment that says why, and when a `catch` raises another
+error without the one it caught, in the packages that print to a terminal, and SHALL name the file
+and line. Output inherited from a child process and text in generated server
 code are outside that check and SHALL be covered by tests.
 
 #### Scenario: A hand-built message

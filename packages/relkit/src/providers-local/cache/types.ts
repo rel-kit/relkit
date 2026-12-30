@@ -31,8 +31,8 @@ export const LOCAL_CACHE_DURABLE_CAPABILITIES = Object.freeze({
 export class LocalCacheKeyError extends TypeError {
   readonly code = "RELKIT_CACHE_KEY_INVALID" as const;
 
-  constructor() {
-    super("Cache key must be canonical JSON data");
+  constructor(options?: ErrorOptions) {
+    super("Cache key must be canonical JSON data", options);
     this.name = "LocalCacheKeyError";
   }
 }
@@ -41,8 +41,8 @@ export class LocalCacheKeyError extends TypeError {
 export class LocalCacheValueError extends TypeError {
   readonly code = "RELKIT_CACHE_VALUE_INVALID" as const;
 
-  constructor() {
-    super("Cache value must be canonical JSON data");
+  constructor(options?: ErrorOptions) {
+    super("Cache value must be canonical JSON data", options);
     this.name = "LocalCacheValueError";
   }
 }
@@ -61,8 +61,8 @@ export class LocalCachePolicyError extends RangeError {
 export class LocalCacheStateError extends Error {
   readonly code = "RELKIT_CACHE_STATE_INVALID" as const;
 
-  constructor(message = "Cache provider state is invalid") {
-    super(message);
+  constructor(message = "Cache provider state is invalid", options?: ErrorOptions) {
+    super(message, options);
     this.name = "LocalCacheStateError";
   }
 }

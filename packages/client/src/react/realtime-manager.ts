@@ -53,7 +53,7 @@ export class RealtimeManager {
     channel: string,
     params: unknown,
     listener: (frame: RealtimeFrame) => void,
-    statusListener?: (status: RealtimeStatus) => void,
+    statusListener?: (status: RealtimeStatus, error?: unknown) => void,
   ): () => void {
     const release = this.service.subscribe(channel, params, listener, statusListener);
     return () => {

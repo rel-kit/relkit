@@ -3,11 +3,17 @@
  * generation worker scope. Shutdown interrupts loops without detaching timers.
  */
 import { Cause, Duration, Effect, Exit, Fiber, Ref, Schedule, Scope } from "effect";
-import { observeExecution } from "../../contracts/operation.js";
+import {
+  observeExecution,
+  repeatedReason,
+  reportingNewReasons,
+} from "../../contracts/operation.js";
 import { recordFailure } from "./runtime-cleanup.js";
 import { ServerRuntimeFailure } from "./server-runtime.schemas.js";
 import type { RuntimeSnapshot } from "./server-runtime.types.js";
 import type { RuntimeEnvironmentOperations } from "./server-runtime.types.js";
+
+const reasonOf = ({ cause }: ServerRuntimeFailure): string => repeatedReason(cause);
 
 /**
  * Runs serial polling passes in the generation worker scope.
@@ -15,7 +21,7 @@ import type { RuntimeEnvironmentOperations } from "./server-runtime.types.js";
  * @param state - Published generation state.
  * @param scope - Scope whose closure interrupts polling and registration retries.
  * @param operation - Fixed worker identity used in telemetry.
- * @param pass - One interruptible pass; expected failures are reported and retried next pass.
+ * @param pass - One interruptible pass; an expected failure is retried next pass, and reported when its reason is new.
  * @returns After the scoped loop is registered; it never detaches a timer or Promise.
  */
 export const forkRuntimeWorker = Effect.fn("ServerRuntime.worker")(
@@ -30,8 +36,12 @@ export const forkRuntimeWorker = Effect.fn("ServerRuntime.worker")(
       return yield* Effect.fail(
         new ServerRuntimeFailure({ operation, cause: new Error("Runtime is stopping.") }),
       );
+    const reported = yield* reportingNewReasons(reasonOf, (failure) =>
+      recordFailure(environment, state, failure, false),
+    );
     const guarded = Effect.suspend(() => (Ref.getUnsafe(state).stopping ? Effect.void : pass)).pipe(
-      Effect.catch((failure) => recordFailure(environment, state, failure, false)),
+      reported,
+      Effect.ignore,
     );
     yield* guarded.pipe(
       Effect.repeat(Schedule.fixed(environment.workerIntervalMs)),
@@ -78,7 +88,10 @@ export const retryRuntimeRegistration = Effect.fn("ServerRuntime.retry")(
         Effect.succeed(Duration.min(duration, Duration.millis(5_000))),
       ),
     );
-    const fiber = yield* action.pipe(Effect.retry(schedule), Effect.forkIn(scope));
+    const reported = yield* reportingNewReasons(reasonOf, (failure) =>
+      environment.report(failure, false),
+    );
+    const fiber = yield* reported(action).pipe(Effect.retry(schedule), Effect.forkIn(scope));
     yield* Fiber.join(fiber);
   },
   (effect) => observeExecution("runtime", "server.retry", effect),

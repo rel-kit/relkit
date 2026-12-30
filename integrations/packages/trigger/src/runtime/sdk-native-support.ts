@@ -9,6 +9,7 @@ import type {
 import type { JobUnknownOutcome, RunHandle } from "relkit/contracts/jobs";
 import type { TriggerHttpClientOptions, TriggerNativeClient, TriggerSdkApi } from "./native.js";
 import { record } from "./sdk-mapping.js";
+import { TriggerSdkUnavailableError } from "./sdk-unavailable.js";
 
 export function metadata(
   request: NativeSubmission,
@@ -85,17 +86,22 @@ export function loadClient(options: TriggerHttpClientOptions): TriggerSdkApi {
       baseURL: options.baseUrl,
       ...(options.secretKey === undefined ? {} : { accessToken: options.secretKey }),
     });
-  } catch {
-    throw new Error("RELKIT_TRIGGER_SDK_UNAVAILABLE");
+  } catch (cause) {
+    throw new TriggerSdkUnavailableError(cause);
   }
 }
 
-export function unknownSubmission(request: NativeSubmission): JobUnknownOutcome {
+/** Keeps what the write threw, which RelKit gives to the error of the submission. */
+export function unknownSubmission(
+  request: NativeSubmission,
+  cause: unknown,
+): JobUnknownOutcome & { readonly cause: unknown } {
   return {
     code: "RELKIT_JOB_SUBMISSION_UNKNOWN",
     outcome: "unknown",
     operationId: request.operationId,
     recovery: { action: "retry-with-same-key" },
+    cause,
   };
 }
 
@@ -108,6 +114,10 @@ export function unknownControl(operationId: string): JobUnknownOutcome {
   };
 }
 
+/**
+ * Only an answer refuses for certain. The SDK sends again by itself and throws the last error, so a
+ * refused connection at the end does not say that no earlier try arrived.
+ */
 export function definiteRejection(error: unknown): boolean {
   const status = record(error)?.status;
   if (typeof status === "number") return status >= 400 && status < 500;

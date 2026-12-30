@@ -28,6 +28,8 @@ export interface OtlpExporterOptions {
   readonly retryDelayMs?: number;
   readonly signal?: AbortSignal;
   readonly delay?: (milliseconds: number) => Promise<void>;
+  /** Receives what made the exporter drop a batch, after its last try. */
+  readonly reportFailure?: (error: unknown) => void;
 }
 
 /** @experimental */
@@ -141,11 +143,12 @@ export function createOtlpExporter(options: OtlpExporterOptions): OtlpExporter {
         );
         exportedRecords += selected.length;
         return;
-      } catch {
+      } catch (error) {
         failures += 1;
         if (attempt >= maxRetries || activeAbort.signal.aborted || options.signal?.aborted) {
           failedRecords += selected.length;
           failedUnits += new Set(selected.map(({ id }) => id)).size;
+          if (!options.signal?.aborted) options.reportFailure?.(error);
           return;
         }
         retries += 1;
@@ -174,5 +177,6 @@ export async function createTelemetryExporter(
       ? {}
       : { serviceName: text(context.configuration.serviceName, "serviceName") }),
     ...(context.signal === undefined ? {} : { signal: context.signal }),
+    ...(context.reportFailure === undefined ? {} : { reportFailure: context.reportFailure }),
   });
 }

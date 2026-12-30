@@ -54,14 +54,17 @@ export class JobSubmissionUnknownError extends Error {
   /** @param operationId - Stable submission identity.
    * @param idempotencyKey - Optional native deduplication key.
    * @param recovery - Native recovery action.
+   * @param options - What the native write threw, when it is known.
    */
   constructor(
     readonly operationId: string,
     readonly idempotencyKey: string | undefined,
     recovery: JobUnknownOutcome["recovery"] = { action: "inspect-native" },
+    options?: ErrorOptions,
   ) {
     super(
       "Native job acceptance is unknown; retry with the same idempotency key or inspect the run",
+      options,
     );
     this.name = "JobSubmissionUnknownError";
     this.recovery = Object.freeze({ ...recovery });

@@ -1,6 +1,7 @@
 import type { JsonValue } from "relkit/contracts";
 import type { TracePropagation } from "relkit/contracts";
 import type { RunHandle, RunSnapshot } from "relkit/contracts/jobs";
+import { wasNeverSent } from "relkit/diagnostics/failure";
 import { date, hashSigningKey, number, record, rows, text } from "./runs-support.js";
 import { url } from "./support.js";
 
@@ -32,8 +33,9 @@ export class InngestApiRequestError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    options?: ErrorOptions,
   ) {
-    super(message);
+    super(message, options);
     this.name = "InngestApiRequestError";
   }
 }
@@ -80,12 +82,15 @@ export function createInngestRunApi(options: {
       redirect: "error",
       ...(signal === undefined ? {} : { signal }),
     });
-    const body = await response.json().catch(() => ({}));
+    const text = await response.text();
     if (!response.ok)
       throw new InngestApiRequestError(
         response.status,
         `Inngest native API request failed (${response.status}).`,
+        // The answer says which key or run was refused; the error's own sentence stays without it.
+        { cause: new Error(text.trim().slice(0, 500) || "The answer was empty.") },
       );
+    const body = text === "" ? {} : parsedAnswer(text);
     if (body === null || typeof body !== "object" || Array.isArray(body)) return {};
     return body as Record<string, unknown>;
   };
@@ -114,6 +119,26 @@ export function createInngestRunApi(options: {
     retry: async (runId: string, signal?: AbortSignal) =>
       request(`/v1/runs/${encodeURIComponent(runId)}/retry`, { method: "POST" }, signal),
   });
+}
+
+/** An answer that is no JSON, such as the page of a proxy, is not the API's. */
+function parsedAnswer(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch (cause) {
+    throw new Error("The Inngest API answered with something other than JSON.", { cause });
+  }
+}
+
+/** Inngest stores the error of a run as text or as an object with its name and message. */
+function runErrorText(error: unknown): string {
+  const { message, name } = record(error) ?? { message: error };
+
+  return [message, name].find(isText) ?? "The run failed.";
+}
+
+function isText(value: unknown): value is string {
+  return typeof value === "string" && value !== "";
 }
 
 /** @experimental */
@@ -158,7 +183,7 @@ export function snapshot(
       : { completedAt: date(value.completed_at ?? value.completedAt) }),
     ...(value.error === undefined
       ? {}
-      : { error: { code: "INNGEST_RUN_FAILED", message: text(value.error, "native error") } }),
+      : { error: { code: "INNGEST_RUN_FAILED", message: runErrorText(value.error) } }),
   };
   return (
     status === "completed" && output !== undefined
@@ -184,7 +209,10 @@ export function statusOf(value: unknown): RunSnapshot["status"] {
 
 /** @experimental */
 export function isAmbiguousInngestWrite(error: unknown): boolean {
-  return !(error instanceof InngestApiRequestError && error.status >= 400 && error.status < 500);
+  return (
+    !wasNeverSent(error) &&
+    !(error instanceof InngestApiRequestError && error.status >= 400 && error.status < 500)
+  );
 }
 
 /** @experimental */

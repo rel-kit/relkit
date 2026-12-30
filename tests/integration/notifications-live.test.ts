@@ -205,9 +205,8 @@ describe.if(enabled)("the live inbox", () => {
       // Both store 500 rows; the time limit of the events is all that this one adds.
       expect((await shipAll("ord_2")) - healthy).toBeLessThan(4_000);
       expect(await server.query("select id from alerts_items")).toHaveLength(1_000);
-      expect((await recorded(3)).slice(1)).toEqual([
-        expect.stringContaining("was failed"),
-        expect.stringContaining("RELKIT_DB_HELD_SEND_FAILED"),
+      expect((await recorded(2)).slice(1)).toEqual([
+        expect.stringMatching(/RELKIT_DB_HELD_SEND_FAILED.*events were not sent/u),
       ]);
       expect(server.output()).not.toMatch(/silent-user|Falcon Freight|on its way/u);
     } finally {

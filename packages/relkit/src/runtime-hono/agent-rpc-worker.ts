@@ -1,4 +1,5 @@
 import { Context, Effect, Layer, Result } from "effect";
+import { logCodedWarning } from "relkit/contracts/operation";
 import { httpBoundary, observeHttp, runHttp } from "./http-effect.js";
 import type { ResolvedAgent } from "./agent-rpc-worker.types.js";
 import { invokeHttpEngine } from "./http-invocation.js";
@@ -196,7 +197,13 @@ const execute = Effect.fn("AgentExecution.execute")(function* (
               agentRunOwner(options, resolved.scope.profile),
             ),
           ).pipe(
-            Effect.catch(() => Effect.logWarning("Agent durable settlement requires recovery")),
+            Effect.catch((error) =>
+              logCodedWarning(
+                "RELKIT_AGENT_SUPERVISION_FAILED",
+                "Agent durable settlement requires recovery",
+                error,
+              ),
+            ),
           );
           startNext = false;
         }
@@ -208,8 +215,12 @@ const execute = Effect.fn("AgentExecution.execute")(function* (
   const next = yield* httpBoundary("agent.followUps", () =>
     processAgentFollowUps(resolved, active.active, options, active.startNext),
   ).pipe(
-    Effect.catch(() =>
-      Effect.logWarning("Agent follow-up admission requires recovery").pipe(Effect.as(undefined)),
+    Effect.catch((error) =>
+      logCodedWarning(
+        "RELKIT_AGENT_SUPERVISION_FAILED",
+        "Agent follow-up admission requires recovery",
+        error,
+      ).pipe(Effect.as(undefined)),
     ),
   );
   if (next !== undefined)

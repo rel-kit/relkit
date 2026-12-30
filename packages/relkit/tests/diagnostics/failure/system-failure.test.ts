@@ -1,6 +1,6 @@
 /** What the machine refused gets a code of its own, never the one of an internal error. */
 import { expect, test } from "vitest";
-import { systemFailure } from "../../../src/diagnostics/failure/index.js";
+import { systemFailure, wasNeverSent } from "../../../src/diagnostics/failure/index.js";
 
 function native(code: string, fields: Record<string, unknown> = {}) {
   return Object.assign(new Error(code), { code, syscall: "open", path: "/app/x", ...fields });
@@ -34,6 +34,33 @@ test("a refused fetch names the server, under Node and under Bun", () => {
     path: "http://localhost:9/x",
   });
   expect(systemFailure(underBun)?.message).toBe("Could not connect to localhost:9.");
+});
+
+test("a database client's wrappers give way to the address that refused", () => {
+  const refused = native("ECONNREFUSED", {
+    syscall: "connect",
+    path: undefined,
+    address: "127.0.0.1",
+    port: 5432,
+  });
+  const tagged = (_tag: string, cause: Error) =>
+    Object.assign(new Error("jobs.lease failed", { cause }), { _tag });
+  const thrown = tagged("PostgresBackendError", tagged("SqlError", refused));
+
+  expect(systemFailure(thrown)?.message).toBe("Could not connect to 127.0.0.1:5432.");
+  expect(systemFailure(tagged("PaymentError", refused))).toBeUndefined();
+});
+
+test("only a request that reached no server was never sent", () => {
+  expect(wasNeverSent(native("ECONNREFUSED", { syscall: "connect" }))).toBe(true);
+  expect(wasNeverSent(native("ECONNRESET", { syscall: "read" }))).toBe(false);
+  expect(wasNeverSent(new Error("timed out"))).toBe(false);
+
+  const refused = native("ECONNREFUSED", { syscall: "connect" });
+  const lost = native("ECONNRESET", { syscall: "read" });
+  expect(wasNeverSent(new AggregateError([refused, refused]))).toBe(true);
+  expect(wasNeverSent(new AggregateError([refused, lost]))).toBe(false);
+  expect(wasNeverSent(new TypeError("fetch failed", { cause: refused }))).toBe(true);
 });
 
 test("another error with a cause keeps its own words", () => {

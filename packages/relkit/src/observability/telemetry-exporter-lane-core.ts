@@ -1,3 +1,4 @@
+import { namedCause } from "../contracts/operation.js";
 import type { RedactedObservabilityRecord } from "./record-admission.js";
 import type { TelemetryExporterDescriptor } from "./telemetry-config.js";
 import { telemetryResolutionCore } from "./telemetry-exporter-resolution-core.js";
@@ -51,9 +52,10 @@ async function createLane(
         options.values,
       ),
       ...(options.signal === undefined ? {} : { signal: options.signal }),
+      reportFailure: (error) => notify(lane, report, error),
     });
-  } catch {
-    if (!options.signal?.aborted) failed(lane, report);
+  } catch (error) {
+    if (!options.signal?.aborted) failed(lane, report, error);
   }
   return lane;
 }
@@ -98,7 +100,7 @@ function startExport(
     .then(() => lane.runtime!.exportRecord(record))
     .then(
       () => void (lane.exported += 1),
-      () => failed(lane, report),
+      (error: unknown) => failed(lane, report, error),
     );
   lane.pending.add(work);
   void work.finally(() => {
@@ -142,16 +144,31 @@ async function settleLane(
 ): Promise<void> {
   try {
     await operation();
-  } catch {
-    failed(lane, report);
+  } catch (error) {
+    failed(lane, report, error);
   }
 }
-function failed(lane: Lane, report: (failure: TelemetryExporterFailure) => void): void {
+function failed(
+  lane: Lane,
+  report: (failure: TelemetryExporterFailure) => void,
+  error?: unknown,
+): void {
   lane.failures += 1;
+  notify(lane, report, error);
+}
+/** Tells of a failure that the exporter's own counters already hold. */
+function notify(
+  lane: Lane,
+  report: (failure: TelemetryExporterFailure) => void,
+  error: unknown,
+): void {
   report({
     exporter: lane.name,
     code: "RELKIT_TELEMETRY_EXPORTER_FAILED",
     message: "Telemetry exporter failed.",
+    ...(error === undefined
+      ? {}
+      : { cause: namedCause(error, "RELKIT_TELEMETRY_EXPORTER_FAILED") }),
   });
 }
 export const telemetryLaneCore = { createLane, dispatchLane, flushLane, settleLane };

@@ -20,7 +20,7 @@ import type { RuntimeAdapterName } from "relkit/runtime";
 export function serverImportsSource(input: ServerSourceEmission): string {
   const { agentSource, options } = input;
   const { specializedImports, jobsManifestImport } = options;
-  const httpImport = `import { createPreparedApp, createHttpAuthRuntime, createHttpSpanRuntime, instrumentHttpRequest, recordEscapedRequest } from "relkit/runtime-hono/prepared";`;
+  const httpImport = `import { createPreparedApp, createHttpAuthRuntime, createHttpSpanRuntime, instrumentHttpRequest, recordEscapedRequest, recordEventFailures, recordTaskFailures } from "relkit/runtime-hono/prepared";`;
   let planImport = `import { createRegistrationPlan } from "relkit/graph";`;
   if (input.configuration.httpApplication === "prepared") {
     planImport = `import { deepFreeze } from "relkit/contracts";`;
@@ -41,6 +41,7 @@ ${planImport}
 let InspectorQueryError;
 import { causeOf, codedFailure, failureOf, issuesFailure, systemFailure } from "relkit/diagnostics/failure";
 import { currentExecutionContext, publicTrace } from "relkit/invocation";
+import { namedCause } from "relkit/contracts/operation";
 import { createObservabilityRuntime, createTelemetryExporterFanout } from "relkit/observability";
 import { consoleHumanSink, createLoggerLayer, formatHumanLog, stdoutJsonSink, redactFailureDetail } from "relkit/runtime-effect";
 ${httpImport}

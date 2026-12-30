@@ -9,8 +9,8 @@ export const OUTPUT_TOOL_NAME = "relkit_output";
 /** Error carrying a stable code from an adapter run. */
 export class AgentAdapterError extends Error {
   readonly code: string;
-  constructor(code: string, message: string) {
-    super(message);
+  constructor(code: string, message: string, options?: ErrorOptions) {
+    super(message, options);
     this.name = "AgentAdapterError";
     this.code = code;
   }

@@ -55,6 +55,8 @@ type AgentAdapterFrame =
       readonly kind: "run-error";
       readonly code: string;
       readonly message: string;
+      /** What the model or a tool threw, for the server's log; no client receives it. */
+      readonly cause?: unknown;
     };
 ```
 

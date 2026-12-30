@@ -45,9 +45,9 @@ test(
     );
     expect(dev.output()).not.toContain("owner-4242");
     expect(dev.output()).not.toContain("Execution operation failed");
-    // The cause follows the request line and names the request; no stack without --verbose.
+    // The cause precedes the request line and names the request; no stack without --verbose.
     const causeLine = lines.indexOf(causeLines[0]!);
-    expect(causeLine).toBeGreaterThan(requestLine);
+    expect(causeLine).toBeLessThan(requestLine);
     const block = lines.slice(causeLine, causeLine + 4).join("\n");
     expect(block).toContain(`request: ${requestId}`);
     expect(block).not.toMatch(/^\s+at /m);

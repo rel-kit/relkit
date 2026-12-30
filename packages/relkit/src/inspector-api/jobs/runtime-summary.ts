@@ -1,6 +1,6 @@
 import type { JsonValue } from "relkit/contracts";
 import { Effect } from "effect";
-import { observeExecution } from "relkit/contracts/operation";
+import { logCodedWarning, observeExecution } from "relkit/contracts/operation";
 import { runInspectorPromise as runExecutionPromise } from "../native-edge.js";
 import { listJobRunsEffect } from "./runs.js";
 import { inspectorNativeJobsExecution } from "./native.service.js";
@@ -26,8 +26,15 @@ export const runtimeJobSummaryEffect = Effect.fn("InspectorJobs.summary")(
           ...(result.hasMore === undefined ? {} : { hasMore: result.hasMore }),
         } as JsonValue;
       }),
-      Effect.catch(() =>
-        Effect.as(Effect.logWarning("Inspector runtime jobs summary unavailable"), unavailable()),
+      Effect.catch((error) =>
+        Effect.as(
+          logCodedWarning(
+            "RELKIT_INSPECTOR_JOBS_UNAVAILABLE",
+            "Inspector runtime jobs summary unavailable",
+            error,
+          ),
+          unavailable(),
+        ),
       ),
     ),
   (effect) => observeExecution("inspector", "jobs.summary", effect),

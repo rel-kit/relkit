@@ -40,7 +40,15 @@ export const openHttpRedis: OpenRedisNative = (options) => {
     const timer =
       options.connectionTimeoutMs === undefined
         ? undefined
-        : setTimeout(() => controller.abort(), options.connectionTimeoutMs);
+        : setTimeout(
+            () =>
+              controller.abort(
+                new Error(
+                  `Redis HTTP ${command} got no answer in ${options.connectionTimeoutMs} ms.`,
+                ),
+              ),
+            options.connectionTimeoutMs,
+          );
     try {
       const response = await fetch(endpoint.url, {
         method: "POST",
@@ -55,8 +63,8 @@ export const openHttpRedis: OpenRedisNative = (options) => {
       let body: { readonly result?: unknown; readonly error?: unknown };
       try {
         body = JSON.parse(text) as typeof body;
-      } catch {
-        throw new Error(`Redis HTTP ${command} failed with status ${response.status}`);
+      } catch (cause) {
+        throw new Error(`Redis HTTP ${command} failed with status ${response.status}`, { cause });
       }
       if (typeof body.error === "string") throw new Error(body.error);
       if (!response.ok)

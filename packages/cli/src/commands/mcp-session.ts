@@ -131,6 +131,6 @@ function unreadable(error: InspectionConnectionError) {
 function noSession() {
   return fail(
     "RELKIT_MCP_NO_SESSION",
-    "No running relkit dev session with the Inspector bridge was found for this project. Run relkit add inspector if the project does not enable it, start relkit dev, then start relkit mcp again.",
+    "No running relkit dev session with the Inspector bridge was found for this project.",
   );
 }

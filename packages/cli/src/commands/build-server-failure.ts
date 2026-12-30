@@ -21,7 +21,7 @@ function issuesError(issues) {
 
 /** Logs through the sink of the environment; production writes one JSON line per record. */
 export const SERVER_FAILURE_SOURCE = `const loggedCauses = new WeakSet();
-function recordRuntimeFailure(component, message, error, source, { code = "RELKIT_UNEXPECTED_DEFECT", cleanup = false } = {}) {
+function recordRuntimeFailure(component, message, error, source, { code = "RELKIT_UNEXPECTED_DEFECT", cleanup = false, functionId } = {}) {
   if (error !== null && typeof error === "object") loggedCauses.add(error);
   const failure = failureFrom(error, code);
   const record = {
@@ -35,6 +35,7 @@ function recordRuntimeFailure(component, message, error, source, { code = "RELKI
     generationId,
     graphHash,
     source,
+    ...(functionId === undefined ? {} : { functionId }),
   };
   // An application that captures no logs still says why it does not run.
   writeRuntimeLog(telemetry?.collect(record) ?? record);
@@ -44,6 +45,16 @@ function writeRuntimeLog(record) {
   if (environment === "production") stdoutJsonSink.write(record);
   else if (process.env.RELKIT_DEV_LOGS === "1") process.stdout.write("\\u001e" + JSON.stringify(record) + "\\n");
   else consoleHumanSink.write(formatHumanLog(record), record);
+}
+// A failed job attempt or event delivery has no response and no request line, so its record is the
+// only sign of it: production writes it too, with its code and its IDs.
+function backgroundFailureOptions() {
+  return {
+    plan,
+    observability: telemetry,
+    responseMapping: { mode: environment, ...(environment === "production" ? {} : { projectRoot: process.cwd() }) },
+    effectLogger: { human: { write: (_line, record) => writeRuntimeLog(record) } },
+  };
 }
 // The error that stopped the start is logged, then the process ends with status 1. relkit dev and
 // the caller of an embedded handle report it themselves, and an error tracker still receives it.

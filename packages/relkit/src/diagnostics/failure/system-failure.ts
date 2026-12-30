@@ -116,9 +116,46 @@ export function systemFailure<Thrown>(
   );
 }
 
+/** Errors of a database client that only wrap the one that says what happened. */
+const WRAPPERS: ReadonlySet<unknown> = new Set([
+  "SqlError",
+  "ConnectionError",
+  "PostgresBackendError",
+]);
+
+/** System calls that fail before a request leaves this machine. */
+const NOT_SENT: ReadonlySet<string> = new Set([
+  "ECONNREFUSED",
+  "ENOTFOUND",
+  "EAI_AGAIN",
+  ...FETCH_CODES,
+]);
+
+/**
+ * Tells whether a request failed before any server could receive it, so nothing it asked for was
+ * done. After a lost connection or a timeout that is not known. Ask it of one request only: the last
+ * error of a client that sends again by itself does not speak for the tries before it.
+ * @typeParam Thrown - The caught value, narrowed here.
+ * @param thrown - What the request threw.
+ * @returns Whether no server was reached.
+ * @example if (!wasNeverSent(error)) return unknownOutcome(request);
+ */
+export function wasNeverSent<Thrown>(thrown: Thrown): boolean {
+  if (thrown instanceof AggregateError) {
+    return thrown.errors.length > 0 && thrown.errors.every((error) => wasNeverSent(error));
+  } else if (thrown instanceof Error && thrown.message === "fetch failed") {
+    return wasNeverSent(thrown.cause);
+  }
+
+  const code = systemErrorOf(thrown)?.code;
+
+  return code !== undefined && NOT_SENT.has(code);
+}
+
 /**
  * Finds the failed system call in what was thrown. A connection to a name with several addresses
  * fails as an aggregate of one error per address, and `fetch` wraps it once more under Node.
+ * An error of the application that wraps another keeps its own words.
  */
 function systemErrorOf<Thrown>(thrown: Thrown): SystemError | undefined {
   if (!(thrown instanceof Error)) {
@@ -128,7 +165,10 @@ function systemErrorOf<Thrown>(thrown: Thrown): SystemError | undefined {
   } else if (thrown instanceof AggregateError) {
     return thrown.errors.map((error) => systemErrorOf(error)).find((error) => error !== undefined);
   } else {
-    return thrown.message === "fetch failed" ? systemErrorOf(thrown.cause) : undefined;
+    const wraps =
+      thrown.message === "fetch failed" || ("_tag" in thrown && WRAPPERS.has(thrown._tag));
+
+    return wraps ? systemErrorOf(thrown.cause) : undefined;
   }
 }
 

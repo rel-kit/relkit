@@ -1,4 +1,5 @@
 import { Data, Effect } from "effect";
+import { codedTypeError } from "../diagnostics/failure/index.js";
 import { observeGraph, runGraph } from "./graph-observability.js";
 import type { ApplicationGraph } from "./model.js";
 
@@ -45,9 +46,19 @@ export function validateEventTargets(graph: ApplicationGraph): void {
   try {
     return runGraph(validateEventTargetsEffect(graph));
   } catch (error) {
-    if (error instanceof GraphEventTargetsError) throw new TypeError(error.message);
+    if (error instanceof GraphEventTargetsError) throw eventTargetTypeError(error);
     throw error;
   }
+}
+
+/**
+ * Gives the synchronous adapters the documented `TypeError`, with the code of the mistake.
+ * @param error - The tagged failure.
+ * @returns The error to throw.
+ * @example throw eventTargetTypeError(error);
+ */
+export function eventTargetTypeError({ message }: GraphEventTargetsError): TypeError {
+  return codedTypeError({ code: "RELKIT_EVENT_FUNCTION_TARGET_INVALID", message });
 }
 
 function checkEventTargets(graph: ApplicationGraph): void {

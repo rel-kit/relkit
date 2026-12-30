@@ -30,8 +30,10 @@ export interface CommandEnd {
 export function outcomeOf({ command, exitCode, reported }: CommandEnd): string {
   const known = command === undefined ? undefined : NOT_DONE[command];
 
-  if (exitCode === 2 || command === undefined) {
+  if (command === undefined) {
     return "No command was run.";
+  } else if (exitCode === 2) {
+    return `\`relkit ${command}\` did nothing.`;
   } else if (known !== undefined) {
     return known;
   } else if (reported) {

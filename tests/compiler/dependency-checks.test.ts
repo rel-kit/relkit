@@ -158,12 +158,14 @@ describe("RELKIT_DEPENDENCY_CYCLE", () => {
         onPlaced,
         fn("orders.ping"),
         fn("orders.call", { functions: ["orders.onPlaced"] }),
+        { kind: "service", id: "orders", functions: ["orders.ping", "orders.onPlaced"] },
       ],
       projectRoot: "/workspace/app",
     }).diagnostics.filter(
       (diagnostic) => diagnostic.code === "RELKIT_EVENT_FUNCTION_TARGET_INVALID",
     );
     expect(named.map(({ message }) => message)).toEqual([
+      "orders lists event-only function orders.onPlaced, which only its event runs.",
       "orders.call lists event-only function orders.onPlaced, which only its event runs.",
     ]);
   });

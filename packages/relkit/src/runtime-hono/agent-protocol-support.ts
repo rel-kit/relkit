@@ -75,8 +75,8 @@ export function parseAgentCursor(value: string | undefined): JournalCheckpoint |
   let parsed: unknown;
   try {
     parsed = JSON.parse(decodeURIComponent(value));
-  } catch {
-    throw new TypeError("Last-Event-ID is not a valid agent cursor.");
+  } catch (cause) {
+    throw new TypeError("Last-Event-ID is not a valid agent cursor.", { cause });
   }
   if (!isJournalCheckpoint(parsed)) {
     throw new TypeError("Last-Event-ID is not a valid agent cursor.");

@@ -1,5 +1,5 @@
 import { Context, Effect, Layer, ManagedRuntime } from "effect";
-import { observeExecution } from "relkit/contracts/operation";
+import { logCodedWarning, observeExecution } from "relkit/contracts/operation";
 import { inspectorLoggerLayer } from "../execution.js";
 import { nativeAttempt, unwrapInspectorFailure } from "../native-edge.js";
 import type { ResolvedActiveGeneration } from "../shared.js";
@@ -14,6 +14,14 @@ import type {
   NativeSchedulePage,
   NativeHealthPage,
 } from "./native.types.js";
+
+/** Logs which native service of a jobs provider did not answer. */
+const logUnavailable = (service: "health" | "jobs" | "schedules", error: unknown) =>
+  logCodedWarning(
+    "RELKIT_INSPECTOR_JOBS_UNAVAILABLE",
+    `Inspector native ${service} service unavailable`,
+    error,
+  );
 
 /** Ordered, bounded native job reads with explicit fatal/partial failure policy. */
 export class InspectorNativeJobs extends Context.Service<
@@ -85,9 +93,7 @@ const runPages = Effect.fn("InspectorNativeJobs.runPages")(
                 const original = unwrapInspectorFailure(error);
                 return original instanceof InspectorJobsError
                   ? Effect.fail(original)
-                  : Effect.as(Effect.logWarning("Inspector native jobs service unavailable"), {
-                      page: undefined,
-                    });
+                  : Effect.as(logUnavailable("jobs", error), { page: undefined });
               },
             }),
           );
@@ -161,8 +167,8 @@ const schedulePages = Effect.fn("InspectorNativeJobs.schedulePages")(
             Effect.matchEffect({
               onSuccess: (receipt) =>
                 Effect.succeed({ binding, receipt, checkpoint: { state: "active" as const } }),
-              onFailure: () =>
-                Effect.as(Effect.logWarning("Inspector native schedules service unavailable"), {
+              onFailure: (error) =>
+                Effect.as(logUnavailable("schedules", error), {
                   binding,
                   checkpoint: {
                     state: "unavailable" as const,
@@ -213,8 +219,8 @@ const healthPages = Effect.fn("InspectorNativeJobs.healthPages")(
               Effect.matchEffect({
                 onSuccess: (health) =>
                   Effect.succeed({ binding, health, available: true } satisfies NativeHealthPage),
-                onFailure: () =>
-                  Effect.as(Effect.logWarning("Inspector native health service unavailable"), {
+                onFailure: (error) =>
+                  Effect.as(logUnavailable("health", error), {
                     binding,
                     health: { state: "unavailable" },
                     available: false,

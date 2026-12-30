@@ -9,8 +9,8 @@ export interface ChunkReader {
 /**
  * Reads SSE events from a body reader as stream items.
  * @param reader - Body reader.
- * @returns An iterator over each `relkit-item` payload; it ends at `relkit-complete` or the
- * end of the body, and throws on `relkit-error`.
+ * @returns An iterator over each `relkit-item` payload; it ends at `relkit-complete`, and
+ * throws on `relkit-error` and when the body ends before either.
  * @example for await (const item of { [Symbol.asyncIterator]: () => readSse(reader) }) {}
  */
 export function readSse(reader: ChunkReader): AsyncIterator<unknown> {
@@ -39,24 +39,30 @@ export function readSse(reader: ChunkReader): AsyncIterator<unknown> {
     async next() {
       while (!finished) {
         const block = await nextBlock();
-        if (block === undefined) break;
+        if (block === undefined) {
+          finished = true;
+          throw streamError("The stream ended before the server finished it.");
+        }
         const { event, data } = parseEvent(block);
         if (event === "relkit-item") return { done: false, value: data };
         if (event === "relkit-complete") break;
         if (event === "relkit-error") {
           finished = true;
           const record = (data ?? {}) as { readonly code?: unknown; readonly message?: unknown };
-          throw new ORPCError("INTERNAL_SERVER_ERROR", {
-            status: 500,
-            message: typeof record.message === "string" ? record.message : "The stream failed.",
-            data: { code: typeof record.code === "string" ? record.code : "RELKIT_STREAM_FAILED" },
-          });
+          throw streamError(
+            typeof record.message === "string" ? record.message : "The stream failed.",
+            typeof record.code === "string" ? record.code : undefined,
+          );
         }
       }
       finished = true;
       return { done: true, value: undefined };
     },
   };
+}
+
+function streamError(message: string, code = "RELKIT_STREAM_FAILED") {
+  return new ORPCError("INTERNAL_SERVER_ERROR", { status: 500, message, data: { code } });
 }
 
 /**

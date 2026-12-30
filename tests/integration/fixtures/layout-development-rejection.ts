@@ -3,6 +3,7 @@ import { expect } from "bun:test";
 import { readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Effect, Result } from "effect";
+import { failureOf } from "relkit/diagnostics/failure";
 import { CliProject } from "../../../packages/cli/src/services/project.service.js";
 import type { makeDevLocalCompilerEffect } from "../../../packages/cli/src/commands/dev-local-compiler.js";
 import { scaffoldNative } from "../../../scripts/scaffold-native.js";
@@ -51,7 +52,7 @@ export const verifyRejectedDevelopment = Effect.fn("LayoutDevelopment.rejected")
   const diagnostic = clean.diagnostics.find((item) => item.severity === "error");
   if (!diagnostic) throw new Error("Clean compiler omitted the forbidden dependency diagnostic");
   expect(failed.failure.operation).toBe("dev.compiler.diagnostics");
-  expect(String(failed.failure.cause)).toContain(diagnostic.code);
+  expect(JSON.stringify(failureOf(failed.failure.cause))).toContain(diagnostic.code);
   expect(
     yield* scaffoldNative("layout.development.preserved", () => readFile(graphPath, "utf8")),
   ).toBe(previous);

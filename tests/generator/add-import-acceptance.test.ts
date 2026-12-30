@@ -163,7 +163,7 @@ test("a package that is not installed writes nothing and gives the install comma
   const result = await run(root, FROM);
   expect(result.code).toBe(1);
   expect(result.output).toContain(
-    "RELKIT_SERVICE_IMPORT_NOT_INSTALLED: @acme/moyasar is not installed, so nothing was written. Install it with pnpm add @acme/moyasar",
+    "RELKIT_SERVICE_IMPORT_NOT_INSTALLED: @acme/moyasar is not installed, so nothing was written.\n  next: Install it, then run the import again:\n    pnpm add @acme/moyasar",
   );
   expect(existsSync(join(root, "src/services/payments"))).toBe(false);
 });

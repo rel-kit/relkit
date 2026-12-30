@@ -3,18 +3,20 @@ import { assertJsonValue, canonicalJson } from "../contracts/index.js";
 import { Effect, Result } from "effect";
 import { observeJobs } from "./jobs-observability.js";
 import { ScheduleReconciliationFailure } from "./schedule-reconciliation-service.js";
+import { ScheduleSyncError } from "./schedule-sync-error.js";
 import type {
   NativeOwnedScheduleRecord,
   ScheduleReconciliationOptions,
 } from "./schedule-reconciliation.types.js";
 /** Retries an ambiguous native write once in Effect.
+ * @param scheduleId - The schedule, for the error.
  * @param write - Idempotent native write callback.
  * @param context - Context containing the stable operation identity.
  * @returns Native result or ScheduleReconciliationFailure.
- * @example Effect.runPromise(writeWithRecoveryEffect(() => native.upsert(value, context), context));
+ * @example Effect.runPromise(writeWithRecoveryEffect("hourly", () => native.upsert(value, context), context));
  */
 export const writeWithRecoveryEffect = Effect.fn("Jobs.writeScheduleWithRecovery")(
-  (write: () => Promise<unknown>, context: OperationContext) =>
+  (scheduleId: string, write: () => Promise<unknown>, context: OperationContext) =>
     observeJobs(
       "schedule.writeRecovery",
       Effect.gen(function* () {
@@ -36,8 +38,8 @@ export const writeWithRecoveryEffect = Effect.fn("Jobs.writeScheduleWithRecovery
           if (isUnsupported(result.success))
             return yield* new ScheduleReconciliationFailure({
               operation: "write",
-              cause: new Error(
-                "RELKIT_SCHEDULE_UNSUPPORTED:" + (context.operationId ?? "operation"),
+              cause: new ScheduleSyncError(
+                `The jobs service does not support the kind of schedule ${scheduleId} is.`,
               ),
             });
           if (isUnknown(result.success)) continue;
@@ -45,23 +47,29 @@ export const writeWithRecoveryEffect = Effect.fn("Jobs.writeScheduleWithRecovery
         }
         return yield* new ScheduleReconciliationFailure({
           operation: "write",
-          cause: new Error("RELKIT_SCHEDULE_WRITE_UNKNOWN:" + (context.operationId ?? "operation")),
+          cause: new ScheduleSyncError(
+            `The jobs service did not confirm the schedule ${scheduleId}, also after it was sent again.`,
+          ),
         });
       }),
     ),
 );
 /** Promise compatibility native write retry.
+ * @param scheduleId - The schedule, for the error.
  * @param write - Idempotent native write callback.
  * @param context - Context containing the stable operation identity.
  * @returns Native result.
  * @throws Original terminal write error or unknown outcome error.
- * @example await writeWithRecovery(() => native.upsert(value, context), context);
+ * @example await writeWithRecovery("hourly", () => native.upsert(value, context), context);
  */
 export async function writeWithRecovery(
+  scheduleId: string,
   write: () => Promise<unknown>,
   context: OperationContext,
 ): Promise<unknown> {
-  const result = await Effect.runPromise(Effect.result(writeWithRecoveryEffect(write, context)));
+  const result = await Effect.runPromise(
+    Effect.result(writeWithRecoveryEffect(scheduleId, write, context)),
+  );
   if (Result.isFailure(result)) throw result.failure.cause;
   return result.success;
 }

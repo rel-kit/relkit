@@ -5,7 +5,7 @@
     "descriptorId": "missing.route",
     "file": "src/routes/missing/[id]/route.ts",
     "line": 10,
-    "message": "route target target does not resolve to a function.",
+    "message": "The target of this route is not a known function.",
     "severity": "error"
   }
 ]

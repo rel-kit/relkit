@@ -84,7 +84,12 @@ export function useChannel<Name extends ChannelSelector>(
       (frame) => {
         void applyFrame(frame, callbacks.current, update);
       },
-      (status) => update((current) => ({ ...current, status })),
+      (status, error) =>
+        update(({ error: _previous, ...current }) => ({
+          ...current,
+          status,
+          ...(error === undefined ? {} : { error }),
+        })),
     );
     return () => {
       open = false;

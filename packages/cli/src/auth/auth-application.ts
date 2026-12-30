@@ -6,8 +6,9 @@
  */
 import { basename, dirname, join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
+import type { FailureFix } from "relkit/diagnostics/failure";
 import type { CliFailureError } from "../cli-errors.js";
-import { fail, failWith } from "../cli-failure.js";
+import { failWith } from "../cli-failure.js";
 import { appModule } from "../database/application-modules.js";
 import { listOptionalFolder, readOptionalFile } from "../optional-files.js";
 import { applicationFailure } from "../supervisor/application-failure.js";
@@ -18,10 +19,11 @@ const CONFIG = "RELKIT_AUTH_CONFIG";
 /**
  * A usage or configuration failure (exit 2).
  * @param message - What is wrong, in one sentence.
+ * @param fix - The next step, when the message has one of its own.
  * @returns The failure.
  */
-export function authUsage(message: string): CliFailureError {
-  return fail(CONFIG, message, 2);
+export function authUsage(message: string, fix?: FailureFix): CliFailureError {
+  return failWith({ code: CONFIG, message, ...(fix === undefined ? {} : { fix }) }, 2);
 }
 
 /** The service folders: `src/services/<name>` and `src/<name>`. */

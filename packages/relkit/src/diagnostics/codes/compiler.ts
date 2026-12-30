@@ -279,8 +279,8 @@ export const compilerCodes = [
     code: "RELKIT_EVENT_FUNCTION_TARGET_INVALID",
     title: "Event function is called directly",
     happened:
-      "Code calls an event-only function directly, or a route, job or tool targets it. Event functions run only when their event is published.",
-    fix: "Publish the event instead, or target a regular function made with `defineFunction`.",
+      "Code calls an event-only function directly, a route, job or tool targets it, or a service lists it. Event functions run only when their event is published.",
+    fix: "Publish the event instead, or target a regular function made with `defineFunction`. Remove an event function from its service's list; its event runs it without being listed.",
   },
   {
     code: "RELKIT_EVENT_MATERIALIZATION_INVALID",

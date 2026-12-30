@@ -11,8 +11,8 @@ const DEFAULT_STATE_ROOT = join(".relkit", "state");
 export class LocalProviderStateError extends Error {
   readonly code = "RELKIT_LOCAL_PROVIDER_STATE_INVALID" as const;
 
-  constructor(message = "Local provider state root is invalid") {
-    super(message);
+  constructor(message = "Local provider state root is invalid", options?: ErrorOptions) {
+    super(message, options);
     this.name = "LocalProviderStateError";
   }
 }
@@ -52,8 +52,10 @@ export function quarantineStateFile(file: string, ownerRoot: string): string {
   const target = join(quarantine, `${basename(path)}.${randomUUID()}.bad`);
   try {
     renameSync(path, target);
-  } catch {
-    throw new LocalProviderStateError("Malformed provider state could not be quarantined");
+  } catch (cause) {
+    throw new LocalProviderStateError("Malformed provider state could not be quarantined", {
+      cause,
+    });
   }
   return target;
 }
@@ -84,8 +86,8 @@ function ensureDirectory(path: string): void {
     if ((cause as NodeJS.ErrnoException).code !== "ENOENT") throw cause;
     try {
       mkdirSync(path, { recursive: true, mode: 0o700 });
-    } catch {
-      throw new LocalProviderStateError("Provider state directory could not be created");
+    } catch (cause) {
+      throw new LocalProviderStateError("Provider state directory could not be created", { cause });
     }
   }
 }

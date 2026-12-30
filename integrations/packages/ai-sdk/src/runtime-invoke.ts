@@ -55,7 +55,8 @@ export async function invokeAgentFunction(options: AiSdkInvocationOptions): Prom
   let failure: AgentAdapterError | undefined;
   for await (const frame of execution.stream({ input: options.input, threadId, signal })) {
     if (frame.kind === "run-finished") result = frame.result;
-    else if (frame.kind === "run-error") failure = new AgentAdapterError(frame.code, frame.message);
+    else if (frame.kind === "run-error")
+      failure = new AgentAdapterError(frame.code, frame.message, { cause: frame.cause });
     else await write(frame);
   }
   if (failure !== undefined) throw failure;

@@ -37,7 +37,13 @@ export type AgentAdapterFrame =
       readonly runId: string;
       readonly result: AgentRunResult;
     }
-  | { readonly kind: "run-error"; readonly code: string; readonly message: string };
+  | {
+      readonly kind: "run-error";
+      readonly code: string;
+      readonly message: string;
+      /** What the model or a tool threw, for the server's log; no client receives it. */
+      readonly cause?: unknown;
+    };
 
 /** Result of a run or resume. */
 export type AgentRunResult =

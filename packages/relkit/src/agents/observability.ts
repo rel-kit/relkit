@@ -30,7 +30,9 @@ export const emitAgentEdgeEffect = Effect.fn("Agents.observability.emitEdge")(
       const safe = Object.freeze({ ...edge });
       try {
         hooks?.onObservedEdge?.(safe);
-      } catch {}
+      } catch {
+        // An observer cannot change the run it observes.
+      }
       try {
         const result = hooks?.observability?.emit({
           protocol: AGENT_OBSERVABILITY_PROTOCOL,
@@ -39,7 +41,9 @@ export const emitAgentEdgeEffect = Effect.fn("Agents.observability.emitEdge")(
           edge: safe,
         });
         if (result !== undefined) void Promise.resolve(result).catch(() => undefined);
-      } catch {}
+      } catch {
+        // An observer cannot change the run it observes.
+      }
     }),
   (effect) => observeAgent("observability.emit-edge", effect),
 );

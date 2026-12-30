@@ -137,11 +137,15 @@ async function runAction(
   // The check has nothing to compare for an application without both; the commands need them.
   if (check && (config === undefined || folder === undefined)) return skipped(root);
   if (config === undefined)
-    throw authUsage("The application has no Better Auth config: run relkit add auth first.");
+    throw authUsage("The application has no Better Auth config.", {
+      text: "Add the auth service first:",
+      command: "relkit add auth",
+    });
   if (folder === undefined)
-    throw authUsage(
-      "The application has no database service of relkit/database: run relkit add database first.",
-    );
+    throw authUsage("The application has no database service of relkit/database.", {
+      text: "Add one first:",
+      command: "relkit add database",
+    });
   const configChanged = await editConfig(root, config, args, write);
   const options = await loadAuthOptions(root, config);
   if (options.database !== undefined) {

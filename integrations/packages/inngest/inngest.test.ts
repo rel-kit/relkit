@@ -322,8 +322,64 @@ test("returns an unknown outcome when event transport acceptance is ambiguous", 
     code: "RELKIT_JOB_SUBMISSION_UNKNOWN",
     outcome: "unknown",
     recovery: { action: "retry-with-same-key" },
+    cause: expect.objectContaining({ message: "network disconnected" }),
   });
   await runtime.close();
+});
+
+test("an earlier try may have reached Inngest, so a refused last one leaves the outcome unknown", async () => {
+  let tries = 0;
+  const lost = Object.assign(new Error("read ECONNRESET"), { code: "ECONNRESET", syscall: "read" });
+  const refused = Object.assign(new Error("connect ECONNREFUSED 127.0.0.1:8288"), {
+    code: "ECONNREFUSED",
+    syscall: "connect",
+  });
+  const runtime = createInngestRuntime({
+    appId: "relkit-test",
+    baseUrl: "http://inngest.test",
+    eventKey: "event-key",
+    fetch: async () => Promise.reject((tries += 1) === 1 ? lost : refused),
+  });
+  const request = {
+    jobId: "job",
+    taskId: "task",
+    taskVersion: "1",
+    buildId: "build",
+    input: null,
+    operationId: "operation",
+  };
+
+  await expect(
+    runtime.submit(request, {
+      signal: new AbortController().signal,
+      application: "app",
+      environment: "test",
+      scope: "default",
+      service: "inngest",
+      serviceGeneration: "generation",
+    }),
+  ).resolves.toMatchObject({
+    code: "RELKIT_JOB_SUBMISSION_UNKNOWN",
+    outcome: "unknown",
+    cause: expect.objectContaining({ code: "ECONNREFUSED" }),
+  });
+  expect(tries).toBeGreaterThan(1);
+  await runtime.close();
+});
+
+test("a refused request to the native API keeps the answer as its cause", async () => {
+  const api = (body: string, status: number) =>
+    createInngestRunApi({
+      baseUrl: "http://inngest.test",
+      signingKey: "signkey-test-abcdef",
+      fetch: async () => new Response(body, { status }),
+    });
+
+  await expect(api("signing key revoked", 401).run("run-1")).rejects.toMatchObject({
+    message: "Inngest native API request failed (401).",
+    cause: { message: "signing key revoked" },
+  });
+  await expect(api("<html>", 200).run("run-1")).rejects.toThrow("something other than JSON");
 });
 
 test("hashes signing keys for native API authorization and preserves null output", async () => {
