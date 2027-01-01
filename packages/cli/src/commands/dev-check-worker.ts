@@ -17,7 +17,13 @@ import {
 import type { WatchDependencyIndex } from "../compiler/index.js";
 import { checkProjectEffect } from "./check.js";
 import { devCheckRequestSchema, devCheckSeedMessageSchema } from "./dev-check.schemas.js";
-import { acceptSeed, seedInvalidation, storableSeed, type SeedBaseline } from "./dev-check-seed.js";
+import {
+  acceptSeed,
+  evaluatedWith,
+  seedChanges,
+  storableSeed,
+  type SeedBaseline,
+} from "./dev-check-seed.js";
 import type { EvaluatorResponse } from "../compiler/discovery/evaluator-protocol.types.js";
 import { projectCapabilitiesLayer } from "../services/project-capabilities.js";
 import { installEdgeHandlers } from "../edge-failure.js";
@@ -43,21 +49,25 @@ let baseline: SeedBaseline | undefined;
 /**
  * Lists indexed sources whose file changed since the previous check, with descriptor dependents.
  * @param projectRoot - Application root.
+ * @param candidates - Modules the coming check evaluates.
  * @returns Project-relative files the warm evaluator must import again.
  */
-function invalidatedSources(projectRoot: string): readonly string[] {
+function invalidatedSources(projectRoot: string, candidates: readonly string[]): readonly string[] {
   if (index === undefined) return [];
-  const seeded = baseline?.projectRoot === projectRoot ? seedInvalidation(baseline) : [];
+  const watched = index;
+  const seed = baseline?.projectRoot === projectRoot ? baseline : undefined;
+
   const changed = [
-    ...seeded,
-    ...[...index.sourceFiles.keys()].filter(
+    ...(seed === undefined ? [] : seedChanges(seed, candidates)),
+    ...[...watched.sourceFiles.keys()].filter(
       // A seeded worker has no stamps yet: the seed's hashes decide for its first check.
       (file) => stamps.size > 0 && stamps.get(file) !== stampOf(`${projectRoot}/${file}`),
     ),
   ];
-  if (changed.length === 0) return [];
-  const invalidation = invalidateWatchDependencies(index, changed, projectRoot);
-  return [...new Set([...changed, ...invalidation.affectedFiles])].sort();
+
+  const dependants = (files: readonly string[]) =>
+    invalidateWatchDependencies(watched, files, projectRoot).affectedFiles;
+  return evaluatedWith(changed, dependants, seed);
 }
 
 /**
@@ -96,7 +106,6 @@ const answer = Effect.fn("Dev.checkWorker.answer")(function* (message: object) {
       throw new TypeError("Development compiler request is invalid.");
     return message;
   });
-  const invalidate = invalidatedSources(request.projectRoot);
   let reimported: readonly string[] = [];
   let evaluated: EvaluatorResponse | undefined;
   const seed = baseline?.projectRoot === request.projectRoot ? baseline.pending : undefined;
@@ -109,7 +118,12 @@ const answer = Effect.fn("Dev.checkWorker.answer")(function* (message: object) {
     mode: "development",
     typecheck: false,
     evaluate: (options) =>
-      warm.evaluate(options, invalidate, seed).pipe(
+      Effect.suspend(() => {
+        const candidates = options.candidates.map((candidate) =>
+          typeof candidate === "string" ? candidate : candidate.fileName,
+        );
+        return warm.evaluate(options, invalidatedSources(request.projectRoot, candidates), seed);
+      }).pipe(
         Effect.map((evaluation) => {
           reimported = evaluation.reimported;
           evaluated = evaluation.response;

@@ -234,4 +234,4 @@ content/docs/build/notifications/browser.mdx,/docs/build/notifications/browser,S
 content/docs/build/notifications/testing.mdx,/docs/build/notifications/testing,Test notifications,Build,110,how-to,how-to,keep,Build,/docs/build/notifications/testing,,,Added for add-notifications phase 5 (Labs).,,
 content/guides/upgrade/bun-1-4-1.mdx,/guides/upgrade/bun-1-4-1,Require Bun 1.4.1,Guides,74,upgrade,upgrade,keep,Guides,/guides/upgrade/bun-1-4-1,,,Added with bun run docs:new.,,
 content/guides/upgrade/better-auth-1-7-32.mdx,/guides/upgrade/better-auth-1-7-32,Require Better Auth 1.7.32,Guides,93,upgrade,upgrade,keep,Guides,/guides/upgrade/better-auth-1-7-32,,,Added with bun run docs:new.,,
-content/guides/upgrade/relkit-1-11.mdx,/guides/upgrade/relkit-1-11,Upgrade to RelKit 1.11,Guides,260,upgrade,upgrade,keep,Guides,/guides/upgrade/relkit-1-11,,,Added for one-cli-error-format.,,
+content/guides/upgrade/relkit-1-11.mdx,/guides/upgrade/relkit-1-11,Upgrade to RelKit 1.11,Guides,269,upgrade,upgrade,keep,Guides,/guides/upgrade/relkit-1-11,,,Added for one-cli-error-format.,,

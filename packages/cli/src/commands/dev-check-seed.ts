@@ -8,8 +8,7 @@
  * changed file, so a helper that changed is seen although no seeded module was ever loaded.
  */
 import { readFileSync, statSync } from "node:fs";
-import { Array } from "effect";
-import { join, resolve } from "node:path";
+import { join, relative, resolve } from "node:path";
 import { sha256 } from "../cache/cache-hash.js";
 import { dependentModules } from "../cache/check-imports.js";
 import type { CachedSeed } from "../cache/cache.types.js";
@@ -61,18 +60,27 @@ export function acceptSeed(seed: DevCheckSeed): {
 }
 
 /**
- * Lists what a seeded worker must evaluate again: the input files whose content differs from
- * the seed's, and every seeded module that imports one of them. The baseline then takes the
- * new hashes, because the check that follows evaluates every module they affect. Only a file
- * whose size or modification time changed since it was last hashed is hashed again.
+ * Lists the input files whose content differs from the seed's and the modules the seed does not
+ * have. The baseline then takes the new hashes, because the check that follows evaluates every
+ * module they affect. Only a file whose size or modification time changed since it was last
+ * hashed is hashed again.
  * @param baseline - The seed still relied on.
+ * @param candidates - Modules the coming check evaluates, absolute or root-relative.
  * @returns Root-relative files.
  */
-export function seedInvalidation(baseline: SeedBaseline): readonly string[] {
-  const { projectRoot } = baseline;
+export function seedChanges(
+  baseline: SeedBaseline,
+  candidates: readonly string[],
+): readonly string[] {
+  // A module written after the seed has no hash yet, so the loop below reports it as changed.
+  for (const candidate of candidates) {
+    const file = rootRelative(baseline.projectRoot, resolve(baseline.projectRoot, candidate));
+    if (!baseline.hashes.has(file)) baseline.hashes.set(file, "absent");
+  }
+
   const changed: (readonly [string, string])[] = [];
   for (const [file, hash] of baseline.hashes) {
-    const path = join(projectRoot, file);
+    const path = join(baseline.projectRoot, file);
     // A file whose size and time did not move since it was last hashed is not read again.
     const stat = currentStat(path);
     if (baseline.stats.get(file) === stat) continue;
@@ -80,17 +88,61 @@ export function seedInvalidation(baseline: SeedBaseline): readonly string[] {
     const current = currentHash(path);
     if (current !== hash) changed.push([file, current]);
   }
+
   for (const [file, current] of changed) baseline.hashes.set(file, current);
-  if (Array.isReadonlyArrayEmpty(changed)) return [];
-  const dependents = dependentModules({
-    projectRoot,
-    candidates: [...baseline.modules],
-    changed: new Set(changed.map(([file]) => join(projectRoot, file))),
-  });
-  return [
-    ...changed.map(([file]) => file),
-    ...dependents.map((file) => file.slice(projectRoot.length + 1).replaceAll("\\", "/")),
-  ];
+  return changed.map(([file]) => file);
+}
+
+/**
+ * Adds to the changed files every module that must be evaluated with them: the descriptors that
+ * name one of them, the seeded modules that import one, and the seeded modules they import. A
+ * descriptor without an `id` has a new process-local one in each process, so a module evaluated
+ * now must not meet a seeded snapshot of its import. Each added module can bring in more, so this
+ * repeats until none is added.
+ * @param changed - Root-relative changed files.
+ * @param dependants - Lists the files whose descriptors name one in the given files.
+ * @param baseline - The seed still relied on, or undefined when no module is seeded.
+ * @returns Sorted root-relative files; none when nothing changed.
+ */
+export function evaluatedWith(
+  changed: readonly string[],
+  dependants: (files: readonly string[]) => readonly string[],
+  baseline: SeedBaseline | undefined,
+): readonly string[] {
+  const files = new Set(changed);
+  let size = 0;
+  while (files.size > size) {
+    size = files.size;
+    for (const file of dependants([...files])) files.add(file);
+    if (baseline !== undefined) for (const file of seededWith(baseline, files)) files.add(file);
+  }
+  return [...files].sort();
+}
+
+/**
+ * Lists the seeded modules that import one of the files or that they import.
+ * @param baseline - The seed still relied on.
+ * @param files - Root-relative files the coming check evaluates.
+ * @returns Root-relative modules, which can repeat some of the files.
+ */
+function seededWith(baseline: SeedBaseline, files: ReadonlySet<string>): readonly string[] {
+  const evaluated = new Set([...files].map((file) => join(baseline.projectRoot, file)));
+  return dependentModules({
+    projectRoot: baseline.projectRoot,
+    // A file that left the seed, or was never in it, can import a module still in it.
+    candidates: [...new Set([...baseline.modules, ...evaluated])],
+    changed: evaluated,
+  }).map((file) => rootRelative(baseline.projectRoot, file));
+}
+
+/**
+ * Writes a path as the seed's hashes and the watch index do.
+ * @param projectRoot - Application root.
+ * @param file - Absolute path.
+ * @returns The path from the root, with forward slashes.
+ */
+function rootRelative(projectRoot: string, file: string): string {
+  return relative(projectRoot, file).replaceAll("\\", "/");
 }
 
 /**

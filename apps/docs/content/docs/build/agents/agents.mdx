@@ -39,6 +39,9 @@ Writes `src/services/hello/prompts/greeting-policy.prompt.ts`. Pass
 `--prompt greeting-policy` to `add agent` instead of `--instructions`, and `--tool <tool>` per tool.
 Flags: [`relkit add prompt`](/docs/api/cli#relkit-add-prompt-name).
 
+Writing one by hand? Export it from a file under `src/`, or give it an `id`. Else:
+[`RELKIT_AGENT_PROMPT_INVALID`](/docs/errors/relkit-agent-prompt-invalid).
+
 ## 2. Define the task [#define-the-task]
 
 <include
