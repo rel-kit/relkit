@@ -40,7 +40,7 @@ Each kind under `dependencies` lists names, `<service>.<word>`. The handler read
 
 Once a function lists anything, the rest is gone: no default database, constants or prompts
 unless listed. With no `dependencies` at all, `context.database`, `context.constants` and
-`context.prompts` are there, the constants flat and without a key that
+`context.prompts` are there. `context.constants` then holds every key except one that
 [two constants share](/docs/build/services/context-values#good-to-know). A wrong name is a type
 error on its string that lists the valid names; `relkit check` reports [`RELKIT_MISSING_TARGET`](/docs/errors/relkit-missing-target).
 

@@ -45,7 +45,7 @@ export function domainArtifact(
     name,
     path: `${dirname(target.servicePath)}/${directory}/${name.fileStem}.${fileSuffix}.ts`,
     id,
-    writeId: writtenId(idRule, target.nameForm, id, name.identifier),
+    writeId: writtenId(idRule, target.nameForm, { id, word: name.identifier }),
     binding: name.identifier,
     exportKind: "named",
   };

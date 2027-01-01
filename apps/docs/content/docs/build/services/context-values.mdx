@@ -54,7 +54,7 @@ List the name, then read each key under it:
 </include>
 
 Result: an order for 50 items is capped at 20. A prompt works the same way: list it under `prompts`,
-read `context.prompts.orders.greeting`.
+read `context.prompts.orders.receiptPolicy`.
 
 ## 3. Define shared values [#define-shared-values]
 
@@ -87,9 +87,9 @@ two text parts.
 - `defineApp` takes no `constants` or `prompts` option.
 - Static values are set once, when the resolver is made. A function constant runs on every
   resolve, with the env, logger and cancel signal.
-- Two constants files can have the same key. `constants.orders.limits.maxItems` reads one of them.
-  With no `dependencies`, `constants.maxItems` works only for a key that one file has; for a shared
-  key it throws [`RELKIT_DUPLICATE_CONSTANT`](/docs/errors/relkit-duplicate-constant).
+- Two constants can share a key. List `orders.limits` and read
+  `context.constants.orders.limits.maxItems`. With no `dependencies`, `context.constants.maxItems`
+  works only for a key that one constant has. For a shared key it is a type error and throws [`RELKIT_DUPLICATE_CONSTANT`](/docs/errors/relkit-duplicate-constant).
 - Use a prompt in an agent: [scaffold a reusable prompt](/docs/build/agents/agents#scaffold-a-reusable-prompt).
   More: [Context](/docs/concepts/context).
 

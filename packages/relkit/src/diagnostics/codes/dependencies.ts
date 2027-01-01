@@ -20,7 +20,7 @@ export const dependencyCodes = [
     code: "RELKIT_DUPLICATE_CONSTANT",
     title: "A flat constant name is ambiguous",
     happened:
-      "A handler without a dependency list read `constants.<key>`, and more than one `defineConstants` call has that key. The flat form holds only keys that one call has, so there is no single value to give. The message names the constants that have the key. `tsc` reports the same read as a property that does not exist.",
-    fix: 'List the constants the handler needs, such as `dependencies: { constants: ["orders.limits"] }`, and read `constants.orders.limits.maxItems`. A key may repeat as often as you like in this form.',
+      "A handler without a dependency list read `context.constants.<key>`, and more than one `defineConstants` call has that key, so there is no single value to give. The message names the constants that have the key. `tsc` reports the same read as a property that does not exist.",
+    fix: 'List the constants the handler needs, such as `dependencies: { constants: ["orders.limits"] }`, and read `context.constants.orders.limits.maxItems`. A list removes what it does not name, so also list everything else the handler uses, such as `databases: ["database"]` for the default database.',
   },
 ] as const satisfies readonly DiagnosticCodeEntry[];

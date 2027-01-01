@@ -217,7 +217,7 @@ An empty service with nothing else in the graph fails. An events-only service is
   warns `RELKIT_IDENTITY_MOVED`, on this machine only. Rename with `relkit rename`.
 - A service a route maps or another file reads by member, such as `orders.createOrder`, keeps its
   member maps for now. Routes by name come in a later release.
-- An error and an event function always need `id`. A job's stored ID is its `id`, else its `name`.
+- An error always needs `id`. A job's stored ID is its `id`, else its `name`.
 - Two IDs of one kind with one name, such as `orders.rate-limits` and `orders.rateLimits`, warn
   `RELKIT_NAME_COLLISION`. Neither gets a name; both still work by ID.
 

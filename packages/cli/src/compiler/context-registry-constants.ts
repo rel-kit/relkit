@@ -37,7 +37,7 @@ function sharedKeys(constants: readonly ExtractedDescriptor[]): ReadonlySet<stri
   const shared = new Set<string>();
   for (const entry of constants) {
     // A service that exports a constants file again gives the same definition at the same place.
-    const place = `${entry.source.file}:${entry.source.line}`;
+    const place = `${entry.source.file}:${entry.source.line}:${entry.source.column}`;
     for (const key of keysOf(entry)) {
       const first = places.get(key);
       if (first === undefined) places.set(key, place);

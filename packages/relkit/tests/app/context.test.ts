@@ -60,7 +60,7 @@ test("gives a key one descriptor has flat, and fails a flat read of a key two ha
   expect({ ...constants }).toEqual({ currency: "eur", pageSize: 20 });
   const read = () => constants.maxItems;
   expect(read).toThrow(
-    'constants.maxItems is ambiguous: billing.limits and orders.limits each have the key "maxItems"',
+    'context.constants.maxItems is ambiguous: billing.limits and orders.limits each have the key "maxItems"',
   );
   expect(read).toThrow(
     expect.objectContaining({
@@ -72,6 +72,25 @@ test("gives a key one descriptor has flat, and fails a flat read of a key two ha
       }),
     }),
   );
+});
+
+test("names what a list accepts when a stored ID is not a name", async () => {
+  const failureOf = async (first: string, second: string) => {
+    const resolver = createApplicationContextResolver({
+      constants: { [first]: defineConstants({ max: 1 }), [second]: defineConstants({ max: 2 }) },
+      env: {},
+    });
+    const { constants } = await resolver.resolve(context);
+    try {
+      return String(constants.max);
+    } catch (error) {
+      return (error as { failure: { fix: { text: string } } }).failure.fix.text;
+    }
+  };
+  expect(await failureOf("limits", "orders.rate-limits")).toContain(
+    'constants: ["orders.rateLimits"], and read context.constants.orders.rateLimits.max',
+  );
+  expect(await failureOf("caps", "limits")).toBe('Rename the key "max" in one of them.');
 });
 
 test("one descriptor under two IDs shares no key with itself", async () => {

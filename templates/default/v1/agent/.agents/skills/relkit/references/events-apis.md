@@ -111,7 +111,7 @@ export const orderConfirmation = defineEventFunction({
 ```
 
 `event` is the exact event ID. `handler` gets the event data. RelKit calls it; you never do. More
-reactions: more event functions, each with its own `id`.
+reactions: more event functions, each in its own file.
 
 ### Retry a failed delivery
 

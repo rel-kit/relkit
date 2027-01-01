@@ -22,7 +22,7 @@ const DURABLE = new Set([
 
 /** Why each rule writes an `id`. */
 const REASONS = {
-  map: "This service keeps maps of its members, so the stored ID is written here.",
+  map: "This service maps its members, so the export name cannot give the stored ID.",
   code: "Part of the public error code that callers match on: keep it when you rename the export.",
   job: "The stored ID. A job without one is stored under its name alone, without the service.",
 } as const;
@@ -40,18 +40,16 @@ export function idRuleOf(fileSuffix: string): IdRule {
  * The `id` a scaffold writes.
  * @param rule - The rule of the kind.
  * @param nameForm - Whether the service lists its members by name.
- * @param id - The artifact's stored ID.
- * @param word - The name of the export.
+ * @param names - The artifact's stored ID, and the name of its export.
  * @returns The ID and the reason for it; undefined when the ID is derived.
  */
 export function writtenId(
   rule: IdRule,
   nameForm: boolean,
-  id: string,
-  word: string,
+  names: { readonly id: string; readonly word: string },
 ): WrittenId | undefined {
   if (rule === "derived" || (rule === "map" && nameForm)) return undefined;
-  return { id: rule === "code" && nameForm ? word : id, reason: REASONS[rule] };
+  return { id: rule === "code" && nameForm ? names.word : names.id, reason: REASONS[rule] };
 }
 
 /**

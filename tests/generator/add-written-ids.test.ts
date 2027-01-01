@@ -107,7 +107,7 @@ test("a service with member maps gets an id for each kind it cannot name", async
   // The member maps themselves are deprecated; nothing the scaffolds wrote is reported.
   const errors = findings.filter(({ severity }) => severity === "error");
   expect(errors.map(({ code }) => code)).toEqual(["RELKIT_DEPRECATED_SERVICE_MEMBER_MAPS"]);
-  const mapped = expect.stringContaining("// This service keeps maps of its members");
+  const mapped = expect.stringContaining("// This service maps its members");
   expect(writtenIds(sources)).toEqual({
     "errors/sold-out.error.ts": expect.stringContaining("// Part of the public error code"),
     "events/item-sold.event.ts": mapped,

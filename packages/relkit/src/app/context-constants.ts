@@ -3,6 +3,7 @@
  * reads, and flat, which holds each key that one descriptor owns.
  */
 import { isEnvRef } from "../config/index.js";
+import { nameOfStoredId } from "../contracts/names.js";
 import { codedTypeError } from "../diagnostics/failure/index.js";
 import { recordScopedConstants } from "../invocation/scoped-constants.js";
 import type { ConstantResolver, ConstantsDescriptor } from "./context-descriptors.types.js";
@@ -45,23 +46,24 @@ export function planConstants(options: ApplicationContextOptions): ConstantPlan 
       known.ids.push(id);
       continue;
     }
+
     const entries = Object.entries(descriptor.values);
     const owner: ConstantOwner = {
       ids: [id],
       statics: Object.fromEntries(
-        entries.flatMap(([key, value]) =>
-          typeof value === "function"
-            ? []
-            : [[key, isEnvRef(value) ? options.env[value.name] : value]],
-        ),
+        entries
+          .filter(([, value]) => typeof value !== "function")
+          .map(([key, value]) => [key, isEnvRef(value) ? options.env[value.name] : value]),
       ),
     };
     owners.set(descriptor, owner);
+
     for (const [key, value] of entries) {
       if (typeof value === "function") dynamic.push({ owner, key, resolver: value });
       keyOwners.set(key, [...(keyOwners.get(key) ?? []), id]);
     }
   }
+
   return {
     owners: [...owners.values()],
     dynamic,
@@ -89,6 +91,7 @@ export function resolvedConstants(
     ...plan.owners.flatMap(({ statics }) => Object.entries(statics)).filter(own),
     ...resolved.map(({ key, value }) => [key, value] as const).filter(own),
   ]);
+
   for (const [key, ids] of plan.shared)
     // Not enumerable, so copying or printing the constants does not throw.
     Object.defineProperty(flat, key, {
@@ -96,6 +99,7 @@ export function resolvedConstants(
         throw sharedConstant(key, ids);
       },
     });
+
   const scoped = plan.owners.flatMap((owner) => {
     const dynamic = resolved.filter((entry) => entry.owner === owner);
     const ownValues = Object.freeze({
@@ -104,19 +108,25 @@ export function resolvedConstants(
     });
     return owner.ids.map((id) => [id, ownValues] as const);
   });
+
   recordScopedConstants(flat, Object.fromEntries(scoped));
   return Object.freeze(flat);
 }
 
 /** The failure of a flat read of a key that several descriptors have. */
 function sharedConstant(key: string, ids: readonly string[]): TypeError {
-  const [first = ""] = ids;
-  const owners = `${ids.slice(0, -1).join(", ")} and ${ids.at(-1)}`;
+  const names = ids.map(nameOfStoredId);
+  // A list takes `<service>.<name>`; an ID without a service cannot be listed.
+  const listed = names.find((name) => name.includes("."));
+  const owners = `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
   return codedTypeError({
     code: "RELKIT_DUPLICATE_CONSTANT",
-    message: `constants.${key} is ambiguous: ${owners} each have the key "${key}"`,
+    message: `context.constants.${key} is ambiguous: ${owners} each have the key "${key}"`,
     fix: {
-      text: `List the one you need in the handler's dependencies, such as constants: ["${first}"], and read constants.${first}.${key}.`,
+      text:
+        listed === undefined
+          ? `Rename the key "${key}" in one of them.`
+          : `Add the one you need to the handler's dependencies, such as constants: ["${listed}"], and read context.constants.${listed}.${key}. A dependency list removes what it does not name, so list everything else the handler uses too.`,
     },
   });
 }
