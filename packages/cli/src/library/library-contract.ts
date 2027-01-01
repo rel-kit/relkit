@@ -8,6 +8,7 @@ import type { ExportContract, ExportEntity } from "relkit/services";
 import {
   membersOf,
   requirementsOf,
+  serviceOf,
   siblingsOf,
   variablesOf,
   type LibraryGraph,
@@ -53,8 +54,7 @@ export function exportContract(input: ContractInput): {
   const mounts = suggestedMounts(graph, service, allowed);
   const middleware = graph.nodes
     .filter(
-      (node) =>
-        node.kind === "middleware" && node["path"] === "" && node.id.startsWith(`${service}.`),
+      (node) => node.kind === "middleware" && node["path"] === "" && serviceOf(node) === service,
     )
     .map((node) => nameOfStoredId(node.id))
     .sort();

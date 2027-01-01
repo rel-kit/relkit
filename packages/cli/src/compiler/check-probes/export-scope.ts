@@ -6,8 +6,9 @@
  * empty scope and no further work.
  * It also builds the error and warning every rule reports, with the codes they share.
  */
+import { camelCaseSegment } from "relkit/contracts";
 import { createDiagnostic, type Diagnostic } from "relkit/diagnostics";
-import { relative } from "node:path";
+import { dirname, relative } from "node:path";
 import ts from "../../typescript-parser.js";
 import type { AuthoredSource, AuthoredSources } from "./authored-sources.js";
 
@@ -31,7 +32,7 @@ export const EXPORT_CODES = Object.freeze({
 
 /** One exported service: its folder, its `export.ts` and the authored files under the folder. */
 export interface ExportedServiceScope {
-  /** The folder's name, which is the service's name. */
+  /** The service's name as its descriptors write it: the folder's name in camelCase. */
   readonly name: string;
   /** Absolute folder, with forward slashes and no trailing slash. */
   readonly directory: string;
@@ -46,9 +47,9 @@ export interface ExportScope {
   readonly projectRoot: string;
   /** Exported services by name; empty when the project has no `export.ts`. */
   readonly services: ReadonlyMap<string, ExportedServiceScope>;
-  /** Names of every service folder, exported or not. */
+  /** The name of every service, exported or not. */
   readonly serviceNames: ReadonlySet<string>;
-  /** The authored files of every service folder, exported or not, by folder name. */
+  /** The authored files of every service folder, exported or not, by service name. */
   readonly folders: ReadonlyMap<string, readonly AuthoredSource[]>;
   readonly authored: AuthoredSources;
 }
@@ -62,22 +63,19 @@ export interface ExportScope {
 export function exportScope(authored: AuthoredSources, projectRoot: string): ExportScope {
   const root = `${projectRoot.replaceAll("\\", "/")}/src/services/`;
   const folders = new Map<string, AuthoredSource[]>();
-  const exports = new Map<string, AuthoredSource>();
+  const exports = new Map<string, Pick<ExportedServiceScope, "directory" | "exportFile">>();
   for (const [file, source] of authored.files) {
     if (!file.startsWith(root)) continue;
-    const [name, ...rest] = file.slice(root.length).split("/");
-    if (name === undefined || rest.length === 0) continue;
+    const [folder, ...rest] = file.slice(root.length).split("/");
+    if (folder === undefined || rest.length === 0) continue;
+    const name = camelCaseSegment(folder);
     folders.set(name, [...(folders.get(name) ?? []), source]);
-    if (rest.length === 1 && rest[0] === "export.ts") exports.set(name, source);
+    if (rest.length === 1 && rest[0] === "export.ts")
+      exports.set(name, { directory: dirname(file), exportFile: source });
   }
   const services = new Map<string, ExportedServiceScope>();
-  for (const [name, exportFile] of exports)
-    services.set(name, {
-      name,
-      directory: `${root}${name}`,
-      exportFile,
-      files: folders.get(name) ?? [],
-    });
+  for (const [name, exported] of exports)
+    services.set(name, { name, ...exported, files: folders.get(name) ?? [] });
   return { projectRoot, services, serviceNames: new Set(folders.keys()), folders, authored };
 }
 

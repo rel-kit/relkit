@@ -351,17 +351,17 @@ Flags: [`relkit rename`](https://relkit.dev/docs/api/cli/rename).
 
 ### Naming and discovery rules
 
-| Item           | Rule                                                                                                                                 |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Domain name    | Lowercase, starts with a letter; letters, digits, hyphens. `orders`, `customer-support`.                                             |
-| Reserved names | `functions`, `events`, `tools` and other layer names (legacy roots).                                                                 |
-| `service.ts`   | Exports one service under the folder's word: `export const orders`. No barrel.                                                       |
-| Service ID     | The domain folder name. An explicit ID must match it.                                                                                |
-| Descriptor IDs | Start with the domain prefix, `orders.`. [Names and IDs](https://relkit.dev/docs/build/services/naming-and-discovery#names-and-ids). |
-| Exports        | Named for the word. `export default` warns `RELKIT_EXPORT_DEFAULT`; another name `RELKIT_EXPORT_NAME`.                               |
-| Service lists  | Names of the service's own descriptors: `"orders.createOrder"`.                                                                      |
-| Flat → grouped | `src/orders` → `src/services/orders` keeps IDs; no `services.` prefix. Paths show the real file.                                     |
-| Other moves    | Can change inferred IDs. Review as a contract change.                                                                                |
+| Item           | Rule                                                                                                                                                                                         |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Domain name    | Lowercase, starts with a letter; letters, digits, hyphens. `orders`, `customer-support`.                                                                                                     |
+| Reserved names | `functions`, `events`, `tools` and other layer names (legacy roots).                                                                                                                         |
+| `service.ts`   | Exports one service under the folder's word: `export const orders`. No barrel.                                                                                                               |
+| Service ID     | The domain folder name. An explicit ID must match it.                                                                                                                                        |
+| Descriptor IDs | Start with the domain name in camelCase: `orders.`, or `customerSupport.` in `customer-support`. [Names and IDs](https://relkit.dev/docs/build/services/naming-and-discovery#names-and-ids). |
+| Exports        | Named for the word. `export default` warns `RELKIT_EXPORT_DEFAULT`; another name `RELKIT_EXPORT_NAME`.                                                                                       |
+| Service lists  | Names of the service's own descriptors: `"orders.createOrder"`.                                                                                                                              |
+| Flat → grouped | `src/orders` → `src/services/orders` keeps IDs; no `services.` prefix. Paths show the real file.                                                                                             |
+| Other moves    | Can change inferred IDs. Review as a contract change.                                                                                                                                        |
 
 Full checks: [Services API](https://relkit.dev/docs/api/services).
 

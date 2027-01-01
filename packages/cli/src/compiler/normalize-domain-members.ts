@@ -3,6 +3,7 @@
  * assignment. These metadata calculations update only the caller's diagnostics
  * and member set; the owning normalization Effect supplies observation and lifetime.
  */
+import { camelCaseSegment } from "relkit/contracts";
 import { addCompared } from "./normalize-pass-support.js";
 import { add } from "./normalize-pass-utils.js";
 import {
@@ -25,7 +26,9 @@ const SERVICE_BASE_FIELDS = new Set([
 ]);
 
 /**
- * Checks a descriptor's logical identity against its evidenced owner.
+ * Checks a descriptor's logical identity against its evidenced owner. A service keeps its folder's
+ * name as its stored ID (`pub-settings`), while the name form names its members by that folder in
+ * camelCase (`pubSettings.example`). A member with an earlier ID, `pub-settings.example`, keeps it.
  * @param work - Invocation-owned normalization diagnostics.
  * @param descriptor - Descriptor with assigned logical service ownership.
  * @returns Nothing; generated agent functions retain their existing identity exception.
@@ -35,19 +38,20 @@ export function validateDomainId(work: NormalizationWork, descriptor: Normalized
   if (isRecord(generated) && generated.generated === true) return;
   const domain = descriptor.domainId;
   if (domain === undefined) return;
+  const name = camelCaseSegment(domain);
   const valid =
     descriptor.kind === "service"
       ? descriptor.id === domain
-      : descriptor.id.startsWith(`${domain}.`);
+      : descriptor.id.startsWith(`${name}.`) || descriptor.id.startsWith(`${domain}.`);
   if (!valid)
     addCompared(work, descriptor, {
       code: NORMALIZE_CODES.id,
       message:
         descriptor.kind === "service"
           ? `Service ID "${descriptor.id}" must equal its domain ID "${domain}".`
-          : `Domain descriptor ID "${descriptor.id}" must start with "${domain}.".`,
+          : `Domain descriptor ID "${descriptor.id}" must start with "${name}.".`,
       found: descriptor.id,
-      expected: descriptor.kind === "service" ? domain : `${domain}.`,
+      expected: descriptor.kind === "service" ? domain : `${name}.`,
     });
 }
 

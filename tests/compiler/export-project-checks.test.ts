@@ -106,3 +106,15 @@ test("every code the export checks report is in the catalog", () => {
   const codes = [...Object.values(EXPORT_CODES), "RELKIT_SERVICE_EXPORT_DRIVER_WIDENED"];
   expect(codes.filter((code) => !catalog.has(code))).toEqual([]);
 });
+
+test("a hook of a multi-word service is private to that service", () => {
+  const list = `export const place = defineFunction({ dependencies: { hooks: ["pubSettings.formatName"] } });`;
+  const found = check({
+    "src/services/pub-settings/export.ts": EXPORT.replaceAll("moyasar", "pubSettings"),
+    "src/services/pub-settings/functions/greet.function.ts": list,
+    "src/services/orders/functions/place.function.ts": list,
+  });
+  expect(at(found)).toEqual([
+    "src/services/orders/functions/place.function.ts:1 RELKIT_DEPENDENCY_PRIVATE",
+  ]);
+});
