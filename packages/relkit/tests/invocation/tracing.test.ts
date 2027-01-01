@@ -11,6 +11,9 @@ import {
 } from "../../src/invocation/index.js";
 import { createSpanId, createTraceId } from "../../src/contracts/index.js";
 
+/** Waits until the changes made so far are announced. */
+const nextTurn = () => new Promise((resolve) => setTimeout(resolve, 0));
+
 function setup(limits = {}, observer?: (event: SpanLifecycle) => unknown) {
   const events: SpanLifecycle[] = [];
   const runtime = new SpanRuntime({
@@ -113,6 +116,9 @@ describe("shared execution lifecycle", () => {
       publicTrace.event("first", { value: "😀😀" });
       publicTrace.event("dropped");
     });
+    await nextTurn();
+    root.attribute("relkit.invocation.id", "real");
+    root.rename("request");
     root.end(2n, Exit.void);
     const revision = root.revision;
     root.attribute("after", true);
@@ -122,10 +128,42 @@ describe("shared execution lifecycle", () => {
     expect(root.events[0]?.attributes.value).toBe("😀");
     expect(root.droppedAttributes).toBe(1);
     expect(root.droppedEvents).toBe(1);
-    expect(root.droppedUpdates).toBe(3);
+    expect(root.droppedUpdates).toBe(1);
     expect(events.map((event) => event.type)).toEqual(["started", "updated", "completed"]);
     expect(events.at(-1)?.revision).toBe(revision);
     expect(root.revision).toBe(revision);
+  });
+
+  test("announces the changes of one turn once, with their final state", async () => {
+    const seen: number[] = [];
+    const { root, events } = setup({}, ({ type, span }) => {
+      if (type === "updated") seen.push(span.attributes.size);
+    });
+    for (let index = 0; index < 20; index++) root.attribute(`key.${index}`, index);
+    root.event("received", 2n);
+    expect(events.map((event) => event.type)).toEqual(["started"]);
+    await nextTurn();
+    expect(seen).toEqual([20]);
+    root.attribute("later", true);
+    await nextTurn();
+    expect(seen).toEqual([20, 21]);
+  });
+
+  test("announces a span that ends in the turn of its changes as completed only", async () => {
+    const { root, events } = setup();
+    root.attribute("status", 200);
+    root.end(2n, Exit.void);
+    await nextTurn();
+    expect(events.map((event) => event.type)).toEqual(["started", "completed"]);
+    expect(events.at(-1)?.span.attributes.get("status")).toBe(200);
+  });
+
+  test("a runtime that closes before an announcement sends the completion only", async () => {
+    const { root, runtime, events } = setup();
+    root.attribute("status", 200);
+    runtime.close(2n);
+    await nextTurn();
+    expect(events.map((event) => event.type)).toEqual(["started", "completed"]);
   });
 
   test("recording limits preserve propagation and detached work loses request scope", async () => {

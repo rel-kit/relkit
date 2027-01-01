@@ -9,6 +9,7 @@
  * parameter values into the statement text while that namespace is on.
  */
 import type { LogContext, Logger } from "@mikro-orm/core";
+import { Option, type Tracer } from "effect";
 import { currentExecutionContext } from "../invocation/dispatcher-scope.js";
 import type { ExecutionContext } from "../invocation/execution-context.types.js";
 import { frameworkTrace } from "../invocation/public-trace.js";
@@ -24,8 +25,8 @@ const MAX_TEXT = 2_000;
 /** Transaction control, which repeats by design and is not an N+1 shape. */
 const CONTROL = /^\s*(begin|commit|rollback|savepoint|release|start transaction|pragma)\b/i;
 
-/** Statement shapes per span runtime and invocation, so they go when the trace does. */
-const shapes = new WeakMap<object, Map<string, Map<string, number>>>();
+/** Statement shapes by the span of their invocation, so they go when that span does. */
+const shapes = new WeakMap<Tracer.AnySpan, Map<string, number>>();
 
 /**
  * The type of one parameter, never its value.
@@ -40,6 +41,30 @@ function parameterType(value: unknown): string {
 }
 
 /**
+ * The span one invocation's statements are counted under. The span runtime lives as long as the
+ * server, so a count kept under it would stay after the invocation ended.
+ * @param execution - The active execution context.
+ * @returns The outermost span with the invocation's ID, for a cache or email call inside it opens a
+ * span with the same ID; or the outermost span of all where none has it, as in a raw route.
+ */
+function countedUnder({ span, invocationId }: ExecutionContext): Tracer.AnySpan {
+  let current = span;
+  let owner: Tracer.AnySpan | undefined;
+
+  while (current._tag === "Span") {
+    if (
+      invocationId !== undefined &&
+      current.attributes.get("relkit.invocation.id") === invocationId
+    )
+      owner = current;
+    if (Option.isNone(current.parent)) break;
+    current = current.parent.value;
+  }
+
+  return owner ?? current;
+}
+
+/**
  * Counts one run of a statement shape and reports the shape once past the limit.
  * @param telemetry - The service's telemetry.
  * @param execution - The active execution context.
@@ -48,11 +73,10 @@ function parameterType(value: unknown): string {
  */
 function countShape(telemetry: DatabaseTelemetry, execution: ExecutionContext, text: string) {
   if (CONTROL.test(text)) return;
-  const byInvocation = shapes.get(execution.runtime) ?? new Map<string, Map<string, number>>();
-  shapes.set(execution.runtime, byInvocation);
-  const key = execution.invocationId ?? "";
-  const counts = byInvocation.get(key) ?? new Map<string, number>();
-  byInvocation.set(key, counts);
+
+  const owner = countedUnder(execution);
+  const counts = shapes.get(owner) ?? new Map<string, number>();
+  shapes.set(owner, counts);
   const seen = (counts.get(text) ?? 0) + 1;
   counts.set(text, seen);
   if (seen !== REPEATED_STATEMENT_LIMIT + 1) return;

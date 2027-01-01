@@ -59,8 +59,9 @@ export function httpSpanMiddleware(options: HttpMiddlewareOptions): MiddlewareHa
       "server",
       state.remoteParent,
       state.remoteParent === undefined ? state.traceId : undefined,
+      requestAttributes(state.requestId, context.req.method),
     );
-    prepareSpan(span, state.requestId, context.req.method);
+    span.event("http.received", span.startTime);
     const active = Object.freeze({ ...state, traceId: span.traceId, serverSpan: span });
     active.requestRecord?.setTraceId(span.traceId);
     setRequestState(context, active);
@@ -97,7 +98,14 @@ export async function instrumentHttpRequest(
     request.headers.get("tracestate"),
   );
   const runtime = options.spanRuntime ?? createHttpSpanRuntime(options);
-  const span = startRootSpan(runtime, `HTTP ${request.method}`, "server", remoteParent);
+  const span = startRootSpan(
+    runtime,
+    `HTTP ${request.method}`,
+    "server",
+    remoteParent,
+    undefined,
+    requestAttributes(requestId, request.method),
+  );
   const startedAt = options.now?.() ?? Date.now();
   const requestBytes = contentLength(request);
   const requestRecord =
@@ -126,7 +134,7 @@ export async function instrumentHttpRequest(
     ...(requestRecord === undefined ? {} : { requestRecord }),
     lifecycleStarted: true,
   });
-  prepareSpan(span, requestId, request.method);
+  span.event("http.received", span.startTime);
   outerStates.set(request, state);
   const removeEarlyAbort = observeEarlyHttpAbort(request, state, options);
   await emitLifecycle(options, boundaryEvent(request, state, "request.started"), "onStart");
@@ -151,21 +159,17 @@ export async function instrumentHttpRequest(
   }
 }
 
-/** Adds request identity and method metadata before route matching.
- * @param span - Active server span receiving request metadata.
+/** Names the request on its server span before route matching.
  * @param requestId - Stable request identifier propagated to tracing and response headers.
  * @param method - Normalized native HTTP request method.
- * @returns Nothing; the requested update is applied to the owned state.
+ * @returns The attributes the span starts with.
  */
-function prepareSpan(
-  span: import("../invocation/index.js").RelkitSpan,
-  requestId: string,
-  method: string,
-): void {
-  span.attribute("relkit.request.id", requestId);
-  span.attribute("relkit.origin_request.id", requestId);
-  span.attribute("http.request.method", method);
-  span.event("http.received", span.startTime);
+function requestAttributes(requestId: string, method: string): Readonly<Record<string, string>> {
+  return {
+    "relkit.request.id": requestId,
+    "relkit.origin_request.id": requestId,
+    "http.request.method": method,
+  };
 }
 
 /** Reads a valid nonnegative content length without trusting malformed headers.

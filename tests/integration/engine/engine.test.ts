@@ -175,7 +175,7 @@ describe("engine integration matrix", () => {
       expect.arrayContaining(["Engine.invocation.lifecycle", "relkit.invoke.engine.success"]),
     );
     expect(completedSpans.map((span) => span.name)).not.toContain("Engine.task.hook");
-    expect(eventTypes(successCapture)).toContain("span.updated");
+    expect(eventTypes(successCapture)).not.toContain("span.updated"); // One turn: completed only.
     const startedSpanIds = successCapture.observability
       .read()
       .filter((event) => event.type === "span.started")
