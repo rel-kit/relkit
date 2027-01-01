@@ -7,6 +7,7 @@
  * the service, whose handlers read that context, in a cycle. `RELKIT_EXPORT_DEFAULT` does not apply to
  * this file, because its default export is not a descriptor.
  */
+import { basename } from "node:path";
 import type { Diagnostic } from "relkit/diagnostics";
 import ts from "../../typescript-parser.js";
 import { field, unwrap } from "../event-source-diagnostics-support.js";
@@ -90,7 +91,7 @@ function callFindings(
     found.push(
       report(
         wrapped ?? call,
-        `exportService in ${service.name}/export.ts does not wrap the folder's own service.`,
+        `exportService in ${basename(service.directory)}/export.ts does not wrap the folder's own service.`,
         `Import the service from ./service.js and pass it: exportService(${service.name}, { … }).`,
       ),
     );

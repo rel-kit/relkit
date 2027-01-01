@@ -142,24 +142,24 @@ describe("drivers", () => {
 
 describe("database.drivers", () => {
   /** The findings for an export.ts that lists the given drivers over a vector entity. */
-  function check(drivers: string) {
+  function check(drivers: string, folder = "moyasar", name = folder) {
     const root = mkdtempSync(join(tmpdir(), "relkit-export-drivers-"));
     try {
-      mkdirSync(join(root, "src/services/moyasar"), { recursive: true });
+      mkdirSync(join(root, `src/services/${folder}`), { recursive: true });
       writeFileSync(
-        join(root, "src/services/moyasar/export.ts"),
+        join(root, `src/services/${folder}/export.ts`),
         `import { exportService } from "relkit/services";\nimport { moyasar } from "./service.js";\nexport default exportService(moyasar, { database: { drivers: [${drivers}] } });\n`,
       );
       const work = {
         input: { projectRoot: root },
         graph: {
           nodes: [
-            { kind: "service", id: "moyasar", source: { file: "src/services/moyasar/service.ts" } },
+            { kind: "service", id: folder, source: { file: `src/services/${folder}/service.ts` } },
             database("database", [entity("Payment", ["vector"])], { default: true }),
           ],
         },
         descriptors: [
-          descriptor("function", "moyasar.charge", { dependencies: { databases: ["database"] } }),
+          descriptor("function", `${name}.charge`, { dependencies: { databases: ["database"] } }),
         ],
       } as unknown as NormalizationWork;
       return exportRequirementFindings(work);
@@ -175,6 +175,10 @@ describe("database.drivers", () => {
     ]);
     expect(found[0]!.message).toContain("mysql");
     expect(found[0]!.message).toContain("a vector field of Payment");
+  });
+
+  test("a multi-word service is checked through its camelCase members", () => {
+    expect(check('"postgres", "mysql"', "pub-settings", "pubSettings")).toHaveLength(1);
   });
 
   test("narrowing passes", () => {
