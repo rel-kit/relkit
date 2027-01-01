@@ -8,7 +8,11 @@ import { referenceFor } from "./normalize-reference-index.js";
 
 import { isRecord, refId, refKind } from "./normalize-utils.js";
 
-import { NORMALIZE_CODES, type NormalizationWork } from "./normalize-types.js";
+import {
+  NORMALIZE_CODES,
+  type NormalizationWork,
+  type NormalizedDescriptor,
+} from "./normalize-types.js";
 
 /**
  * Checks tool input and output schemas against their target functions.
@@ -71,9 +75,9 @@ export function passTools(work: NormalizationWork): void {
 }
 
 /**
- * Checks agent tool references and client approval controls.
+ * Checks agent prompts, tool references and client approval controls.
  * @param work - Invocation-owned normalization state, indexes, and diagnostics.
- * @returns A lazy effect that checks agent tool references and client approval controls; unexpected access failures remain defects.
+ * @returns A lazy effect that checks agent prompts, tool references and client approval controls; unexpected access failures remain defects.
  * @see {@link normalizeCompilationEffect} for shared lazy composition and the execution boundary.
  */
 export const passAgentsEffect = Effect.fn("Compiler.passAgents")(
@@ -83,6 +87,7 @@ export const passAgentsEffect = Effect.fn("Compiler.passAgents")(
       if (!Array.isArray(value.tools)) {
         add(work, descriptor, NORMALIZE_CODES.agentTool, "Agent tools must be an array.");
       }
+      checkAgentPrompt(work, descriptor, value.instructions);
       for (const tool of Array.isArray(value.tools) ? value.tools : []) {
         if (isNativeAgentTool(tool)) continue;
         const toolId = refId(tool);
@@ -118,7 +123,7 @@ export const passAgentsEffect = Effect.fn("Compiler.passAgents")(
 );
 
 /**
- * Checks agent tool references and client approval controls.
+ * Checks agent prompts, tool references and client approval controls.
  * @param work - Invocation-owned normalization state, indexes, and diagnostics.
  * @returns Nothing; updates only the supplied diagnostics, indexes, or accumulators.
  */
@@ -136,5 +141,30 @@ export function isNativeAgentTool(value: unknown): boolean {
     isRecord(value) &&
     ((typeof value.name === "string" && value.schema !== undefined) ||
       typeof value.type === "string")
+  );
+}
+
+/**
+ * Reports a prompt in an agent's `instructions` that kept its process-local ID. A prompt without
+ * an `id` is named by the file that exports it; one no candidate file exports is never named, and
+ * the build refuses a graph that holds such an ID. A prompt with an explicit `id` needs no export.
+ * @param work - Invocation-owned normalization state, indexes, and diagnostics.
+ * @param agent - Agent whose instructions are inspected.
+ * @param instructions - The agent's evaluated instructions: text, a template or a prompt.
+ * @returns Nothing; appends at most one diagnostic.
+ */
+function checkAgentPrompt(
+  work: NormalizationWork,
+  agent: NormalizedDescriptor,
+  instructions: unknown,
+): void {
+  if (refKind(instructions) !== "prompt") return;
+  const promptId = refId(instructions);
+  if (promptId !== undefined && !promptId.startsWith("unbound.")) return;
+  add(
+    work,
+    agent,
+    NORMALIZE_CODES.agentPrompt,
+    `Agent "${agent.id}" takes its instructions from a prompt that no file under src/ exports, so the prompt has no ID.`,
   );
 }

@@ -1,6 +1,7 @@
 /** Lists every `RELKIT_*` code with its title, cause, next step and docs page. */
 import type { DiagnosticCodeEntry } from "./codes.types.js";
 import { agentAdapterCodes } from "./agent-adapters.js";
+import { agentCodes } from "./agents.js";
 import { appConfigCodes } from "./app-config.js";
 import { authCodes } from "./auth.js";
 import { backgroundCodes } from "./background.js";
@@ -79,6 +80,7 @@ export const DIAGNOSTIC_CODES: readonly DiagnosticCodeEntry[] = Object.freeze(
     ...serviceRegistryCodes,
     ...pdfCodes,
     ...agentAdapterCodes,
+    ...agentCodes,
     ...deprecatedCodes,
   ].sort((left, right) => left.code.localeCompare(right.code)),
 );

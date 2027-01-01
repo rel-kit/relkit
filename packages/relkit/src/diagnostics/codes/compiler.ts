@@ -3,20 +3,6 @@ import type { DiagnosticCodeEntry } from "./codes.types.js";
 
 export const compilerCodes = [
   {
-    code: "RELKIT_AGENT_CONTROL_INVALID",
-    title: "Agent is missing the approve control",
-    happened:
-      "An agent exposed to clients uses a tool that needs approval, but the agent does not declare the `approve` control.",
-    fix: 'Add `"approve"` to the agent\'s client controls, or set the tool\'s `approval` to `"never"` if it does not need approval.',
-  },
-  {
-    code: "RELKIT_AGENT_TOOL_INVALID",
-    title: "Agent tool is invalid",
-    happened:
-      "An agent's `tools` option is not an array, or one of its entries does not point to a tool defined in your app.",
-    fix: "Pass `tools` as an array of tools made with `defineTool`, and check that each one is exported from a file under `src/`.",
-  },
-  {
     code: "RELKIT_APP_DUPLICATE",
     title: "More than one app config is exported",
     happened:

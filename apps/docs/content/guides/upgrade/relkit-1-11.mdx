@@ -21,6 +21,7 @@ rule.
 | Match the words of an error                    | Match the code instead. [Many messages changed](#messages).     |
 | List an event-only function in `defineService` | Take it out: [`relkit check` fails on it](#event-functions).    |
 | Register one constant name in two files        | Rename one: [`relkit check` fails on it](#duplicate-constants). |
+| Give an agent a prompt no file exports         | Export it: [`relkit check` fails on it](#agent-prompts).        |
 | None of these                                  | Nothing.                                                        |
 
 ## Exit statuses [#exit-statuses]
@@ -243,6 +244,14 @@ before. Remove the name: an event function runs from its event and needs no list
 [`RELKIT_DUPLICATE_CONSTANT`](/docs/errors/relkit-duplicate-constant) when two `defineConstants`
 calls register the same name. Before, the check passed and the application did not start. Rename the
 constant in one file, or keep it in one file only.
+
+## An agent's prompt without an ID [#agent-prompts]
+
+`relkit check` now fails with
+[`RELKIT_AGENT_PROMPT_INVALID`](/docs/errors/relkit-agent-prompt-invalid) when an agent's
+`instructions` is a prompt that has no `id` and no export. Before, the check passed, and
+`relkit build` and `relkit dev` failed. Export the prompt from a file under `src/`, or give it an
+`id`.
 
 ## Verify [#verify]
 
