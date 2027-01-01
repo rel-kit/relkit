@@ -23,7 +23,6 @@ export const NORMALIZE_CODES = Object.freeze({
   missingTransform: "RELKIT_MISSING_TRANSFORM",
   transformCollision: "RELKIT_TRANSFORM_ID_COLLISION",
   duplicateId: "RELKIT_DUPLICATE_ID",
-  duplicateConstant: "RELKIT_DUPLICATE_CONSTANT",
   mapping: "RELKIT_MAPPING_INCOMPATIBLE",
   middlewareInput: "RELKIT_MIDDLEWARE_INPUT_INCOMPATIBLE",
   middlewareOutput: "RELKIT_MIDDLEWARE_OUTPUT_INCOMPATIBLE",

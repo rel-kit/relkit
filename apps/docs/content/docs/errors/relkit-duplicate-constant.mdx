@@ -1,6 +1,6 @@
 ---
 title: RELKIT_DUPLICATE_CONSTANT
-description: "A constant is registered twice."
+description: "A flat constant name is ambiguous."
 type: reference
 pagination: false
 search:
@@ -13,13 +13,13 @@ sidebar:
 
 ## What happened
 
-Two `defineConstants` calls register the same name. Constants share one set of names across the application, so it could not start.
+A handler without a dependency list read `constants.<key>`, and more than one `defineConstants` call has that key. The flat form holds only keys that one call has, so there is no single value to give. The message names the constants that have the key. `tsc` reports the same read as a property that does not exist.
 
 ## What to do
 
-Rename the constant in one of the two files, or keep it in one file only.
+List the constants the handler needs, such as `dependencies: { constants: ["orders.limits"] }`, and read `constants.orders.limits.maxItems`. A key may repeat as often as you like in this form.
 
-Reported by `@relkit/cli`, `relkit`, `relkit/diagnostics`.
+Reported by `relkit`, `relkit/diagnostics`.
 
 ## See also
 

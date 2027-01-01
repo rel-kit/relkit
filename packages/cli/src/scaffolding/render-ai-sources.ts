@@ -1,6 +1,6 @@
 /** Renders explicit native agent and tool source using the selected service layout; generated imports name the integration that owns SDK execution. */
 
-import { idLine } from "./domain-artifact.js";
+import { idLine } from "./artifact-id.js";
 import { sourceImport, type DomainArtifact } from "./domain-planning.js";
 
 /**

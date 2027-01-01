@@ -14,6 +14,7 @@ import { CliCompiler, compilerLayer } from "../services/compiler.service.js";
  * @param descriptors - Accepted compiler source inputs.
  * @param projectRoot - Authored project root.
  * @param generatedDirectory - Project-relative declaration destination.
+ * @param identities - Stored IDs by source binding.
  * @returns A lazy content-aware write requiring only compiler authority.
  */
 export const writeEventRegistryEffect = Effect.fn("Project.writeEventRegistry")(
@@ -21,10 +22,15 @@ export const writeEventRegistryEffect = Effect.fn("Project.writeEventRegistry")(
     descriptors: readonly ExtractedDescriptor[],
     projectRoot: string,
     generatedDirectory: string,
+    identities?: ReadonlyMap<string, string>,
   ) {
     const compiler = yield* CliCompiler;
     const source = yield* cliTry("project.writeEventRegistry", () =>
-      generateEventRegistry(descriptors, { projectRoot, generatedDirectory }),
+      generateEventRegistry(descriptors, {
+        projectRoot,
+        generatedDirectory,
+        ...(identities === undefined ? {} : { identities }),
+      }),
     );
     yield* compiler.writeChanged(
       join(projectRoot, generatedDirectory, EVENT_REGISTRY_FILE),
@@ -36,6 +42,7 @@ export const writeEventRegistryEffect = Effect.fn("Project.writeEventRegistry")(
     _descriptors: readonly ExtractedDescriptor[],
     _projectRoot: string,
     _generatedDirectory: string,
+    _identities?: ReadonlyMap<string, string>,
   ) => observeCli("project.writeEventRegistry", effect),
 );
 
@@ -44,15 +51,17 @@ export const writeEventRegistryEffect = Effect.fn("Project.writeEventRegistry")(
  * @param descriptors - Accepted compiler source inputs.
  * @param projectRoot - Authored project root.
  * @param generatedDirectory - Project-relative destination.
+ * @param identities - Stored IDs by source binding.
  * @returns A Promise resolving after content-aware publication.
  */
 export function writeEventRegistry(
   descriptors: readonly ExtractedDescriptor[],
   projectRoot: string,
   generatedDirectory: string,
+  identities?: ReadonlyMap<string, string>,
 ): Promise<void> {
   return runCliEffect(
-    writeEventRegistryEffect(descriptors, projectRoot, generatedDirectory),
+    writeEventRegistryEffect(descriptors, projectRoot, generatedDirectory, identities),
     compilerLayer,
   );
 }

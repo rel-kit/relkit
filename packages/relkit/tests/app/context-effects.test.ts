@@ -12,20 +12,14 @@ const noop = (): void => undefined;
 const log = { trace: noop, debug: noop, info: noop, warn: noop, error: noop };
 const signal = new AbortController().signal;
 
-test("creates a resolver in Effect and reports duplicate registrations", () => {
-  const resolver = Effect.runSync(createApplicationContextResolverEffect({ env: {} }));
-  expect(typeof resolver.resolveEffect).toBe("function");
-  const constants = defineConstants({ duplicate: 1 });
-  const invalid = Effect.runSync(
-    Effect.result(
-      createApplicationContextResolverEffect({
-        env: {},
-        constants: { first: constants, second: constants },
-      }),
-    ),
+test("creates a resolver in Effect, also when two descriptors have the same key", () => {
+  const resolver = Effect.runSync(
+    createApplicationContextResolverEffect({
+      env: {},
+      constants: { first: defineConstants({ same: 1 }), second: defineConstants({ same: 2 }) },
+    }),
   );
-  expect(Result.isFailure(invalid)).toBe(true);
-  if (Result.isFailure(invalid)) expect(invalid.failure).toBeInstanceOf(ContextResolutionFailure);
+  expect(typeof resolver.resolveEffect).toBe("function");
 });
 
 test("resolves dynamic constants with a replaceable service and ordered bounded concurrency", async () => {

@@ -12,11 +12,10 @@ import {
   flattenSources,
   isListForm,
   nestClients,
-  nestHooks,
-  nestValues,
   resolveLists,
   type ResolvedLists,
 } from "./list-dependencies.js";
+import { nestHooks, nestValues } from "./list-values.js";
 export type { ContextBuildOptions, InvocationContextBase } from "./context.types.js";
 
 /** Replaces the client maps with frozen maps derived only from declarations.

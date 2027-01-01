@@ -9,6 +9,7 @@ import { ADD_FAILURE_CODES, AddScaffoldError } from "create-relkit/add-types";
 
 import { normalizeArtifactName, type NormalizedArtifactName } from "./add-name.js";
 
+import { idRuleOf, writtenId, type IdRule } from "./artifact-id.js";
 import { PlanBuilder } from "./plan-builder.js";
 import { RESERVED_WORDS } from "../rename/reserved-words.js";
 
@@ -21,8 +22,7 @@ import type { DiscoveredArtifact } from "./project-discovery-types.js";
  * @param directory - Artifact subdirectory beneath the owning domain.
  * @param fileSuffix - Suffix between the file stem and .ts extension.
  * @param kindSuffix - The kind, dropped from the end of the name when the user wrote it there.
- * @param idRule - When the scaffold writes `id`: never, in a map service, always, or always as the
- *   full stored ID; read from the file suffix by default.
+ * @param idRule - When the scaffold writes `id`; read from the file suffix by default.
  * @returns The artifact's normalized name, path, stored ID, binding and named export.
  */
 export function domainArtifact(
@@ -31,7 +31,7 @@ export function domainArtifact(
   directory: string,
   fileSuffix: string,
   kindSuffix?: string,
-  idRule: "derived" | "map" | "always" | "dotted" = DURABLE.has(fileSuffix) ? "map" : "derived",
+  idRule: IdRule = idRuleOf(fileSuffix),
 ): DomainArtifact {
   const name = wordOf(normalizeArtifactName(value), kindSuffix);
   if (RESERVED_WORDS.has(name.identifier))
@@ -52,29 +52,6 @@ export function domainArtifact(
 }
 
 /**
- * The `id` a scaffold writes. The name form derives the stored ID from the file; a map service
- * needs an `id` only where its kind has no other source for one (design D1). An event function
- * reads its own at runtime, and a job keeps its full stored ID.
- */
-function writtenId(
-  rule: "derived" | "map" | "always" | "dotted",
-  nameForm: boolean,
-  id: string,
-  word: string,
-): string | undefined {
-  if (rule === "dotted") return id;
-  if (nameForm) return rule === "always" ? word : undefined;
-  return rule === "derived" ? undefined : id;
-}
-
-/** Kinds whose `id` a map service cannot derive: there only a function is keyed by its member. */
-const DURABLE = new Set([
-  ...["event", "task", "job", "cache", "bucket", "channel", "email", "pdf", "notification"],
-  // An error's ID is its public code; constants and prompts derive no service prefix.
-  ...["error", "constants", "prompt"],
-]);
-
-/**
  * Drops a trailing kind from a name: the kind is never part of the word (design D21).
  * @param name - The normalized name the user gave.
  * @param kind - The kind, such as `event`; nothing is dropped when absent.
@@ -88,15 +65,6 @@ export function wordOf(
   return suffix !== undefined && name.fileStem.endsWith(suffix) && name.fileStem !== suffix.slice(1)
     ? normalizeArtifactName(name.fileStem.slice(0, -suffix.length))
     : name;
-}
-
-/**
- * The `id` property a scaffold writes, if any.
- * @param artifact - The artifact being written.
- * @returns A leading newline and the property, or nothing when the ID is derived.
- */
-export function idLine(artifact: DomainArtifact): string {
-  return artifact.writeId === undefined ? "" : `\n  id: "${artifact.writeId}",`;
 }
 
 export function resolveArtifact(

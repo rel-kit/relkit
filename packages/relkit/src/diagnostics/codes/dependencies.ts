@@ -1,4 +1,4 @@
-/** Codes `relkit check` reports for dependency lists and for the constants they name. */
+/** Codes for dependency lists, which `relkit check` reports, and for a flat read of a shared constant. */
 import type { DiagnosticCodeEntry } from "./codes.types.js";
 
 export const dependencyCodes = [
@@ -18,9 +18,9 @@ export const dependencyCodes = [
   },
   {
     code: "RELKIT_DUPLICATE_CONSTANT",
-    title: "A constant is registered twice",
+    title: "A flat constant name is ambiguous",
     happened:
-      "Two `defineConstants` calls register the same name. Constants share one set of names across the application, so it could not start.",
-    fix: "Rename the constant in one of the two files, or keep it in one file only.",
+      "A handler without a dependency list read `constants.<key>`, and more than one `defineConstants` call has that key. The flat form holds only keys that one call has, so there is no single value to give. The message names the constants that have the key. `tsc` reports the same read as a property that does not exist.",
+    fix: 'List the constants the handler needs, such as `dependencies: { constants: ["orders.limits"] }`, and read `constants.orders.limits.maxItems`. A key may repeat as often as you like in this form.',
   },
 ] as const satisfies readonly DiagnosticCodeEntry[];

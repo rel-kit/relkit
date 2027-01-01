@@ -25,7 +25,7 @@ bun run relkit add prompt receipt-policy --service orders \
 
 | Creates                                                       | Starts with                                           |
 | ------------------------------------------------------------- | ----------------------------------------------------- |
-| `src/services/orders/constants/receipt-settings.constants.ts` | A domain-qualified key set to `"replace-me"`.         |
+| `src/services/orders/constants/receipt-settings.constants.ts` | One key, `example`, set to `"replace-me"`.            |
 | `src/services/orders/prompts/receipt-policy.prompt.ts`        | The `--text` value. Each `--text` stays its own part. |
 
 Set the constant's real value in the file; no flag sets it. Neither file joins the public service.
@@ -33,7 +33,30 @@ No service yet? Use `--create-service orders` on the first command. All flags:
 [constants](/docs/api/cli#relkit-add-constants-name) and
 [prompt](/docs/api/cli#relkit-add-prompt-name) commands.
 
-## 2. Define shared values [#define-shared-values]
+## 2. Read a constant in a handler [#read-a-constant]
+
+<include
+  source="apps/docs/examples/names/orders/constants/limits.constants.ts"
+  lang="ts"
+  meta='title="src/services/orders/constants/limits.constants.ts"'
+>
+  /_snippets/source/apps/docs/examples/names/orders/constants/limits.constants.ts
+</include>
+
+List the name, then read each key under it:
+
+<include
+  source="apps/docs/examples/names/orders/functions/create-order.function.ts#dependencies"
+  lang="ts"
+  meta='title="src/services/orders/functions/create-order.function.ts" {5,8}'
+>
+  /_snippets/source/apps/docs/examples/names/orders/functions/create-order.function--dependencies.ts
+</include>
+
+Result: an order for 50 items is capped at 20. A prompt works the same way: list it under `prompts`,
+read `context.prompts.orders.greeting`.
+
+## 3. Define shared values [#define-shared-values]
 
 <include
   source="apps/docs/examples/public-api/context.ts"
@@ -51,7 +74,7 @@ No service yet? Use `--create-service orders` on the first command. All flags:
 Both build fixed descriptors. They read no env and call no model when built. The `id` stays the
 same when you move or rename the file. Env parsing: [Environment](/docs/concepts/environment).
 
-## 3. Resolve the context [#resolve-the-context]
+## 4. Resolve the context yourself [#resolve-the-context]
 
 `createApplicationContextResolver` is for code that resolves context itself. Call its `resolve`
 method with a logger and a cancel signal.
@@ -64,7 +87,9 @@ two text parts.
 - `defineApp` takes no `constants` or `prompts` option.
 - Static values are set once, when the resolver is made. A function constant runs on every
   resolve, with the env, logger and cancel signal.
-- Two constants with the same name: rejected.
+- Two constants files can have the same key. `constants.orders.limits.maxItems` reads one of them.
+  With no `dependencies`, `constants.maxItems` works only for a key that one file has; for a shared
+  key it throws [`RELKIT_DUPLICATE_CONSTANT`](/docs/errors/relkit-duplicate-constant).
 - Use a prompt in an agent: [scaffold a reusable prompt](/docs/build/agents/agents#scaffold-a-reusable-prompt).
   More: [Context](/docs/concepts/context).
 
