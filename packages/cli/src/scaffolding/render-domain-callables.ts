@@ -71,8 +71,7 @@ export const renderErrorEffect = Effect.fn("Scaffold.renderError")(
     GeneratorDomainError | GeneratorIoError,
     GeneratorFileSystem
   > {
-    // defineError's options type requires an `id`, so the scaffold always writes one.
-    const artifact = domainArtifact(target, nameValue, "errors", "error", "error", "always");
+    const artifact = domainArtifact(target, nameValue, "errors", "error", "error", "code");
     assertAvailableId(builder, artifact);
     yield* builder.createEffect(artifact.path, errorSource(artifact));
     yield* registerEffect(builder, target, "error", artifact);
@@ -98,14 +97,13 @@ export const renderEventFunctionEffect = Effect.fn("Scaffold.renderEventFunction
     GeneratorDomainError | GeneratorIoError,
     GeneratorFileSystem
   > {
-    // defineEventFunction reads its `id` when it runs, so the scaffold always writes one.
     const artifact = domainArtifact(
       target,
       request.name,
       "functions",
       "function",
       undefined,
-      "always",
+      "map",
     );
     const event =
       target.service ||

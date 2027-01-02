@@ -31,6 +31,7 @@ export interface ReloadedManifest extends SwappableManifest {
   readonly channels?: Readonly<Record<string, object>>;
   readonly tasks?: Readonly<Record<string, object>>;
   readonly jobs?: Readonly<Record<string, object>>;
+  readonly constants?: Readonly<Record<string, object>>;
   readonly application?: object;
 }
 

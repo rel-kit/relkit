@@ -42,7 +42,6 @@ export const passCollisionsEffect = Effect.fn("Compiler.passCollisions")(
           );
       }
     }
-    reportDuplicateConstants(work);
     if (hasPublicTaskJobs(work)) {
       for (const descriptor of descriptors) {
         if (descriptor.id !== "jobs") continue;
@@ -70,39 +69,6 @@ export const passCollisionsEffect = Effect.fn("Compiler.passCollisions")(
  */
 export function passCollisions(work: NormalizationWork): void {
   return runCompilerSync(passCollisionsEffect(work));
-}
-
-/** Reports a constant name that two files register; the application would fail to start. */
-function reportDuplicateConstants(work: NormalizationWork): void {
-  const owners = new Map<string, NormalizedDescriptor>();
-  const descriptors = work.descriptors.filter(({ kind }) => kind === "constants");
-  for (const descriptor of descriptors.sort(compareDescriptors)) {
-    const { values } = isRecord(descriptor.value) ? descriptor.value : {};
-    for (const name of Object.keys(isRecord(values) ? values : {})) {
-      const owner = owners.get(name);
-      if (owner === undefined) {
-        owners.set(name, descriptor);
-        continue;
-      }
-
-      // A service that exports a constants file again registers the same definition.
-      if (
-        owner.source.file === descriptor.source.file &&
-        owner.source.line === descriptor.source.line
-      )
-        continue;
-
-      const place = `${owner.source.file}:${owner.source.line}`;
-      add(
-        work,
-        descriptor,
-        NORMALIZE_CODES.duplicateConstant,
-        `The constant "${name}" is already registered in ${place}.`,
-        "error",
-        owner,
-      );
-    }
-  }
 }
 
 /**

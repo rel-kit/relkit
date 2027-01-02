@@ -11,8 +11,7 @@ import type {
   DependencyDeclarations,
   DependencyRefLike,
 } from "./dependencies.types.js";
-import { exportHookClient } from "../services/export-runtime.js";
-import { guardedMap } from "./dependency-clients-guard.js";
+import { nestByService } from "./list-values.js";
 
 /** The descriptor kind each listed kind names. */
 const LISTED_KINDS: Readonly<Record<string, string>> = {
@@ -128,7 +127,7 @@ export function nestClients(
       const names = Object.keys(declarations[category as DependencyCategory] ?? {});
       return [
         category,
-        nested(
+        nestByService(
           category as DependencyCategory,
           names,
           (name) => (map as Record<string, unknown>)[name],
@@ -136,68 +135,6 @@ export function nestClients(
       ];
     }),
   );
-}
-
-/**
- * The named constants and prompts, nested by service: a constants descriptor gives the values of
- * its keys from the resolved application constants; a prompt gives its value.
- * @param resolved - The resolved lists.
- * @param constants - The application's resolved constants.
- * @returns `constants` and `prompts` keyed by service, then word.
- */
-export function nestValues(
-  resolved: ResolvedLists,
-  constants: Readonly<Record<string, unknown>>,
-): Readonly<Record<"constants" | "prompts", unknown>> {
-  const constantsOf = (descriptor: object) => {
-    const keys = Object.keys((descriptor as { readonly values?: object }).values ?? {});
-    return Object.freeze(Object.fromEntries(keys.map((key) => [key, constants[key]])));
-  };
-  const named = resolved.values;
-  return {
-    constants: nested("constants", Object.keys(named.constants), (name) =>
-      constantsOf(named.constants[name]!),
-    ),
-    prompts: nested("prompts", Object.keys(named.prompts), (name) => {
-      const descriptor = named.prompts[name] as { readonly value?: unknown };
-      return descriptor.value;
-    }),
-  };
-}
-
-/**
- * The hook clients of the listed hooks, nested by service (design D7, Labs).
- * @param names - The listed hooks, by full name.
- * @param sources - Client sources by category; a test's `hooks` replace an implementation.
- * @returns `hooks` keyed by service, then word.
- */
-export function nestHooks(
-  names: readonly string[],
-  sources: Readonly<Record<string, Readonly<Record<string, unknown>> | undefined>> | undefined,
-): Readonly<Record<string, unknown>> {
-  const given = sources?.["hooks"];
-  return nested("hooks", names, (name) => {
-    const [service = "", word = ""] = name.split(".");
-    const byService = given?.[service] as Readonly<Record<string, unknown>> | undefined;
-    return exportHookClient(name, given?.[name] ?? byService?.[word]);
-  });
-}
-
-/** Groups full names by service into guarded maps. */
-function nested(
-  category: string,
-  names: readonly string[],
-  valueOf: (name: string) => unknown,
-): Readonly<Record<string, unknown>> {
-  const services: Record<string, Record<string, unknown>> = {};
-  for (const name of names) {
-    const dot = name.indexOf(".");
-    const service = name.slice(0, dot);
-    (services[service] ??= {})[name.slice(dot + 1)] = valueOf(name);
-  }
-  const guard = (value: Record<string, unknown>) =>
-    guardedMap(category as DependencyCategory, value);
-  return guard(Object.fromEntries(Object.entries(services).map(([key, map]) => [key, guard(map)])));
 }
 
 /**

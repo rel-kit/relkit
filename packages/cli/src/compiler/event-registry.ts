@@ -5,6 +5,7 @@ import type { EventRegistryGenerationOptions } from "./event-registry.types.js";
 export type { EventRegistryGenerationOptions } from "./event-registry.types.js";
 import { relative, resolve } from "node:path";
 import { normalizeSourcePath } from "relkit/contracts";
+import { storedIdOf } from "./context-registry-identities.js";
 import type { ExtractedDescriptor } from "./discovery/extract.js";
 
 export const EVENT_REGISTRY_FILE = "event-registry.d.ts";
@@ -20,20 +21,22 @@ export const generateEventRegistryEffect = Effect.fn("Compiler.generateEventRegi
     const root = resolve(options.projectRoot);
     const output = resolve(root, options.generatedDirectory ?? ".relkit/generated");
     const seen = new Set<string>();
+    const idOf = (entry: ExtractedDescriptor) => storedIdOf(options.identities ?? new Map(), entry);
     const entries = descriptors
       .filter(({ descriptor }) => descriptor.kind === "event")
       .sort(
         (left, right) =>
-          left.descriptor.id.localeCompare(right.descriptor.id) ||
+          idOf(left).localeCompare(idOf(right)) ||
           left.reference.module.localeCompare(right.reference.module) ||
           left.exportName.localeCompare(right.exportName),
       )
       .flatMap((entry) => {
-        if (seen.has(entry.descriptor.id)) return [];
-        seen.add(entry.descriptor.id);
+        const id = idOf(entry);
+        if (seen.has(id)) return [];
+        seen.add(id);
         const module = importPath(output, root, entry.reference.module);
         return [
-          `    readonly ${JSON.stringify(entry.descriptor.id)}: typeof import(${JSON.stringify(module)})[${JSON.stringify(entry.exportName)}];`,
+          `    readonly ${JSON.stringify(id)}: typeof import(${JSON.stringify(module)})[${JSON.stringify(entry.exportName)}];`,
         ];
       });
     return [

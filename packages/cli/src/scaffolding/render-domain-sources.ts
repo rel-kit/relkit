@@ -1,7 +1,7 @@
 /** Renders callable, event and job source fragments from normalized domain planning inputs without performing filesystem mutations. */
 
 import { nameOfStoredId } from "relkit/contracts";
-import { idLine } from "./domain-artifact.js";
+import { idLine, valueArguments } from "./artifact-id.js";
 import { connectionLine } from "./render-resource-sources.js";
 import type { DomainArtifact } from "./domain-planning.js";
 /**
@@ -60,13 +60,6 @@ export const ${artifact.binding} = defineEvent({${idLine(artifact)}
   version: 1,
   input: s.object({ value: s.string() }),${connectionLine(profile)}
 });
-declare global {
-  namespace Relkit {
-    interface EventRegistry {
-      readonly "${artifact.id}": typeof ${artifact.binding};
-    }
-  }
-}
 `;
 }
 /**
@@ -101,13 +94,23 @@ export { taskSource, taskJobSource } from "./render-job-sources.js";
  * @returns Prompt descriptor source preserving the declared text entries.
  */
 export function promptSource(artifact: DomainArtifact, text: readonly string[]): string {
-  return `import { definePrompt } from "relkit";\n\nexport const ${artifact.binding} = definePrompt(${JSON.stringify(text.length === 1 ? text[0] : text, null, 2)}${artifact.writeId === undefined ? "" : `, { id: "${artifact.writeId}" }`});\n`;
+  const value = JSON.stringify(text.length === 1 ? text[0] : text, null, 2);
+  return `import { definePrompt } from "relkit";
+
+export const ${artifact.binding} = definePrompt(${valueArguments(artifact, value)});
+`;
 }
 /**
  * Renders constants Source as source text without executing user modules.
  * @param artifact - Normalized artifact identity, source path, binding and export metadata.
- * @returns Constants descriptor source with its stable ID and replaceable example value.
+ * @returns Constants descriptor source with one example key and how a handler reads it.
  */
 export function constantsSource(artifact: DomainArtifact): string {
-  return `import { defineConstants } from "relkit";\n\nexport const ${artifact.binding} = defineConstants({ "${artifact.id}": "replace-me" }${artifact.writeId === undefined ? "" : `, { id: "${artifact.writeId}" }`});\n`;
+  const name = nameOfStoredId(artifact.id);
+  return `import { defineConstants } from "relkit";
+
+// To read it in a handler, list "${name}" under \`constants\` in its \`dependencies\`,
+// then use context.constants.${name}.example.
+export const ${artifact.binding} = defineConstants(${valueArguments(artifact, '{ example: "replace-me" }')});
+`;
 }

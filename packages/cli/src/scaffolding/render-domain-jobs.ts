@@ -54,9 +54,7 @@ export const renderJobEffect = Effect.fn("Scaffold.renderJob")(
     const profile = yield* ensureProviderProfileEffect(builder, "job", {
       requested: request.profile,
     });
-    // A job keeps its own ID in every service form and takes its `name` without one, so the
-    // scaffold writes the full stored ID.
-    const artifact = domainArtifact(target, request.name, "jobs", "job", "job", "dotted");
+    const artifact = domainArtifact(target, request.name, "jobs", "job", "job", "job");
     assertAvailableId(builder, artifact);
     const sameName = builder.artifacts.find(
       (other) => other.kind === "job" && other.binding === artifact.binding,

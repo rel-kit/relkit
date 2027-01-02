@@ -24,7 +24,7 @@ export type {
   DevelopmentReloadRequest,
 } from "./dev-handler-table.types.js";
 
-/** Manifest maps the materialized HTTP application and workers hold on to. */
+/** Manifest maps the materialized HTTP application, workers and context resolver hold on to. */
 const FIXED_MAPS = [
   "middleware",
   "hooks",
@@ -34,6 +34,7 @@ const FIXED_MAPS = [
   "channels",
   "tasks",
   "jobs",
+  "constants",
 ] as const;
 
 /**
@@ -126,7 +127,7 @@ async function reload(
 
 /**
  * Finds a manifest entry, outside functions, targets, services and routes, that changed
- * identity; the running HTTP application and workers captured those at startup.
+ * identity; the running HTTP application, workers and context resolver captured those at startup.
  * @param previous - Manifest currently serving.
  * @param next - Newly imported manifest.
  * @returns The first changed entry, or undefined when only swappable entries changed.

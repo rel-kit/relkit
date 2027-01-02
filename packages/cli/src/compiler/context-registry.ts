@@ -5,6 +5,7 @@ import { observeCompiler } from "./observability.js";
 import { resolve } from "node:path";
 import type { ExtractedDescriptor } from "./discovery/extract.js";
 import type { ContextRegistryGenerationOptions } from "./context-registry.types.js";
+import { flatConstantsType } from "./context-registry-constants.js";
 import { identityKey } from "./context-registry-identities.js";
 import {
   hasCapability,
@@ -40,10 +41,13 @@ export const generateContextRegistryEffect = Effect.fn("Compiler.generateContext
     const databases = descriptors.filter((entry) => isDatabaseService(entry));
     const database = databases.find((entry) => isDatabaseService(entry, true)) ?? databases[0];
     const auth = descriptors.find((entry) => hasCapability(entry, "better-auth"));
-    const constants = descriptors.filter((entry) => entry.descriptor.kind === "constants");
+    const constants = flatConstantsType(
+      descriptors.filter((entry) => entry.descriptor.kind === "constants"),
+      typeOf,
+    );
     const prompts = descriptors.filter((entry) => entry.descriptor.kind === "prompt");
-    const tasks = registryEntries(descriptors, "task", typeOf);
-    const jobs = registryEntries(descriptors, "job", typeOf);
+    const tasks = registryEntries(descriptors, "task", typeOf, undefined, options.identities);
+    const jobs = registryEntries(descriptors, "job", typeOf, undefined, options.identities);
     const handle = handleRegistries(descriptors, typeOf, options.identities);
     const email = application !== undefined && hasProviderEntry(application, "email");
     const push = application !== undefined && hasProviderEntry(application, "push");
@@ -59,9 +63,7 @@ export const generateContextRegistryEffect = Effect.fn("Compiler.generateContext
       auth === undefined
         ? undefined
         : `    readonly auth: import("relkit/functions").AuthContext<import("@relkit/better-auth").InferBetterAuthSession<${typeOf(auth)}["handler"]>>;`,
-      constants.length === 0
-        ? undefined
-        : `    readonly constants: ${constants.map((entry) => `import("relkit").ResolvedConstants<${typeOf(entry)}>`).join(" & ")};`,
+      constants === undefined ? undefined : `    readonly constants: ${constants};`,
       prompts.length === 0
         ? undefined
         : `    readonly prompts: { ${prompts.map((entry) => `readonly ${JSON.stringify(entry.exportName)}: import("relkit").ResolvedPrompt<${typeOf(entry)}>`).join("; ")} };`,
