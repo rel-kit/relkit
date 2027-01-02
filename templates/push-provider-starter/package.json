@@ -46,12 +46,12 @@
     "prepack": "bun run build"
   },
   "peerDependencies": {
-    "relkit": "1.10.0"
+    "relkit": "1.11.0"
   },
   "devDependencies": {
-    "@relkit/testing": "1.10.0",
+    "@relkit/testing": "1.11.0",
     "@types/bun": "1.4.5",
-    "relkit": "1.10.0",
+    "relkit": "1.11.0",
     "typescript": "5.9.3"
   }
 }

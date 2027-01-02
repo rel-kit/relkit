@@ -64,13 +64,13 @@ export default function App() {
 Run the [backend locally](https://relkit.dev/docs/build/routes#pre-setup). Then, in the **frontend package root**:
 
 ```sh
-bun add @orpc/tanstack-query@1.16.1 @relkit/client@1.10.0 '@tanstack/query-core@>=5.80.2' '@tanstack/react-query@>=5.80.2' 'react@>=18.0.0'
+bun add @orpc/tanstack-query@1.16.1 @relkit/client@1.11.0 '@tanstack/query-core@>=5.80.2' '@tanstack/react-query@>=5.80.2' 'react@>=18.0.0'
 ```
 
 The CLI, as a dev tool:
 
 ```sh
-bun add --dev @relkit/cli@1.10.0
+bun add --dev @relkit/cli@1.11.0
 ```
 
 Pull the contract while the backend runs:
