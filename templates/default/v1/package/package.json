@@ -25,14 +25,14 @@
     "zod": "4.6.7"
   },
   "peerDependencies": {
-    "relkit": "^1.10.0"
+    "relkit": "^1.11.0"
   },
   "devDependencies": {
-    "@relkit/cli": "1.10.0",
-    "@relkit/testing": "1.10.0",
+    "@relkit/cli": "1.11.0",
+    "@relkit/testing": "1.11.0",
     "@scalar/hono-api-reference": "0.12.9",
     "@types/bun": "1.4.5",
-    "relkit": "1.10.0",
+    "relkit": "1.11.0",
     "typescript": "5.9.3"
   }
 }
