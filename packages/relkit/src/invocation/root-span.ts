@@ -8,6 +8,7 @@ import type { SpanContext, SpanRuntime, RelkitSpan } from "./root-span.types.js"
  * @param kind - Span kind for trace transport.
  * @param parent - Optional propagated parent.
  * @param traceId - Optional caller-provided trace identifier.
+ * @param attributes - Attributes known at the start, recorded with it.
  * @returns A root span; runtime failures are defects.
  * @example Effect.runSync(startRootSpanEffect(runtime, "http.request", "server"));
  */
@@ -17,6 +18,7 @@ export function startRootSpanEffect(
   kind: "server" | "client" | "producer" | "consumer" | "internal",
   parent?: SpanContext,
   traceId?: string,
+  attributes?: Readonly<Record<string, unknown>>,
 ): Effect.Effect<RelkitSpan> {
   return observeInvocation(
     "span.root-start",
@@ -41,7 +43,9 @@ export function startRootSpanEffect(
           root: true,
           sampled: parent === undefined || (parent.traceFlags & 1) === 1,
         };
-        return traceId === undefined ? runtime.start(options) : runtime.startRoot(options, traceId);
+        return traceId === undefined
+          ? runtime.start(options, attributes)
+          : runtime.startRoot(options, traceId, attributes);
       }),
     ),
   );
@@ -53,6 +57,7 @@ export function startRootSpanEffect(
  * @param kind - Span kind.
  * @param parent - Optional propagated parent.
  * @param traceId - Optional trace identifier.
+ * @param attributes - Attributes known at the start, recorded with it.
  * @returns The new root span.
  * @throws A defect from a failed span runtime.
  * @example startRootSpan(runtime, "http.request", "server");
@@ -63,8 +68,9 @@ export function startRootSpan(
   kind: "server" | "client" | "producer" | "consumer" | "internal",
   parent?: SpanContext,
   traceId?: string,
+  attributes?: Readonly<Record<string, unknown>>,
 ): RelkitSpan {
-  return runInvocationSync(startRootSpanEffect(runtime, name, kind, parent, traceId));
+  return runInvocationSync(startRootSpanEffect(runtime, name, kind, parent, traceId, attributes));
 }
 
 /** Completes a span using the Effect clock.

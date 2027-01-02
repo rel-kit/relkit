@@ -92,10 +92,12 @@ export function currentExecutionContextEffect(): Effect.Effect<ExecutionContext 
 
 /** Synchronous execution context reader.
  * @returns The current execution context or undefined.
+ * @remarks The tracer asks at every fiber step, so this reads the live carrier without starting an
+ * observed Effect, which would cost more than the step.
  * @example currentExecutionContext();
  */
 export function currentExecutionContext(): ExecutionContext | undefined {
-  return runInvocationSync(currentExecutionContextEffect());
+  return liveStorage.current()?.execution;
 }
 
 /** Reads the active task ancestry through Effect.
@@ -161,12 +163,24 @@ export function runInExecutionContextEffect<A>(
 ): Effect.Effect<A> {
   return observeInvocation(
     "scope.execution-run",
-    withStorage((carrier) =>
-      carrier.run(
-        Object.freeze({ ...carrier.current(), execution: Object.freeze({ ...context }) }),
-        callback,
-      ),
-    ),
+    withStorage((carrier) => runWithExecution(carrier, context, callback)),
+  );
+}
+
+/** Installs a copy of the context over the carrier's current scope for one callback.
+ * @param carrier - The storage that holds the scope.
+ * @param context - Execution values to install.
+ * @param callback - Work to run in that context.
+ * @returns The callback result.
+ */
+function runWithExecution<A>(
+  carrier: InvocationScopeStorageService,
+  context: ExecutionContext,
+  callback: () => A,
+): A {
+  return carrier.run(
+    Object.freeze({ ...carrier.current(), execution: Object.freeze({ ...context }) }),
+    callback,
   );
 }
 
@@ -175,10 +189,11 @@ export function runInExecutionContextEffect<A>(
  * @param callback - Work to run in that context.
  * @returns The callback result.
  * @throws The callback's original defect.
+ * @remarks Runs at every fiber step, as `currentExecutionContext` does, and so starts no Effect.
  * @example runInExecutionContext(context, () => currentExecutionContext());
  */
 export function runInExecutionContext<A>(context: ExecutionContext, callback: () => A): A {
-  return runInvocationSync(runInExecutionContextEffect(context, callback));
+  return runWithExecution(liveStorage, context, callback);
 }
 
 /** Runs work without inherited execution or task scope through Effect.

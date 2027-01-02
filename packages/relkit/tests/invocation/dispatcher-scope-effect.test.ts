@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { Effect, Layer } from "effect";
+import { Effect, Fiber, Layer, Metric } from "effect";
 import {
   InvocationScopeStorage,
   currentExecutionContext,
@@ -10,12 +10,20 @@ import {
   currentTaskAncestryEffect,
   runDetachedExecution,
   runDetachedExecutionEffect,
+  runInExecutionContext,
   runInExecutionContextEffect,
   runInInvocationScopeEffect,
   runInTaskAncestryEffect,
   runInTaskAncestry,
 } from "../../src/invocation/index.js";
 import type { InvocationDispatchScope } from "../../src/invocation/index.js";
+
+/** The invocation operation counts so far, which every observed operation raises. */
+function observedScopeOperations() {
+  return Effect.runSync(Metric.snapshot)
+    .filter((metric) => metric.id === "relkit_invocation_operations_total")
+    .map((metric) => [metric.attributes, metric.state]);
+}
 
 describe("Effect invocation scopes", () => {
   test("retains scope across an asynchronous callback and detaches on request", async () => {
@@ -49,6 +57,24 @@ describe("Effect invocation scopes", () => {
     });
     expect(Effect.runSync(program)).toBeUndefined();
     expect(runInTaskAncestry(ancestry, () => currentTaskAncestry())).toEqual(ancestry);
+  });
+
+  test("the tracer's synchronous reads and runs start no observed operation", () => {
+    const context = { span: {} as never, runtime: {} as never };
+    const before = observedScopeOperations();
+    expect(runInExecutionContext(context, () => currentExecutionContext())).toEqual(context);
+    expect(observedScopeOperations()).toEqual(before);
+    Effect.runSync(currentExecutionContextEffect());
+    expect(observedScopeOperations()).not.toEqual(before);
+  });
+
+  test("a synchronous run keeps the caller's fiber, or none", () => {
+    const context = { span: {} as never, runtime: {} as never };
+    expect(runInExecutionContext(context, () => Fiber.getCurrent())).toBeUndefined();
+    const same = Effect.withFiber((fiber) =>
+      Effect.sync(() => runInExecutionContext(context, () => Fiber.getCurrent()) === fiber),
+    );
+    expect(Effect.runSync(same)).toBe(true);
   });
 
   test("substitutes the scope carrier with a deterministic Layer", () => {
