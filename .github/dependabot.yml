@@ -31,6 +31,16 @@ updates:
     schedule:
       interval: weekly
       day: monday
+  # Archived change evidence is a record, not installed code. `exclude-paths` covers version
+  # updates only, so this entry matches those manifests and ignores every dependency in them.
+  - package-ecosystem: npm
+    directories: ["/openspec/changes/archive/**"]
+    open-pull-requests-limit: 0
+    schedule:
+      interval: weekly
+      day: monday
+    ignore:
+      - dependency-name: "*"
   - package-ecosystem: github-actions
     directory: /
     open-pull-requests-limit: 0
