@@ -1,6 +1,6 @@
 /** Renders selected resource declarations and provider imports as source fragments for the owning service and platform configuration. */
 
-import { idLine } from "./domain-artifact.js";
+import { idLine } from "./artifact-id.js";
 import type { DomainArtifact } from "./domain-planning.js";
 
 /**

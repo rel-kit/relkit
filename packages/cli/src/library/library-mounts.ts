@@ -34,7 +34,7 @@ export function suggestedMounts(
   for (const node of graph.nodes) {
     if (node.kind === "middleware" && typeof node["target"] === "string") {
       const target = node["target"];
-      if (allowed.has(target.split(".")[0] ?? ""))
+      if (allowed.has(owner.get(target) ?? ""))
         mounts.push({
           kind: "middleware",
           target: nameOfStoredId(target),

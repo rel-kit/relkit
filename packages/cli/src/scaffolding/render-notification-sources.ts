@@ -5,7 +5,7 @@
  */
 
 import type { RouteMethod } from "create-relkit/add-types";
-import { idLine } from "./domain-artifact.js";
+import { idLine } from "./artifact-id.js";
 import type { DomainArtifact } from "./domain-planning.types.js";
 import { serviceRouteSource } from "./render-route-sources.js";
 

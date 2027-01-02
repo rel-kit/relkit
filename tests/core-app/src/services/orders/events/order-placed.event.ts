@@ -7,11 +7,3 @@ export const placed = defineEvent({
   version: 1,
   input: z.object({ orderId: z.string() }),
 });
-
-declare global {
-  namespace Relkit {
-    interface EventRegistry {
-      readonly "orders.placed": typeof placed;
-    }
-  }
-}

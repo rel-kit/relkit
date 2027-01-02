@@ -168,10 +168,10 @@ function readsOf(name: ts.BindingName, handler: ts.SignatureDeclaration): readon
 
 /** A hook listed by a service other than the one whose `export.ts` declares it. */
 function hookPrivateFindings(scope: ExportScope): readonly Diagnostic[] {
-  return [...scope.folders].flatMap(([folder, files]) =>
+  return [...scope.folders].flatMap(([service, files]) =>
     listedEntries({ files }, "hooks").flatMap((entry) => {
       const owner = entry.name.split(".")[0];
-      if (owner === undefined || owner === folder || !scope.services.has(owner)) return [];
+      if (owner === undefined || owner === service || !scope.services.has(owner)) return [];
       return [
         exportFinding(
           entry.source,

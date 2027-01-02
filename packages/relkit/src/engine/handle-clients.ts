@@ -13,7 +13,8 @@ import { buildDependencyClients } from "./dependencies.js";
 import { guardedMap } from "./dependency-clients-guard.js";
 import type { DependencyCategory } from "./dependencies.types.js";
 import { boundDatabaseOf } from "../services/import-bindings.js";
-import { flattenSources, nestClients, nestHooks, resolveLists } from "./list-dependencies.js";
+import { flattenSources, nestClients, resolveLists } from "./list-dependencies.js";
+import { nestHooks } from "./list-values.js";
 
 const optionsOf = new WeakMap<RelkitHandle, RuntimeHandleOptions>();
 const built = new WeakMap<RelkitHandle, WeakMap<object, Readonly<Record<string, unknown>>>>();

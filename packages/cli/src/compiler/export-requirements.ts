@@ -78,7 +78,8 @@ const ORDER: readonly RequirementKind[] = [
 /**
  * Infers what an exported service needs.
  * @param source - The compiled graph nodes and descriptors of the package.
- * @param service - The exported service's name.
+ * @param service - The exported service's stored ID. Its members start with it or, in a multi-word
+ *   folder, with its camelCase name.
  * @returns Its requirements in a fixed order, and the drivers its entities allow.
  */
 export function inferExportRequirements(
@@ -89,8 +90,9 @@ export function inferExportRequirements(
   const need = (kind: RequirementKind, label: string) =>
     labels.set(kind, (labels.get(kind) ?? new Set()).add(label));
   const databases = new Set<string>();
+  const prefixes = [`${service}.`, `${nameOfStoredId(service)}.`];
   for (const descriptor of source.descriptors) {
-    if (!descriptor.id.startsWith(`${service}.`)) continue;
+    if (!prefixes.some((prefix) => descriptor.id.startsWith(prefix))) continue;
     const value = record(descriptor.value);
     const label = typeof value["connection"] === "string" ? value["connection"] : "default";
     const kind = KIND_REQUIREMENT[descriptor.kind];

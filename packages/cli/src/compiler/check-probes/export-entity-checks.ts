@@ -44,7 +44,7 @@ export function entityRelationFindings(
               code: EXPORT_CODES.entityRelation,
               severity: "error",
               message: `${projectPath(scope, source.fileName)} relates to ${target.text} from ${projectPath(scope, origin)}, outside the entities of the exported service ${service.name}.`,
-              suggestion: `Relate only to entities in src/services/${service.name}/entities/, or move ${target.text} there.`,
+              suggestion: `Relate only to entities in ${projectPath(scope, service.directory)}/entities/, or move ${target.text} there.`,
             },
             scope.projectRoot,
           ),

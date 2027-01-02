@@ -14,14 +14,14 @@ rule.
 
 ## Who must act [#who-must-act]
 
-| You                                            | Do                                                              |
-| ---------------------------------------------- | --------------------------------------------------------------- |
-| Compare an exit status of `relkit` in CI       | Check the [exit statuses](#exit-statuses).                      |
-| Compare a `RELKIT_*` code in a script          | Check the [error codes](#error-codes).                          |
-| Match the words of an error                    | Match the code instead. [Many messages changed](#messages).     |
-| List an event-only function in `defineService` | Take it out: [`relkit check` fails on it](#event-functions).    |
-| Register one constant name in two files        | Rename one: [`relkit check` fails on it](#duplicate-constants). |
-| None of these                                  | Nothing.                                                        |
+| You                                            | Do                                                           |
+| ---------------------------------------------- | ------------------------------------------------------------ |
+| Compare an exit status of `relkit` in CI       | Check the [exit statuses](#exit-statuses).                   |
+| Compare a `RELKIT_*` code in a script          | Check the [error codes](#error-codes).                       |
+| Match the words of an error                    | Match the code instead. [Many messages changed](#messages).  |
+| List an event-only function in `defineService` | Take it out: [`relkit check` fails on it](#event-functions). |
+| Give an agent a prompt no file exports         | Export it: [`relkit check` fails on it](#agent-prompts).     |
+| None of these                                  | Nothing.                                                     |
 
 ## Exit statuses [#exit-statuses]
 
@@ -237,12 +237,13 @@ buckets and job services put them in the message before.
 `functions` of a service lists an event-only function. `relkit dev` and `relkit build` refused it
 before. Remove the name: an event function runs from its event and needs no listing.
 
-## One constant name in two files [#duplicate-constants]
+## An agent's prompt without an ID [#agent-prompts]
 
 `relkit check` now fails with
-[`RELKIT_DUPLICATE_CONSTANT`](/docs/errors/relkit-duplicate-constant) when two `defineConstants`
-calls register the same name. Before, the check passed and the application did not start. Rename the
-constant in one file, or keep it in one file only.
+[`RELKIT_AGENT_PROMPT_INVALID`](/docs/errors/relkit-agent-prompt-invalid) when an agent's
+`instructions` is a prompt that has no `id` and no export. Before, the check passed, and
+`relkit build` and `relkit dev` failed. Export the prompt from a file under `src/`, or give it an
+`id`.
 
 ## Verify [#verify]
 

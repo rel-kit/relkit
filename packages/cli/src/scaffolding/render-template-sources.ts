@@ -4,7 +4,7 @@
  * descriptor's id and imports nothing from a service.
  */
 
-import { idLine } from "./domain-artifact.js";
+import { idLine } from "./artifact-id.js";
 import type { DomainArtifact } from "./domain-planning.js";
 
 /**

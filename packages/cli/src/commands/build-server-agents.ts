@@ -24,7 +24,7 @@ export function serverAgentSource(graph: ApplicationGraph): ServerAgentSource {
   return {
     imports: `const agentAdapters = { ${entries} };\nconst { createGeneratedAgentFunction } = await import("relkit/agents");`,
     startup:
-      "bindAgents();\nfor (const [id, adapter] of Object.entries(agentAdapters)) await adapter.assertAgentRuntimeDependencies(agentsOf(id));",
+      "bindAgents(executableManifest);\nfor (const [id, adapter] of Object.entries(agentAdapters)) await adapter.assertAgentRuntimeDependencies(agentsOf(id));",
     registration: SERVER_AGENT_REGISTRATION_SOURCE,
     release:
       'await runtimeOwner.cleanup("agents.release", async () => { for (const [id, adapter] of Object.entries(agentAdapters)) await adapter.releaseAgentPersistence(agentsOf(id)); });',

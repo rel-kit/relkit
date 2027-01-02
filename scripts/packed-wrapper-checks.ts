@@ -17,6 +17,9 @@ const Manifest = Schema.fromJsonString(
     bin: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
   }),
 );
+const JsonFailure = Schema.fromJsonString(
+  Schema.Struct({ ok: Schema.Literal(false), error: Schema.Struct({ code: Schema.String }) }),
+);
 const Creation = Schema.fromJsonString(Schema.Struct({ destination: Schema.String }));
 const ProjectManifest = Schema.fromJsonString(
   Schema.Struct({ devDependencies: Schema.Record(Schema.String, Schema.String) }),
@@ -41,8 +44,11 @@ export const checkWrapperRunner = Effect.fn("PackedWrapper.runner")(function* (
     { ...command, args: [...runner.prefix, "check", "--json"] },
     1,
   );
-  assert.equal(missing.stdout, "");
-  assert.match(missing.stderr, /RELKIT_PROJECT_CLI_REQUIRED/);
+  // With `--json` the failure is the command's one document, so it goes to standard output.
+  assert.equal(
+    Schema.decodeUnknownSync(JsonFailure)(missing.stdout).error.code,
+    "RELKIT_PROJECT_CLI_REQUIRED",
+  );
   assert.deepEqual(yield* Effect.promise(() => snapshotProject(context.consumer)), before);
   return help.stdout;
 });

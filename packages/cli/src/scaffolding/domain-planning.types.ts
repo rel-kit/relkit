@@ -15,6 +15,12 @@ export interface DomainTarget {
   readonly nameForm: boolean;
 }
 
+/** An `id` a scaffold writes, and why the export name cannot give it. */
+export interface WrittenId {
+  readonly id: string;
+  readonly reason: string;
+}
+
 /**
  * Normalized artifact name, source path, descriptor ID, binding and export form.
  */
@@ -22,8 +28,8 @@ export interface DomainArtifact {
   readonly name: NormalizedArtifactName;
   readonly path: string;
   readonly id: string;
-  /** The `id` the scaffold writes, if any: a map service's durable kinds and event functions. */
-  readonly writeId: string | undefined;
+  /** The `id` the scaffold writes; undefined when the service and the export name give it. */
+  readonly writeId: WrittenId | undefined;
   readonly binding: string;
   readonly exportKind: "default" | "named";
 }

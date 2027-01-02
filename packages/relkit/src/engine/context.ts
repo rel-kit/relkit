@@ -12,11 +12,10 @@ import {
   flattenSources,
   isListForm,
   nestClients,
-  nestHooks,
-  nestValues,
   resolveLists,
   type ResolvedLists,
 } from "./list-dependencies.js";
+import { nestHooks, nestValues } from "./list-values.js";
 export type { ContextBuildOptions, InvocationContextBase } from "./context.types.js";
 
 /** Replaces the client maps with frozen maps derived only from declarations.
@@ -132,17 +131,17 @@ function listBase<Context extends object>(
   const {
     database: _database,
     constants,
-    prompts: _prompts,
+    prompts,
     ...rest
   } = base as Context & {
     readonly database?: unknown;
     readonly constants?: Readonly<Record<string, unknown>>;
-    readonly prompts?: unknown;
+    readonly prompts?: object;
   };
   return {
     ...rest,
     ...(lists.database ? { database: boundDatabaseOf(base, owner) } : {}),
-    ...nestValues(lists, constants ?? {}),
+    ...nestValues(lists, constants ?? {}, prompts),
   } as unknown as Context;
 }
 

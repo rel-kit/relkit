@@ -1,9 +1,8 @@
-import { isEnvRef } from "../config/index.js";
-import { codedTypeError } from "../diagnostics/failure/index.js";
 import { Effect, Result, Schema } from "effect";
 import { observeApp } from "./app-observability.js";
 import { AppConstantRunner, AppConstantRunnerPromiseLive } from "./context-resolution-service.js";
-import type { ConstantResolver, PromptValue } from "./context-descriptors.types.js";
+import { planConstants, resolvedConstants } from "./context-constants.js";
+import { resolvedPrompts } from "./context-prompts.js";
 import type {
   ApplicationContextOptions,
   ApplicationContextResolver,
@@ -11,7 +10,7 @@ import type {
   ResolvedApplicationContext,
 } from "./context-resolver.types.js";
 export type * from "./context-resolver.types.js";
-/** Expected context registration or resolution failure with its original cause.
+/** Expected context resolution failure with its original cause.
  * @example if (error._tag === "ContextResolutionFailure") console.error(error.message);
  */
 export class ContextResolutionFailure extends Schema.TaggedError<ContextResolutionFailure>()(
@@ -20,40 +19,16 @@ export class ContextResolutionFailure extends Schema.TaggedError<ContextResoluti
 ) {}
 /** Builds an application context resolver in Effect.
  * @param options - Constants, prompts, and resolved environment values.
- * @returns A resolver or ContextResolutionFailure for duplicate names.
+ * @returns A resolver; a key that several descriptors have fails where a handler reads it flat.
  * @example Effect.runSync(createApplicationContextResolverEffect({ env: {} }));
  */
 export const createApplicationContextResolverEffect = Effect.fn("App.createContextResolver")(
   (options: ApplicationContextOptions) =>
     observeApp(
       "context.create",
-      Effect.gen(function* () {
-        const staticValues: Record<string, unknown> = {};
-        const resolvers: [string, ConstantResolver][] = [];
-        for (const descriptor of Object.values(options.constants ?? {})) {
-          for (const [key, value] of Object.entries(descriptor.values)) {
-            if (Object.hasOwn(staticValues, key) || resolvers.some(([name]) => name === key))
-              return yield* Effect.fail(
-                failure(
-                  codedTypeError({
-                    code: "RELKIT_DUPLICATE_CONSTANT",
-                    message: `Constant "${key}" is registered more than once`,
-                    fix: { text: "Rename it in one of the two files that register it." },
-                  }),
-                ),
-              );
-            if (typeof value === "function") resolvers.push([key, value]);
-            else staticValues[key] = isEnvRef(value) ? options.env[value.name] : value;
-          }
-        }
-        const prompts: Readonly<Record<string, PromptValue>> = Object.freeze(
-          Object.fromEntries(
-            Object.entries(options.prompts ?? {}).map(([key, descriptor]) => [
-              key,
-              descriptor.value,
-            ]),
-          ),
-        );
+      Effect.sync(() => {
+        const plan = planConstants(options);
+        const prompts = resolvedPrompts(options.prompts ?? {});
         const resolveEffect = Effect.fn("App.resolveContext")(
           (context: ApplicationResolveOptions) =>
             observeApp(
@@ -65,24 +40,19 @@ export const createApplicationContextResolverEffect = Effect.fn("App.createConte
                       waitForAbort(context.signal),
                       Effect.gen(function* () {
                         const runner = yield* AppConstantRunner;
-                        const dynamic = yield* Effect.forEach(
-                          resolvers,
-                          ([key, resolver]) =>
-                            Effect.map(
-                              runner.run(resolver, {
-                                env: options.env,
-                                log: context.log,
-                                signal: context.signal,
-                              }),
-                              (value) => [key, value] as const,
-                            ),
+                        const values = yield* Effect.forEach(
+                          plan.dynamic,
+                          ({ resolver }) =>
+                            runner.run(resolver, {
+                              env: options.env,
+                              log: context.log,
+                              signal: context.signal,
+                            }),
                           { concurrency: 8 },
                         );
+
                         return {
-                          constants: Object.freeze({
-                            ...staticValues,
-                            ...Object.fromEntries(dynamic),
-                          }),
+                          constants: resolvedConstants(plan, values),
                           prompts,
                         } satisfies ResolvedApplicationContext;
                       }),
@@ -112,22 +82,12 @@ export const createApplicationContextResolverEffect = Effect.fn("App.createConte
 /** Builds a context resolver synchronously for existing application callers.
  * @param options - Constants, prompts, and resolved environment values.
  * @returns A resolver with Promise and Effect execution paths.
- * @throws TypeError when constant names collide.
  * @example createApplicationContextResolver({ env: {} });
  */
 export function createApplicationContextResolver(
   options: ApplicationContextOptions,
 ): ApplicationContextResolver {
-  const result = Effect.runSync(Effect.result(createApplicationContextResolverEffect(options)));
-  if (Result.isFailure(result)) throw result.failure.cause;
-  return result.success;
-}
-/** Keeps the original error available to the Promise adapter. */
-function failure(cause: Error): ContextResolutionFailure {
-  return new ContextResolutionFailure({
-    message: cause.message,
-    cause,
-  });
+  return Effect.runSync(createApplicationContextResolverEffect(options));
 }
 /** Waits for caller cancellation and removes its listener on every race exit. */
 function waitForAbort(signal: AbortSignal): Effect.Effect<never> {

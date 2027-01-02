@@ -70,7 +70,7 @@ test("the engine target of an agent with a bucket backend accepts a resume reply
     "runtimeManifest",
     "executableManifest",
     "createGeneratedAgentFunction",
-    `${SERVER_AGENT_REGISTRATION_SOURCE}\nbindAgents();`,
+    `${SERVER_AGENT_REGISTRATION_SOURCE}\nbindAgents(executableManifest);`,
   );
   bind(
     { agents: [{ id: "deep", backendBucketId: "workspace" }] },
@@ -83,4 +83,37 @@ test("the engine target of an agent with a bucket backend accepts a resume reply
   const reply = { decisions: [{ type: "approve" }] };
   expect(await validate(target.input, reply)).toEqual({ value: reply });
   expect(target.output).toBe(agent.output);
+});
+
+test("a reload binds the agents of the new manifest before it builds the registry", async () => {
+  const { SERVER_AGENT_REGISTRATION_SOURCE } =
+    await import("../../packages/cli/src/commands/build-server-registration.ts");
+  const { serverApplicationSource } =
+    await import("../../packages/cli/src/commands/build-server-application.ts");
+  const source = serverApplicationSource({ agentSource: { startup: "" } } as never);
+  const createGeneration = /createGeneration: (\(.*?\n {2}\}),\n/su.exec(source)?.[1];
+  const reload = new Function(
+    "plan",
+    "runtimeManifest",
+    "createGeneratedAgentFunction",
+    "createFunctionRegistry",
+    "createContextResolver",
+    `${SERVER_AGENT_REGISTRATION_SOURCE}\nreturn ${createGeneration};`,
+  )(
+    { agents: [{ id: "deep" }] },
+    { agents: { deep: {} } },
+    (_id: string, handler: unknown) => handler,
+    (_graph: object, manifest: { functions: object }) => ({ ...manifest.functions }),
+    () => ({}),
+  ) as (graph: object, manifest: object) => { registry: Record<string, unknown> };
+  const unbound = () => undefined;
+  const manifest = { functions: { "relkit.agent.deep.invoke": unbound }, targets: {} };
+
+  const { registry } = reload({}, manifest);
+  expect(registry["relkit.agent.deep.invoke"]).toBeFunction();
+  expect(registry["relkit.agent.deep.invoke"]).not.toBe(unbound);
+  // The swap copies the functions of this manifest into the running one.
+  expect(manifest.functions["relkit.agent.deep.invoke"]).toBe(
+    registry["relkit.agent.deep.invoke"] as typeof unbound,
+  );
 });

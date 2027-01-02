@@ -43,4 +43,11 @@ describe("exportRegistry", () => {
       "    }",
     ]);
   });
+  test("names a multi-word service by its folder in camelCase", () => {
+    write("src/services/pub-settings/export.ts");
+    write("src/services/pub-settings/hooks/format-name.hook.ts");
+    expect(exportRegistry(root, join(root, ".relkit/generated")).hooks).toContain(
+      '        readonly "pubSettings.formatName": typeof import("../../src/services/pub-settings/hooks/format-name.hook.js").formatName;',
+    );
+  });
 });

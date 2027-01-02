@@ -8,6 +8,7 @@
  */
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { camelCaseSegment } from "relkit/contracts";
 import { importPath } from "./context-registry-paths.js";
 
 /** What the exported services of a project add to the registry. */
@@ -36,7 +37,7 @@ export function exportRegistry(root: string, output: string): ExportRegistry {
       props.push(
         `typeof import(${JSON.stringify(importPath(output, root, join(folder, "props.ts")))}).props`,
       );
-    hooks.push(...hookLines(name, { folder, output, root }));
+    hooks.push(...hookLines(camelCaseSegment(name), { folder, output, root }));
   }
   return {
     // A handler's type cannot know its service, so a package with several exports gets every one's

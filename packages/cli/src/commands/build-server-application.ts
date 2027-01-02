@@ -77,22 +77,31 @@ const databaseSessionStorage = new AsyncLocalStorage();
 // The causal token of the running HTTP request: replica positions in, new positions out (Labs).
 const causalStorage = new AsyncLocalStorage();
 const authRuntime = createAuthRegistration(authNode, authStartup);
-const contextResolver = createApplicationContextResolver({
-  constants: runtimeManifest.constants,
-  prompts: runtimeManifest.prompts,
+${agentSource.startup}
+const createContextResolver = (manifest) => createApplicationContextResolver({
+  constants: manifest.constants,
+  prompts: manifest.prompts,
   env: values,
 });
-${agentSource.startup}
-// The handler table lets \`relkit dev\` swap handlers in place; production never installs the hook.
+// The handler table lets \`relkit dev\` swap handlers, constants and prompts in place; production never installs the hook.
 // The plan checked this graph against its hash above, so the registry does not validate it again.
-const handlerTable = createHandlerTable(createFunctionRegistry({ graph, manifest: executableManifest, plan }), executableManifest);
+const handlerTable = createHandlerTable({
+  registry: createFunctionRegistry({ graph, manifest: executableManifest, plan }),
+  contextResolver: createContextResolver(runtimeManifest),
+}, executableManifest);
 const registry = handlerTable.registry;
 if (environment !== "production" && process.env.RELKIT_DEV_RELOAD === "1") installDevelopmentReload({
   projectRoot: process.cwd(),
   serverDirectory: import.meta.dirname,
   table: handlerTable,
   runtimeManifest,
-  createRegistry: (nextGraph, nextManifest) => createFunctionRegistry(nextGraph, nextManifest),
+  createGeneration: (nextGraph, nextManifest) => {
+    if (typeof bindAgents === "function") bindAgents(nextManifest);
+    return {
+      registry: createFunctionRegistry(nextGraph, nextManifest),
+      contextResolver: createContextResolver(nextManifest),
+    };
+  },
 });
 let nativeJobsRuntimes = new Map();
 const nativeJobWorkerRegistrations = new Set();

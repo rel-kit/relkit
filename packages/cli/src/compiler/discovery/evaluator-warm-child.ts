@@ -55,8 +55,11 @@ const evaluate = Effect.fn("Discovery.evaluateWarm")(function* (message: WarmEva
       continue;
     }
     const result = yield* evaluateCandidate(candidate, request);
-    // A failed import leaves what it reached unloadable; drop it so later candidates fail too.
-    if (result.failure !== undefined) reloader.discardFailed();
+    // A failed import leaves what it reached unloadable; drop it so later candidates fail too. The
+    // snapshots go with the modules: a dropped prompt without an `id` gets a new process-local one
+    // when it loads again, and an agent evaluated before the failure still holds the old one.
+    if (result.failure !== undefined)
+      for (const dropped of reloader.discardFailed()) results.delete(dropped);
     results.set(file, result);
     reimported.push(relative(root, file).replaceAll("\\", "/"));
     outcomes.push(result);

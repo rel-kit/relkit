@@ -1,5 +1,7 @@
 /** Contracts of the development handler table and its reload hook. */
 import type { ApplicationGraph } from "../graph/index.js";
+import type { ApplicationContextResolver } from "./context-resolver.types.js";
+import type { ConstantsDescriptor, PromptDescriptor } from "./context-descriptors.types.js";
 
 /** A handler as the generated server stores it: a function or a handler-bearing descriptor. */
 export type SwappableHandler = object;
@@ -19,6 +21,22 @@ export interface SwappableRegistry extends ReadonlyMap<string, SwappableHandler>
 export interface SwappableManifest {
   readonly functions?: Record<string, SwappableHandler>;
   readonly targets?: Record<string, object>;
+  /** Constants descriptors by stored ID. */
+  readonly constants?: Readonly<Record<string, ConstantsDescriptor>>;
+  /** Prompt descriptors by export name. */
+  readonly prompts?: Readonly<Record<string, PromptDescriptor>>;
+}
+
+/**
+ * The handlers and the constants and prompts that belong together. An invocation takes one
+ * generation when it starts and keeps it, with the functions it calls through its context, until it
+ * ends. A call that starts an invocation of its own, such as an agent's tool, takes the serving one.
+ */
+export interface HandlerGeneration {
+  /** Registry verified against this generation's graph and manifest. */
+  readonly registry: SwappableRegistry;
+  /** Resolves the constants and prompts of this generation's manifest. */
+  readonly contextResolver: ApplicationContextResolver;
 }
 
 /** Manifest maps that a reload must leave untouched; a re-evaluated entry forces a restart. */
@@ -34,18 +52,20 @@ export interface ReloadedManifest extends SwappableManifest {
   readonly application?: object;
 }
 
-/** A stable registry whose table can be replaced atomically. */
+/** The serving generation, which a reload replaces atomically. */
 export interface HandlerTable {
-  /** Registry object handed to invocation; it always delegates to the current table. */
+  /** Registry for holders that outlive a swap; it always delegates to the current generation. */
   readonly registry: SwappableRegistry;
+  /** The serving generation; read it once for each invocation. */
+  readonly current: HandlerGeneration;
   /** Number of swaps applied since startup. */
   readonly generation: number;
   /**
-   * Replaces the registry and the manifest's function and target entries in one step.
-   * @param next - Registry verified against the new graph and manifest.
+   * Replaces the generation and the manifest's function and target entries in one step.
+   * @param next - Registry and context resolver built from the new graph and manifest.
    * @param manifest - The new generation's manifest maps.
    */
-  readonly swap: (next: SwappableRegistry, manifest: SwappableManifest) => void;
+  readonly swap: (next: HandlerGeneration, manifest: SwappableManifest) => void;
 }
 
 /** A request from `relkit dev` to load a new handler table. */
@@ -86,13 +106,13 @@ export interface DevelopmentReloadOptions {
   /** Manifest the server started with; later reloads compare against the last one applied. */
   readonly runtimeManifest: ReloadedManifest;
   /**
-   * Verifies a graph and manifest pair the same way startup does.
+   * Verifies a graph and manifest pair, and reads its constants and prompts, as startup does.
    * @param graph - Graph of the new generation.
    * @param manifest - Manifest module's `runtimeManifest` export.
-   * @returns The verified registry.
+   * @returns The generation to serve; throws when the pair does not match.
    */
-  readonly createRegistry: (
+  readonly createGeneration: (
     graph: ApplicationGraph,
     manifest: SwappableManifest,
-  ) => SwappableRegistry;
+  ) => HandlerGeneration;
 }

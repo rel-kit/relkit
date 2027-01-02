@@ -19,6 +19,16 @@ it("generates a deterministic event registry with project-relative imports", () 
   expect(first.indexOf("orders.created")).toBeLessThan(first.indexOf("orders.updated"));
 });
 
+it("keys an event by its stored ID, not by the ID it was evaluated with", () => {
+  const placed = event("unbound.1f0c", "src/orders/events/placed.event.ts", "placed");
+  const text = generateEventRegistry([placed], {
+    projectRoot: "/workspace/app",
+    identities: new Map([["src/orders/events/placed.event.ts\0placed", "orders.placed"]]),
+  });
+  expect(text).toContain('readonly "orders.placed": typeof import(');
+  expect(text).not.toContain("unbound");
+});
+
 function event(id: string, module: string, exportName: string): ExtractedDescriptor {
   return {
     descriptor: { kind: "event", id },

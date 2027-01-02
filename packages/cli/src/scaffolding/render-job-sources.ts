@@ -1,6 +1,6 @@
 /** Renders native task and job source from declaration-only scaffold facts. */
 
-import { idLine } from "./domain-artifact.js";
+import { idLine } from "./artifact-id.js";
 import { connectionLine } from "./render-resource-sources.js";
 import type { DomainArtifact } from "./domain-planning.js";
 
@@ -35,14 +35,11 @@ export const ${artifact.binding} = defineTask({${idLine(artifact)}
  * @param artifact - Normalized artifact identity, source path, binding and export metadata.
  * @param task - The name of the task the job runs (design D10).
  * @param profile - Selected provider profile.
- * @returns Task-targeted job descriptor source with optional provider and domain-specific name.
+ * @returns Task-targeted job descriptor source; the job's name is the last segment of its ID.
  */
 export function taskJobSource(artifact: DomainArtifact, task: string, profile?: string): string {
-  // A job's name is its word (design D21); the service is already in its ID.
-  const name = artifact.name.identifier;
   return `import { defineJob } from "relkit/jobs";
 export const ${artifact.binding} = defineJob({${idLine(artifact)}
-  name: "${name}",
   task: "${task}",${connectionLine(profile)}
 });
 `;

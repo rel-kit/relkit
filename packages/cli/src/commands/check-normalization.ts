@@ -117,7 +117,7 @@ const normalizeCheckEvaluation = Effect.fn("Project.checkNormalization")(functio
   const identities = resolvedIdentities(normalization.descriptors);
   yield* Effect.all(
     [
-      writeEventRegistryEffect(extracted, projectRoot, config.generatedDirectory),
+      writeEventRegistryEffect(extracted, projectRoot, config.generatedDirectory, identities),
       writeContextRegistryEffect(
         extracted,
         projectRoot,

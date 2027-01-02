@@ -44,6 +44,12 @@ test("keeps a request active until the response body reaches EOF", async () => {
   expect(started[0]?.phase).toBe("started");
   expect(started[0]?.requestId).not.toBe("attacker-controlled");
   expect(started[0]?.traceId).toBe("4bf92f3577b34da6a3ce929d0e0e4736");
+  const opened = collector
+    .read()
+    .find((record) => record.signal === "span" && record.status === "started");
+  expect(opened).toMatchObject({
+    attributes: { "relkit.request.id": started[0]?.requestId, "http.request.method": "GET" },
+  });
   expect(
     collector.read().some((record) => record.signal === "span" && record.status === "completed"),
   ).toBe(false);

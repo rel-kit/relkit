@@ -15,6 +15,10 @@ import { appendSpanLinks, captureSpan, completeSpan, recordSpanEvent } from "./s
 import type { TraceEvent } from "./tracing-span.types.js";
 
 export type { TraceEvent } from "./tracing-span.types.js";
+
+/** Ends the current turn before an announcement: a microtask would still run inside it. */
+const NEXT_TURN_MS = 0;
+
 /** A mutable span with bounded trace data and observed Effect operations.
  * @example const span = runtime.start(options);
  */
@@ -43,6 +47,7 @@ export class RelkitSpan implements Tracer.Span {
   droppedUpdates = 0;
   captures: Partial<Record<"input" | "output", SpanCapture>> = {};
   private updates = 0;
+  private announcing = false;
   constructor(
     options: Parameters<Tracer.Tracer["span"]>[0],
     readonly runtime: SpanRuntime,
@@ -219,13 +224,21 @@ export class RelkitSpan implements Tracer.Span {
     return this.recording && this.status._tag !== "Ended";
   }
 
+  /**
+   * Announces the changes of one turn together, for an observer takes a whole snapshot each time.
+   * A span that ends first is announced once, as completed.
+   */
   private update(): void {
     this.revision++;
-    if (this.updates >= this.runtime.limits.updates) {
-      this.droppedUpdates++;
-      return;
-    }
-    this.updates++;
-    this.runtime.notify("updated", this);
+    if (this.announcing) return;
+
+    this.announcing = true;
+    const announced = this.updates < this.runtime.limits.updates;
+    if (announced) this.updates++;
+    else this.droppedUpdates++;
+    setTimeout(() => {
+      this.announcing = false;
+      if (announced && this.writable()) this.runtime.notify("updated", this);
+    }, NEXT_TURN_MS);
   }
 }
