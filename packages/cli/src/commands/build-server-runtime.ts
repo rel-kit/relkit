@@ -159,7 +159,7 @@ async function createNativeJobsRuntimes(providerRegistry) {
       notifications: taskNotificationSources((functionId, input) => invokeHttp({ functionId, input, source: "system" })),
     },
     env: values,
-    context: (context) => invocationContext(context, undefined),
+    context: (context) => invocationContext(context, undefined, handlerTable.current.contextResolver),
   }), backgroundFailureOptions);
   const runtimes = new Map();
   for (const job of plan.jobs ?? []) {

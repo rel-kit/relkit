@@ -25,15 +25,11 @@ export function recordScopedConstants(constants: object, scoped: ScopedConstants
 }
 
 /**
- * The values of one constants descriptor.
+ * The constants recorded for a constants object.
  * @param constants - The flat constants object a handler context carries.
- * @param id - Stored ID of the descriptor.
- * @returns Its values by key; undefined when no resolver recorded them, as in a test's own object.
+ * @returns Values by stored ID, then key; undefined when no resolver recorded them, as in a test's
+ * own object.
  */
-export function scopedConstantsOf(
-  constants: object,
-  id: string,
-): Readonly<Record<string, unknown>> | undefined {
-  const scoped = scopes.get(constants);
-  return scoped !== undefined && Object.hasOwn(scoped, id) ? scoped[id] : undefined;
+export function scopedConstantsOf(constants: object): ScopedConstants | undefined {
+  return scopes.get(constants);
 }

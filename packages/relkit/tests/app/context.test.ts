@@ -102,9 +102,9 @@ test("one descriptor under two IDs shares no key with itself", async () => {
   });
   const { constants } = await resolver.resolve(context);
   expect(constants).toEqual({ maxItems: 1 });
-  expect(scopedConstantsOf(constants, "orders.limits")).toEqual({ maxItems: 1 });
-  expect(scopedConstantsOf(constants, "orders.caps")).toEqual({ maxItems: 1 });
-  expect(scopedConstantsOf(constants, "orders.other")).toBeUndefined();
+  expect(scopedConstantsOf(constants)?.["orders.limits"]).toEqual({ maxItems: 1 });
+  expect(scopedConstantsOf(constants)?.["orders.caps"]).toEqual({ maxItems: 1 });
+  expect(scopedConstantsOf(constants)?.["orders.other"]).toBeUndefined();
 });
 
 test("accepts explicit source-disambiguating context descriptor IDs", () => {

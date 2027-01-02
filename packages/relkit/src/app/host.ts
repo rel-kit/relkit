@@ -12,9 +12,9 @@ export {
   checkRuntimeIntegrations,
   loadRuntimeIntegration,
 } from "../provider/dependency-runtime.js";
-// Development reload: `relkit dev` swaps a running server's handler table through these.
+// Development reload: `relkit dev` swaps a running server's handlers, constants and prompts through these.
 export { createHandlerTable } from "./dev-handler-table.js";
-export type { HandlerTable, SwappableManifest } from "./dev-handler-table.js";
+export type { HandlerGeneration, HandlerTable, SwappableManifest } from "./dev-handler-table.js";
 export { installDevelopmentReload } from "./dev-reload.js";
 export type {
   DevelopmentReloadOptions,

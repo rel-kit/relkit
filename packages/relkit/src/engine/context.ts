@@ -131,17 +131,17 @@ function listBase<Context extends object>(
   const {
     database: _database,
     constants,
-    prompts: _prompts,
+    prompts,
     ...rest
   } = base as Context & {
     readonly database?: unknown;
     readonly constants?: Readonly<Record<string, unknown>>;
-    readonly prompts?: unknown;
+    readonly prompts?: object;
   };
   return {
     ...rest,
     ...(lists.database ? { database: boundDatabaseOf(base, owner) } : {}),
-    ...nestValues(lists, constants ?? {}),
+    ...nestValues(lists, constants ?? {}, prompts),
   } as unknown as Context;
 }
 

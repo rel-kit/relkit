@@ -3,9 +3,9 @@
  * an IPC channel. On a `relkit.dev.reload` message it evicts the application modules that
  * changed since the last load, together with their importers, imports the new generation's
  * manifest module from the server directory (which re-evaluates exactly those modules),
- * verifies it against the new graph like startup does, and swaps the handler table. The
- * reply says whether the swap happened; on failure the previous table keeps serving and
- * `relkit dev` falls back to starting a new generation.
+ * verifies it against the new graph like startup does, and swaps the handlers together with the
+ * constants and prompts. The reply says whether the swap happened; on failure the previous table
+ * keeps serving and `relkit dev` falls back to starting a new generation.
  */
 import { readFile } from "node:fs/promises";
 import { join, relative } from "node:path";
@@ -24,7 +24,7 @@ export type {
   DevelopmentReloadRequest,
 } from "./dev-handler-table.types.js";
 
-/** Manifest maps the materialized HTTP application, workers and context resolver hold on to. */
+/** Manifest maps the materialized HTTP application and workers hold on to. */
 const FIXED_MAPS = [
   "middleware",
   "hooks",
@@ -34,12 +34,11 @@ const FIXED_MAPS = [
   "channels",
   "tasks",
   "jobs",
-  "constants",
 ] as const;
 
 /**
  * Listens for reload requests on the process IPC channel.
- * @param options - Server directory, handler table and registry verification.
+ * @param options - Server directory, handler table and generation builder.
  * @returns Whether the hook was installed; false without an IPC channel.
  */
 export function installDevelopmentReload(options: DevelopmentReloadOptions): boolean {
@@ -95,7 +94,7 @@ async function reload(
     const fixed = changedFixedEntry(applied, manifest);
     if (fixed !== undefined) throw new Error(`${fixed} was re-evaluated; a restart is required.`);
     const graph = JSON.parse(await readFile(join(options.serverDirectory, request.graph), "utf8"));
-    const next = options.createRegistry(graph, manifest);
+    const next = options.createGeneration(graph, manifest);
     options.table.swap(next, manifest);
     reloader.record(before);
     const reimported = evicted.map((file) =>
@@ -126,8 +125,8 @@ async function reload(
 }
 
 /**
- * Finds a manifest entry, outside functions, targets, services and routes, that changed
- * identity; the running HTTP application, workers and context resolver captured those at startup.
+ * Finds a manifest entry, outside functions, targets, constants, prompts, services and routes,
+ * that changed identity; the running HTTP application and workers captured those at startup.
  * @param previous - Manifest currently serving.
  * @param next - Newly imported manifest.
  * @returns The first changed entry, or undefined when only swappable entries changed.

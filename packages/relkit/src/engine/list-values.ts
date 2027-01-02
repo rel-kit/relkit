@@ -2,7 +2,8 @@
 import type { DependencyCategory } from "./dependencies.types.js";
 import { exportHookClient } from "../services/export-runtime.js";
 import { getDescriptorIdentity } from "../invocation/identity.js";
-import { scopedConstantsOf } from "../invocation/scoped-constants.js";
+import { recordScopedConstants, scopedConstantsOf } from "../invocation/scoped-constants.js";
+import { recordScopedPrompts, scopedPromptsOf } from "../invocation/scoped-prompts.js";
 import { guardedMap } from "./dependency-clients-guard.js";
 import type { ResolvedLists } from "./list-dependencies.js";
 
@@ -11,26 +12,46 @@ import type { ResolvedLists } from "./list-dependencies.js";
  * whatever keys other descriptors have; a prompt gives its value.
  * @param resolved - The resolved lists.
  * @param constants - The application's resolved constants, or the ones a test passes.
+ * @param prompts - The application's prompts object, when the context carries one.
  * @returns `constants` and `prompts` keyed by service, then word.
  */
 export function nestValues(
   resolved: ResolvedLists,
   constants: Readonly<Record<string, unknown>>,
+  prompts?: object,
 ): Readonly<Record<"constants" | "prompts", unknown>> {
   const named = resolved.values;
-  return {
-    constants: nestByService("constants", Object.keys(named.constants), (name) =>
-      constantsOf(name, named.constants[name]!, constants),
+  const scopedConstants = scopedConstantsOf(constants);
+  const scopedPrompts = scopedPromptsOf(prompts);
+  // The name index keeps a descriptor whose file was deleted and has a new one before its values
+  // serve, so the recorded constants decide which listed names exist.
+  const constantNames = Object.keys(named.constants).filter(
+    (name) =>
+      scopedConstants === undefined ||
+      Object.hasOwn(scopedConstants, getDescriptorIdentity(named.constants[name]!)),
+  );
+  const values = {
+    constants: nestByService(
+      "constants",
+      constantNames,
+      (name) =>
+        scopedConstants?.[getDescriptorIdentity(named.constants[name]!)] ??
+        givenConstantsOf(name, named.constants[name]!, constants),
     ),
     prompts: nestByService("prompts", Object.keys(named.prompts), (name) => {
       const descriptor = named.prompts[name] as { readonly value?: unknown };
-      return descriptor.value;
+      return scopedPrompts?.get(getDescriptorIdentity(descriptor)) ?? descriptor.value;
     }),
   };
+
+  // A task context is nested twice, and the second pass reads these objects.
+  if (scopedConstants !== undefined) recordScopedConstants(values.constants, scopedConstants);
+  if (scopedPrompts !== undefined) recordScopedPrompts(values.prompts, scopedPrompts);
+  return values;
 }
 
-/** The values of one descriptor: what the resolver recorded, else what a test passes, nested or flat. */
-function constantsOf(
+/** The values a test passes for one descriptor, nested by service and name, or flat. */
+function givenConstantsOf(
   name: string,
   descriptor: object,
   constants: Readonly<Record<string, unknown>>,
@@ -38,10 +59,7 @@ function constantsOf(
   const keys = Object.keys((descriptor as { readonly values?: object }).values ?? {});
   const dot = name.indexOf(".");
   const service = constants[name.slice(0, dot)];
-  const source =
-    scopedConstantsOf(constants, getDescriptorIdentity(descriptor)) ??
-    asRecord(asRecord(service)?.[name.slice(dot + 1)]) ??
-    constants;
+  const source = asRecord(asRecord(service)?.[name.slice(dot + 1)]) ?? constants;
   return Object.freeze(Object.fromEntries(keys.map((key) => [key, source[key]])));
 }
 

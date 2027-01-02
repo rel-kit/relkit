@@ -2,7 +2,7 @@ import { Effect, Result, Schema } from "effect";
 import { observeApp } from "./app-observability.js";
 import { AppConstantRunner, AppConstantRunnerPromiseLive } from "./context-resolution-service.js";
 import { planConstants, resolvedConstants } from "./context-constants.js";
-import type { PromptValue } from "./context-descriptors.types.js";
+import { resolvedPrompts } from "./context-prompts.js";
 import type {
   ApplicationContextOptions,
   ApplicationContextResolver,
@@ -28,14 +28,7 @@ export const createApplicationContextResolverEffect = Effect.fn("App.createConte
       "context.create",
       Effect.sync(() => {
         const plan = planConstants(options);
-        const prompts: Readonly<Record<string, PromptValue>> = Object.freeze(
-          Object.fromEntries(
-            Object.entries(options.prompts ?? {}).map(([key, descriptor]) => [
-              key,
-              descriptor.value,
-            ]),
-          ),
-        );
+        const prompts = resolvedPrompts(options.prompts ?? {});
         const resolveEffect = Effect.fn("App.resolveContext")(
           (context: ApplicationResolveOptions) =>
             observeApp(

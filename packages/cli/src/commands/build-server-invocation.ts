@@ -12,6 +12,9 @@ function inJobsRuntime(run) {
 }
 
 async function invokeHttp(request) {
+  // Read once, before the first await: a reload of \`relkit dev\` may swap the handlers while this
+  // request runs, and its constants and the functions it calls must come from the same generation.
+  const generation = handlerTable.current;
   const providerRegistry = await providerStartup;
   if (providerRegistry === undefined) throw new Error("Provider registry unavailable.");
   const target = request.target ?? targetFor(request.functionId);
@@ -25,7 +28,7 @@ async function invokeHttp(request) {
     const run = () => withDatabaseSessions(request, () => invoke({
       input: request.input,
       source: request.source ?? "http",
-      registry,
+      registry: generation.registry,
       env: values,
       functionId: request.functionId,
       ...(target === undefined ? {} : { target }),
@@ -51,7 +54,7 @@ async function invokeHttp(request) {
       hooks: { observability: telemetry,
         onSpanStart: (span) => { invocationSpanId = span.spanId; },
         onObservedEdge: recordObservedEdge,
-        context: (context) => invocationContext(context, invocationSpanId),
+        context: (context) => invocationContext(context, invocationSpanId, generation.contextResolver),
         onCompletion: (event) => settleNestedDatabaseCall(event),
       },
     }));
@@ -88,7 +91,7 @@ function retainStreamAuth(result, auth) {
   };
 }
 
-async function invocationContext({ invocation, signal, env, time }, spanId) {
+async function invocationContext({ invocation, signal, env, time }, spanId, contextResolver) {
   const write = (level, message, fields = {}) => {
     const execution = currentExecutionContext();
     const record = telemetry.collect({ version: 2, signal: "log", timestamp: time.now().toISOString(), level, component: invocation.functionId, message, fields, functionId: invocation.functionId, serviceId: invocation.serviceId, invocationId: invocation.id, traceId: invocation.traceId,
