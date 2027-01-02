@@ -5,6 +5,7 @@
 import { isEnvRef } from "../config/index.js";
 import { nameOfStoredId } from "../contracts/names.js";
 import { codedTypeError } from "../diagnostics/failure/index.js";
+import { getDescriptorIdentity } from "../invocation/identity.js";
 import { recordScopedConstants } from "../invocation/scoped-constants.js";
 import type { ConstantResolver, ConstantsDescriptor } from "./context-descriptors.types.js";
 import type { ApplicationContextOptions } from "./context-resolver.types.js";
@@ -49,7 +50,8 @@ export function planConstants(options: ApplicationContextOptions): ConstantPlan 
 
     const entries = Object.entries(descriptor.values);
     const owner: ConstantOwner = {
-      ids: [id],
+      // A list finds the descriptor by its own ID, which a direct caller may not use as the key.
+      ids: [...new Set([id, getDescriptorIdentity(descriptor)])],
       statics: Object.fromEntries(
         entries
           .filter(([, value]) => typeof value !== "function")

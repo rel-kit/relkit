@@ -87,7 +87,8 @@ function agentsOf(integrationId) {
     .map((node) => runtimeManifest.agents?.[node.id])
     .filter((agent) => agent !== undefined);
 }
-function bindAgents() {
+// Startup binds the executable manifest, and a reload of \`relkit dev\` the manifest it imported.
+function bindAgents(manifest) {
   // The adapter validates a new run's input and the resume admission validates a reply, so the
   // engine target of an agent accepts either; the agent's input schema refused every resume.
   // Declared here, not at module level: the generated server calls bindAgents before later consts.
@@ -102,9 +103,9 @@ function bindAgents() {
       node.id,
       (input, context) => invokeBoundAgent(node, agent, input, context),
     );
-    executableManifest.functions[functionId] = handler;
+    manifest.functions[functionId] = handler;
     if (node.backendBucketId !== undefined) {
-      executableManifest.targets[functionId] = {
+      manifest.targets[functionId] = {
         id: functionId,
         input: agentTargetInput,
         output: agent.output,

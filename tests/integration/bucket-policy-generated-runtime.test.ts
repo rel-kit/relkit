@@ -116,6 +116,12 @@ function generatedServer(profile: string, byProfile: Readonly<Record<string, obj
     executableManifest: { targets: { [target.id]: target } },
     runtimeManifest: { services: {}, tasks: {} },
     registry: { get: () => undefined, targets: {} },
+    handlerTable: {
+      current: {
+        registry: { get: () => undefined, targets: {} },
+        contextResolver: { resolve: async () => ({}) },
+      },
+    },
     graph: { nodes: [] },
     values: {},
     shutdownController: new AbortController(),
@@ -127,7 +133,6 @@ function generatedServer(profile: string, byProfile: Readonly<Record<string, obj
     databaseNode: undefined,
     otherDatabaseStartups: [],
     databaseSessionStorage: { getStore: () => undefined },
-    contextResolver: { resolve: async () => ({}) },
     currentExecutionContext: () => undefined,
     publicTrace: {},
     // This application has no email and no PDF.
